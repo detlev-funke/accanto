@@ -6,6 +6,7 @@ export const STYLES = [
   { id: 'klar', label: 'Klar', ink: 'normal', paper: 'blase' },
   { id: 'mittelerde', label: 'Mittelerde', ink: 'sepia', paper: 'pergament' },
   { id: 'ring', label: 'Ringschrift', ink: 'glut', paper: 'ring' },
+  { id: 'ringlesbar', label: 'Ring lesbar', ink: 'glut', paper: 'ring' },
   { id: 'schwung', label: 'Schwung', ink: 'blau', paper: 'blase' },
   { id: 'suetterlin', label: 'Sütterlin', ink: 'blau', paper: 'schulheft' },
   { id: 'technik', label: 'Technik', ink: 'gruen', paper: 'terminal' },

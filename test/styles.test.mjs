@@ -27,9 +27,10 @@ test('Tag enthält nur Abweichungen; hin und zurück für alle Kombinationen', (
   }
 });
 
-test('Ringschrift steht direkt nach Mittelerde und bringt Glut und Ring mit', () => {
-  assert.deepEqual(STYLES.slice(1, 3).map(s => s.id), ['mittelerde', 'ring']);
+test('Beide Ringschriften stehen direkt nach Mittelerde und bringen Glut und Ring mit', () => {
+  assert.deepEqual(STYLES.slice(1, 4).map(s => s.id), ['mittelerde', 'ring', 'ringlesbar']);
   assert.deepEqual(styleFromTag(['style', 'ring']), { id: 'ring', size: 100, ink: 'glut', paper: 'ring' });
+  assert.deepEqual(styleFromTag(['style', 'ringlesbar']), { id: 'ringlesbar', size: 100, ink: 'glut', paper: 'ring' });
   assert.deepEqual(styleToTag({ id: 'ring', ink: 'blau', paper: 'nacht' }), ['style', 'ring', 'ink=blau', 'paper=nacht']);
 });
 

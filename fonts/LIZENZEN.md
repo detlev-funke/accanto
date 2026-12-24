@@ -7,6 +7,7 @@ Alle Schriften dürfen eingebettet und weiterverteilt werden. Lizenztexte: `lize
 | `bricolage-700.woff2` | Überschriften | Bricolage Grotesque | The Bricolage Grotesque Project Authors | [OFL 1.1](lizenzen/OFL-Bricolage-Grotesque.txt) | npm `@fontsource/bricolage-grotesque` 5.3.2 |
 | `mittelerde.woff2` | Mittelerde | Uncial Antiqua | Brian J. Bonislawsky (Astigmatic) | [OFL 1.1](lizenzen/OFL-Uncial-Antiqua.txt) | npm `@fontsource/uncial-antiqua` 5.3.1 |
 | `ring.woff2` | Ringschrift | Accanto Ringschrift, eigene Zeichnung | The Accanto Authors | [OFL 1.1](lizenzen/OFL-Accanto-Ringschrift.txt) | [`quellen/ring.py`](quellen/ring.py) |
+| `ring-lesbar.woff2` | Ring lesbar | Accanto Ringschrift Lesbar, eigene Zeichnung | The Accanto Authors | [OFL 1.1](lizenzen/OFL-Accanto-Ringschrift.txt) | [`quellen/ring_lesbar.py`](quellen/ring_lesbar.py) |
 | `schwung.woff2` | Schwung | Great Vibes | The Great Vibes Pro Project Authors | [OFL 1.1](lizenzen/OFL-Great-Vibes.txt) | npm `@fontsource/great-vibes` 5.3.1 |
 | `technik.woff2` | Technik | Share Tech Mono | Ralph du Carrois (Carrois Type Design) | [OFL 1.1](lizenzen/OFL-Share-Tech-Mono.txt) | npm `@fontsource/share-tech-mono` 5.3.1 |
 | `herzlich.woff2` | Herzlich | Merienda | The Merienda Project Authors | [OFL 1.1](lizenzen/OFL-Merienda.txt) | npm `@fontsource/merienda` 5.3.1 |

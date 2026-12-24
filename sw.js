@@ -7,7 +7,7 @@ const FILES = [
   './', 'manifest.webmanifest',
   'css/base.css', 'css/chat.css', 'css/glow.css', 'css/screens.css', 'css/styles.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
-  'fonts/bricolage-700.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde.woff2', 'fonts/ring.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
+  'fonts/bricolage-700.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
   'src/core/ble-profile.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/messenger.js', 'src/core/nostr.js', 'src/core/relay.js',
   'src/core/styles.js', 'src/core/text.js',

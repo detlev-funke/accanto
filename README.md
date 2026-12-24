@@ -3,7 +3,7 @@
 Privater Chat über [Nostr](https://nostr.com) als installierbare Web-App (PWA).
 Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 
-**Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift, Schwung, Sütterlin, Technik, Herzlich) ·
+**Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
 Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 Kontakte per QR-Code, Link oder Bluetooth.

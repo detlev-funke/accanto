@@ -2,6 +2,7 @@
    Die Schrift gilt nur für .msg-text, damit Uhrzeit, Name und Zitat in der Blase normal bleiben. */
 @font-face { font-family: 'Msg Mittelerde'; src: url('../fonts/mittelerde.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Ring'; src: url('../fonts/ring.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Ring Lesbar'; src: url('../fonts/ring-lesbar.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Schwung'; src: url('../fonts/schwung.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Suetterlin'; src: url('../fonts/suetterlin.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Technik'; src: url('../fonts/technik.woff2') format('woff2'); font-display: swap; }
@@ -15,6 +16,7 @@
 }
 .s-mittelerde { --s-font: 'Msg Mittelerde', 'Luminari', Georgia, serif; --s-size: 1.05rem; --s-line: 1.5; --s-base: 1.17; }
 .s-ring { --s-font: 'Msg Ring', 'Snell Roundhand', cursive; --s-size: 1.75rem; --s-line: 1.62; --s-base: 1.03; }
+.s-ringlesbar { --s-font: 'Msg Ring Lesbar', 'Snell Roundhand', cursive; --s-size: 1.8rem; --s-line: 1.5; --s-base: 1.03; }
 .s-schwung { --s-font: 'Msg Schwung', 'Snell Roundhand', cursive; --s-size: 1.6rem; --s-line: 1.3; --s-base: .95; word-spacing: .1em; }
 .s-suetterlin { --s-font: 'Msg Suetterlin', cursive; --s-size: 1.5rem; --s-line: 1.6; --s-base: 1.15; }
 .s-technik { --s-font: 'Msg Technik', ui-monospace, 'Cascadia Mono', Menlo, monospace; --s-size: 1.05rem; --s-line: 1.45; --s-base: 1.13; }
@@ -41,7 +43,7 @@
 .msg-style .msg-tag { color: var(--thread); text-decoration: none; }
 .msg-style:not(.s-klar) .msg-tag { font-weight: 400; }                                 /* die Schriften haben nur einen Schnitt */
 .s-suetterlin .msg-link { font: .66em/1 var(--body); }
-.s-ring :is(.msg-link, .msg-tag) { font: 600 .58em/1 var(--body); }      /* Adressen müssen für alle lesbar bleiben */
+.s-ringlesbar .msg-link, .s-ring :is(.msg-link, .msg-tag) { font: 600 .58em/1 var(--body); }      /* Adressen müssen für alle lesbar bleiben */
 
 /* Papiere. „blase“ lässt den Hintergrund der Blase stehen. Doppelte Klasse, damit sie .own/.other und Eingabefelder schlagen. */
 .paper-pergament, .paper-schulheft, .paper-rose { color-scheme: light; }
@@ -74,8 +76,8 @@
 
 /* Kleine Eigenheiten, nur in Blasen (.msg-text), nie im Eingabefeld */
 .s-mittelerde .msg-text::first-letter { font-size: 1.55em; line-height: 0; color: light-dark(#96271a, #ffb09a); }
-.s-ring .msg-text { padding-inline: .4em .25em; }                        /* Raum für Schwünge an den Zeilenrändern */
-textarea.msg-style.s-ring { padding-inline: .7em .5em; }
+:is(.s-ring, .s-ringlesbar) .msg-text { padding-inline: .4em .25em; }                        /* Raum für Schwünge an den Zeilenrändern */
+textarea.msg-style:is(.s-ring, .s-ringlesbar) { padding-inline: .7em .5em; }
 .s-herzlich .msg-text::after { content: '\00A0♥\FE0E' / ''; font: .9em/1 var(--body); color: light-dark(#d6336f, #e58ab4); opacity: .75; }
 .s-technik .msg-text::before { content: '› ' / ''; opacity: .6; }
 textarea.msg-style::placeholder, input.msg-style::placeholder { color: currentColor; opacity: .75; }

@@ -240,6 +240,22 @@ def outline(strokes):
                 pen.closePath()
     return pen.glyph()
 
+def write_font(dest, name, glyphs, widths, cmap, features):
+    """Gemeinsamer Rahmen beider Ringschriften. glyphs: Name -> Zeichenumriss, .notdef und space zuerst"""
+    order = list(glyphs)
+    fb = FontBuilder(1000, isTTF=True)
+    fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics({n: (round(widths[n]), getattr(glyphs[n], 'xMin', 0) or 0) for n in order})
+    fb.setupHorizontalHeader(ascent=1000, descent=-560)
+    fb.setupOS2(version=4, sTypoAscender=1000, sTypoDescender=-560, sTypoLineGap=0, usWinAscent=1050, usWinDescent=600, sxHeight=400, sCapHeight=640, fsType=0, fsSelection=0x01 | 0x80)
+    fb.setupPost(italicAngle=-math.degrees(math.atan(SLANT)))
+    fb.setupNameTable({'familyName': name, 'styleName': 'Italic', 'uniqueFontIdentifier': f'{name} 1.0', 'fullName': name, 'psName': name.replace(' ', '') + '-Italic', 'version': 'Version 1.0',
+        'copyright': 'Copyright 2026 The Accanto Authors', 'licenseDescription': 'This Font Software is licensed under the SIL Open Font License, Version 1.1.', 'licenseInfoURL': 'https://openfontlicense.org'})
+    fb.addOpenTypeFeatures(features)
+    f = fb.font; f['head'].fontRevision = 1.0; f['head'].macStyle = 2
+    f.flavor = 'woff2'; f.save(dest)
+    print(dest, len(order), 'Zeichen', pathlib.Path(dest).stat().st_size, 'Bytes')
+
 def main(dest):
     cmap = {32: 'space', 0xa0: 'space'}
     for name, (chars, strokes, w) in P.items():
@@ -254,21 +270,11 @@ def main(dest):
         for c in chars: cmap[ord(c)] = name; u = c.upper(); cmap.update({ord(u): name} if len(u) == 1 else {})
     order = ['.notdef', 'space'] + list(G)
     G['.notdef'], G['space'] = ([], 250, 0), ([], 390, 0)
-    glyphs = {n: outline(G[n][0]) for n in order}
-    fb = FontBuilder(1000, isTTF=True)
-    fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics({n: (round(G[n][1] + (TRACK if n not in T and n != 'space' else 0)), getattr(glyphs[n], 'xMin', 0) or 0) for n in order})
-    fb.setupHorizontalHeader(ascent=1000, descent=-560)
-    fb.setupOS2(version=4, sTypoAscender=1000, sTypoDescender=-560, sTypoLineGap=0, usWinAscent=1050, usWinDescent=600, sxHeight=400, sCapHeight=640, fsType=0, fsSelection=0x01 | 0x80)
-    fb.setupPost(italicAngle=-math.degrees(math.atan(SLANT)))
-    fb.setupNameTable({'familyName': 'Accanto Ringschrift', 'styleName': 'Italic', 'uniqueFontIdentifier': 'Accanto Ringschrift 1.0', 'fullName': 'Accanto Ringschrift', 'psName': 'AccantoRingschrift-Italic', 'version': 'Version 1.0',
-        'copyright': 'Copyright 2026 The Accanto Authors', 'licenseDescription': 'This Font Software is licensed under the SIL Open Font License, Version 1.1.', 'licenseInfoURL': 'https://openfontlicense.org'})
-
     cons = [n for n in G if n + '.end' in G and n not in ('ie',)]
     V, C = ' '.join(VOWELS), ' '.join(cons)
     pairs = {'t t': 'tt', 'p p': 'pp', 'c k': 'ck', 'k k': 'ck', 'c c': 'ck', 'd d': 'dd', 'b b': 'bb', 'g g': 'gg', 'f f': 'ff', 'n n': 'nn', 'm m': 'mm', 'l l': 'll', 'r r': 'rr', 's s': 'sz', 't z': 'z', 'z z': 'z',
              'n t': 'nt', 'm p': 'mp', 'n k': 'nk', 'n d': 'nd', 'm b': 'mb', 'n g': 'ng', 's t': 'st', 's p': 'sp', 'c h': 'ch', 's c h': 'sch', 'i e': 'ie', 'p h': 'f'}
-    fb.addOpenTypeFeatures(f"""
+    features = f"""
 languagesystem DFLT dflt; languagesystem latn dflt;
 @V = [{V}]; @C = [{C}]; @Ci = [{' '.join(n + '.ini' for n in cons)}]; @Ce = [{' '.join(n + '.end' for n in cons)}];
 @car = [{' '.join(v + '.car' for v in VOWELS)}]; @carend = [{' '.join(v + '.carend' for v in VOWELS)}];
@@ -281,9 +287,7 @@ lookup schluss {{ ignore sub [@C @car ie]' [@L {' '.join(P)}]; sub @L @L @C' by 
 lookup anfang {{ ignore sub @L @C'; sub @C' @L @L @L by @Ci; }} anfang;
 feature calt {{ lookup digraph; lookup zwielaut; lookup r; lookup traeger; lookup schluss; lookup anfang; }} calt;
 feature kern {{ {' '.join(f"pos @V' <{round(G[n][2][0] + G[n][2][1] * .0)} {round(G[n][2][1])} 0 0> [{n} {n}.ini {n}.end];" for n in cons)} }} kern;
-""")
-    f = fb.font; f['head'].fontRevision = 1.0; f['head'].macStyle = 2
-    f.flavor = 'woff2'; f.save(dest)
-    print(dest, len(order), 'Zeichen', pathlib.Path(dest).stat().st_size, 'Bytes')
+"""
+    write_font(dest, 'Accanto Ringschrift', {n: outline(G[n][0]) for n in order}, {n: G[n][1] + (TRACK if n not in T and n != 'space' else 0) for n in order}, cmap, features)
 
 if __name__ == '__main__': main(sys.argv[1])
