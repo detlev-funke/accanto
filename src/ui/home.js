@@ -1,5 +1,5 @@
 // Startbildschirm und linke Spalte: Gespräche, darunter Kontakte ohne Nachrichten.
-import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
+import { avatar, confirmSheet, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { guard, live, logo, plural, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -21,23 +21,32 @@ export function render(root, _params, ctx) {
     h('button', { class: 'fab', 'aria-label': 'Neu', title: 'Neu', onclick: () => menuSheet([
       { icon: 'user', label: 'Kontakt hinzufügen', run: () => go('add') }, { icon: 'users', label: 'Neue Gruppe', run: () => go('group') }]) }, icon('plus')));
 
-  let showRequests = false;
+  let showRequests = false, showStrangers = false;
   function draw() {
     const focused = document.activeElement?.closest?.('.conv-list a')?.getAttribute('href');
-    const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted);
+    const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted && !c.stranger), strangers = all.filter(c => c.stranger);
     const chats = open.filter(c => c.last || c.group), quiet = open.filter(c => !c.last && !c.group);
     if (!requests.length) showRequests = false;
+    if (!strangers.length) showStrangers = false;
     list.replaceChildren(...[
       requests.length && h('button', { class: 'row requests', 'aria-expanded': String(showRequests), onclick: () => { showRequests = !showRequests; draw(); } },
-        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, 'Von Leuten, die du nicht kennst')), icon('down')),
+        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, 'Mit deinem Link oder QR-Code')), icon('down')),
       showRequests && h('div', { class: 'request-list' }, requests.map(row)),
       chats.map(row),
       quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? 'Noch nichts geschrieben' : 'Kontakte'), quiet.map(row)],
       !open.length && h('div', { class: 'empty' }, h('p', {}, 'Noch ist es still hier. Hol jemanden dazu: Zeig deinen Code oder scann den eines anderen.'),
         h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), 'Ersten Kontakt hinzufügen')),
+      // Still und ganz unten: Bots schreiben jedes neue Nostr-Konto an
+      strangers.length && h('button', { class: 'row requests strangers', 'aria-expanded': String(showStrangers), onclick: () => { showStrangers = !showStrangers; draw(); } },
+        icon('block'), h('span', { class: 'grow small' }, `${plural(strangers.length, 'Unbekannter', 'Unbekannte')}, meist Spam`), icon('down')),
+      showStrangers && [h('p', { class: 'muted small strangers-hint' }, 'Sie haben deinen Einladungslink nicht. Öffne ihre Links lieber nicht.'),
+        strangers.map(c => row({ ...c, unread: 0 })), h('button', { class: 'btn danger small strangers-clear', onclick: guard(clearStrangers) }, 'Alle löschen')],
     ].flat(Infinity).filter(Boolean));
     mark();
     if (focused) list.querySelector(`a[href="${focused}"]`)?.focus({ preventScroll: true });
+  }
+  async function clearStrangers() {
+    if (await confirmSheet({ title: 'Alle Unbekannten löschen?', text: 'Ihre Nachrichten verschwinden von diesem Gerät. Deine Kontakte und Anfragen bleiben.', ok: 'Alle löschen', danger: true })) await m.deleteStrangers();
   }
   function row(c) {
     const { last } = c;

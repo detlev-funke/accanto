@@ -191,7 +191,8 @@ export function render(root, { id, tag, msgId }, ctx) {
       await m.block(who); if (conv.group) await m.deleteConversation(id);
       ctx.go('', { replace: true });
     };
-    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
+    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'),
+      conv.stranger && h('p', { class: 'small danger' }, 'Hat deinen Einladungslink nicht. Das ist oft Spam, öffne Links darin lieber nicht.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
       h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(e.message)) }, icon('block'), 'Blockieren'), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(e.message)) }, icon('check'), 'Annehmen')));
   }
 

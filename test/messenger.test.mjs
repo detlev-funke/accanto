@@ -47,6 +47,22 @@ describe('Messenger', { concurrency: true }, () => {
     assert.ok(!visible.includes(fromA) && !visible.includes('Hallo'), 'Absender und Inhalt bleiben verborgen');
   });
 
+  test('Nur wer den Einladungscode hat, kommt durch; Unbekannte bleiben stumm', async () => {
+    const [a, b, bot] = await Promise.all([user(s, 'Anna'), user(s, 'Ben'), user(s, 'Bot')]), to = b.me.pubkey;
+    await a.addContact(b.me.npub, 'Ben', b.me.code); await bot.addContact(b.me.npub, '', '0123456789abcdef');
+    const spam = await bot.send(to, { text: 'Schau mal https://spam.example' }), hi = await a.send(to, { text: 'Hallo' });
+    await got(b, spam.id); await got(b, hi.id);
+    const of = m => { const c = b.conversation(m.me.pubkey); return [c.accepted, c.stranger]; };
+    assert.deepEqual([of(a), of(bot)], [[false, false], [false, true]]);
+    assert.deepEqual([await b.media({ type: 'link' }), (await b.search('schau')).messages], [[], []]);
+    const again = await new Messenger({ store: b.mem, defaults: { relays: [], blossom: [], lookup: [] } }).start(); again.stop();
+    assert.equal(again.conversation(a.me.pubkey).stranger, false);
+    await b.deleteStrangers(); assert.deepEqual(b.conversations().map(c => c.id), [a.me.pubkey]);
+    // Nach der ersten Antwort geht der Code nicht mehr mit; mein Code steht nie offen auf dem Relay
+    await b.addContact(a.me.npub); const r = await b.send(a.me.pubkey, { text: 'Hi' }); await got(a, r.id);
+    assert.ok(!JSON.stringify([...s.events.values()]).includes(b.me.code));
+  });
+
   test('Antworten, Bearbeiten, Reagieren, Löschen für alle', async () => {
     const [a, b, toB, fromA] = await pair(s);
     const m1 = await a.send(toB, { text: 'Erste #eins', thread: 'fest' }); await got(b, m1.id);

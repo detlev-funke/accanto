@@ -23,7 +23,7 @@ const ROUTES = [
   [/^chat\/(\w+)(?:\/t\/([^/]+)|\/m\/(\w+))?$/, chat, ['id', 'tag', 'msgId']],
   [/^info\/(\w+)$/, info, ['id']],
   [/^contact\/(\w+)$/, contact, ['pubkey']],
-  [/^add(?:\/([^/?]+)(?:\?n=(.*))?)?$/, add, ['npub', 'name']],
+  [/^add(?:\/([^/?]+)(?:\?n=([^&]*))?(?:[?&]c=(\w+))?)?$/, add, ['npub', 'name', 'code']],
   [/^group$/, group, []],
   [/^search$/, search, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],

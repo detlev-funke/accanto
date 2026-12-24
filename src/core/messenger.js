@@ -26,6 +26,7 @@ const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
 const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
+const isCode = s => typeof s === 'string' && /^[0-9a-f]{16}$/.test(s);
 
 export class Messenger extends EventTarget {
   #sk = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #profileJobs = new Map(); #timers = new Set(); #retryDelay = 5000; #announceAgain = false;
@@ -63,7 +64,7 @@ export class Messenger extends EventTarget {
   #setAccount({ sk, name, since, fresh = false }) {
     this.#sk = sk; this.loginTs = since; this.fresh = fresh;
     const pubkey = nostr.getPublicKey(sk);
-    this.me = { pubkey, npub: nostr.npubEncode(pubkey), nsec: nostr.nsecEncode(sk), name };
+    this.me = { pubkey, npub: nostr.npubEncode(pubkey), nsec: nostr.nsecEncode(sk), name, code: bytesToHex(nostr.deriveKey(sk, 'einladung')).slice(0, 16) };
   }
   #saveAccount() { return this.#setKv('account', { sk: this.#sk, name: this.me.name, since: this.loginTs, fresh: this.fresh }); }
 
@@ -261,10 +262,11 @@ export class Messenger extends EventTarget {
     this.contactMap.set(pubkey, c); await this.store.put('contacts', c);
     this.#emit('contacts'); this.#emit('conversations');
   }
-  async addContact(input, name) {
+  /** code: Einladungscode aus dem Link oder QR-Code dieser Person */
+  async addContact(input, name, code) {
     const pubkey = nostr.decodePubkey(input);
     if (pubkey === this.me.pubkey) throw new Error('Das ist dein eigener Schlüssel');
-    await this.#putContact(pubkey, { status: 'contact', ...(cleanName(name) && { name: cleanName(name) }) });
+    await this.#putContact(pubkey, { status: 'contact', ...(cleanName(name) && { name: cleanName(name) }), ...(isCode(code) && { code }) });
     this.#freshProfile(pubkey);
     return pubkey;
   }
@@ -279,11 +281,11 @@ export class Messenger extends EventTarget {
   #peers(pubkeys) { const others = uniq(pubkeys).filter(p => p !== this.me.pubkey).sort(); return others.length ? others : [this.me.pubkey]; }
   #list(conv) { if (!this.byConv.has(conv)) this.byConv.set(conv, []); return this.byConv.get(conv); }
   async #putConv(conv) { this.convs.set(conv.id, conv); await this.store.put('convs', conv); this.#emit('conversations'); }
-  #describe({ id, peers, subject, accepted }) {
+  #describe({ id, peers, subject, accepted, invited }) {
     const list = this.#list(id).filter(m => !m.gone), group = peers.length > 1;
     const name = subject || (peers[0] === this.me.pubkey ? 'Notizen an mich' : peers.map(p => this.displayName(p)).join(', '));
     const known = accepted || peers[0] === this.me.pubkey || list.some(m => m.mine || (group && this.isContact(m.from))) || (!group && this.isContact(peers[0]));
-    return { id, peers, group, name, last: list.at(-1) ?? null, ts: list.at(-1)?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length, accepted: !!known };
+    return { id, peers, group, name, last: list.at(-1) ?? null, ts: list.at(-1)?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length, accepted: !!known, stranger: !known && !invited };
   }
   conversation(id) {
     const conv = this.convs.get(id) ?? (isHex64(id) && (this.contactMap.has(id) || id === this.me.pubkey) ? { id, peers: [id] } : null);
@@ -304,6 +306,9 @@ export class Messenger extends EventTarget {
   }
   /** Der neue Name geht mit der nächsten Nachricht an alle (NIP-17 „subject“). */
   renameGroup(id, name) { return this.#putConv({ ...this.convs.get(id), subject: cleanName(name), subjectTs: nostr.now() }); }
+  /** Unbekannte, die meinen Einladungscode nicht haben: meist Spam */
+  strangers() { return this.conversations().filter(c => c.stranger); }
+  async deleteStrangers() { for (const c of this.strangers()) await this.deleteConversation(c.id); }
   acceptConversation(id) { return this.#putConv({ ...this.convs.get(id), accepted: true }); }
   async deleteConversation(id) {
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
@@ -356,9 +361,10 @@ export class Messenger extends EventTarget {
     await this.store.put('messages', msg);
 
     const old = this.convs.get(conv), subject = peers.length > 1 && cleanName(tagValue(r.tags, 'subject'));
-    const next = old ?? { id: conv, peers };
+    const invited = !mine && peers.length === 1 && tagValue(r.tags, 'invite') === this.me.code;
+    const next = { ...(old ?? { id: conv, peers }), ...(invited && { invited }) };
     if (subject && r.created_at > (next.subjectTs ?? 0)) await this.#putConv({ ...next, subject, subjectTs: r.created_at });
-    else if (!old) await this.#putConv(next);
+    else if (!old || (invited && !old.invited)) await this.#putConv(next);
     if (!mine) this.#freshProfile(r.pubkey);
     this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
     return msg;
@@ -460,6 +466,8 @@ export class Messenger extends EventTarget {
     const all = [...conv.peers.map(p => ['p', p]), ...tags];
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
     for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : [])])) all.push(['t', t]);
+    const code = conv.peers.length === 1 && this.contact(convId)?.code; // bis zur ersten Antwort: So erkennt mich der andere als eingeladen
+    if (code && !this.#list(convId).some(m => !m.mine)) all.push(['invite', code]);
     if (conv.peers.length > 1 && conv.subject) all.push(['subject', conv.subject]);
     const rumor = nostr.createRumor({ kind, content, tags: all, created_at: this.#nextTs(convId) }, this.me.pubkey);
     if (utf8ToBytes(JSON.stringify(rumor)).length > 40_000) throw new Error('Die Nachricht ist zu lang');
@@ -535,7 +543,11 @@ export class Messenger extends EventTarget {
   fetchFile(msg) { return blossom.download(msg.file); }
   async setSaved(id, name) { const m = this.msgs.get(id); if (m && !m.gone) { m.saved = name; await this.store.put('messages', m); this.#emit('message', { message: m, isNew: false }); } }
 
-  #visible(conv) { return (conv ? this.#list(conv) : [...this.msgs.values()].filter(m => !this.contact(m.from) || this.contact(m.from).status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
+  /** Ohne Gespräch: alles außer Blockierten und Unbekannten */
+  #visible(conv) {
+    const hidden = new Set(conv ? [] : this.strangers().map(c => c.id));
+    return (conv ? this.#list(conv) : [...this.msgs.values()].filter(m => this.contact(m.from)?.status !== 'blocked' && !hidden.has(m.conv))).filter(m => !m.gone && !m.deleted);
+  }
   async search(query, { conv, limit = 200 } = {}) {
     const terms = words(query);
     if (!terms.length) return { conversations: [], messages: [] };

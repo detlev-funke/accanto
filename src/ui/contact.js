@@ -22,7 +22,7 @@ export function render(root, { pubkey }, ctx) {
       h('div', { class: 'rows' },
         !status && h('button', { class: 'row', onclick: guard(async () => { await m.addContact(pubkey); toast(`${m.displayName(pubkey)} ist jetzt dein Kontakt`); }) }, icon('plus'), h('span', { class: 'grow' }, 'Zu Kontakten hinzufügen')),
         h('button', { class: 'row', onclick: () => copyText(npub, 'Schlüssel kopiert') }, icon('copy'), h('span', { class: 'grow' }, 'Schlüssel kopieren', h('span', { class: 'block muted small mono ellipsis' }, shortNpub(pubkey)))),
-        h('button', { class: 'row', onclick: () => sheet(h('div', { class: 'stack center' }, h('div', { class: 'qr' }, platform.qrSvg(contactLink(npub, name))), h('p', { class: 'muted small' }, 'So kann jemand anderes diesen Kontakt hinzufügen.')), { title: name }) }, icon('qr'), h('span', { class: 'grow' }, 'QR-Code zeigen')),
+        h('button', { class: 'row', onclick: () => sheet(h('div', { class: 'stack center' }, h('div', { class: 'qr' }, platform.qrSvg(contactLink(npub, name, contact?.code))), h('p', { class: 'muted small' }, 'So kann jemand anderes diesen Kontakt hinzufügen.')), { title: name }) }, icon('qr'), h('span', { class: 'grow' }, 'QR-Code zeigen')),
         status === 'blocked'
           ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, 'Nicht mehr blockieren'))
           : h('button', { class: 'row danger', onclick: guard(async () => {

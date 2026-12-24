@@ -108,3 +108,6 @@ Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://loc
 
 `sw.js` hält immer eine vollständige Fassung der App vor und sucht bei jedem Öffnen im Hintergrund nach einer neuen; sie gilt ab dem
 nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
+
+**Einladungscode:** Link und QR-Code enthalten einen aus dem Schlüssel abgeleiteten Code (`me.code`). Bis zur ersten Antwort geht er verschlüsselt
+als `["invite", code]` mit. Direktgespräche ohne ihn sind `stranger`: ohne Zähler, nicht in Suche und Übersichten.
