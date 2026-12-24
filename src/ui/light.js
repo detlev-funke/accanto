@@ -1,8 +1,8 @@
-// Ringpapier: Hinter der Fläche brennt links ein Feuer. Sein Licht dringt nur durch die Buchstaben, wie durch ausgeschnittenes Metall.
-// Dafür zeichnet eine Leinwand die Wörter an ihre Stelle und zieht sie vom Feuer weg in die Länge.
+// Ringpapier: Hinter der Fläche brennt an einer Seite ein Feuer. Sein Licht dringt nur durch die Buchstaben, wie durch ausgeschnittenes Metall.
+// Dafür zeichnet eine Leinwand die Wörter an ihre Stelle und zieht sie vom Feuer weg in die Länge, alle in dieselbe Richtung (--side in glow.css).
 import { h } from './dom.js';
 
-const PIXELS = 400_000, MOVING = 90_000, STEPS = 7, FIRST = 1.003; // Strahllänge: FIRST hoch 2^STEPS
+const PIXELS = 400_000, MOVING = 90_000, KEEP = .71, REACH = .22, RISE = .42; // Helligkeit je Runde, Reichweite als Anteil der Breite, Steigung (wie die Schrift geneigt, so bleiben Strahlen einzeln)
 const FIRE = ['#ffb84a', '#ff8a24', '#ff5208'];
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const buffer = document.createElement('canvas'), smear = buffer.getContext('2d');
@@ -23,28 +23,28 @@ export function lightThrough(box) {
     ctx.clearRect(0, 0, w, ht);
     if (text.classList.contains('glow-wait')) return;
     const css = getComputedStyle(box), value = (name, or) => { const n = parseFloat(css.getPropertyValue(name)); return Number.isFinite(n) ? n : or; };
-    const heat = value('--heat', .55), gleam = value('--gleam', -40) / 100, now = performance.now() - start;
+    const heat = value('--heat', .55), gleam = value('--gleam', -40) / 100, side = Math.sign(value('--side', 1)), now = performance.now() - start;
     words(ctx, text, area, scale, start ? now : Infinity);
 
     // Hinter jeder Öffnung brennt es gleich, nur wo der Glanz gerade vorbeizieht, heller
     if (gleam > -.2 && gleam < 1.2) {
-      const x = gleam * w, band = ctx.createLinearGradient(x - w * .22, 0, x + w * .14, 0);
+      const x = (side > 0 ? gleam : 1 - gleam) * w, band = ctx.createLinearGradient(x - side * w * .22, 0, x + side * w * .14, 0);
       band.addColorStop(0, '#0009'); band.addColorStop(.6, '#000'); band.addColorStop(1, '#0009');
       ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = band; ctx.fillRect(0, 0, w, ht);
     }
 
-    // Strahlen: Das Bild wird wiederholt um das Feuer gestreckt und zu sich addiert; jede Runde verdoppelt ihre Länge.
-    const x = -w * .22, y = ht * (.5 + value('--ray', 0) * .06);
-    if (buffer.width < w || buffer.height < ht) { buffer.width = Math.max(buffer.width, w); buffer.height = Math.max(buffer.height, ht); }
-    for (let i = 0, s = FIRST; i < STEPS; i++, s *= s) {
-      smear.clearRect(0, 0, w, ht); smear.drawImage(canvas, 0, 0);
-      ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = i ? .74 : .5; ctx.drawImage(buffer, 0, 0, w, ht, 0, 0, w, ht);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = i ? .5 : .4;
-      ctx.setTransform(s, 0, 0, s, x - x * s, y - y * s); ctx.drawImage(buffer, 0, 0, w, ht, 0, 0, w, ht); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Strahlen: Das Bild wird wiederholt in Lichtrichtung verschoben (bei allen Buchstaben dieselbe) und zu sich addiert; jede Runde verdoppelt ihre Länge.
+    if (buffer.width !== w || buffer.height !== ht) { buffer.width = w; buffer.height = ht; }
+    let from = ctx, to = smear;
+    for (let d = scale; d < w * REACH * 3; d *= 2) {
+      to.globalCompositeOperation = 'copy'; to.globalAlpha = KEEP; to.drawImage(from.canvas, 0, 0);
+      to.globalCompositeOperation = 'lighter'; to.globalAlpha = KEEP * Math.exp(-d / (w * REACH)); to.drawImage(from.canvas, side * d, -side * RISE * d);
+      [from, to] = [to, from];
     }
-    // Farbe erst jetzt, sonst verfälscht das Runden schwacher Strahlen den Ton: am Feuer hell, nach rechts dunkler
+    if (from !== ctx) { ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = 1; ctx.drawImage(buffer, 0, 0); }
+    // Farbe erst jetzt, sonst verfälscht das Runden schwacher Strahlen den Ton: am Feuer hell, weiter weg dunkler
     const ink = box.classList.contains('ink-glut') ? FIRE : Array(3).fill(getComputedStyle(text).color);
-    const fire = ctx.createLinearGradient(0, 0, w, 0);
+    const fire = side > 0 ? ctx.createLinearGradient(0, 0, w, 0) : ctx.createLinearGradient(w, 0, 0, 0);
     ink.forEach((c, i) => fire.addColorStop([0, .4, 1][i], c));
     ctx.globalCompositeOperation = 'source-in'; ctx.globalAlpha = 1; ctx.fillStyle = fire; ctx.fillRect(0, 0, w, ht);
     canvas.style.opacity = Math.min(1, heat);

@@ -1,32 +1,33 @@
 /* Ringschrift: Feuerlicht von der Seite und Schreibanimation (src/ui/glow.js). */
 
-/* Das Feuer steht links neben der Blase. --heat: wie hell es brennt, --ray: Höhe des Feuers, --gleam: Glanz, der hinter den Buchstaben entlangwandert. */
+/* Alles Licht läuft parallel in eine Richtung, geneigt wie die Schrift. --side: 1 = von links nach rechts, -1 = von rechts nach links.
+   --heat: wie hell das Feuer brennt, --gleam: Glanz, der hinter den Buchstaben mit dem Licht wandert. */
 @property --heat { syntax: '<number>'; inherits: true; initial-value: .55; }
-@property --ray { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --side { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --gleam { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
 
 .bubble.msg-style.msg-style.paper-ring {
   isolation: isolate;
-  box-shadow: inset 0 0 0 1px #6b4a1c, -8px 0 26px -8px rgb(255 122 30 / var(--heat)), -26px 0 60px -22px rgb(255 90 0 / var(--heat));
+  box-shadow: inset 0 0 0 1px #6b4a1c, calc(var(--side) * -8px) 0 26px -8px rgb(255 122 30 / var(--heat)), calc(var(--side) * -26px) 0 60px -22px rgb(255 90 0 / var(--heat));
 }
 /* Die Fläche selbst bleibt dunkel, nur an der Kante zum Feuer glimmt sie. */
 .bubble.paper-ring::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(26% 120% at -8% 50%, rgb(255 120 30 / calc(var(--heat) * .4)), transparent);
+  background: radial-gradient(26% 120% at calc(50% - var(--side) * 58%) 50%, rgb(255 120 30 / calc(var(--heat) * .4)), transparent);
 }
 /* Das Licht, das durch die Buchstaben dringt (src/ui/light.js) */
 .bubble.paper-ring > .light { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; mix-blend-mode: screen; }
-/* Goldrand: links voll beschienen, nach rechts im Dunkeln */
+/* Goldrand: am Feuer voll beschienen, gegenüber im Dunkeln */
 .bubble.paper-ring > .rim { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: linear-gradient(90deg, #fff0c2, #ffb84d 8%, #b4772699 40%, #b4772600 80%);
+  background: linear-gradient(calc(var(--side) * 90deg), #fff0c2, #ffb84d 8%, #b4772699 40%, #b4772600 80%);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 /* Buchstaben: helle Kante zum Feuer hin, Schatten und Glut auf der abgewandten Seite */
-.bubble.paper-ring.ink-glut .msg-text { text-shadow: -.028em -.01em 0 #fff0c8, .045em .03em .03em #6e2000, .12em 0 .3em #ff7a1e85, .34em 0 .8em #ff5a004d; }
+.bubble.paper-ring.ink-glut .msg-text { text-shadow: calc(var(--side) * -.028em) 0 0 #fff0c8, calc(var(--side) * .045em) 0 .03em #6e2000, calc(var(--side) * .12em) 0 .3em #ff7a1e85, calc(var(--side) * .34em) 0 .8em #ff5a004d; }
 
 .bubble.paper-ring:has(.glow-run) { animation: glow-fire calc(var(--write, 2s) + 1.5s) ease-out both, glow-gleam var(--write, 2s) linear; }
 @keyframes glow-fire {
-  0% { --heat: .1; --ray: -5; } 12% { --heat: 1.2; --ray: 3; } 24% { --heat: .85; --ray: -2; } 37% { --heat: 1.1; --ray: 2; } 48% { --heat: .85; } 60% { --heat: 1; } 100% { --heat: .55; --ray: 0; }
+  0% { --heat: .1; } 12% { --heat: 1.2; } 24% { --heat: .85; } 37% { --heat: 1.1; } 48% { --heat: .85; } 60% { --heat: 1; } 100% { --heat: .55; }
 }
 @keyframes glow-gleam { from { --gleam: -10%; } to { --gleam: 125%; } }
 
@@ -42,6 +43,6 @@
 @keyframes glow-write { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 /* Der Schein reißt zur Seite aus, weg vom Licht */
 @keyframes glow-cool {
-  0% { color: #fffbe8; text-shadow: -.03em 0 .05em #fff, .1em 0 .25em #ffd97a, .35em 0 .5em #ff8a1e, .65em 0 .8em #ff4d00; }
-  35% { color: #ffe2a0; text-shadow: -.03em 0 .04em #fff3c4, .1em 0 .28em #ffb23e, .3em 0 .55em #ff6a00, .55em 0 .8em #e03a00b3; }
+  0% { color: #fffbe8; text-shadow: calc(var(--side) * -.03em) 0 .05em #fff, calc(var(--side) * .1em) 0 .25em #ffd97a, calc(var(--side) * .35em) 0 .5em #ff8a1e, calc(var(--side) * .65em) 0 .8em #ff4d00; }
+  35% { color: #ffe2a0; text-shadow: calc(var(--side) * -.03em) 0 .04em #fff3c4, calc(var(--side) * .1em) 0 .28em #ffb23e, calc(var(--side) * .3em) 0 .55em #ff6a00, calc(var(--side) * .55em) 0 .8em #e03a00b3; }
 }
