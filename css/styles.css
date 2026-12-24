@@ -1,0 +1,74 @@
+/* Nachrichtenstile. Klassen setzt src/ui/style.js auf die Blase (oder direkt auf Text bzw. Eingabefeld).
+   Die Schrift gilt nur für .msg-text, damit Uhrzeit, Name und Zitat in der Blase normal bleiben. */
+@font-face { font-family: 'Msg Mittelerde'; src: url('../fonts/mittelerde.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Schwung'; src: url('../fonts/schwung.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Suetterlin'; src: url('../fonts/suetterlin.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Technik'; src: url('../fonts/technik.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Herzlich'; src: url('../fonts/herzlich.woff2') format('woff2'); font-display: swap; }
+
+/* --s-line: Zeilenhöhe in em, --s-base: Abstand Zeilenoberkante → Schreiblinie in em (für das Schulheft) */
+.msg-style { --s-font: var(--body); --s-size: 1rem; --s-line: 1.4; --s-base: 1.16; color: var(--msg-ink); }
+.msg-style .msg-text, .msg-style:not(:has(.msg-text)) {
+  font-family: var(--s-font); font-size: calc(var(--s-size) * var(--msg-scale, 1)); line-height: var(--s-line); font-weight: 400;
+  color: var(--msg-ink); overflow-wrap: anywhere;
+}
+.s-mittelerde { --s-font: 'Msg Mittelerde', 'Luminari', Georgia, serif; --s-size: 1.05rem; --s-line: 1.5; --s-base: 1.17; }
+.s-schwung { --s-font: 'Msg Schwung', 'Snell Roundhand', cursive; --s-size: 1.6rem; --s-line: 1.3; --s-base: .95; word-spacing: .1em; }
+.s-suetterlin { --s-font: 'Msg Suetterlin', cursive; --s-size: 1.5rem; --s-line: 1.6; --s-base: 1.15; }
+.s-technik { --s-font: 'Msg Technik', ui-monospace, 'Cascadia Mono', Menlo, monospace; --s-size: 1.05rem; --s-line: 1.45; --s-base: 1.13; }
+.s-herzlich { --s-font: 'Msg Herzlich', 'Segoe Print', cursive; --s-size: 1rem; --s-line: 1.55; --s-base: 1.22; }
+
+/* Tinten: hell/dunkel folgt dem Papier (color-scheme), nicht nur dem System */
+.ink-normal { --msg-ink: light-dark(#221a26, #f0eaf2); }
+.ink-sepia { --msg-ink: light-dark(#5a3413, #ecc9a0); }
+.ink-blau { --msg-ink: light-dark(#1c3f94, #adc8ff); }
+.ink-gruen { --msg-ink: light-dark(#17572c, #7ee29b); }
+.ink-rot { --msg-ink: light-dark(#9c1c1c, #ffaea6); }
+.ink-beere { --msg-ink: light-dark(#8f1650, #ffabd0); }
+.ink-violett { --msg-ink: light-dark(#5a2c97, #d5bcff); }
+.ink-gold { --msg-ink: light-dark(#6f4a00, #f5c95c); }
+
+/* Links und Hashtags bleiben auf jedem Papier erkennbar */
+.msg-style { --link: light-dark(#0b4f96, #9bcbff); --thread: light-dark(#7a4600, #f3bd58); --muted: light-dark(#5d5163, #bdb1c4); }
+.msg-style .msg-link { color: var(--link); text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: .15em; }
+.msg-style .msg-tag { color: var(--thread); text-decoration: none; }
+.msg-style:not(.s-klar) .msg-tag { font-weight: 400; }                                 /* die Schriften haben nur einen Schnitt */
+.s-suetterlin .msg-link { font: .66em/1 var(--body); }      /* Adressen müssen für alle lesbar bleiben */
+
+/* Papiere. „blase“ lässt den Hintergrund der Blase stehen. Doppelte Klasse, damit sie .own/.other und Eingabefelder schlagen. */
+.paper-pergament, .paper-schulheft, .paper-rose { color-scheme: light; }
+.paper-terminal, .paper-nacht { color-scheme: dark; }
+.msg-style.msg-style.paper-pergament { background: radial-gradient(120% 140% at 50% 40%, #f7ecd0 45%, #ecd9ae) #f3e6c6; box-shadow: inset 0 0 0 1px #d9c08a, inset 0 0 14px #cda96a4d; }
+.msg-style.msg-style.paper-schulheft { background: #fdfcf6; box-shadow: inset 0 0 0 1px #d8dbe4; }
+.msg-style.msg-style.paper-terminal { background: repeating-linear-gradient(#0c1410 0 2px, #0f1914 2px 4px); box-shadow: inset 0 0 0 1px #24493a; }
+.msg-style.msg-style.paper-rose { background: linear-gradient(160deg, #fff1f1, #fbdfe4); box-shadow: inset 0 0 0 1px #f1c3cd; }
+.msg-style.msg-style.paper-nacht {
+  background:
+    radial-gradient(circle at 98% 46%, #ffffff8c 0 .7px, transparent 1.4px), radial-gradient(circle at 93% 7%, #ffffffa6 0 .9px, transparent 1.6px),
+    radial-gradient(circle at 62% 95%, #ffffff73 0 .7px, transparent 1.4px), radial-gradient(circle at 1.5% 82%, #ffffff66 0 .8px, transparent 1.5px),
+    linear-gradient(170deg, #11183a, #241a4a);
+  box-shadow: inset 0 0 0 1px #3a3f74;
+}
+
+/* Schulheft: Linien liegen am Text und laufen beim Eingabefeld mit. Eine Linie je Zeile, knapp unter der Schrift … */
+.paper-schulheft .msg-text, .msg-style.msg-style.paper-schulheft:not(:has(.msg-text)) {
+  --rule: #b9cbe8;
+  background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0);
+  background-size: 100% calc(var(--s-line) * 1em); background-position: 0 calc((var(--s-base) + .1 - var(--s-line)) * 1em);
+  background-origin: content-box; background-attachment: local;
+}
+/* … bei Sütterlin die Lineatur 1:1:1 für Ober-, Mittel- und Unterlänge (die Schrift ist genau so gebaut) */
+.s-suetterlin.paper-schulheft .msg-text, .msg-style.msg-style.s-suetterlin.paper-schulheft:not(:has(.msg-text)) {
+  background-image: linear-gradient(transparent calc(100% - 1px), #a9c0e6 0), linear-gradient(transparent calc(100% - 1px), #dbe4f3 0);
+  background-size: 100% 1.6em, 100% .4em; background-position: 0 -.42em, 0 -.02em;
+}
+
+/* Kleine Eigenheiten, nur in Blasen (.msg-text), nie im Eingabefeld */
+.s-mittelerde .msg-text::first-letter { font-size: 1.55em; line-height: 0; color: light-dark(#96271a, #ffb09a); }
+.s-herzlich .msg-text { position: relative; isolation: isolate; }
+.s-herzlich .msg-text::before {
+  content: '♥\FE0E' / ''; position: absolute; z-index: -1; right: 0; bottom: 0; font: 1.45em/1 var(--body); rotate: 10deg;
+  color: light-dark(#e2508c, #c25586); opacity: .2; text-shadow: -.95em .12em 0 currentColor; pointer-events: none;
+}
+.s-technik .msg-text::before { content: '› ' / ''; opacity: .6; }
+textarea.msg-style::placeholder, input.msg-style::placeholder { color: currentColor; opacity: .75; }
