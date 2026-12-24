@@ -24,7 +24,7 @@ const ICONS = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',
   search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5L20 20', smile: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8.8 14a4 4 0 0 0 6.4 0M9.3 9.8h.01M14.7 9.8h.01',
   style: 'M3.5 18L8.5 6l5 12M5.2 14h6.6M20.5 18v-6.5M20.5 14.7a2.8 3 0 1 1-5.6 0 2.8 3 0 0 1 5.6 0z',
-  more: 'M12 6h.01M12 12h.01M12 18h.01', reply: 'M9.5 7L4.5 12l5 5M5 12h8.5a6 6 0 0 1 6 6v.5', edit: 'M5 19l.8-3.8L16 5l3 3L8.8 18.2 5 19z',
+  more: 'M12 5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM12 11.1a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM12 17.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z', reply: 'M9.5 7L4.5 12l5 5M5 12h8.5a6 6 0 0 1 6 6v.5', edit: 'M5 19l.8-3.8L16 5l3 3L8.8 18.2 5 19z',
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7', copy: 'M9 9h10v10.5H9zM15 9V4.5H5V15h4', retry: 'M19 12a7 7 0 1 1-2-5l2 2M19 5v4h-4',
   user: 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.8 19.5a7.2 6 0 0 1 14.4 0', users: 'M9 5.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3 19a6 5.2 0 0 1 12 0M16 6a3 3 0 0 1 0 5.8M17.5 14.3A5.3 5 0 0 1 21 19',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', bluetooth: 'M7 8l10 8-5 4V4l5 4-10 8', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z',
@@ -78,7 +78,9 @@ export function toast(text, ms = 3200) {
   if (!box) document.body.append(box = h('div', { id: 'toasts', role: 'status', popover: 'manual' }));
   const t = h('div', { class: 'toast' }, text);
   box.append(t);
-  setTimeout(() => t.remove(), ms);
+  if (box.matches(':popover-open')) box.hidePopover();
+  box.showPopover(); // neu geöffnet liegt es auch über offenen Dialogen
+  setTimeout(() => { t.remove(); if (!box.children.length) box.hidePopover(); }, ms);
 }
 
 /** Avatar aus Initialen; Farbe folgt dem Schlüssel. Fremde Profilbilder laden wir nicht (verrät die IP). */

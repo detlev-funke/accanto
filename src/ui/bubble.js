@@ -1,0 +1,90 @@
+// Eine Nachricht als Blase. Bekommt eine „view“ vom Chat-Bildschirm:
+// { ctx, m, tag, group, query, plain: Set, observe(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
+import { extractTags, isEmojiOnly } from '../core/text.js';
+import { fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
+import { audioNode, fileNode, imageNode } from './bubble-media.js';
+import { richText } from './richtext.js';
+import { applyStyle } from './style.js';
+
+const TYPE = { image: ['image', 'Bild'], audio: ['mic', 'Sprachnachricht'], file: ['file', 'Datei'] };
+/** Kurzfassung für Zitat und Antwortleiste. */
+export function summary(msg) {
+  if (!msg) return h('span', {}, 'Nachricht nicht verfügbar');
+  if (msg.deleted) return h('span', {}, 'Nachricht gelöscht');
+  const [sign, label] = TYPE[msg.type] ?? [];
+  return h('span', {}, sign && icon(sign), sign ? msg.type === 'file' && msg.file.name || label : msg.text.slice(0, 300));
+}
+
+/** Wird die Nachricht gerade ohne Stil gezeigt? Einzeln umschaltbar, gegenüber der allgemeinen Einstellung. */
+export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
+
+const hue = pubkey => ({ '--h': parseInt(pubkey.slice(0, 6), 16) % 360 });
+
+export function bubble(msg, view, { first, last }) {
+  const { m } = view, name = m.displayName(msg.from);
+  const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && isEmojiOnly(msg.text);
+  const inline = msg.type === 'text' ? extractTags(msg.text) : [];
+  const threads = msg.deleted ? [] : msg.tags.filter(t => t !== view.tag && !inline.includes(t));
+  const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
+  const cards = msg.deleted ? [] : linkCards(msg.links);
+  const reactions = reactionRow(msg, view);
+  const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), 'Nachricht gelöscht') : content(msg, view);
+
+  const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
+    view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hue(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
+    threads.length > 0 && h('div', { class: 'msg-threads' }, threads.map(t => h('button', { type: 'button', class: 'msg-thread', 'aria-label': `Thread ${t} öffnen`, onclick: () => view.openTag(t) }, `#${t}`))),
+    msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
+    body, cards, meta(msg, view, styled, plain));
+  // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
+  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
+  if (styled && !plain) applyStyle(box, msg.style);
+
+  return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? 'Du' : name}, ${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
+    h('span', { class: 'swipe-hint' }, icon('reply')),
+    h('div', { class: 'msg-line' }, box, iconBtn('more', 'Mehr zu dieser Nachricht', () => view.actions(msg), { class: 'icon-btn msg-more' })),
+    reactions);
+}
+
+function content(msg, view) {
+  if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
+  return view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
+}
+
+function quote(original, msg, view) {
+  const known = original && !original.deleted;
+  return h('button', { type: 'button', class: 'quote', disabled: !original, vars: original ? hue(original.from) : {}, 'aria-label': original ? 'Zur beantworteten Nachricht' : null, onclick: () => view.jump(msg.replyTo) },
+    known && h('b', {}, original.mine ? 'Du' : view.m.displayName(original.from)), summary(original));
+}
+
+// Nur die Adresse zeigen: Eine Vorschau zu laden, würde der Seite deine IP verraten.
+function linkCards(links) {
+  return links.slice(0, 3).map(href => {
+    const url = new URL(href), path = `${url.pathname}${url.search}`.replace(/\/$/, '');
+    return h('a', { class: 'link-card', href, target: '_blank', rel: 'noopener noreferrer' }, icon('link'),
+      h('span', { class: 'grow' }, h('b', {}, url.hostname.replace(/^www\./, '')), path && h('span', { class: 'ellipsis' }, path)));
+  });
+}
+
+function meta(msg, view, styled, plain) {
+  const el = h('div', { class: 'meta' },
+    // Nicht jeder liest Sütterlin: der Weg zur Klarschrift steht direkt an der Nachricht.
+    styled && msg.style.id === 'suetterlin' && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? 'Im Stil zeigen' : 'Klar lesen'),
+    msg.editedAt && !msg.deleted && h('span', {}, 'bearbeitet'),
+    h('time', {}, fmtTime(msg.ts)));
+  if (msg.mine && !msg.deleted) {
+    if (msg.status === 'failed') el.append(h('button', { type: 'button', class: 'meta-btn failed', onclick: () => { view.m.retry(); toast('Wird noch einmal gesendet'); } }, icon('warn'), 'Erneut senden'));
+    else el.append(msg.status === 'pending' ? icon('clock', 'Wird gesendet') : icon('check', 'Gesendet'));
+  }
+  return el;
+}
+
+function reactionRow(msg, view) {
+  const byEmoji = new Map(), me = view.m.me.pubkey;
+  for (const [who, emoji] of Object.entries(msg.reactions)) byEmoji.set(emoji, [...(byEmoji.get(emoji) ?? []), who]);
+  if (!byEmoji.size) return null;
+  return h('div', { class: 'reactions' }, [...byEmoji].map(([emoji, who]) => {
+    const mine = who.includes(me), names = who.map(p => p === me ? 'Du' : view.m.displayName(p)).join(', ');
+    return h('button', { type: 'button', class: 'reaction', 'aria-pressed': String(mine), 'aria-label': `${emoji} von ${names}`, title: names, onclick: () => view.m.react(msg.id, mine ? null : emoji).catch(e => toast(e.message)) },
+      emoji, who.length > 1 && h('span', {}, who.length));
+  }));
+}

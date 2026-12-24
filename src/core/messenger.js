@@ -281,8 +281,9 @@ export class Messenger extends EventTarget {
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
     this.convs.delete(id); await this.store.delete('convs', id); this.#emit('conversations');
   }
-  async markRead(id) {
-    const unread = this.#list(id).filter(m => m.unread);
+  /** tag: nur Nachrichten dieses Threads */
+  async markRead(id, tag) {
+    const unread = this.#list(id).filter(m => m.unread && (!tag || m.tags.includes(tag)));
     for (const m of unread) { m.unread = false; await this.store.put('messages', m); }
     if (unread.length) this.#emit('conversations');
   }
@@ -310,14 +311,14 @@ export class Messenger extends EventTarget {
     if ([DELETE, REACTION, EDIT].includes(rumor.kind)) return this.#addOp(rumor);
   }
 
-  async #addMessage(r, peers, mine) {
+  async #addMessage(r, peers, mine, status = null) {
     if (this.msgs.has(r.id)) return;
     const conv = this.#convId(peers), text = r.kind === FILE ? '' : r.content;
     const file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : 'text', type: file ? fileType(file.mime) : 'text',
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags),
-      links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: !mine && r.created_at > this.loginTs - DAY,
+      links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, unread: !mine && r.created_at > this.loginTs - DAY,
     };
     this.msgs.set(msg.id, msg);
     const list = this.#list(conv); let i = list.length;
@@ -427,9 +428,8 @@ export class Messenger extends EventTarget {
     if (conv.peers.length > 1 && conv.subject) all.push(['subject', conv.subject]);
     const rumor = nostr.createRumor({ kind, content, tags: all, created_at: this.#nextTs(convId) }, this.me.pubkey);
     if (utf8ToBytes(JSON.stringify(rumor)).length > 40_000) throw new Error('Die Nachricht ist zu lang');
-    const msg = await this.#addMessage(rumor, conv.peers, true);
-    msg.status = 'pending'; await this.store.put('messages', msg);
-    await this.markRead(convId);
+    const msg = await this.#addMessage(rumor, conv.peers, true, 'pending');
+    await this.markRead(convId, thread && cleanTag(thread));
     await this.#dispatch(rumor, conv.peers);
     return msg;
   }

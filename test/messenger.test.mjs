@@ -130,6 +130,13 @@ describe('Messenger', { concurrency: true }, () => {
     assert.deepEqual(await texts(b2, fromA), ['neu']); assert.equal(a.message(m1.id).text, 'weg damit');
   });
 
+  test('Gelesen je Thread', async () => {
+    const [a, b, toB, fromA] = await pair(s);
+    await a.send(toB, { text: 'im Chat' }); const m = await a.send(toB, { text: 'im Thread', thread: 'fest' }); await got(b, m.id);
+    await until(() => b.conversation(fromA).unread === 2, 'beide ungelesen');
+    await b.markRead(fromA, 'fest'); assert.equal(b.conversation(fromA).unread, 1);
+  });
+
   test('Suche: Teilwörter, mehrere Wörter, Kontakte', async () => {
     const [a, , toB] = await pair(s);
     await a.renameContact(toB, 'Jürgen Groß');
@@ -150,6 +157,14 @@ describe('Verbindung', { concurrency: true }, () => {
     const s2 = await startServer({ port }); await Promise.all([a.wake(), b.wake()]);
     await got(b, m.id, () => true); await got(a, m.id, x => x.status === 'sent');
     a.stop(); b.stop(); await s2.close();
+  });
+  test('Abgelehnt: Status „failed“, erneutes Senden stellt zu', async () => {
+    const s = await startServer({ port: 0 }); const [a, b, toB] = await pair(s);
+    s.reject = true;
+    const m = await a.send(toB, { text: 'zweiter Versuch' }); await got(a, m.id, x => x.status === 'failed');
+    s.reject = false; a.retry();
+    await got(b, m.id); await got(a, m.id, x => x.status === 'sent');
+    a.stop(); b.stop(); await s.close();
   });
   test('Relay mit Anmeldepflicht (NIP-42)', async () => {
     const s = await startServer({ port: 0, requireAuth: true }); const [a, b, toB] = await pair(s);

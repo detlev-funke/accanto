@@ -13,6 +13,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 
 export async function startServer({ port = 8787, requireAuth = false } = {}) {
   const events = new Map(), blobs = new Map(), clients = new Set();
+  const control = {}; // reject = true: Relay lehnt alles ab (Tests)
 
   // --- Relay ---
   const matches = (f, e) => (!f.ids || f.ids.includes(e.id)) && (!f.kinds || f.kinds.includes(e.kind)) && (!f.authors || f.authors.includes(e.pubkey))
@@ -23,6 +24,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
     if (type === 'EVENT') {
       const e = args[0];
       if (!verifyEvent(e)) return send('OK', e?.id ?? '', false, 'invalid: Signatur');
+      if (control.reject) return send('OK', e.id, false, 'blocked: Test');
       if (e.kind < 20000 || e.kind >= 30000) {
         if ([0, 3].includes(e.kind) || (e.kind >= 10000 && e.kind < 20000)) for (const old of events.values()) if (old.kind === e.kind && old.pubkey === e.pubkey) {
           if (old.created_at > e.created_at) return send('OK', e.id, true, 'duplicate: neuer vorhanden');
@@ -107,7 +109,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
   server.on('upgrade', onUpgrade);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
   const actual = server.address().port;
-  return { port: actual, http: `http://localhost:${actual}`, relay: `ws://localhost:${actual}/relay`, events, blobs, dropClients: () => clients.forEach(c => c.kill()), close: () => { clients.forEach(c => c.kill()); server.closeAllConnections(); return new Promise(r => server.close(r)); } };
+  return Object.assign(control, { port: actual, http: `http://localhost:${actual}`, relay: `ws://localhost:${actual}/relay`, events, blobs, dropClients: () => clients.forEach(c => c.kill()), close: () => { clients.forEach(c => c.kill()); server.closeAllConnections(); return new Promise(r => server.close(r)); } });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

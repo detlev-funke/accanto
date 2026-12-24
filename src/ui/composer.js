@@ -1,0 +1,164 @@
+// Eingabe: Text, Stil, Emojis, Anhänge und Sprachnotizen.
+import { replaceEmoticons } from '../core/text.js';
+import { stopAudio } from './bubble-media.js';
+import { summary } from './bubble.js';
+import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { emojiPanel } from './emoji-picker.js';
+import { openImageSheet } from './image-sheet.js';
+import { createStyleBar } from './style-bar.js';
+import { applyStyle } from './style.js';
+import { enqueue } from './uploads.js';
+
+const drafts = new Map(); // je Chat und Thread, nur solange die App offen ist
+const touch = matchMedia('(hover: none) and (pointer: coarse)');
+const isImage = f => f.type.startsWith('image/');
+
+/** on: { sent() } */
+export function createComposer({ ctx, conv, tag, on }) {
+  const { m, platform } = ctx, key = `${conv.id}/${tag ?? ''}`;
+  let style = null, replyTo = null, editing = null, parked = null, recorder = null, dead = false;
+
+  // --- Aufbau ---
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? `Nachricht im Thread ${tag}` : 'Nachricht', placeholder: tag ? `In #${tag} schreiben` : 'Nachricht', autocapitalize: 'sentences', oninput: () => grow() });
+  const context = h('div', { class: 'context', hidden: true });
+  const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); document.fonts.ready.then(grow); } });
+  const drawer = h('div', { class: 'drawer', hidden: true });
+  let drawerKind = null, panel;
+  // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
+  const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
+  const clipBtn = iconBtn('clip', 'Bild oder Datei anhängen', () => attach(), keep);
+  const emojiBtn = iconBtn('smile', 'Emojis', () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
+  const styleBtn = iconBtn('style', 'Stil dieser Nachricht', () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
+  const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
+  const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': 'Bilder auswählen', onchange: () => picked(images, addFiles) });
+  const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': 'Dateien auswählen', onchange: () => picked(files, sendFiles) });
+  const recording = h('div', { class: 'recording', hidden: true });
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, emojiBtn, styleBtn), sendBtn);
+  const el = h('div', { class: 'composer' }, context, drawer, row, recording, images, files);
+
+  const canSend = () => editing || field.value.trim();
+  function grow() {
+    row.style.minHeight = `${row.offsetHeight}px`; // beim Messen darf der Verlauf darüber nicht rucken
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+    row.style.minHeight = '';
+    const mode = editing ? 'check' : field.value.trim() ? 'send' : 'mic';
+    if (sendBtn.dataset.mode === mode) return;
+    sendBtn.dataset.mode = mode;
+    sendBtn.replaceChildren(icon(mode));
+    sendBtn.setAttribute('aria-label', { check: 'Änderung speichern', send: 'Senden', mic: 'Sprachnachricht aufnehmen' }[mode]);
+    sendBtn.title = sendBtn.getAttribute('aria-label');
+  }
+  function toggleDrawer(kind) {
+    drawerKind = drawerKind === kind ? null : kind;
+    drawer.hidden = !drawerKind;
+    emojiBtn.setAttribute('aria-expanded', String(drawerKind === 'emoji')); styleBtn.setAttribute('aria-expanded', String(drawerKind === 'style'));
+    if (drawerKind) drawer.replaceChildren(kind === 'emoji' ? panel ??= emojiPanel(insert) : styleBar.el);
+    if (drawerKind === 'emoji') touch.matches ? field.blur() : drawer.querySelector('input').focus();
+  }
+  const insert = emoji => { field.setRangeText(emoji, field.selectionStart, field.selectionEnd, 'end'); grow(); };
+
+  // --- Antworten und Bearbeiten ---
+  function setContext() {
+    const msg = editing ?? (replyTo && m.message(replyTo));
+    context.hidden = !msg;
+    if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
+      h('div', { class: 'grow' }, h('b', {}, editing ? 'Nachricht bearbeiten' : `Antwort an ${msg.mine ? 'dich' : m.displayName(msg.from)}`), h('div', { class: 'ellipsis muted' }, summary(msg))),
+      iconBtn('close', editing ? 'Bearbeiten abbrechen' : 'Antwort verwerfen', cancelContext));
+  }
+  function cancelContext() { if (editing) stopEditing(); else { replyTo = null; setContext(); } field.focus(); }
+  function reply(msg) { stopEditing(); replyTo = msg.id; setContext(); field.focus(); }
+  function edit(msg) {
+    parked ??= { text: field.value, style, replyTo };
+    editing = msg; field.value = msg.text; styleBar.set(msg.style); setContext(); grow(); field.focus();
+    field.setSelectionRange(msg.text.length, msg.text.length);
+  }
+  function stopEditing() { if (!editing) return; editing = null; restore(parked); parked = null; }
+  function restore(d) { field.value = d?.text ?? ''; replyTo = d?.replyTo ?? null; styleBar.set(d?.style ?? null); setContext(); grow(); }
+
+  // --- Senden ---
+  const outgoing = () => { const text = field.value.trim(); return m.settings.emoticons ? replaceEmoticons(text) : text; };
+  async function send() {
+    const text = outgoing();
+    if (editing) {
+      const msg = editing;
+      if (!text) return toast('Zum Entfernen kannst du die Nachricht löschen');
+      try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(e.message); }
+      return;
+    }
+    const draft = { text: field.value, style, replyTo };
+    restore(null); // sofort leeren, damit ein zweites Enter nichts doppelt sendet
+    if (drawerKind) toggleDrawer(drawerKind);
+    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, thread: tag }); on.sent(msg); } catch (e) {
+      if (!field.value) restore(draft);
+      toast(e.message);
+    }
+  }
+  field.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches) { e.preventDefault(); if (canSend()) send(); }
+    if (e.key === 'Escape' && (editing || replyTo)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
+  });
+
+  // --- Anhänge ---
+  const attach = () => menuSheet([{ icon: 'image', label: 'Bilder', run: () => images.click() }, { icon: 'file', label: 'Datei', run: () => files.click() }], { title: 'Anhängen' });
+  function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
+  const takeReply = () => { const id = replyTo; replyTo = null; setContext(); return id; };
+  function submit(jobs) {
+    const id = takeReply();
+    enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, replyTo: i ? null : id })));
+    on.sent();
+  }
+  function addFiles(list) {
+    stopEditing();
+    const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
+    if (pics.length) openImageSheet(ctx, pics, (chosen, encode) => {
+      const jobs = chosen.map(f => ({ kind: 'image', preview: f, prepare: () => encode(f) })), text = outgoing();
+      // Getippter Text folgt den Bildern als eigene Nachricht.
+      if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const id = replyTo; restore(null); replyTo = id; }
+      submit(jobs);
+    });
+    else if (rest.length) confirmSheet({ title: rest.length > 1 ? `${rest.length} Dateien senden?` : 'Datei senden?', text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: 'Senden' }).then(ok => ok && sendFiles(rest));
+  }
+  function sendFiles(list) {
+    submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type, name: f.name } })));
+  }
+  field.addEventListener('paste', e => { const list = [...e.clipboardData.files]; if (list.length) { e.preventDefault(); addFiles(list); } });
+
+  // --- Sprachnotiz ---
+  async function record() {
+    if (recorder) return;
+    stopAudio();
+    const me = recorder = {}, meter = h('div', { class: 'meter', 'aria-hidden': 'true' }), time = h('span', { class: 'rec-time', role: 'timer' }, '0:00');
+    const finish = () => { clearInterval(me.timer); recorder = null; recording.hidden = true; row.hidden = false; };
+    const drop = iconBtn('trash', 'Aufnahme verwerfen', () => { finish(); me.rec?.cancel(); field.focus(); });
+    const done = h('button', { type: 'button', class: 'send', 'aria-label': 'Sprachnachricht senden', title: 'Sprachnachricht senden', disabled: true, onclick: async () => {
+      finish();
+      try {
+        const { bytes, mime, duration, waveform } = await me.rec.stop();
+        submit([{ kind: 'audio', duration, prepare: () => ({ bytes, mime, duration, waveform }) }]);
+      } catch (e) { toast(e.message); }
+    } }, icon('send'));
+    me.cancel = () => { finish(); me.rec?.cancel(); };
+    recording.replaceChildren(drop, h('span', { class: 'rec-dot' }), time, meter, done);
+    recording.hidden = false; row.hidden = true;
+    try {
+      const rec = await platform.startRecording({ onLevel: v => { meter.append(h('i', { vars: { '--v': Math.round(v * 100) } })); if (meter.childElementCount > 80) meter.firstChild.remove(); } });
+      if (dead || recorder !== me) return rec.cancel(); // inzwischen verworfen oder Chat verlassen
+      me.rec = rec; done.disabled = false; done.focus();
+      const t0 = Date.now();
+      me.timer = setInterval(() => { time.textContent = fmtDuration((Date.now() - t0) / 1000); }, 200);
+    } catch (e) { if (recorder === me) { finish(); toast(e.message, 5000); } }
+  }
+
+  restore(drafts.get(key));
+  return {
+    el, reply, edit, addFiles, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
+    /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
+    forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
+    destroy() {
+      dead = true; recorder?.cancel();
+      const d = editing ? parked : { text: field.value, style, replyTo };
+      d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
+    },
+  };
+}

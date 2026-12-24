@@ -1,0 +1,244 @@
+// Chat-Bildschirm: Kopf, Thread-Leiste, Verlauf und Eingabe. Dieselbe Ansicht zeigt den ganzen Chat oder einen Hashtag-Thread.
+import { stopAudio } from './bubble-media.js';
+import { bubble } from './bubble.js';
+import { createChatSearch } from './chat-search.js';
+import { createComposer } from './composer.js';
+import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { trusted } from './files.js';
+import { attachGestures, openActions } from './message-actions.js';
+import { onUploads, uploadsFor } from './uploads.js';
+import { openViewer } from './viewer.js';
+
+const PAGE = 60, GROUP_GAP = 300;
+const plain = new Set(); // Nachrichten, deren Stil der Nutzer hier umgeschaltet hat
+let previous = null; // der eben verlassene Chat, für „Zurück zum Chat“ ohne doppelten Verlaufseintrag
+
+export function render(root, { id, tag, msgId }, ctx) {
+  const { m } = ctx;
+  let conv = m.conversation(id);
+  if (!conv) {
+    root.append(h('header', { class: 'bar' }, iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' })), h('div', { class: 'empty' }, h('p', {}, 'Dieses Gespräch gibt es hier nicht.')));
+    return () => {};
+  }
+  const fromChat = previous?.id === id && !previous.tag;
+  const toChat = () => fromChat ? history.back() : ctx.go(`chat/${id}`, { replace: true });
+  const notes = conv.peers[0] === m.me.pubkey;
+
+  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null;
+  const nodes = new Map(), versions = new Map(), media = new Map();
+  const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': 'Threads', hidden: true });
+  const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? `Thread ${tag}` : 'Nachrichten' });
+  const scroller = h('div', { class: 'scroll chat-scroll', onscroll: onScroll }, timeline);
+  const count = h('span', { class: 'badge', hidden: true }), down = h('button', { type: 'button', class: 'to-bottom', hidden: true, 'aria-label': 'Nach unten', onclick: () => toBottom() }, icon('down'), count);
+  const foot = h('div', { class: 'chat-foot' });
+  root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
+  root.append(head, threads, h('div', { class: 'chat-body' }, scroller, down), foot);
+
+  // --- Was Blasen vom Bildschirm brauchen ---
+  const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { seen.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin: '500px' });
+  const view = {
+    ctx, m, tag, plain, group: conv.group, query: '', loaded: new Set(),
+    observe(el, fn) { el.onseen = fn; seen.observe(el); },
+    // Medien überleben das Neuzeichnen einer Blase, sonst flackern Bilder und die Wiedergabe bricht ab.
+    mediaNode(msg, build) { const k = `${msg.id} ${trusted(ctx, msg)}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
+    openTag: t => t === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(t)}`),
+    jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast('Nachricht nicht verfügbar'),
+    actions: msg => openActions(view, msg, { reply: x => composer?.reply(x), edit: x => composer?.edit(x), togglePlain: view.togglePlain }),
+    togglePlain(msg) { plain.has(msg.id) ? plain.delete(msg.id) : plain.add(msg.id); touch(msg.id); paint(); },
+    viewImage(msg) {
+      const images = everything.filter(x => x.type === 'image' && !x.deleted && (trusted(ctx, x) || view.loaded.has(x.id)));
+      openViewer(ctx, images, images.findIndex(x => x.id === msg.id));
+    },
+  };
+  const touch = mid => versions.set(mid, (versions.get(mid) ?? 0) + 1);
+
+  // --- Verlauf ---
+  /** Gleicht den sichtbaren Ausschnitt mit den Nachrichten ab; nur Geändertes wird neu gebaut. */
+  function paint() {
+    const at = anchor ? all.indexOf(anchor) : -1;
+    from = at >= 0 ? at : Math.max(0, all.length - PAGE);
+    anchor = all[from] ?? null;
+    const wanted = []; let day = '';
+    for (let i = from; i < all.length; i++) {
+      const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[i + 1];
+      if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
+      const first = !joins(before, msg) || i === from, last = !joins(msg, after);
+      wanted.push([msg.id, `${first} ${last} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last })]);
+    }
+    for (const up of uploadsFor(id, tag)) wanted.push([up.key, '', () => up.node]);
+    if (!wanted.length) wanted.push(['empty', '', emptyHint]);
+
+    const ref = stick ? null : topVisible(), refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
+    const keys = new Set(wanted.map(w => w[0]));
+    for (const [k, { el }] of nodes) if (!keys.has(k)) { el.remove(); nodes.delete(k); }
+    let cursor = timeline.firstChild;
+    for (const [k, sig, build] of wanted) {
+      const old = nodes.get(k);
+      let el = old?.el;
+      if (old?.sig !== sig) {
+        el = build();
+        if (old) { if (cursor === old.el) cursor = el; const focus = old.el.contains(document.activeElement); old.el.replaceWith(el); if (focus) el.querySelector('.msg-more')?.focus({ preventScroll: true }); }
+        nodes.set(k, { el, sig });
+      }
+      if (cursor === el) cursor = el.nextSibling; else timeline.insertBefore(el, cursor);
+    }
+    if (stick) settle();
+    else if (nodes.has(ref)) scroller.scrollTop += nodes.get(ref).el.getBoundingClientRect().top - refTop;
+    showDown();
+  }
+  const joins = (a, b) => a && b && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
+  function topVisible() {
+    const top = scroller.getBoundingClientRect().top;
+    return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
+  }
+  const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, 'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.')]
+    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')]);
+
+  let size = '';
+  const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;
+  const settle = () => { size = sizeNow(); if (stick) scroller.scrollTop = scroller.scrollHeight; };
+  function onScroll() {
+    // Hat sich nur die Größe geändert (Tastatur, Eingabefeld), hat niemand gescrollt.
+    if (stick && size !== sizeNow()) return settle();
+    const stuck = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60;
+    if (stuck !== stick) { stick = stuck; if (stuck) missed = 0; showDown(); }
+    if (scroller.scrollTop < 600) loadOlder();
+  }
+  function loadOlder() {
+    if (!from) return;
+    anchor = all[Math.max(0, from - PAGE)];
+    timeline.setAttribute('aria-busy', 'true'); // Vorleseprogramme sollen Altes nicht ansagen
+    paint();
+    timeline.removeAttribute('aria-busy');
+  }
+  function showDown() { down.hidden = stick; count.hidden = !missed; count.textContent = missed; down.setAttribute('aria-label', missed ? `Nach unten, ${missed} neue` : 'Nach unten'); }
+  function toBottom() { stick = true; missed = 0; settle(); showDown(); }
+  function reveal(mid) {
+    const i = all.findIndex(x => x.id === mid);
+    if (i < 0) return toast('Nachricht nicht verfügbar');
+    stick = false;
+    if (i < from + 5) { anchor = all[Math.max(0, i - 20)]; paint(); }
+    const { el } = nodes.get(mid);
+    el.scrollIntoView({ block: 'center' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    showDown();
+  }
+
+  async function refresh() {
+    planned = 0;
+    everything = await m.messages(id);
+    if (dead) return;
+    all = tag ? everything.filter(x => x.tags.includes(tag)) : everything;
+    paint(); showThreads(); markRead();
+    if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
+  }
+  // Viele Ereignisse auf einmal (Nachladen) ergeben einen einzigen Durchlauf.
+  const schedule = () => { planned ||= setTimeout(refresh, 16); };
+  function markRead() {
+    if (!document.hidden) m.markRead(id, tag); // im Thread gilt nur dessen Inhalt als gelesen
+  }
+
+  // --- Kopf und Threads ---
+  let headSig;
+  function showHead(force) {
+    conv = m.conversation(id) ?? conv;
+    view.group = conv.group;
+    const sig = `${conv.name} ${conv.peers.length}`;
+    if (!force && sig === headSig) return;
+    headSig = sig;
+    if (tag) return head.replaceChildren(iconBtn('back', 'Zurück zum Chat', toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, `Thread in „${conv.name}“`)), iconBtn('search', 'In diesem Chat suchen', () => search.open()));
+    head.replaceChildren(iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' }),
+      h('button', { type: 'button', class: 'chat-who', 'aria-label': `${conv.name}, Infos`, onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
+      iconBtn('search', 'In diesem Chat suchen', () => search.open()),
+      iconBtn('more', 'Mehr', () => menuSheet([
+        { icon: conv.group ? 'users' : 'user', label: 'Infos', run: () => ctx.go(`info/${id}`) },
+        { icon: 'image', label: 'Bilder', run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: 'Links', run: () => ctx.go(`media/link/${id}`) },
+        { icon: 'file', label: 'Dateien', run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: 'Sprachnachrichten', run: () => ctx.go(`media/audio/${id}`) },
+      ], { title: conv.name })));
+  }
+  function showThreads() {
+    if (tag) return;
+    const tags = new Map();
+    for (const x of everything) if (!x.deleted) for (const t of x.tags) { const e = tags.get(t) ?? { n: 0, ts: 0 }; e.n++; e.ts = x.ts; tags.set(t, e); }
+    // Viel benutzt zählt, verblasst aber mit den Tagen seit der letzten Nachricht.
+    const rank = ({ n, ts }) => n / (1 + (Date.now() / 1000 - ts) / 86400);
+    const sorted = [...tags].sort((a, b) => rank(b[1]) - rank(a[1]) || a[0].localeCompare(b[0], 'de')), sig = sorted.map(([t, e]) => `${t} ${e.n}`).join();
+    if (threads.dataset.sig === sig) return;
+    threads.dataset.sig = sig; threads.hidden = !sorted.length;
+    threads.replaceChildren(...sorted.map(([t, e]) => h('button', { type: 'button', class: 'chip thread', 'aria-label': `Thread ${t}, ${e.n} Nachrichten`, onclick: () => view.openTag(t) }, `#${t}`, h('span', { class: 'thread-count' }, e.n))));
+  }
+  const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
+
+  // --- Fuß: Eingabe, Anfrage oder blockiert ---
+  let footKind;
+  function showFoot() {
+    const blocked = !conv.group && m.contact(id)?.status === 'blocked', kind = blocked ? 'blocked' : conv.accepted ? 'compose' : 'request';
+    if (kind === footKind) return;
+    footKind = kind;
+    composer?.destroy(); composer = null;
+    if (kind === 'compose') { composer = createComposer({ ctx, conv, tag, on: { sent: () => { toBottom(); schedule(); } } }); foot.replaceChildren(composer.el); composer.refresh(); composer.focus(); return; }
+    if (kind === 'blocked') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, `Du hast ${conv.name} blockiert.`), h('button', { class: 'btn', onclick: () => m.unblock(id) }, 'Blockierung aufheben')));
+    foot.replaceChildren(requestBar());
+  }
+  function requestBar() {
+    const who = everything.find(x => !x.mine)?.from ?? conv.peers[0], name = m.displayName(who);
+    const accept = async () => { if (!conv.group) await m.addContact(who); await m.acceptConversation(id); };
+    const block = async () => {
+      if (!await confirmSheet({ title: `${name} blockieren?`, text: conv.group ? 'Du bekommst nichts mehr von dieser Person, und die Gruppe verschwindet von diesem Gerät.' : 'Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.', ok: 'Blockieren', danger: true })) return;
+      await m.block(who); if (conv.group) await m.deleteConversation(id);
+      ctx.go('', { replace: true });
+    };
+    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
+      h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(e.message)) }, icon('block'), 'Blockieren'), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(e.message)) }, icon('check'), 'Annehmen')));
+  }
+
+  // --- Ereignisse ---
+  let plainAll = m.settings.plainStyles;
+  function onChange({ detail: { type, message: msg, isNew } }) {
+    if (type === 'message') {
+      if (msg.conv !== id) return;
+      touch(msg.id);
+      for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
+      if (msg.deleted || msg.gone) { stopAudio(msg.id); composer?.forget(msg.id); }
+      if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
+      schedule();
+    } else if (['conversations', 'contacts', 'profile'].includes(type)) {
+      if (!search.active) showHead();
+      showFoot();
+      if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben
+    } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
+  }
+  const byId = fn => mid => { const msg = m.message(mid); if (msg) fn(msg); };
+  attachGestures(timeline, { open: byId(view.actions), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
+  const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
+  const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };
+  root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);
+  m.addEventListener('change', onChange);
+  document.addEventListener('visibilitychange', markRead);
+  const offUploads = onUploads(schedule);
+  // Tastatur, wachsendes Eingabefeld, nachgeladene Schriften: Wer unten war, bleibt unten.
+  const sizes = new ResizeObserver(settle);
+  sizes.observe(scroller); sizes.observe(timeline);
+  const vv = window.visualViewport;
+  // iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg.
+  const onKeyboard = () => {
+    if (vv.scale > 1.01) return;
+    const open = window.innerHeight - vv.height > 100;
+    root.style.height = open ? `${vv.height}px` : '';
+    if (open) window.scrollTo(0, 0);
+  };
+  vv?.addEventListener('resize', onKeyboard);
+
+  showHead();
+  refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
+
+  return () => {
+    dead = true; clearTimeout(planned);
+    composer?.destroy(); stopAudio(); offUploads();
+    m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); vv?.removeEventListener('resize', onKeyboard);
+    root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
+    seen.disconnect(); sizes.disconnect(); root.style.height = '';
+    previous = { id, tag }; setTimeout(() => { previous = null; });
+  };
+}

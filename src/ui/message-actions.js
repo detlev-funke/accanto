@@ -1,0 +1,106 @@
+// Was man mit einer Nachricht tun kann: Blatt mit Aktionen, dazu die Gesten (lang drücken, wischen).
+import { copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
+import { isPlain } from './bubble.js';
+import { emojiPanel } from './emoji-picker.js';
+import { saveFile } from './files.js';
+
+const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+/** on: { reply(msg), edit(msg), togglePlain(msg) } */
+export function openActions(view, msg, on) {
+  const { m, ctx } = view, mine = msg.reactions[m.me.pubkey];
+  const react = emoji => { menu.close(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(e.message)); };
+  const head = !msg.deleted && h('div', { class: 'quick' },
+    QUICK.map(e => h('button', { type: 'button', 'aria-label': `Mit ${e} reagieren`, 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
+    h('button', { type: 'button', class: 'quick-more', 'aria-label': 'Anderes Emoji wählen', onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
+  const text = msg.type === 'text' && !msg.deleted;
+  const menu = menuSheet([
+    !msg.deleted && { icon: 'reply', label: 'Antworten', run: () => on.reply(msg) },
+    text && { icon: 'copy', label: 'Text kopieren', run: () => copyText(msg.text) },
+    text && msg.mine && { icon: 'edit', label: 'Bearbeiten', run: () => on.edit(msg) },
+    text && msg.style && { icon: 'style', label: isPlain(view, msg) ? 'Im Stil zeigen' : 'Klar lesen', run: () => view.togglePlain(msg) },
+    msg.file && { icon: 'download', label: { image: 'Bild sichern', audio: 'Aufnahme sichern', file: 'Datei sichern' }[msg.type], run: () => saveFile(ctx, msg) },
+    msg.status === 'failed' && { icon: 'retry', label: 'Erneut senden', run: () => m.retry() },
+    { icon: 'trash', label: 'Löschen', danger: true, run: () => askRemove(m, msg) },
+  ], { head });
+  menu.el.setAttribute('aria-label', 'Nachricht');
+}
+
+function pickReaction(react) {
+  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: 'Reagieren' });
+}
+
+function askRemove(m, msg) {
+  const remove = everyone => async () => {
+    s.close();
+    try { await m.remove(msg.id, { everyone }); } catch (e) { toast(e.message); }
+  };
+  const all = msg.mine && !msg.deleted;
+  const s = sheet(h('div', { class: 'stack' },
+    h('p', { class: 'muted' }, all ? 'Für alle: Accanto entfernt sie auf allen Geräten. Wer eine andere Nostr-App benutzt, kann sie trotzdem behalten.' : 'Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.'),
+    all && h('button', { class: 'btn wide danger', onclick: remove(true) }, 'Für alle löschen'),
+    h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, 'Nur bei mir löschen'),
+    h('button', { class: 'btn wide', onclick: () => s.close() }, 'Abbrechen')), { title: 'Nachricht löschen?' });
+}
+
+const SWIPE = 56, HOLD = 450;
+/** Langes Drücken und Rechtsklick öffnen die Aktionen, Wischen nach rechts antwortet. */
+export function attachGestures(root, { open, reply }) {
+  let press = null, held = false;
+  const row = e => e.target.closest?.('.msg[data-id]');
+  const end = () => {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press.el.classList.remove('swiping'); press.el.style.removeProperty('--dx');
+    press = null;
+  };
+  const openHeld = el => { end(); held = true; swallowClick(); navigator.vibrate?.(12); open(el.dataset.id); };
+
+  root.addEventListener('pointerdown', e => {
+    held = false; end();
+    const el = row(e);
+    if (!el || e.pointerType === 'mouse' || e.target.closest('input')) return;
+    press = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, timer: setTimeout(() => openHeld(el), HOLD) };
+  });
+  root.addEventListener('pointermove', e => {
+    if (press?.id !== e.pointerId) return;
+    const dx = e.clientX - press.x, dy = e.clientY - press.y;
+    if (Math.hypot(dx, dy) > 10) clearTimeout(press.timer);
+    if (!press.swipe) {
+      if (Math.abs(dy) > 10 || dx < -10) return end();
+      // Ganz links am Rand gehört die Geste dem System (Zurück).
+      if (dx < 12 || press.x < 24) return;
+      press.swipe = true; press.el.classList.add('swiping');
+      root.setPointerCapture(e.pointerId);
+    }
+    press.dx = Math.max(0, Math.min(84, dx - 12));
+    press.el.style.setProperty('--dx', `${press.dx}px`);
+    press.el.classList.toggle('ready', press.dx >= SWIPE);
+  });
+  root.addEventListener('pointerup', e => {
+    if (press?.id !== e.pointerId) return;
+    const { el, dx, swipe } = press;
+    end(); el.classList.remove('ready');
+    if (swipe) held = true;
+    if (dx >= SWIPE) { navigator.vibrate?.(12); reply(el.dataset.id); }
+  });
+  root.addEventListener('pointercancel', end);
+  root.addEventListener('contextmenu', e => {
+    const el = row(e);
+    if (held) return e.preventDefault(); // Android meldet nach dem langen Drücken beides
+    // Mit der Maus bleiben Links und markierter Text beim Menü des Browsers.
+    if (!el || (e.pointerType === 'mouse' && (e.target.closest('a') || !getSelection().isCollapsed))) return;
+    e.preventDefault();
+    e.pointerType === 'touch' ? openHeld(el) : open(el.dataset.id);
+  });
+  // Nach dem Wischen soll der Klick darunter nichts auslösen.
+  root.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
+/** Beim Loslassen nach langem Drücken liegt das Blatt schon unter dem Finger: Dieser eine Klick zählt nicht. */
+function swallowClick() {
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+  const done = () => setTimeout(() => document.removeEventListener('click', stop, true), 60);
+  document.addEventListener('click', stop, true);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, done, { once: true, capture: true });
+}

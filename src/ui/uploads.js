@@ -1,0 +1,71 @@
+// Warteschlange für Dateien. Bis die Nachricht existiert, steht eine vorläufige Blase im Chat; die Bytes liegen nur im Arbeitsspeicher.
+// Die Schlange läuft weiter, auch wenn man den Chat verlässt.
+import { fmtDuration, fmtSize, h, icon } from './dom.js';
+import { imageBox } from './bubble-media.js';
+import { primeFile } from './files.js';
+import { applyStyle } from './style.js';
+
+const entries = new Set(), listeners = new Set(), queues = new Map();
+const changed = () => listeners.forEach(fn => fn());
+export const onUploads = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
+
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, prepare() → Daten für sendFile bzw. send } */
+export function enqueue(ctx, conv, jobs) {
+  for (const job of jobs) {
+    const entry = { ...job, conv, key: `up-${crypto.randomUUID()}` };
+    entry.url = job.preview && URL.createObjectURL(job.preview);
+    entry.node = node(ctx, entry);
+    entries.add(entry);
+    run(ctx, entry);
+  }
+  changed();
+}
+
+function run(ctx, entry) {
+  entry.show({ progress: 0 });
+  const turn = (queues.get(entry.conv) ?? Promise.resolve()).then(async () => {
+    if (!entries.has(entry)) return;
+    let prime;
+    try {
+      const data = await entry.prepare(), to = { replyTo: entry.replyTo, thread: entry.thread };
+      if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
+      // Die echte Nachricht meldet sich, bevor sendFile fertig ist: Bild sofort übernehmen, statt es wieder herunterzuladen.
+      prime = ({ detail: { type, isNew, message: msg } }) => {
+        if (type !== 'message' || !isNew || !msg.mine || msg.conv !== entry.conv || msg.file?.size !== data.bytes.length || !entries.has(entry)) return;
+        if (msg.type !== 'file') primeFile(msg.id, new Blob([data.bytes], { type: msg.file.mime }));
+        drop(entry);
+      };
+      ctx.m.addEventListener('change', prime);
+      await ctx.m.sendFile(entry.conv, { ...data, ...to }, p => entry.show({ progress: p }));
+      drop(entry);
+    } catch (e) { entry.show({ error: e.message }); } finally { if (prime) ctx.m.removeEventListener('change', prime); }
+  });
+  queues.set(entry.conv, turn);
+}
+function drop(entry) {
+  if (!entries.delete(entry)) return;
+  if (entry.url) setTimeout(() => URL.revokeObjectURL(entry.url), 1000);
+  changed();
+}
+
+function node(ctx, entry) {
+  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Hochladen', 'aria-valuemin': '0', 'aria-valuemax': '100' }), note = h('div', { class: 'upload-note' });
+  const parts = {
+    image: () => { const box = imageBox(h('div', { class: 'image' }), entry.w, entry.h), img = h('img', { alt: '', src: entry.url }); img.onload = () => imageBox(box, img.naturalWidth, img.naturalHeight); img.onerror = () => img.replaceWith(icon('image')); box.append(img); return box; },
+    audio: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('mic')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, 'Sprachnachricht'), h('div', { class: 'file-info' }, fmtDuration(entry.duration)))),
+    file: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('file')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, entry.label), h('div', { class: 'file-info' }, fmtSize(entry.size)))),
+    text: () => h('div', { class: 'msg-text' }, entry.label),
+  };
+  const box = h('div', { class: `bubble own type-${entry.kind}` }, parts[entry.kind](), entry.kind !== 'text' && bar, note);
+  if (entry.style) applyStyle(box, entry.style);
+  entry.show = ({ progress = 0, error }) => {
+    bar.hidden = !!error;
+    bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    box.classList.toggle('upload-failed', !!error);
+    note.replaceChildren(...(error ? [h('p', {}, icon('warn'), error), h('div', { class: 'upload-actions' },
+      h('button', { type: 'button', class: 'chip', onclick: () => run(ctx, entry) }, icon('retry'), 'Wiederholen'),
+      h('button', { type: 'button', class: 'chip', onclick: () => drop(entry) }, 'Verwerfen'))] : [icon('clock', 'Wird gesendet')]));
+  };
+  return h('div', { class: 'msg own first last upload' }, h('div', { class: 'msg-line' }, box));
+}
