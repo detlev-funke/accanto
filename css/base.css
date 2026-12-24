@@ -65,6 +65,7 @@ a { color: var(--link); }
 .bar { display: flex; align-items: center; gap: 4px; min-height: calc(60px + var(--safe-t)); padding: var(--safe-t) 8px 0; flex: none; }
 .bar .title { flex: 1; min-width: 0; padding: 0 8px; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; text-align: left; min-height: 56px; color: inherit; text-decoration: none; }
+.row.danger { color: var(--danger); }
 .row .grow { flex: 1; min-width: 0; }
 .avatar { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; font: 700 1.05rem var(--display); color: #fff; background: hsl(var(--h) 38% 42%); }
 .avatar.group { border-radius: 16px; } .avatar.sm { width: 36px; height: 36px; font-size: .85rem; }

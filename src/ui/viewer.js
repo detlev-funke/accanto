@@ -1,0 +1,117 @@
+// Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
+import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
+import { fileUrl, saveFile, trusted } from './files.js';
+import { guard } from './parts.js';
+
+const MAX_ZOOM = 6;
+const allowed = new Set(); // Bilder von Fremden, die der Nutzer selbst angetippt hat
+export const mayLoad = (ctx, msg) => trusted(ctx, msg) || allowed.has(msg.id);
+export const allowLoad = msg => allowed.add(msg.id);
+
+export function openViewer(ctx, messages, index = 0) {
+  const { m } = ctx, slides = new Map();
+  let zoom = { s: 1, x: 0, y: 0 }, busy = false;
+  const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' });
+  const prev = iconBtn('back', 'Vorheriges Bild', () => step(-1)), next = iconBtn('back', 'Nächstes Bild', () => step(1));
+  prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
+  const el = h('dialog', { class: 'viewer', 'aria-label': 'Bildansicht' }, track,
+    h('header', { class: 'bar' }, iconBtn('close', 'Schließen', () => el.close()), h('div', { class: 'title' }, title, when),
+      h('button', { class: 'icon-btn', 'aria-label': 'Sichern', title: 'Sichern', onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'))),
+    prev, next, h('footer', {}, h('button', { class: 'btn', onclick: showInChat }, 'Im Chat zeigen')));
+
+  function slide(i) {
+    if (slides.has(i)) return slides.get(i);
+    const msg = messages[i], fig = h('figure', {});
+    slides.set(i, fig);
+    const load = async () => {
+      fig.replaceChildren(h('p', {}, 'Lädt …'));
+      try {
+        const img = h('img', { alt: msg.file.name || 'Bild', draggable: false, src: await fileUrl(ctx, msg) });
+        await img.decode(); fig.replaceChildren(img);
+      } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? 'Dieses Bild lässt sich nicht anzeigen.' : e.message), h('button', { class: 'btn', onclick: load }, 'Noch einmal versuchen')); }
+    };
+    if (mayLoad(ctx, msg)) load();
+    else fig.replaceChildren(h('p', {}, 'Dieses Bild kommt von jemandem, den du nicht kennst.'), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, 'Bild laden'));
+    return fig;
+  }
+  function show() {
+    const msg = messages[index];
+    for (const i of slides.keys()) if (Math.abs(i - index) > 1) slides.delete(i);
+    track.replaceChildren(...[-1, 0, 1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; }));
+    zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
+    title.textContent = msg.mine ? 'Du' : m.displayName(msg.from);
+    when.textContent = `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}${messages.length > 1 ? ` · ${index + 1} von ${messages.length}` : ''}`;
+    prev.hidden = index === 0; next.hidden = index === messages.length - 1;
+  }
+  function move(x, y) { track.style.setProperty('transform', `translate(${x}px, ${y}px)`); }
+  async function step(d) {
+    if (busy) return;
+    if (!messages[index + d]) return glide(0);
+    busy = true;
+    await glide(-d * innerWidth);
+    index += d; busy = false; show();
+  }
+  async function glide(x) {
+    const to = `translate(${x}px, 0)`, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await track.animate({ transform: [track.style.transform, to] }, { duration: still ? 0 : 180, easing: 'ease-out' }).finished.catch(() => {});
+    move(x, 0);
+  }
+
+  // --- Zoomen und Wischen ---
+  function setZoom(s, x, y) {
+    const fig = track.querySelector('.current'), img = fig.querySelector('img');
+    if (!img) return;
+    s = Math.min(MAX_ZOOM, Math.max(1, s));
+    const limit = (size, view) => Math.max(0, (size * s - view) / 2), lx = limit(img.offsetWidth, innerWidth), ly = limit(img.offsetHeight, innerHeight);
+    zoom = { s, x: Math.min(lx, Math.max(-lx, x)), y: Math.min(ly, Math.max(-ly, y)) };
+    fig.style.setProperty('transform', `translate(${zoom.x}px, ${zoom.y}px) scale(${s})`);
+  }
+  /** Der Punkt unter dem Finger bleibt stehen. */
+  function zoomAt(s, px, py, from = zoom) { s = Math.min(MAX_ZOOM, Math.max(1, s)); const k = s / from.s, cx = px - innerWidth / 2, cy = py - innerHeight / 2; setZoom(s, cx - (cx - from.x) * k, cy - (cy - from.y) * k); }
+
+  const points = new Map(); let start, axis, lastTap = 0;
+  const pinch = () => { const [a, b] = [...points.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const begin = () => { const [p] = points.values(); axis = null; start = { ...zoom, px: p?.x, py: p?.y, t: Date.now(), pinch: points.size > 1 ? pinch() : null }; };
+  track.addEventListener('pointerdown', e => {
+    if (busy || e.target.closest('button') || e.button) return;
+    track.setPointerCapture(e.pointerId); points.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin();
+  });
+  track.addEventListener('pointermove', e => {
+    if (!points.has(e.pointerId)) return;
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (start.pinch) { const p = pinch(); move(0, 0); zoomAt(start.s * p.d / start.pinch.d, p.x, p.y, { s: start.s, x: start.x + p.x - start.pinch.x, y: start.y + p.y - start.pinch.y }); return; }
+    const dx = e.clientX - start.px, dy = e.clientY - start.py;
+    if (!axis && Math.hypot(dx, dy) < 8) return;
+    if (zoom.s > 1) { axis = 'pan'; return setZoom(zoom.s, start.x + dx, start.y + dy); }
+    axis ??= Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (axis === 'x') move(messages[index - Math.sign(dx)] ? dx : dx / 4, 0); else move(0, Math.max(0, dy));
+  });
+  const end = e => {
+    if (!points.delete(e.pointerId)) return;
+    if (points.size || start.pinch) return begin();
+    const dx = e.clientX - start.px, dy = e.clientY - start.py, quick = Date.now() - start.t < 250;
+    if (e.type === 'pointercancel') return void glide(0);
+    if (!axis) {
+      if (Date.now() - lastTap < 300) { lastTap = 0; zoom.s > 1 ? setZoom(1, 0, 0) : zoomAt(2.5, e.clientX, e.clientY); } else lastTap = Date.now();
+    } else if (axis === 'x') Math.abs(dx) > (quick ? 40 : innerWidth / 3) ? step(-Math.sign(dx)) : glide(0);
+    else if (axis === 'y') dy > (quick ? 60 : 140) ? el.close() : glide(0);
+  };
+  track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
+  track.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zoom.s * Math.exp(-e.deltaY / 400), e.clientX, e.clientY); }, { passive: false });
+  el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); if (messages[index + d]) step(d); } });
+
+  // --- Öffnen und Schließen: ein eigener Verlaufseintrag, damit die Zurück-Taste nur die Ansicht schließt ---
+  function showInChat() {
+    const msg = messages[index], path = `chat/${msg.conv}/m/${msg.id}`;
+    location.hash === `#/${path}` ? el.close() : ctx.go(path, { replace: true });
+  }
+  const onPop = () => el.close();
+  el.addEventListener('close', () => {
+    window.removeEventListener('popstate', onPop); el.remove();
+    if (history.state?.viewer) history.back();
+  });
+  history.pushState({ inside: true, viewer: true }, '');
+  window.addEventListener('popstate', onPop);
+  document.body.append(el);
+  show(); el.showModal();
+}

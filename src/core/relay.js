@@ -121,9 +121,10 @@ export class Relay {
 
 export function normalizeRelayUrl(input) {
   let s = input.trim();
-  if (!/^wss?:\/\//.test(s)) s = `wss://${s}`;
+  if (!/^[a-z]+:\/\//i.test(s)) s = `wss://${s}`;
+  if (/\s/.test(s) || !URL.canParse(s)) throw new Error('Das ist keine gültige Relay-Adresse');
   const url = new URL(s);
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
-  if (url.protocol !== 'wss:' && !local) throw new Error('Relays müssen mit wss:// beginnen');
+  if (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) throw new Error('Relays müssen mit wss:// beginnen');
   return url.href.replace(/\/$/, '');
 }

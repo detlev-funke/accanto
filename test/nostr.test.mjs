@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { bytesToHex, fromBase64, hexToBytes, randomBytes, toBase64 } from '../src/core/bytes.js';
 import * as n from '../src/core/nostr.js';
+import { normalizeRelayUrl } from '../src/core/relay.js';
 
 // Offizielle Vektoren: github.com/paulmillr/nip44
 const { valid, invalid } = JSON.parse(readFileSync(new URL('daten/nip44-vektoren.json', import.meta.url))).v2;
@@ -53,4 +54,10 @@ test('Gift Wrap: Empfänger liest, Dritte nicht, falscher Absender fliegt auf', 
   // C behauptet, die Nachricht sei von A
   assert.throws(() => n.unwrapRumor(n.wrapRumor(rumor, c, B), b), /Absender/);
   assert.equal(n.verifyEvent({ ...wrap, content: 'x' }), false);
+});
+
+test('Relay-Adressen', () => {
+  assert.equal(normalizeRelayUrl(' nos.lol/ '), 'wss://nos.lol');
+  assert.equal(normalizeRelayUrl('ws://localhost:8787/relay'), 'ws://localhost:8787/relay');
+  for (const s of ['http://x.de', 'ws://x.de', 'wss://a b', 'https://x.de', '']) assert.throws(() => normalizeRelayUrl(s), s);
 });

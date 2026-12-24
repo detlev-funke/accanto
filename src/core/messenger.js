@@ -21,7 +21,10 @@ const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, MAX_MEMBERS = 100;
 const uniq = a => [...new Set(a)];
 const tagValues = (tags, name) => tags.filter(t => t[0] === name && t[1]).map(t => t[1]);
 const tagValue = (tags, name) => tags.find(t => t[0] === name)?.[1];
-const cleanName = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim().slice(0, 60) : '';
+const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';
+const cleanName = s => printable(s).slice(0, 60);
+// Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
+const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
 
 export class Messenger extends EventTarget {
@@ -521,7 +524,7 @@ function parseFile({ content, tags }) {
   const dim = get('dim')?.match(/^(\d{1,5})x(\d{1,5})$/), mime = (get('file-type') ?? '').toLowerCase().split(';')[0].trim();
   return {
     url, mime: /^[\w.+-]+\/[\w.+-]+$/.test(mime) ? mime : 'application/octet-stream', key: get('decryption-key'), nonce: get('decryption-nonce'), x: isHex64(get('x')) ? get('x') : null,
-    size: num(get('size'), 1e11), name: cleanName(get('name') ?? '').replace(/[/\\]/g, '_') || null, w: dim ? num(dim[1], 99999) : null, h: dim ? num(dim[2], 99999) : null,
+    size: num(get('size'), 1e11), name: cleanFileName(get('name')) || null, w: dim ? num(dim[1], 99999) : null, h: dim ? num(dim[2], 99999) : null,
     duration: num(get('duration'), 86400), waveform: (get('waveform') ?? '').split(' ').map(Number).filter(n => n >= 0 && n <= 100).slice(0, 100),
   };
 }

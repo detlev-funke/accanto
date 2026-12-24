@@ -37,9 +37,10 @@ const ctx = {
   back() { history.state?.inside ? history.back() : ctx.go('', { replace: true }); },
 };
 
+const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // kaputte Links nicht abstürzen lassen
 let cleanMain, cleanList, started = false;
 function route() {
-  const path = decodeURI(location.hash.replace(/^#\/?/, ''));
+  const path = location.hash.replace(/^#\/?/, '');
   cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if (!ctx.m.me) {
@@ -53,14 +54,12 @@ function route() {
     const m = path.match(re);
     if (!m) continue;
     app.dataset.pane = 'main';
-    cleanMain = screen.render(main, Object.fromEntries(names.map((n, i) => [n, m[i + 1] && decodeURIComponent(m[i + 1])])), ctx);
+    cleanMain = screen.render(main, Object.fromEntries(names.map((n, i) => [n, m[i + 1] && decode(m[i + 1])])), ctx);
     return;
   }
   app.dataset.pane = 'list';
   main.append(h('div', { class: 'empty welcome' }, h('p', {}, 'Wähle links ein Gespräch aus.')));
 }
-
-window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
 
 function updateBadge() {
   const unread = ctx.m.me ? ctx.m.conversations().filter(c => c.accepted).reduce((n, c) => n + c.unread, 0) : 0;
@@ -81,6 +80,7 @@ async function start() {
     if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
   });
   started = !!ctx.m.me;
+  window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
   startAutoSave(ctx);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());

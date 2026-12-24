@@ -65,10 +65,6 @@
 
 /* Kleine Eigenheiten, nur in Blasen (.msg-text), nie im Eingabefeld */
 .s-mittelerde .msg-text::first-letter { font-size: 1.55em; line-height: 0; color: light-dark(#96271a, #ffb09a); }
-.s-herzlich .msg-text { position: relative; isolation: isolate; }
-.s-herzlich .msg-text::before {
-  content: '♥\FE0E' / ''; position: absolute; z-index: -1; right: 0; bottom: 0; font: 1.45em/1 var(--body); rotate: 10deg;
-  color: light-dark(#e2508c, #c25586); opacity: .2; text-shadow: -.95em .12em 0 currentColor; pointer-events: none;
-}
+.s-herzlich .msg-text::after { content: '\00A0♥\FE0E' / ''; font: .9em/1 var(--body); color: light-dark(#d6336f, #e58ab4); opacity: .75; }
 .s-technik .msg-text::before { content: '› ' / ''; opacity: .6; }
 textarea.msg-style::placeholder, input.msg-style::placeholder { color: currentColor; opacity: .75; }
