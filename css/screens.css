@@ -57,7 +57,6 @@ a.btn { text-decoration: none; }
 .list-head { padding: 20px 16px 6px; font-size: .95rem; color: var(--muted); }
 .avatar.plain { background: var(--brand-soft); color: var(--brand); }
 .requests .icon:last-child { color: var(--muted); transition: transform .15s; } .requests[aria-expanded=true] > .icon:last-child { transform: rotate(180deg); }
-.strangers { margin-top: 20px; color: var(--muted); } .strangers-hint { padding: 4px 16px 8px; } .strangers-clear { margin: 10px 16px 90px; }
 .request-list { background: color-mix(in srgb, var(--brand-soft) 45%, transparent); }
 .fab { position: absolute; right: 16px; bottom: calc(20px + var(--safe-b)); display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: var(--brand); color: var(--on-brand); box-shadow: 0 6px 20px rgb(20 8 24 / .28); }
 .fab .icon { width: 28px; height: 28px; stroke-width: 2.2; }

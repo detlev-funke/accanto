@@ -35,7 +35,7 @@ function overview(root, ctx) {
   root.append(topBar(ctx, 'Kontakt hinzufügen'), page(
     section('Mein Code',
       h('div', { class: 'my-code' }, h('div', { class: 'qr' }, platform.qrSvg(link)),
-        h('div', { class: 'stack' }, h('strong', { class: 'code-name' }, m.me.name || 'Ich'), h('p', { class: 'muted small' }, 'Lass ihn mit der Kamera scannen oder schick deinen Link. Nur wer ihn hat, landet direkt bei deinen Anfragen, also nicht öffentlich posten.'),
+        h('div', { class: 'stack' }, h('strong', { class: 'code-name' }, m.me.name || 'Ich'), h('p', { class: 'muted small' }, 'Lass ihn mit der Kamera scannen oder schick deinen Link. Nur wer ihn hat, kann dir schreiben. Poste ihn also nicht öffentlich.'),
           h('div', { class: 'actions' },
             navigator.share && h('button', { class: 'btn', onclick: () => navigator.share({ title: 'Accanto', text: `Schreib mir auf Accanto${m.me.name ? ` – ${m.me.name}` : ''}`, url: link }).catch(e => { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }) }, icon('share'), 'Teilen'),
             h('button', { class: 'btn', onclick: () => copyText(link, 'Link kopiert') }, icon('copy'), 'Link kopieren'))))),

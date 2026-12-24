@@ -94,7 +94,8 @@ export function render(root, { id, tag, msgId }, ctx) {
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
   }
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, 'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.')]
-    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')]);
+    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.'),
+        !notes && !conv.group && !m.contact(id)?.code && h('p', {}, `${conv.name} sieht deine Nachrichten erst, wenn ihr euch gegenseitig hinzugefügt habt. Schick dafür deinen Link.`), !notes && !conv.group && !m.contact(id)?.code && h('a', { class: 'btn', href: '#/add' }, icon('share'), 'Meinen Link zeigen')]);
 
   let size = '';
   const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;
@@ -191,8 +192,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       await m.block(who); if (conv.group) await m.deleteConversation(id);
       ctx.go('', { replace: true });
     };
-    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'),
-      conv.stranger && h('p', { class: 'small danger' }, 'Hat deinen Einladungslink nicht. Das ist oft Spam, öffne Links darin lieber nicht.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
+    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
       h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(e.message)) }, icon('block'), 'Blockieren'), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(e.message)) }, icon('check'), 'Annehmen')));
   }
 

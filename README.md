@@ -6,7 +6,7 @@ Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 **Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
 Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
-Kontakte per QR-Code, Link oder Bluetooth · Spam-Schutz: Wer deinen Einladungslink nicht hat, landet stumm bei den Unbekannten.
+Kontakte per QR-Code, Link oder Bluetooth · Spam-Schutz: Schreiben kann dir nur, wer deinen Einladungslink hat oder dein Kontakt ist.
 
 ## Starten
 

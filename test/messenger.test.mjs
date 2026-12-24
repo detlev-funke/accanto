@@ -47,20 +47,34 @@ describe('Messenger', { concurrency: true }, () => {
     assert.ok(!visible.includes(fromA) && !visible.includes('Hallo'), 'Absender und Inhalt bleiben verborgen');
   });
 
-  test('Nur wer den Einladungscode hat, kommt durch; Unbekannte bleiben stumm', async () => {
+  test('Nur wer den Einladungscode hat oder Kontakt ist, kommt durch', async () => {
     const [a, b, bot] = await Promise.all([user(s, 'Anna'), user(s, 'Ben'), user(s, 'Bot')]), to = b.me.pubkey;
     await a.addContact(b.me.npub, 'Ben', b.me.code); await bot.addContact(b.me.npub, '', '0123456789abcdef');
-    const spam = await bot.send(to, { text: 'Schau mal https://spam.example' }), hi = await a.send(to, { text: 'Hallo' });
-    await got(b, spam.id); await got(b, hi.id);
-    const of = m => { const c = b.conversation(m.me.pubkey); return [c.accepted, c.stranger]; };
-    assert.deepEqual([of(a), of(bot)], [[false, false], [false, true]]);
-    assert.deepEqual([await b.media({ type: 'link' }), (await b.search('schau')).messages], [[], []]);
-    const again = await new Messenger({ store: b.mem, defaults: { relays: [], blossom: [], lookup: [] } }).start(); again.stop();
-    assert.equal(again.conversation(a.me.pubkey).stranger, false);
-    await b.deleteStrangers(); assert.deepEqual(b.conversations().map(c => c.id), [a.me.pubkey]);
-    // Nach der ersten Antwort geht der Code nicht mehr mit; mein Code steht nie offen auf dem Relay
-    await b.addContact(a.me.npub); const r = await b.send(a.me.pubkey, { text: 'Hi' }); await got(a, r.id);
+    const spam = await bot.send(to, { text: 'Schau mal https://spam.example' }); await got(bot, spam.id, x => x.status === 'sent'); await until(() => b.held.size, 'Spam angekommen');
+    const hi = await a.send(to, { text: 'Hallo' }); await got(b, hi.id);
+    assert.deepEqual(b.conversations().map(c => [c.id, c.accepted]), [[a.me.pubkey, false]]);
+    assert.equal(b.message(spam.id), null); assert.ok(!JSON.stringify(Object.values(b.mem.tables).map(t => [...t.values()])).includes('spam.example'), 'nichts gespeichert');
+    // Der Code steht nie offen auf dem Relay
     assert.ok(!JSON.stringify([...s.events.values()]).includes(b.me.code));
+    // Wer später Kontakt wird, dessen wartende Nachricht kommt noch
+    await b.addContact(bot.me.npub); await got(b, spam.id);
+  });
+
+  test('Bei früheren Fassungen gespeicherte Fremde verschwinden beim Start, Bekannte bleiben', async () => {
+    const [a, b, toB] = await pair(s); const m = await b.send(a.me.pubkey, { text: 'bleibt' }); await got(a, m.id); a.stop();
+    const spammer = 'ab'.repeat(32), old = { ...a.mem.tables.messages.get(m.id), id: 'cd'.repeat(32), conv: spammer, from: spammer, text: 'Schmuddelkram' };
+    await a.mem.put('messages', old); await a.mem.put('convs', { id: spammer, peers: [spammer] });
+    const a2 = await user(s, '', { store: a.mem });
+    assert.deepEqual(a2.conversations().map(c => c.id), [toB]); assert.deepEqual(await texts(a2, toB), ['bleibt']);
+    assert.ok(!JSON.stringify([...a.mem.tables.messages.values()]).includes('Schmuddelkram'));
+  });
+
+  test('Neues Gerät ohne Kontakte: Verlauf mit Leuten, denen ich geschrieben habe, bleibt vollständig', async () => {
+    const [a, b, toB, fromA] = await pair(s);
+    const first = await b.send(fromA, { text: 'eins' }); await got(a, first.id); const reply = await a.send(toB, { text: 'zwei' }); await got(b, reply.id);
+    await until(() => !a.outbox.size && !b.outbox.size, 'zugestellt');
+    const a2 = await user(s, '', { nsec: a.me.nsec }); await got(a2, first.id); await got(a2, reply.id);
+    assert.deepEqual(await texts(a2, toB), ['eins', 'zwei']);
   });
 
   test('Antworten, Bearbeiten, Reagieren, Löschen für alle', async () => {
@@ -104,7 +118,7 @@ describe('Messenger', { concurrency: true }, () => {
 
   test('Gruppe: alle lesen alles, Name reist mit, getrennt vom 1:1-Chat', async () => {
     const [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem');
-    await a.addContact(c.me.npub);
+    await a.addContact(c.me.npub, '', c.me.code); // Cem kennt Anna noch nicht
     const g = await a.openConversation([toB, c.me.pubkey], 'Wandern');
     const m1 = await a.send(g, { text: 'Hallo zusammen' }); await got(b, m1.id); await got(c, m1.id);
     assert.equal(b.conversation(g).name, 'Wandern'); assert.equal(b.conversation(g).peers.length, 2);
@@ -114,7 +128,7 @@ describe('Messenger', { concurrency: true }, () => {
 
   test('Anfragen und Blockieren', async () => {
     const [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Fremd')]);
-    await b.addContact(a.me.npub);
+    await b.addContact(a.me.npub, '', a.me.code);
     const m1 = await b.send(a.me.pubkey, { text: 'Kennst du mich?' }); await got(a, m1.id);
     assert.equal(a.conversation(b.me.pubkey).accepted, false);
     await a.block(b.me.pubkey); assert.equal(a.conversations().length, 0);
@@ -199,7 +213,7 @@ describe('Robustheit', { concurrency: true }, () => {
   test('Posteingang nicht abrufbar: Nachricht wartet, statt ins Leere zu gehen', async () => {
     const [s1, s2, look] = await servers(3), lookup = [look.relay];
     const a = await user(s1, 'Anna', { lookup }), b = await user(s2, 'Ben', { lookup });
-    await a.addContact(b.me.npub).catch(() => {}); a.stop();
+    await a.addContact(b.me.npub, '', b.me.code).catch(() => {}); a.stop();
     const a2 = await user(s1, '', { store: a.mem, lookup });
     await a2.store.delete('profiles', b.me.pubkey); a2.profiles.clear(); look.reject = true;
     look.clients.forEach(c => c.kill()); const { port } = look; await look.close();

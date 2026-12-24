@@ -16,7 +16,7 @@ export const DEFAULTS = {
   lookup: ['wss://purplepag.es'], // nur Profile und Posteingangslisten
   plainStyles: false, emoticons: true, imageQuality: 'hd', styleTweaks: {},
 };
-const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, LOOKUP_PATIENCE = 3600, MAX_MEMBERS = 100;
+const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, LOOKUP_PATIENCE = 3600, MAX_MEMBERS = 100, MAX_HELD = 500;
 
 const uniq = a => [...new Set(a)];
 const tagValues = (tags, name) => tags.filter(t => t[0] === name && t[1]).map(t => t[1]);
@@ -27,6 +27,8 @@ const cleanName = s => printable(s).slice(0, 60);
 const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
 const isCode = s => typeof s === 'string' && /^[0-9a-f]{16}$/.test(s);
+/** Beleg, dass der Absender den Code kennt; an ihn gebunden, damit andere Gruppenmitglieder ihn nicht weiterverwenden können. */
+const inviteProof = (code, sender) => bytesToHex(sha256(utf8ToBytes(`${code}:${sender}`))).slice(0, 16);
 
 export class Messenger extends EventTarget {
   #sk = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #profileJobs = new Map(); #timers = new Set(); #retryDelay = 5000; #announceAgain = false;
@@ -41,7 +43,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map();
     this.convs = new Map(); this.contactMap = new Map(); this.profiles = new Map(); this.outbox = new Map(); this.seen = new Set();
-    this.relayMap = new Map(); this.me = null;
+    this.relayMap = new Map(); this.held = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -56,7 +58,7 @@ export class Messenger extends EventTarget {
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
     const account = await this.#kv('account');
-    if (account) { this.#setAccount(account); this.#connect(); }
+    if (account) { this.#setAccount(account); await this.#dropUninvited(); this.#connect(); }
     return this;
   }
   async #kv(k) { return (await this.store.get('kv', k))?.v; }
@@ -260,7 +262,7 @@ export class Messenger extends EventTarget {
   async #putContact(pubkey, patch) {
     const c = { pubkey, name: '', ...this.contactMap.get(pubkey), ...patch };
     this.contactMap.set(pubkey, c); await this.store.put('contacts', c);
-    this.#emit('contacts'); this.#emit('conversations');
+    this.#emit('contacts'); this.#emit('conversations'); this.#release();
   }
   /** code: Einladungscode aus dem Link oder QR-Code dieser Person */
   async addContact(input, name, code) {
@@ -280,12 +282,12 @@ export class Messenger extends EventTarget {
   /** Teilnehmer ohne mich; ein Gespräch mit mir selbst sind Notizen. */
   #peers(pubkeys) { const others = uniq(pubkeys).filter(p => p !== this.me.pubkey).sort(); return others.length ? others : [this.me.pubkey]; }
   #list(conv) { if (!this.byConv.has(conv)) this.byConv.set(conv, []); return this.byConv.get(conv); }
-  async #putConv(conv) { this.convs.set(conv.id, conv); await this.store.put('convs', conv); this.#emit('conversations'); }
+  async #putConv(conv) { this.convs.set(conv.id, conv); await this.store.put('convs', conv); this.#emit('conversations'); this.#release(); }
   #describe({ id, peers, subject, accepted, invited }) {
     const list = this.#list(id).filter(m => !m.gone), group = peers.length > 1;
     const name = subject || (peers[0] === this.me.pubkey ? 'Notizen an mich' : peers.map(p => this.displayName(p)).join(', '));
     const known = accepted || peers[0] === this.me.pubkey || list.some(m => m.mine || (group && this.isContact(m.from))) || (!group && this.isContact(peers[0]));
-    return { id, peers, group, name, last: list.at(-1) ?? null, ts: list.at(-1)?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length, accepted: !!known, stranger: !known && !invited };
+    return { id, peers, group, name, last: list.at(-1) ?? null, ts: list.at(-1)?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length, accepted: !!known, invited: !!invited };
   }
   conversation(id) {
     const conv = this.convs.get(id) ?? (isHex64(id) && (this.contactMap.has(id) || id === this.me.pubkey) ? { id, peers: [id] } : null);
@@ -306,9 +308,6 @@ export class Messenger extends EventTarget {
   }
   /** Der neue Name geht mit der nächsten Nachricht an alle (NIP-17 „subject“). */
   renameGroup(id, name) { return this.#putConv({ ...this.convs.get(id), subject: cleanName(name), subjectTs: nostr.now() }); }
-  /** Unbekannte, die meinen Einladungscode nicht haben: meist Spam */
-  strangers() { return this.conversations().filter(c => c.stranger); }
-  async deleteStrangers() { for (const c of this.strangers()) await this.deleteConversation(c.id); }
   acceptConversation(id) { return this.#putConv({ ...this.convs.get(id), accepted: true }); }
   async deleteConversation(id) {
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
@@ -331,14 +330,48 @@ export class Messenger extends EventTarget {
       if (this.stopped) return;
       let rumor;
       try { rumor = nostr.unwrapRumor(wrap, this.#sk); } catch { /* nicht für uns oder gefälscht */ }
+      if (rumor && !this.#welcome(rumor)) return void this.#hold(wrap, rumor);
       if (rumor) await this.#apply(rumor);
       await this.store.put('seen', { id: wrap.id, ts: wrap.created_at });
       await new Promise(r => setTimeout(r)); // Oberfläche zwischendurch zeichnen lassen
     }).catch(e => { this.seen.delete(wrap.id); console.error('Empfang', e); });
   }
 
+  // Wer weder Kontakt ist noch meinen Einladungscode mitschickt, kommt nicht durch: nicht gespeichert, nicht angezeigt.
+  // Weil Relays in beliebiger Reihenfolge liefern (etwa auf einem neuen Gerät), warten solche Umschläge kurz im Arbeitsspeicher,
+  // falls gleich noch der Beleg kommt, dass wir uns kennen. Mit dem Schließen der App sind sie weg.
+  #welcome(r) {
+    const peers = this.#peers(this.#members(r)), conv = this.convs.get(this.#convId(peers));
+    if (r.pubkey === this.me.pubkey || this.contact(r.pubkey)) return true; // Blockierte sortiert #apply aus
+    if (this.#invited(r)) return true;
+    if (conv && (conv.invited || this.#describe(conv).accepted)) return true;
+    return ![TEXT, FILE].includes(r.kind) && tagValues(r.tags, 'e').some(id => this.convs.get(this.msgs.get(id)?.conv)?.peers.includes(r.pubkey));
+  }
+  /** Die erste veröffentlichte Fassung schickte den Code selbst mit. */
+  #invited(r) { return tagValues(r.tags, 'invite').some(t => t === inviteProof(this.me.code, r.pubkey) || t === this.me.code); }
+  #hold(wrap, rumor) {
+    this.held.set(wrap.id, { wrap, rumor });
+    if (this.held.size > MAX_HELD) this.held.delete(this.held.keys().next().value);
+  }
+  /** Nach neuem Kontakt oder Gespräch: Was dazu gewartet hat, darf jetzt hinein. */
+  #release() {
+    if (!this.held.size) return;
+    this.#queue = this.#queue.then(async () => {
+      for (const [id, { wrap, rumor }] of this.held) {
+        if (this.stopped || !this.#welcome(rumor)) continue;
+        this.held.delete(id); await this.#apply(rumor);
+        await this.store.put('seen', { id, ts: wrap.created_at });
+      }
+    }).catch(e => console.error('Empfang', e));
+  }
+  /** Räumt Gespräche weg, die frühere Fassungen von Uneingeladenen gespeichert haben. */
+  async #dropUninvited() {
+    for (const c of [...this.convs.values()]) if (!c.invited && !this.#describe(c).accepted && !(c.peers.length === 1 && this.contact(c.id))) await this.deleteConversation(c.id);
+  }
+
+  #members(r) { return uniq([r.pubkey, ...tagValues(r.tags, 'p').filter(isHex64)]); }
   async #apply(rumor) {
-    const members = uniq([rumor.pubkey, ...tagValues(rumor.tags, 'p').filter(isHex64)]), mine = rumor.pubkey === this.me.pubkey;
+    const members = this.#members(rumor), mine = rumor.pubkey === this.me.pubkey;
     if (members.length > MAX_MEMBERS || (!mine && !members.includes(this.me.pubkey)) || this.contact(rumor.pubkey)?.status === 'blocked') return;
     if (rumor.kind === TEXT || rumor.kind === FILE) return this.#addMessage(rumor, this.#peers(members), mine);
     if ([DELETE, REACTION, EDIT].includes(rumor.kind)) return this.#addOp(rumor);
@@ -361,12 +394,12 @@ export class Messenger extends EventTarget {
     await this.store.put('messages', msg);
 
     const old = this.convs.get(conv), subject = peers.length > 1 && cleanName(tagValue(r.tags, 'subject'));
-    const invited = !mine && peers.length === 1 && tagValue(r.tags, 'invite') === this.me.code;
+    const invited = !mine && this.#invited(r);
     const next = { ...(old ?? { id: conv, peers }), ...(invited && { invited }) };
     if (subject && r.created_at > (next.subjectTs ?? 0)) await this.#putConv({ ...next, subject, subjectTs: r.created_at });
     else if (!old || (invited && !old.invited)) await this.#putConv(next);
     if (!mine) this.#freshProfile(r.pubkey);
-    this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
+    this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations'); this.#release();
     return msg;
   }
 
@@ -466,8 +499,10 @@ export class Messenger extends EventTarget {
     const all = [...conv.peers.map(p => ['p', p]), ...tags];
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
     for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : [])])) all.push(['t', t]);
-    const code = conv.peers.length === 1 && this.contact(convId)?.code; // bis zur ersten Antwort: So erkennt mich der andere als eingeladen
-    if (code && !this.#list(convId).some(m => !m.mine)) all.push(['invite', code]);
+    for (const p of conv.peers) { // bis zur ersten Antwort: So erkennt mich der andere als eingeladen
+      const code = this.contact(p)?.code;
+      if (code && !this.#list(convId).some(m => m.from === p)) all.push(['invite', inviteProof(code, this.me.pubkey)]);
+    }
     if (conv.peers.length > 1 && conv.subject) all.push(['subject', conv.subject]);
     const rumor = nostr.createRumor({ kind, content, tags: all, created_at: this.#nextTs(convId) }, this.me.pubkey);
     if (utf8ToBytes(JSON.stringify(rumor)).length > 40_000) throw new Error('Die Nachricht ist zu lang');
@@ -543,11 +578,7 @@ export class Messenger extends EventTarget {
   fetchFile(msg) { return blossom.download(msg.file); }
   async setSaved(id, name) { const m = this.msgs.get(id); if (m && !m.gone) { m.saved = name; await this.store.put('messages', m); this.#emit('message', { message: m, isNew: false }); } }
 
-  /** Ohne Gespräch: alles außer Blockierten und Unbekannten */
-  #visible(conv) {
-    const hidden = new Set(conv ? [] : this.strangers().map(c => c.id));
-    return (conv ? this.#list(conv) : [...this.msgs.values()].filter(m => this.contact(m.from)?.status !== 'blocked' && !hidden.has(m.conv))).filter(m => !m.gone && !m.deleted);
-  }
+  #visible(conv) { return (conv ? this.#list(conv) : [...this.msgs.values()].filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
   async search(query, { conv, limit = 200 } = {}) {
     const terms = words(query);
     if (!terms.length) return { conversations: [], messages: [] };
