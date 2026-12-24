@@ -1,8 +1,9 @@
-// Ringpapier: Hinter der Fläche brennt an einer Seite ein Feuer. Sein Licht dringt nur durch die Buchstaben, wie durch ausgeschnittenes Metall.
-// Dafür zeichnet eine Leinwand die Wörter an ihre Stelle und zieht sie vom Feuer weg in die Länge, alle in dieselbe Richtung (--side in glow.css).
+// Ringpapier: Hinter der Fläche zieht ein Feuer von einer Seite zur anderen (--side in glow.css).
+// Sein Licht dringt nur durch die Buchstaben, wie durch ausgeschnittenes Metall. Dafür zeichnet eine Leinwand die Wörter an ihre Stelle und zieht sie vom Feuer weg in die Länge.
 import { h } from './dom.js';
 
-const PIXELS = 400_000, MOVING = 90_000, KEEP = .71, REACH = .22, RISE = .42; // Helligkeit je Runde, Reichweite als Anteil der Breite, Steigung (wie die Schrift geneigt, so bleiben Strahlen einzeln)
+const PIXELS = 400_000, MOVING = 90_000; // Bildpunkte in Ruhe und beim Schreiben
+const ROUNDS = 7, KEEP = .71, REACH = .2; // Strahlen: Streckungen, Helligkeit je Streckung, Reichweite
 const FIRE = ['#ffb84a', '#ff8a24', '#ff5208'];
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const buffer = document.createElement('canvas'), smear = buffer.getContext('2d');
@@ -23,29 +24,24 @@ export function lightThrough(box) {
     ctx.clearRect(0, 0, w, ht);
     if (text.classList.contains('glow-wait')) return;
     const css = getComputedStyle(box), value = (name, or) => { const n = parseFloat(css.getPropertyValue(name)); return Number.isFinite(n) ? n : or; };
-    const heat = value('--heat', .55), gleam = value('--gleam', -40) / 100, side = Math.sign(value('--side', 1)), now = performance.now() - start;
+    const heat = value('--heat', .55), now = performance.now() - start;
     words(ctx, text, area, scale, start ? now : Infinity);
 
-    // Hinter jeder Öffnung brennt es gleich, nur wo der Glanz gerade vorbeizieht, heller
-    if (gleam > -.2 && gleam < 1.2) {
-      const x = (side > 0 ? gleam : 1 - gleam) * w, band = ctx.createLinearGradient(x - side * w * .22, 0, x + side * w * .14, 0);
-      band.addColorStop(0, '#0009'); band.addColorStop(.6, '#000'); band.addColorStop(1, '#0009');
-      ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = band; ctx.fillRect(0, 0, w, ht);
-    }
-
-    // Strahlen: Das Bild wird wiederholt in Lichtrichtung verschoben (bei allen Buchstaben dieselbe) und zu sich addiert; jede Runde verdoppelt ihre Länge.
+    // Strahlen: Das Bild wird wiederholt vom Feuer weg gestreckt und zu sich addiert; jede Runde verdoppelt ihre Länge.
+    const x = w * (.5 - value('--side', -1) * .7), y = ht / 2;
     if (buffer.width !== w || buffer.height !== ht) { buffer.width = w; buffer.height = ht; }
     let from = ctx, to = smear;
-    for (let d = scale; d < w * REACH * 3; d *= 2) {
+    for (let i = 0, s = 1.004; i < ROUNDS; i++, s *= s) {
       to.globalCompositeOperation = 'copy'; to.globalAlpha = KEEP; to.drawImage(from.canvas, 0, 0);
-      to.globalCompositeOperation = 'lighter'; to.globalAlpha = KEEP * Math.exp(-d / (w * REACH)); to.drawImage(from.canvas, side * d, -side * RISE * d);
+      to.globalCompositeOperation = 'lighter'; to.globalAlpha = KEEP * s ** (-1 / REACH); to.drawImage(from.canvas, x - x * s, y - y * s, w * s, ht * s);
       [from, to] = [to, from];
     }
     if (from !== ctx) { ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = 1; ctx.drawImage(buffer, 0, 0); }
+
     // Farbe erst jetzt, sonst verfälscht das Runden schwacher Strahlen den Ton: am Feuer hell, weiter weg dunkler
     const ink = box.classList.contains('ink-glut') ? FIRE : Array(3).fill(getComputedStyle(text).color);
-    const fire = side > 0 ? ctx.createLinearGradient(0, 0, w, 0) : ctx.createLinearGradient(w, 0, 0, 0);
-    ink.forEach((c, i) => fire.addColorStop([0, .4, 1][i], c));
+    const fire = ctx.createRadialGradient(x, y, 0, x, y, w * 1.15);
+    ink.forEach((c, i) => fire.addColorStop([.1, .5, 1][i], c));
     ctx.globalCompositeOperation = 'source-in'; ctx.globalAlpha = 1; ctx.fillStyle = fire; ctx.fillRect(0, 0, w, ht);
     canvas.style.opacity = Math.min(1, heat);
   }
@@ -54,7 +50,7 @@ export function lightThrough(box) {
   const settle = () => document.fonts.load(getComputedStyle(text).font).catch(() => {}).then(() => { if (!frame) draw(); });
   new ResizeObserver(() => { if (!frame) settle(); }).observe(box);
   return {
-    /** Licht folgt der Feder, bis stop() die Ruheglut stehen lässt. */
+    /** Licht folgt Feder und Feuer, bis stop() die Ruheglut stehen lässt. */
     run() { cancelAnimationFrame(frame); start = performance.now(); loop(); },
     stop() { cancelAnimationFrame(frame); frame = start = 0; draw(); },
   };
@@ -70,7 +66,7 @@ function words(ctx, text, area, scale, now) {
     ctx.font = font(size);
     const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x');
     const { at, time } = node.parentElement.closest('.glow-word')?.pen ?? { at: 0, time: 1 };
-    const done = Math.min(1, (now - at) / time - .12); // knapp hinter der Feder
+    const done = Math.min(1, (now - at - 80) / time); // knapp hinter der Feder
     if (done <= 0) continue;
     for (const { 0: word, index } of node.data.matchAll(/\S+/g)) {
       if (EMOJI.test(word)) continue;
