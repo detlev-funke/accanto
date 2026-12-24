@@ -23,6 +23,7 @@ export function glowOnSight(box, id, onSight) {
     const { parts, length } = split(original, started.get(id) - Date.now());
     if (length <= 0) return end();
     text.replaceChildren(...parts);
+    box.style.setProperty('--write', `${Math.max(600, length - COOLING)}ms`); // so lange wandert das Seitenlicht mit
     text.classList.remove('glow-wait'); text.classList.add('glow-run');
     timer = setTimeout(end, length);
   }

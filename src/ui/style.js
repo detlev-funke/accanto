@@ -3,6 +3,8 @@ import { cleanStyle } from '../core/styles.js';
 
 /** Schriften, die nicht jeder lesen kann: Hier gehört immer ein Weg zum Klartext dazu. */
 export const isCryptic = style => ['suetterlin', 'ring'].includes(style?.id);
+/** Schriften, die sich glühend schreiben. */
+export const isGlowing = style => ['ring', 'ringlesbar'].includes(style?.id);
 
 const OURS = /^(msg-style|(s|ink|paper)-[a-z]+)$/;
 
