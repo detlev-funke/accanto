@@ -16,6 +16,7 @@ npm test
 ```
 
 Für echte Geräte die Dateien auf irgendeinen statischen **HTTPS**-Webspace legen (z. B. GitHub Pages, auch in einem Unterordner).
+GitHub Pages: Settings → Pages → „Deploy from a branch“, Branch wählen, Ordner `/ (root)`. Jeder Push auf den Branch aktualisiert die App.
 Mikrofon, Bluetooth, Installation und Galerie-Ordner funktionieren im Browser nur über HTTPS.
 
 ## Grenzen im Browser
