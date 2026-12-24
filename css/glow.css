@@ -1,0 +1,17 @@
+/* Schreibanimation der Ringschrift (src/ui/glow.js). Zwei Bewegungen je Wort: die Feder legt es frei, die Hitze kühlt ab. */
+.glow-wait { visibility: hidden; }
+.glow-word {
+  display: inline-block; --reach: .7em;              /* Raum für Schwünge und Schein außerhalb der Wortbox */
+  margin: calc(-1 * var(--reach)); padding: var(--reach);
+  -webkit-mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat; mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat;
+  -webkit-mask-size: 220% 100%; mask-size: 220% 100%;
+  animation: glow-write var(--time) linear var(--at) both, glow-cool 1.4s ease-out calc(var(--at) + var(--time) * .35) both;
+}
+@keyframes glow-write { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes glow-cool {
+  0% { color: #fffbe8; text-shadow: 0 0 .08em #fff, 0 0 .3em #ffd97a, 0 0 .7em #ff8a1e, 0 0 1.1em #ff4d00; }
+  35% { color: #ffe2a0; text-shadow: 0 0 .06em #fff3c4, 0 0 .28em #ffb23e, 0 0 .65em #ff6a00, 0 0 1em #e03a00b3; }
+}
+/* Der Schein wandert beim Schreiben kurz auf die Blase über */
+.bubble.s-ring:has(.glow-run) { animation: glow-ember 1.8s ease-out; }
+@keyframes glow-ember { 30% { filter: drop-shadow(0 0 10px #ff7a1e80); } }

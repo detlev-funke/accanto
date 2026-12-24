@@ -12,12 +12,12 @@ const until = async (check, what, ms = 6000) => {
   for (;;) { const v = await check(); if (v) return v; if (Date.now() > end) assert.fail(`Zeitüberschreitung: ${what}`); await new Promise(r => setTimeout(r, 15)); }
 };
 const all = [];
-async function user(server, name, { store = new MemoryStore(), nsec } = {}) {
-  const m = await new Messenger({ store, defaults: { relays: [server.relay], blossom: [server.http], lookup: [] } }).start();
+async function user(server, name, { store = new MemoryStore(), nsec, settle = true, ...defaults } = {}) {
+  const m = await new Messenger({ store, defaults: { relays: [server.relay], blossom: [server.http], lookup: [], ...defaults } }).start();
   if (nsec) await m.importAccount(nsec); else if (!m.me) await m.createAccount(name);
   m.mem = store; all.push(m);
   await until(() => m.relays()[0].connected, `${name} verbunden`);
-  await until(async () => { const a = (await store.get('kv', 'announce'))?.v; return !a?.inbox && !a?.profile; }, 'Profil veröffentlicht');
+  if (settle) await until(async () => { const a = (await store.get('kv', 'announce'))?.v; return !a?.inbox && !a?.profile; }, 'Profil veröffentlicht');
   return m;
 }
 async function pair(server) {
@@ -170,5 +170,106 @@ describe('Verbindung', { concurrency: true }, () => {
     const s = await startServer({ port: 0, requireAuth: true }); const [a, b, toB] = await pair(s);
     const m = await a.send(toB, { text: 'angemeldet' }); await got(b, m.id);
     a.stop(); b.stop(); await s.close();
+  });
+});
+
+// Fälle aus der Codeprüfung
+describe('Robustheit', { concurrency: true }, () => {
+  const servers = async n => Promise.all(Array.from({ length: n }, () => startServer({ port: 0 })));
+  const done = async (users, list) => { users.forEach(m => m.stop()); await Promise.all(list.map(x => x.close())); };
+  const own = (s, pubkey, kind) => [...s.events.values()].filter(e => e.pubkey === pubkey && e.kind === kind);
+  const lists = (s, pubkey) => own(s, pubkey, 10050).flatMap(e => e.tags.map(t => t[1]));
+
+  test('Posteingang nicht abrufbar: Nachricht wartet, statt ins Leere zu gehen', async () => {
+    const [s1, s2, look] = await servers(3), lookup = [look.relay];
+    const a = await user(s1, 'Anna', { lookup }), b = await user(s2, 'Ben', { lookup });
+    await a.addContact(b.me.npub).catch(() => {}); a.stop();
+    const a2 = await user(s1, '', { store: a.mem, lookup });
+    await a2.store.delete('profiles', b.me.pubkey); a2.profiles.clear(); look.reject = true;
+    look.clients.forEach(c => c.kill()); const { port } = look; await look.close();
+    const m = await a2.send(b.me.pubkey, { text: 'wichtig' }); await got(a2, m.id, x => x.status === 'failed');
+    const back = await startServer({ port }); await b.setName('Ben'); await until(() => own(back, b.me.pubkey, 0).length, 'Lookup wieder da');
+    await b.setSettings({ relays: [s2.relay] }); await until(() => lists(back, b.me.pubkey).length, 'Liste wieder da');
+    a2.retry(); await got(b, m.id); await done([a2, b], [s1, s2, back]);
+  });
+
+  test('Unmögliche Zeitstempel werden verworfen', async () => {
+    const [s] = await servers(1), [a, b, , fromA] = await pair(s), relay = new Relay(s.relay);
+    for (const created_at of [-9e15, -1, 9e15, 1.5]) {
+      const wrap = nostr.wrapRumor(nostr.createRumor({ kind: 14, content: 'kaputt', tags: [['p', b.me.pubkey]], created_at }, fromA), nostr.decodeSecret(a.me.nsec), b.me.pubkey);
+      assert.ok((await relay.publish(wrap)).ok);
+    }
+    const m = await a.send(b.me.pubkey, { text: 'gut' }); await got(b, m.id);
+    assert.deepEqual(await texts(b, fromA), ['gut']); relay.close(); await done([a, b], [s]);
+  });
+
+  test('Import überschreibt keine Posteingangsliste, die gerade nicht abrufbar ist', async () => {
+    const [s1, s2, look] = await servers(3);
+    const old = await user(s2, 'Alt', { lookup: [look.relay] }); const { nsec, pubkey } = old.me; old.stop();
+    const saved = [...look.events.values()], { port } = look; await look.close();
+    const neu = await user(s1, '', { nsec, lookup: [look.relay], settle: false });
+    await new Promise(r => setTimeout(r, 300)); assert.deepEqual(lists(s1, pubkey), []);
+    const back = await startServer({ port }); saved.forEach(e => back.events.set(e.id, e));
+    s1.clients.forEach(c => c.kill());
+    await until(() => neu.settings.relays.includes(s2.relay), 'Liste übernommen'); assert.deepEqual(lists(back, pubkey), [s2.relay]);
+    await done([neu], [s1, s2, back]);
+  });
+
+  test('Änderungen während des Veröffentlichens gehen nicht unter', async () => {
+    const [s1, s2, s3] = await servers(3), a = await user(s1, 'Anna');
+    a.setSettings({ relays: [s1.relay, s2.relay] }); await a.setName('Anne'); await a.setSettings({ relays: [s2.relay, s3.relay] }); await a.setName('Annika');
+    await until(() => lists(s3, a.me.pubkey).join() === [s2.relay, s3.relay].join() && own(s3, a.me.pubkey, 0).some(e => JSON.parse(e.content).name === 'Annika'), 'letzter Stand veröffentlicht');
+    await done([a], [s1, s2, s3]);
+  });
+
+  test('Beendetes Abo wird erneuert', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s);
+    b.relayMap.get(s.relay).resubscribe = 50;
+    for (const c of s.clients) for (const id of [...c.subs.keys()]) { c.subs.delete(id); c.send(JSON.stringify(['CLOSED', id, 'error: Leerlauf'])); }
+    const m = await a.send(toB, { text: 'noch da?' }); await got(b, m.id); await done([a, b], [s]);
+  });
+
+  test('Relay mit vertauschtem Inhalt kann echte Nachricht nicht unterdrücken', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s); b.stop();
+    const m = await a.send(toB, { text: 'echt' }); await got(a, m.id, x => x.status === 'sent');
+    const b2 = await user(s, '', { store: b.mem, settle: false, relays: [s.relay] }); b2.stop();
+    const [evil] = await servers(1);
+    for (const e of s.events.values()) if (e.kind === 1059 && e.tags[0][1] === toB) evil.events.set(e.id, { ...e, content: 'x' });
+    await b.mem.clear.call({ tables: { a: b.mem.tables.seen, b: b.mem.tables.messages } });
+    const kv = b.mem.tables.kv; for (const k of [...kv.keys()]) if (k.startsWith('sync:')) kv.delete(k);
+    const b3 = await user(evil, '', { store: b.mem, settle: false }); await new Promise(r => setTimeout(r, 200));
+    await b3.setSettings({ relays: [evil.relay, s.relay] }); await got(b3, m.id); await done([a, b3], [s, evil]);
+  });
+
+  test('Löschen für alle erreicht auch eigene Geräte und nimmt wartende Bearbeitungen mit', async () => {
+    const [s1, s2] = await servers(2), a = await user(s1, 'Anna'), b = await user(s2, 'Ben');
+    const toB = b.me.pubkey; await a.addContact(b.me.npub);
+    await a.store.put('profiles', { pubkey: toB }); a.profiles.set(toB, { pubkey: toB, relays: [s2.relay], fetched: nostr.now() });
+    const phone = await user(s1, '', { nsec: a.me.nsec }); s2.reject = true;
+    const m = await a.send(toB, { text: 'peinlich' }); await got(phone, m.id); await a.edit(m.id, { text: 'noch peinlicher' });
+    await got(a, m.id, x => x.status === 'failed'); await a.remove(m.id, { everyone: true }); s2.reject = false; a.retry();
+    await got(phone, m.id, x => x.deleted); await until(() => !a.outbox.size, 'zugestellt');
+    await new Promise(r => setTimeout(r, 100)); assert.ok(![...b.ops.values()].some(o => o.content?.includes('peinlich')) && !b.message(m.id));
+    await done([a, b, phone], [s1, s2]);
+  });
+
+  test('Reaktion vor der ersten Nachricht eines Gesprächs bleibt erhalten', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s);
+    const m = await a.send(toB, { text: 'hi' }); await got(b, m.id); await b.react(m.id, '❤️'); await got(a, m.id, x => x.reactions[toB]);
+    await until(() => !a.outbox.size && !b.outbox.size, 'zugestellt');
+    // Reaktion so datieren, dass sie beim Nachladen zuerst kommt
+    const sk = nostr.decodeSecret(a.me.nsec), mine = [...s.events.values()].filter(e => e.kind === 1059 && e.tags[0][1] === a.me.pubkey);
+    const order = mine.map(e => [nostr.unwrapRumor(e, sk).kind, e]).sort(([x], [y]) => (y === 7) - (x === 7));
+    const [fresh] = await servers(1); order.forEach(([, e], i) => fresh.events.set(e.id, { ...e, created_at: e.created_at }) && i);
+    const kinds = []; const a2 = new Messenger({ store: new MemoryStore(), defaults: { relays: [], blossom: [], lookup: [] } }); await a2.start(); await a2.createAccount('x'); a2.stop(); kinds.push(a2);
+    const again = await user(fresh, '', { nsec: a.me.nsec, settle: false }); const x = await got(again, m.id, y => Object.keys(y.reactions).length);
+    assert.equal(x.reactions[toB], '❤️'); await done([a, b, again], [s, fresh]);
+  });
+
+  test('Datei-Server erfährt das Konto nicht', async () => {
+    const [s] = await servers(1), [a, b, toB, fromA] = await pair(s), real = globalThis.fetch, headers = [];
+    globalThis.fetch = (url, init) => { if (String(url).startsWith(s.http) && init?.headers?.Authorization) headers.push(Buffer.from(init.headers.Authorization.slice(6), 'base64').toString()); return real(url, init); };
+    try { const f = await a.sendFile(toB, { bytes: new Uint8Array(10), mime: 'image/png' }); await got(b, f.id); await a.remove(f.id, { everyone: true }); await until(() => !s.blobs.size, 'gelöscht'); } finally { globalThis.fetch = real; }
+    assert.ok(headers.length === 2 && headers.every(x => !x.includes(fromA))); await done([a, b], [s]);
   });
 });

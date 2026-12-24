@@ -6,7 +6,7 @@ import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast 
 import { emojiPanel } from './emoji-picker.js';
 import { openImageSheet } from './image-sheet.js';
 import { createStyleBar } from './style-bar.js';
-import { applyStyle } from './style.js';
+import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
 const drafts = new Map(); // je Chat und Thread, nur solange die App offen ist
@@ -23,6 +23,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const context = h('div', { class: 'context', hidden: true });
   const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
+  const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Mitlesen bei Sütterlin und Ringschrift
   let drawerKind = null, panel;
   // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
@@ -34,7 +35,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': 'Dateien auswählen', onchange: () => picked(files, sendFiles) });
   const recording = h('div', { class: 'recording', hidden: true });
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, emojiBtn, styleBtn), sendBtn);
-  const el = h('div', { class: 'composer' }, context, drawer, row, recording, images, files);
+  const el = h('div', { class: 'composer' }, context, drawer, readable, row, recording, images, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -42,6 +43,8 @@ export function createComposer({ ctx, conv, tag, on }) {
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;
     row.style.minHeight = '';
+    readable.hidden = !isCryptic(style) || !field.value.trim();
+    readable.firstChild.textContent = field.value.replace(/\s+/g, ' ').slice(-200);
     const mode = editing ? 'check' : field.value.trim() ? 'send' : 'mic';
     if (sendBtn.dataset.mode === mode) return;
     sendBtn.dataset.mode = mode;

@@ -7,12 +7,14 @@ const TOKEN = new RegExp(`(?<link>${LINK})|(?<tag>${TAG})`, 'giu');
 
 // Satzzeichen am Ende gehören nicht zum Link; eine schließende Klammer nur, wenn sie im Link geöffnet wurde.
 function trimLink(raw) {
-  let s = raw;
-  for (;;) {
-    const last = s.at(-1);
-    if (/[.,;:!?'"»“”’…*_]/.test(last) || (last === ')' && s.split(')').length > s.split('(').length) || (last === ']' && !s.includes('['))) s = s.slice(0, -1);
-    else return s;
+  let end = raw.length, open = 0, hasBracket = raw.includes('[');
+  for (const c of raw) open += c === '(' ? 1 : c === ')' ? -1 : 0;
+  for (; end; end--) {
+    const last = raw[end - 1];
+    if (last === ')' && open < 0) open++;
+    else if (!/[.,;:!?'"»“”’…*_]/.test(last) && !(last === ']' && !hasBracket)) break;
   }
+  return raw.slice(0, end);
 }
 
 export function tokenize(text) {

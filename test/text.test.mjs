@@ -35,3 +35,9 @@ test('Suche: Teilwörter, Umlaute, ß, mehrere Wörter, Fundstellen im Original'
   assert.deepEqual(found('schon mun'), ['MÜN', 'schön']);
   assert.deepEqual(found('xyz'), []);
 });
+
+test('Präparierte Texte bremsen nicht', () => {
+  const n = 60_000, start = performance.now();
+  for (const s of [')', '.', '(', '#', '#a', 'a.', 'www.', ':)', ' :)', '_', 'https://a.de/)']) { const text = `https://a.de/${s.repeat(n / s.length)}`; t.tokenize(text); t.replaceEmoticons(text); t.isEmojiOnly(text); t.matchRanges(text, 'a'); }
+  assert.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);
+});

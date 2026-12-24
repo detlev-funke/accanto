@@ -5,6 +5,7 @@
 export const STYLES = [
   { id: 'klar', label: 'Klar', ink: 'normal', paper: 'blase' },
   { id: 'mittelerde', label: 'Mittelerde', ink: 'sepia', paper: 'pergament' },
+  { id: 'ring', label: 'Ringschrift', ink: 'glut', paper: 'ring' },
   { id: 'schwung', label: 'Schwung', ink: 'blau', paper: 'blase' },
   { id: 'suetterlin', label: 'Sütterlin', ink: 'blau', paper: 'schulheft' },
   { id: 'technik', label: 'Technik', ink: 'gruen', paper: 'terminal' },
@@ -13,10 +14,12 @@ export const STYLES = [
 export const INKS = [
   { id: 'normal', label: 'Normal' }, { id: 'sepia', label: 'Sepia' }, { id: 'blau', label: 'Blau' }, { id: 'gruen', label: 'Grün' },
   { id: 'rot', label: 'Rot' }, { id: 'beere', label: 'Beere' }, { id: 'violett', label: 'Violett' }, { id: 'gold', label: 'Gold' },
+  { id: 'glut', label: 'Glut' },
 ];
 export const PAPERS = [
   { id: 'blase', label: 'Blase' }, { id: 'pergament', label: 'Pergament' }, { id: 'schulheft', label: 'Schulheft' },
   { id: 'terminal', label: 'Terminal' }, { id: 'rose', label: 'Rosé' }, { id: 'nacht', label: 'Nacht' },
+  { id: 'ring', label: 'Ring' },
 ];
 /** Schriftgröße in Prozent */
 export const SIZE = { min: 80, max: 160, step: 10, standard: 100 };

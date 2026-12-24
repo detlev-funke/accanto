@@ -20,7 +20,7 @@ Inline-`style`-Attribute in HTML-Strings; Styles per Klasse oder `el.style.setPr
 | Zweck | Umsetzung |
 |---|---|
 | Text | NIP-17 Kind 14, NIP-44-verschlüsselt, NIP-59 Gift Wrap (Kind 1059), auch als Kopie an sich selbst |
-| Dateien, Bilder, Sprache | NIP-17 Kind 15; Datei AES-256-GCM-verschlüsselt auf Blossom (BUD-01/02) |
+| Dateien, Bilder, Sprache | NIP-17 Kind 15; Datei AES-256-GCM-verschlüsselt auf Blossom (BUD-01/02), hochgeladen mit einem je Datei abgeleiteten Schlüssel |
 | Antwort | `["e", <id>, "", "reply"]` |
 | Reaktion | Kind 7 im Gift Wrap |
 | Bearbeiten | Kind 1010 im Gift Wrap, `e` = Original (Accanto-eigen, kein NIP-17-Standard) |
@@ -72,7 +72,7 @@ Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.
 `src/core/styles.js` → `STYLES`, `INKS`, `PAPERS`, `cleanStyle(raw)`, `styleToTag(style)`, `styleFromTag(tag)`.
-`src/ui/style.js` → `applyStyle(el, style | null)`.
+`src/ui/style.js` → `applyStyle(el, style | null)`. `src/ui/glow.js` → Schreibanimation der Ringschrift.
 
 ## Plattform (src/platform/)
 
@@ -105,3 +105,6 @@ Fertige Bausteine: `richtext.js` (`richText`, `highlight`, `snippet`), `files.js
 `dom.js` zusätzlich `iconBtn`, `menuSheet`, `preview`, `copyText`, `fmtTime/Day/When/Size/Duration`.
 
 Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://localhost:8787, Daten nur im RAM), `npm test`.
+
+`sw.js` hält immer eine vollständige Fassung der App vor und sucht bei jedem Öffnen im Hintergrund nach einer neuen; sie gilt ab dem
+nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).

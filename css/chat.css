@@ -149,3 +149,6 @@
 .qualities { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; } .qualities legend { padding: 0 0 8px; }
 .quality { position: relative; display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--line); cursor: pointer; } .quality input { position: absolute; opacity: 0; } .quality-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .quality:has(:checked) { border-color: var(--brand); background: var(--brand-soft); } .quality:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; } .quality:has(:disabled) { opacity: .5; } .quality-hint { margin-top: -4px; }
+/* Mitlesezeile: Das Ende, also das gerade Getippte, bleibt sichtbar. */
+.readable { display: flex; justify-content: flex-end; overflow: hidden; margin: 0 16px 6px; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.readable span { margin-right: auto; }

@@ -84,7 +84,7 @@ export class Relay {
       if (!this.challenge || !this.signAuth) return false;
       const event = this.signAuth(this.url, this.challenge);
       return (await this.#request(['AUTH', event], event)).ok;
-    })();
+    })().then(ok => { if (!ok) this.authed = null; return ok; });
   }
   #request(msg, event, ms = 10_000) {
     return new Promise(resolve => {
@@ -107,14 +107,15 @@ export class Relay {
     this.#send(['REQ', id, filter]);
     return () => { if (this.subs.delete(id)) this.#send(['CLOSE', id]); };
   }
-  /** Einmalige Abfrage; wirft, wenn das Relay nicht antwortet. */
-  async query(filter, ms = 8000) {
+  /** Einmalige Abfrage; wirft, wenn das Relay ms lang schweigt. onevent bekommt jedes Event sofort. */
+  async query(filter, ms = 8000, onevent) {
     await this.connect();
     return new Promise((resolve, reject) => {
-      const events = [];
+      const events = []; let timer;
       const finish = err => { clearTimeout(timer); stop(); err ? reject(err) : resolve(events); };
-      const timer = setTimeout(() => finish(new Error(`${this.url}: Zeitüberschreitung`)), ms);
-      const stop = this.subscribe(filter, { onevent: e => events.push(e), oneose: () => finish(), onclosed: r => finish(new Error(r || 'Abfrage abgelehnt')) });
+      const wait = () => { clearTimeout(timer); timer = setTimeout(() => finish(new Error(`${this.url}: Zeitüberschreitung`)), ms); };
+      wait();
+      const stop = this.subscribe(filter, { onevent: e => { wait(); events.push(e); onevent?.(e); }, oneose: () => finish(), onclosed: r => finish(new Error(r || 'Abfrage abgelehnt')) });
     });
   }
 }

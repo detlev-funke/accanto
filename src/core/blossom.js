@@ -1,4 +1,5 @@
-// Verschlüsselte Dateien auf Blossom-Servern (BUD-01/02). Der Server sieht nur Zufallsbytes.
+// Verschlüsselte Dateien auf Blossom-Servern (BUD-01/02). Der Server sieht nur Zufallsbytes und
+// einen Wegwerfschlüssel je Datei, nicht das Konto (signFor in messenger.js).
 import { bytesToHex, fromBase64, hexToBytes, randomBytes, toBase64, utf8ToBytes } from './bytes.js';
 import { now } from './nostr.js';
 
@@ -35,9 +36,9 @@ function put(url, headers, body, onProgress) {
   });
 }
 
-/** Lädt auf den ersten Server, der annimmt; liefert {url, hash}. */
-export async function upload(servers, data, sign, onProgress) {
-  const hash = await sha256Hex(data);
+/** Lädt auf den ersten Server, der annimmt; liefert {url, hash}. signFor(hash) → Signierfunktion. */
+export async function upload(servers, data, signFor, onProgress) {
+  const hash = await sha256Hex(data), sign = signFor(hash);
   const errors = [];
   for (const server of servers) {
     try {

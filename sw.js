@@ -1,13 +1,13 @@
-// App-Hülle offline verfügbar machen. Netz zuerst, damit nie eine alte Fassung hängen bleibt; ohne Netz aus dem Cache.
+// App-Hülle offline verfügbar machen. Ein Fenster bekommt immer alle Dateien aus EINER vollständigen Fassung.
+// Bei jedem Öffnen wird im Hintergrund nach einer neuen gesucht; sie gilt ab dem nächsten Öffnen.
 // Nachrichten und Dateien anderer (Blossom) gehen hier nie durch: Behandelt wird nur, was in FILES steht.
-const CACHE = 'accanto-1', TIMEOUT = 2500;
 
 // Neue Datei in der App? Hier eintragen – test/sw.test.mjs prüft die Liste. „./“ ist index.html.
 const FILES = [
   './', 'manifest.webmanifest',
-  'css/base.css', 'css/chat.css', 'css/screens.css', 'css/styles.css',
+  'css/base.css', 'css/chat.css', 'css/glow.css', 'css/screens.css', 'css/styles.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
-  'fonts/bricolage-700.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
+  'fonts/bricolage-700.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde.woff2', 'fonts/ring.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
   'src/core/ble-profile.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/messenger.js', 'src/core/nostr.js', 'src/core/relay.js',
   'src/core/styles.js', 'src/core/text.js',
@@ -15,7 +15,7 @@ const FILES = [
   'src/platform/bluetooth.js', 'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/qr.js',
   'src/platform/recorder.js', 'src/platform/store.js',
   'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
-  'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js',
+  'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js',
   'src/ui/info.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/style.js', 'src/ui/uploads.js', 'src/ui/viewer.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',
@@ -28,42 +28,53 @@ const FILES = [
 
 const base = new URL('./', self.location).href;
 const known = new Set(FILES.map(f => new URL(f, base).href));
-/** Fenster, die schon aus dem Cache starten mussten: Sie bekommen auch den Rest von dort, sonst wartete jedes Modul einzeln. */
-const offline = new Set();
+const PREFIX = 'accanto-', READY = 'https://accanto.invalid/vollstaendig';
+const pinned = new Map(); // Fenster → Fassung
 
-self.addEventListener('install', e => e.waitUntil((async () => {
-  const cache = await caches.open(CACHE);
-  await cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
-  await self.skipWaiting();
-})()));
+/** Vollständige Fassungen, neueste zuerst. */
+async function versions() {
+  const names = (await caches.keys()).filter(n => n.startsWith(PREFIX)).sort().reverse(), ready = [];
+  for (const n of names) if (await (await caches.open(n)).match(READY)) ready.push(n);
+  return ready;
+}
 
-self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const name of await caches.keys()) if (name.startsWith('accanto-') && name !== CACHE) await caches.delete(name);
-  await self.clients.claim();
-})()));
+/** Lädt alle Dateien in einen neuen Cache; er zählt erst, wenn alles da ist und sich etwas geändert hat. */
+async function update() {
+  const [current] = await versions(), name = `${PREFIX}${Date.now()}`;
+  const cache = await caches.open(name), old = current && await caches.open(current);
+  try {
+    const changed = await Promise.all([...known].map(async url => {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok || res.redirected) throw new Error(`${url}: ${res.status}`);
+      const before = await old?.match(url), [a, b] = await Promise.all([res.clone().arrayBuffer(), before?.arrayBuffer()]);
+      await cache.put(url, res);
+      const x = new Uint8Array(a), y = b && new Uint8Array(b);
+      return !y || x.length !== y.length || x.some((v, i) => v !== y[i]);
+    }));
+    if (!changed.some(Boolean)) return await caches.delete(name);
+    await cache.put(READY, new Response('ja'));
+  } catch (e) { await caches.delete(name); throw e; }
+  const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(c => c.id));
+  for (const id of pinned.keys()) if (!open.has(id)) pinned.delete(id);
+  const keep = new Set([name, current, ...pinned.values()]);
+  for (const n of await caches.keys()) if (n.startsWith(PREFIX) && !keep.has(n)) await caches.delete(n);
+}
+let running;
+const updateOnce = () => running ??= update().finally(() => { running = null; });
+
+self.addEventListener('install', e => e.waitUntil(updateOnce().then(() => self.skipWaiting())));
 
 self.addEventListener('fetch', e => {
   const { request } = e, url = new URL(request.url);
   url.hash = url.search = '';
   const page = request.mode === 'navigate' && (url.href === base || url.href === `${base}index.html`), key = page ? base : url.href;
   if (request.method !== 'GET' || !known.has(key)) return;
-  const client = page ? e.resultingClientId : e.clientId;
-  if (key.startsWith(`${base}fonts/`) || offline.has(client)) e.respondWith(fromCache(key).then(hit => hit ?? fetch(request)));
-  else e.respondWith(networkFirst(e, key, client));
+  e.respondWith(answer(key, page ? e.resultingClientId : e.clientId, page));
+  if (page) e.waitUntil(updateOnce().catch(() => {})); // offline: beim nächsten Mal
 });
 
-const fromCache = async key => (await caches.open(CACHE)).match(key);
-
-async function networkFirst(e, key, client) {
-  const network = fetch(key, { cache: 'no-cache' }).then(async res => {
-    if (!res.ok || res.redirected) throw new Error(`${key}: ${res.status}`);
-    await (await caches.open(CACHE)).put(key, res.clone());
-    return res;
-  });
-  e.waitUntil(network.catch(() => {}));
-  const late = new Promise((_, reject) => setTimeout(() => reject(new Error('zu langsam')), TIMEOUT));
-  try { return await Promise.race([network, late]); } catch {
-    offline.add(client);
-    return await fromCache(key) ?? network;
-  }
+async function answer(key, client, page) {
+  if (page || !pinned.has(client)) pinned.set(client, (await versions())[0]);
+  const name = pinned.get(client);
+  return name && await (await caches.open(name)).match(key) || fetch(key);
 }

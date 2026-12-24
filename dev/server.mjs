@@ -13,13 +13,14 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 
 export async function startServer({ port = 8787, requireAuth = false } = {}) {
   const events = new Map(), blobs = new Map(), clients = new Set();
-  const control = {}; // reject = true: Relay lehnt alles ab (Tests)
+  const control = {}; // für Tests. reject: Relay lehnt alles ab; hang: Relay antwortet nicht
 
   // --- Relay ---
   const matches = (f, e) => (!f.ids || f.ids.includes(e.id)) && (!f.kinds || f.kinds.includes(e.kind)) && (!f.authors || f.authors.includes(e.pubkey))
     && (!f.since || e.created_at >= f.since) && (!f.until || e.created_at <= f.until)
     && Object.entries(f).every(([k, v]) => k[0] !== '#' || e.tags.some(t => t[0] === k[1] && v.includes(t[1])));
   function onMessage(client, [type, ...args]) {
+    if (control.hang) return;
     const send = (...msg) => client.send(JSON.stringify(msg));
     if (type === 'EVENT') {
       const e = args[0];
@@ -109,7 +110,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
   server.on('upgrade', onUpgrade);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
   const actual = server.address().port;
-  return Object.assign(control, { port: actual, http: `http://localhost:${actual}`, relay: `ws://localhost:${actual}/relay`, events, blobs, dropClients: () => clients.forEach(c => c.kill()), close: () => { clients.forEach(c => c.kill()); server.closeAllConnections(); return new Promise(r => server.close(r)); } });
+  return Object.assign(control, { port: actual, http: `http://localhost:${actual}`, relay: `ws://localhost:${actual}/relay`, events, blobs, clients, close: () => { clients.forEach(c => c.kill()); server.closeAllConnections(); return new Promise(r => server.close(r)); } });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

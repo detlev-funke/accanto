@@ -35,10 +35,12 @@ export function render(root, { id, tag, msgId }, ctx) {
   root.append(head, threads, h('div', { class: 'chat-body' }, scroller, down), foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
-  const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { seen.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin: '500px' });
+  const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
+  const seen = watcher('500px'), sight = watcher('-24px'); // vorausschauend laden bzw. wirklich zu sehen
   const view = {
     ctx, m, tag, plain, group: conv.group, query: '', loaded: new Set(),
     observe(el, fn) { el.onseen = fn; seen.observe(el); },
+    onSight(el, fn) { el.onseen = fn; sight.observe(el); },
     // Medien überleben das Neuzeichnen einer Blase, sonst flackern Bilder und die Wiedergabe bricht ab.
     mediaNode(msg, build) { const k = `${msg.id} ${trusted(ctx, msg)}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
     openTag: t => t === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(t)}`),
@@ -238,7 +240,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     composer?.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); vv?.removeEventListener('resize', onKeyboard);
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
-    seen.disconnect(); sizes.disconnect(); root.style.height = '';
+    seen.disconnect(); sight.disconnect(); sizes.disconnect(); root.style.height = '';
     previous = { id, tag }; setTimeout(() => { previous = null; });
   };
 }

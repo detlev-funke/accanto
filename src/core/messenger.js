@@ -16,7 +16,7 @@ export const DEFAULTS = {
   lookup: ['wss://purplepag.es'], // nur Profile und Posteingangslisten
   plainStyles: false, emoticons: true, imageQuality: 'hd', styleTweaks: {},
 };
-const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, MAX_MEMBERS = 100;
+const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, LOOKUP_PATIENCE = 3600, MAX_MEMBERS = 100;
 
 const uniq = a => [...new Set(a)];
 const tagValues = (tags, name) => tags.filter(t => t[0] === name && t[1]).map(t => t[1]);
@@ -28,7 +28,7 @@ const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
 
 export class Messenger extends EventTarget {
-  #sk = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #profileJobs = new Map(); #timers = new Set(); #retryDelay = 5000;
+  #sk = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #profileJobs = new Map(); #timers = new Set(); #retryDelay = 5000; #announceAgain = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -60,16 +60,17 @@ export class Messenger extends EventTarget {
   }
   async #kv(k) { return (await this.store.get('kv', k))?.v; }
   #setKv(k, v) { return this.store.put('kv', { k, v }); }
-  #setAccount({ sk, name, since }) {
-    this.#sk = sk; this.loginTs = since;
+  #setAccount({ sk, name, since, fresh = false }) {
+    this.#sk = sk; this.loginTs = since; this.fresh = fresh;
     const pubkey = nostr.getPublicKey(sk);
     this.me = { pubkey, npub: nostr.npubEncode(pubkey), nsec: nostr.nsecEncode(sk), name };
   }
-  #saveAccount() { return this.#setKv('account', { sk: this.#sk, name: this.me.name, since: this.loginTs }); }
+  #saveAccount() { return this.#setKv('account', { sk: this.#sk, name: this.me.name, since: this.loginTs, fresh: this.fresh }); }
 
   async createAccount(name) {
     this.#setAccount({ sk: nostr.generateKey(), name: cleanName(name), since: nostr.now() });
-    await this.#saveAccount(); await this.#setKv('announce', { profile: true, inbox: true });
+    this.fresh = true; // neues Konto: Es kann noch kein Profil geben, das man überschreiben würde
+    await this.#saveAccount(); await this.#todo({ profile: true, inbox: true });
     this.#connect(); this.#emit('account');
   }
   /** Bestehenden Schlüssel übernehmen: Name und Posteingangs-Relays kommen aus dem Netz, falls vorhanden. */
@@ -80,7 +81,7 @@ export class Messenger extends EventTarget {
     try { profile = await this.#fetchProfile(pubkey); } catch { /* offline: später */ }
     this.me.name = profile?.name || '';
     if (profile?.relays?.length) await this.#storeSettings({ relays: profile.relays });
-    await this.#saveAccount(); await this.#setKv('announce', { inbox: !profile?.relays?.length });
+    await this.#saveAccount(); if (!profile?.relays?.length) await this.#todo({ inbox: 'prüfen' });
     this.#connect(); this.#emit('account');
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = null; this.#reset(); this.#emit('account'); }
@@ -94,7 +95,7 @@ export class Messenger extends EventTarget {
 
   async setName(name) {
     this.me.name = cleanName(name);
-    await this.#saveAccount(); await this.#setKv('announce', { ...(await this.#kv('announce')), profile: true });
+    await this.#saveAccount(); await this.#todo({ profile: true });
     this.#emit('account'); this.#announce();
   }
   async #storeSettings(patch) { Object.assign(this.settings, patch); const { lookup, ...own } = this.settings; await this.#setKv('settings', own); this.#emit('settings'); }
@@ -107,7 +108,7 @@ export class Messenger extends EventTarget {
       return url.replace(/\/$/, '');
     }));
     await this.#storeSettings(next);
-    if (patch.relays && this.me) { await this.#setKv('announce', { ...(await this.#kv('announce')), inbox: true }); this.#connect(); this.#announce(); }
+    if (patch.relays && this.me) { await this.#todo({ inbox: true }); this.#connect(); this.#announce(); }
   }
 
   // --- Relays ---
@@ -124,7 +125,7 @@ export class Messenger extends EventTarget {
   }
   #signAuth(url, challenge, sk) { return nostr.signEvent({ kind: 22242, tags: [['relay', url], ['challenge', challenge]] }, sk); }
 
-  #onRelayOpen(relay) { this.#sync(relay); this.#announce(); this.#retryDelay = 5000; this.retry(); }
+  #onRelayOpen(relay) { relay.resubscribe = 5000; this.#sync(relay); this.#announce(); this.#retryDelay = 5000; this.retry(); }
 
   /** Neues live empfangen und Verpasstes seitenweise nachladen. */
   async #sync(relay) {
@@ -135,15 +136,20 @@ export class Messenger extends EventTarget {
     let oldest = Infinity;
     relay.stopSync = relay.subscribe(since ? { ...base, since } : base, {
       onevent: e => { oldest = Math.min(oldest, e.created_at); this.#receive(e); },
+      // Das Relay hat das Abo beendet, obwohl die Verbindung steht: mit wachsender Pause neu anmelden.
+      onclosed: () => {
+        this.#later(() => relay.connected && this.relayMap.get(relay.url) === relay && this.#sync(relay), relay.resubscribe);
+        relay.resubscribe = Math.min(relay.resubscribe * 2, 300_000);
+      },
       oneose: async () => {
         if (relay.synced === relay.ws) return;
         relay.synced = relay.ws;
         try {
           const ids = new Set();
           while (oldest < Infinity && !this.stopped) {
-            const page = (await relay.query({ ...base, ...(since && { since }), until: oldest, limit: 500 })).filter(e => !ids.has(e.id));
+            const page = (await relay.query({ ...base, ...(since && { since }), until: oldest, limit: 500 }, 15_000, e => this.#receive(e))).filter(e => !ids.has(e.id));
             if (!page.length) break;
-            for (const e of page) { ids.add(e.id); this.#receive(e); }
+            for (const e of page) ids.add(e.id);
             const next = Math.min(...page.map(e => e.created_at));
             oldest = next < oldest ? next : oldest - 1;
           }
@@ -156,24 +162,36 @@ export class Messenger extends EventTarget {
   /** Nach dem Aufwachen des Geräts oder „online“. */
   async wake() { if (this.me) { await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
+  async #todo(patch) { this.#announceAgain = true; await this.#setKv('announce', { ...(await this.#kv('announce')), ...patch }); }
+  /** Profil und Posteingangsliste veröffentlichen, sobald es geht. Ändert sich währenddessen etwas, gleich noch einmal. */
   async #announce() {
-    const todo = await this.#kv('announce');
-    if (!todo?.profile && !todo?.inbox || this.announcing) return;
+    if (this.announcing) return;
     this.announcing = true;
     try {
-      const targets = uniq([...this.settings.relays, ...this.defaults.lookup]);
-      const publish = async template => {
-        const event = nostr.signEvent(template, this.#sk);
-        return (await Promise.all(targets.map(url => this.#relay(url).publish(event)))).some(r => r.ok);
-      };
-      if (todo.inbox && await publish({ kind: INBOX, tags: this.settings.relays.map(r => ['relay', r]) })) todo.inbox = false;
-      if (todo.profile) {
-        // Vorhandene Profilfelder anderer Apps (Bild, Beschreibung …) erhalten.
-        const { raw = {}, createdAt = 0 } = await this.#fetchProfile(this.me.pubkey);
-        if (await publish({ kind: PROFILE, content: JSON.stringify({ ...raw, name: this.me.name, display_name: this.me.name }), created_at: Math.max(nostr.now(), createdAt + 1) })) todo.profile = false;
-      }
-      await this.#setKv('announce', todo);
+      do {
+        this.#announceAgain = false;
+        const todo = { ...(await this.#kv('announce')) };
+        if (!todo.profile && !todo.inbox) return;
+        await this.#publishSelf(todo);
+        if (!this.#announceAgain) await this.#setKv('announce', todo);
+      } while (this.#announceAgain && !this.stopped);
     } catch (e) { console.warn('Profil noch nicht veröffentlicht:', e.message); } finally { this.announcing = false; }
+  }
+  async #publishSelf(todo) {
+    const publish = async template => {
+      const event = nostr.signEvent({ ...template, created_at: this.lastSelf = Math.max(nostr.now(), (this.lastSelf ?? 0) + 1, template.created_at ?? 0) }, this.#sk);
+      return (await Promise.all(uniq([...this.settings.relays, ...this.defaults.lookup]).map(url => this.#relay(url).publish(event)))).some(r => r.ok);
+    };
+    // Bei übernommenen Konten nie etwas überschreiben, das wir nur gerade nicht abrufen konnten.
+    const known = this.fresh ? {} : await this.#fetchProfile(this.me.pubkey);
+    const sure = this.fresh || known.complete;
+    if (todo.inbox === 'prüfen' && known.relays?.length) { await this.#storeSettings({ relays: known.relays }); this.#connect(); todo.inbox = false; }
+    if (todo.inbox && (sure || todo.inbox !== 'prüfen') && await publish({ kind: INBOX, tags: this.settings.relays.map(r => ['relay', r]) })) todo.inbox = false;
+    // Felder anderer Apps (Bild, Beschreibung …) bleiben erhalten.
+    if (todo.profile && (sure || known.raw) && await publish({ kind: PROFILE, content: JSON.stringify({ ...known.raw, name: this.me.name, display_name: this.me.name }), created_at: (known.createdAt ?? 0) + 1 })) {
+      todo.profile = false;
+      if (this.fresh) { this.fresh = false; await this.#saveAccount(); }
+    }
   }
 
   /** Eigene Relays bleiben verbunden; fremde nur kurz und mit Wegwerfschlüssel, falls sie eine Anmeldung verlangen. */
@@ -201,7 +219,9 @@ export class Messenger extends EventTarget {
     if (answers.every(a => a.status === 'rejected')) throw new Error('Kein Relay erreichbar');
     const newest = {};
     for (const e of answers.flatMap(a => a.value ?? [])) if (e.pubkey === pubkey && (!newest[e.kind] || e.created_at > newest[e.kind].created_at) && nostr.verifyEvent(e)) newest[e.kind] = e;
-    const old = this.profiles.get(pubkey), profile = { ...old, pubkey, fetched: nostr.now() };
+    const old = this.profiles.get(pubkey), complete = answers.every(a => a.status === 'fulfilled');
+    // Nur wenn alle geantwortet haben, wissen wir, dass es etwas nicht gibt.
+    const profile = { ...old, pubkey, complete, fetched: complete ? nostr.now() : old?.fetched ?? 0 };
     if (newest[PROFILE]) try {
       const raw = JSON.parse(newest[PROFILE].content);
       if (raw && typeof raw === 'object') Object.assign(profile, { raw, name: cleanName(raw.display_name) || cleanName(raw.name), createdAt: newest[PROFILE].created_at });
@@ -216,10 +236,15 @@ export class Messenger extends EventTarget {
     const p = this.profiles.get(pubkey);
     return p && nostr.now() - p.fetched < PROFILE_TTL ? Promise.resolve(p) : this.#fetchProfile(pubkey).catch(() => p);
   }
-  async #inboxOf(pubkey) {
+  /** Posteingangs-Relays; wirft, solange unklar ist, ob es eine Liste gibt – sonst ginge die Nachricht ins Leere. */
+  async #inboxOf(pubkey, since) {
     if (pubkey === this.me.pubkey) return this.settings.relays;
-    const relays = (await this.#freshProfile(pubkey))?.relays;
-    return relays?.length ? relays : this.settings.relays;
+    const job = this.#freshProfile(pubkey), known = this.profiles.get(pubkey);
+    if (known?.relays?.length) return known.relays; // Aktualisierung läuft im Hintergrund
+    const p = await job;
+    if (p?.relays?.length) return p.relays;
+    if (p?.fetched || nostr.now() - since > LOOKUP_PATIENCE) return this.settings.relays;
+    throw new Error('Posteingang des Empfängers gerade nicht abrufbar');
   }
   displayName(pubkey) {
     if (pubkey === this.me?.pubkey) return this.me.name || 'Ich';
@@ -295,7 +320,7 @@ export class Messenger extends EventTarget {
 
   // --- Empfangen ---
   #receive(wrap) {
-    if (!isHex64(wrap?.id) || this.seen.has(wrap.id)) return;
+    if (this.seen.has(wrap?.id) || !nostr.hasValidId(wrap)) return;
     this.seen.add(wrap.id);
     this.#queue = this.#queue.then(async () => {
       if (this.stopped) return;
@@ -327,7 +352,7 @@ export class Messenger extends EventTarget {
     const list = this.#list(conv); let i = list.length;
     while (i && list[i - 1].ts > msg.ts) i--;
     list.splice(i, 0, msg);
-    this.#fold(msg);
+    this.#fold(msg, peers);
     await this.store.put('messages', msg);
 
     const old = this.convs.get(conv), subject = peers.length > 1 && cleanName(tagValue(r.tags, 'subject'));
@@ -350,6 +375,11 @@ export class Messenger extends EventTarget {
     if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r) });
     this.ops.set(op.id, op); this.#indexOp(op);
     await this.store.put('ops', op);
+    // Gelöscht heißt gelöscht: auch die Texte früherer oder verspäteter Bearbeitungen verschwinden.
+    for (const t of op.targets) {
+      const own = this.#opsFor(t).filter(o => o.from === op.from);
+      if (own.some(o => o.kind === DELETE)) for (const o of own) if (o.kind === EDIT && o.content) { Object.assign(o, { content: '', tags: [] }); await this.store.put('ops', o); }
+    }
     const affected = new Set(op.targets.flatMap(t => this.msgs.has(t) ? [t] : this.ops.get(t)?.targets ?? []));
     for (const id of affected) {
       const msg = this.msgs.get(id);
@@ -360,8 +390,8 @@ export class Messenger extends EventTarget {
     }
     if (affected.size) this.#emit('conversations');
   }
-  #fold(msg) {
-    const ops = this.#opsFor(msg.id), members = [this.me.pubkey, ...(this.convs.get(msg.conv)?.peers ?? [msg.from])];
+  #fold(msg, peers = this.convs.get(msg.conv)?.peers ?? [msg.from]) {
+    const ops = this.#opsFor(msg.id), members = [this.me.pubkey, ...peers];
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
       Object.assign(msg, { deleted: true, text: '', file: null, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
       return;
@@ -388,7 +418,9 @@ export class Messenger extends EventTarget {
     this.#delivering.add(entry.id);
     try {
       await Promise.all([...entry.remaining].map(async pubkey => {
-        const urls = await this.#inboxOf(pubkey), wrap = nostr.wrapRumor(entry.rumor, this.#sk, pubkey);
+        let urls;
+        try { urls = await this.#inboxOf(pubkey, entry.rumor.created_at); } catch (e) { console.warn('Zustellung', e.message); return; }
+        const wrap = nostr.wrapRumor(entry.rumor, this.#sk, pubkey);
         if (pubkey === this.me.pubkey) this.seen.add(wrap.id);
         const jobs = urls.map(url => this.#relay(url).publish(wrap).then(r => { if (!r.ok) throw new Error(`${url}: ${r.reason}`); }));
         try { await Promise.any(jobs); } catch (e) { console.warn('Zustellung', e.errors?.map(x => x.message).join('; ')); return; }
@@ -440,10 +472,11 @@ export class Messenger extends EventTarget {
     const tag = styleToTag(cleanStyle(style));
     return this.#post(convId, { kind: TEXT, content: text, tags: tag ? [tag] : [], replyTo, thread });
   }
+  #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread }, onProgress) {
     this.#convOrThrow(convId);
     const enc = await blossom.encryptFile(bytes);
-    const { url, hash } = await blossom.upload(this.settings.blossom, enc.data, e => nostr.signEvent(e, this.#sk), onProgress);
+    const { url, hash } = await blossom.upload(this.settings.blossom, enc.data, this.#signFor, onProgress);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
     if (name) tags.push(['name', name]);
     if (w && h) tags.push(['dim', `${w}x${h}`]);
@@ -480,8 +513,9 @@ export class Messenger extends EventTarget {
     if (everyone) {
       if (!msg.mine) throw new Error('Nur eigene Nachrichten lassen sich für alle löschen');
       const { file } = msg, waiting = this.outbox.get(id);
-      const reached = !waiting || this.#convOrThrow(msg.conv).peers.some(p => !waiting.remaining.includes(p));
-      if (file?.x) blossom.removeBlob(file.url, file.x, e => nostr.signEvent(e, this.#sk)).catch(() => {});
+      // Auch die Kopie an die eigenen anderen Geräte zählt.
+      const reached = !waiting || [...this.#convOrThrow(msg.conv).peers, this.me.pubkey].some(p => !waiting.remaining.includes(p));
+      if (file?.x) blossom.removeBlob(file.url, file.x, this.#signFor(file.x)).catch(() => {});
       await this.#cancel(id);
       if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14']]);
     } else await this.#cancel(id);
@@ -492,7 +526,10 @@ export class Messenger extends EventTarget {
     await this.store.put('messages', stone);
     this.#emit('message', { message: { ...msg, gone: true }, isNew: false }); this.#emit('conversations');
   }
-  async #cancel(id) { if (this.outbox.delete(id)) await this.store.delete('outbox', id); }
+  /** Wartende Zustellung abbrechen, samt noch wartenden Bearbeitungen und Reaktionen dazu. */
+  async #cancel(id) {
+    for (const [key, { rumor }] of this.outbox) if (key === id || ([EDIT, REACTION].includes(rumor.kind) && tagValues(rumor.tags, 'e').includes(id))) { this.outbox.delete(key); await this.store.delete('outbox', key); }
+  }
 
   // --- Dateien, Suche, Übersichten ---
   fetchFile(msg) { return blossom.download(msg.file); }

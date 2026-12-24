@@ -11,6 +11,8 @@ export const now = () => Math.floor(Date.now() / 1000);
 // --- Events ---
 export const generateKey = () => schnorr.utils.randomSecretKey();
 export const getPublicKey = sk => bytesToHex(schnorr.getPublicKey(sk));
+/** Eigener, nicht zuordenbarer Schlüssel für einen Zweck; aus dem Konto jederzeit wieder ableitbar. */
+export const deriveKey = (sk, purpose) => hmac(sha256, sk, utf8ToBytes(purpose));
 export const eventId = e => bytesToHex(sha256(utf8ToBytes(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]))));
 
 export function signEvent({ kind, content = '', tags = [], created_at = now() }, sk) {
@@ -20,11 +22,13 @@ export function signEvent({ kind, content = '', tags = [], created_at = now() },
   return e;
 }
 
-const wellFormed = e => e && isHex64(e.pubkey) && Number.isSafeInteger(e.kind) && Number.isSafeInteger(e.created_at)
+const wellFormed = e => e && isHex64(e.pubkey) && Number.isSafeInteger(e.kind) && e.created_at >= 0 && e.created_at < 2 ** 32 && Number.isInteger(e.created_at)
   && typeof e.content === 'string' && Array.isArray(e.tags) && e.tags.every(t => Array.isArray(t) && t.every(v => typeof v === 'string'));
 
+/** Passt der Inhalt zur ID? (Relays könnten beides vertauschen.) */
+export const hasValidId = e => wellFormed(e) && e.id === eventId(e);
 export function verifyEvent(e) {
-  try { return wellFormed(e) && e.id === eventId(e) && schnorr.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.pubkey)); } catch { return false; }
+  try { return hasValidId(e) && schnorr.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.pubkey)); } catch { return false; }
 }
 
 // --- NIP-19 (bech32) ---

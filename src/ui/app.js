@@ -77,6 +77,7 @@ async function start() {
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
+    if (e.detail.type === 'account' && !ctx.m.me) { location.hash = ''; return location.reload(); } // nichts vom alten Konto im Speicher lassen
     if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
   });
   started = !!ctx.m.me;

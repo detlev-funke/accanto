@@ -1,10 +1,11 @@
 // Eine Nachricht als Blase. Bekommt eine „view“ vom Chat-Bildschirm:
-// { ctx, m, tag, group, query, plain: Set, observe(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
+// { ctx, m, tag, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
 import { extractTags, isEmojiOnly } from '../core/text.js';
 import { fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { richText } from './richtext.js';
-import { applyStyle } from './style.js';
+import { glowOnSight } from './glow.js';
+import { applyStyle, isCryptic } from './style.js';
 
 const TYPE = { image: ['image', 'Bild'], audio: ['mic', 'Sprachnachricht'], file: ['file', 'Datei'] };
 /** Kurzfassung für Zitat und Antwortleiste. */
@@ -38,6 +39,7 @@ export function bubble(msg, view, { first, last }) {
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
   if (styled && !plain) applyStyle(box, msg.style);
+  if (styled && !plain && msg.style.id === 'ring') glowOnSight(box, msg.id, view.onSight);
 
   return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? 'Du' : name}, ${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
     h('span', { class: 'swipe-hint' }, icon('reply')),
@@ -67,8 +69,8 @@ function linkCards(links) {
 
 function meta(msg, view, styled, plain) {
   const el = h('div', { class: 'meta' },
-    // Nicht jeder liest Sütterlin: der Weg zur Klarschrift steht direkt an der Nachricht.
-    styled && msg.style.id === 'suetterlin' && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? 'Im Stil zeigen' : 'Klar lesen'),
+    // Nicht jeder liest Sütterlin oder Tengwar: der Weg zur Klarschrift steht direkt an der Nachricht.
+    styled && isCryptic(msg.style) && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? 'Im Stil zeigen' : 'Klar lesen'),
     msg.editedAt && !msg.deleted && h('span', {}, 'bearbeitet'),
     h('time', {}, fmtTime(msg.ts)));
   if (msg.mine && !msg.deleted) {
