@@ -1,0 +1,60 @@
+// Dateien aus Nachrichten: Die App hebt nur Links auf. Bilder kommen aus dem Galerie-Ordner, sonst vom Server.
+import { toast } from './dom.js';
+
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'audio/mp4': 'm4a', 'audio/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg' };
+const pad = n => String(n).padStart(2, '0');
+
+export function fileName(msg) {
+  if (msg.file.name) return msg.file.name;
+  const d = new Date(msg.ts * 1000);
+  return `Accanto ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${EXT[msg.file.mime] ?? 'bin'}`;
+}
+
+// Kleiner Zwischenspeicher nur im Arbeitsspeicher, solange die App offen ist.
+const cache = new Map(), LIMIT = 40;
+/** → Promise<objectURL>. Fremde Dateitypen bekommen nie einen ausführbaren MIME-Typ. */
+export function fileUrl(ctx, msg) {
+  if (!cache.has(msg.id)) {
+    const job = load(ctx, msg);
+    job.catch(() => cache.delete(msg.id));
+    cache.set(msg.id, job);
+    if (cache.size > LIMIT) { const [id, old] = cache.entries().next().value; cache.delete(id); old.then(url => setTimeout(() => URL.revokeObjectURL(url), 60_000), () => {}); }
+  }
+  return cache.get(msg.id);
+}
+async function load(ctx, msg) {
+  const type = msg.type === 'file' ? 'application/octet-stream' : msg.file.mime;
+  return URL.createObjectURL(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));
+}
+// null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server.
+const fromGallery = async (ctx, msg) => msg.saved ? ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
+/** Selbst Gesendetes sofort zeigen, ohne es wieder herunterzuladen. */
+export const primeFile = (id, blob) => cache.set(id, Promise.resolve(URL.createObjectURL(blob)));
+
+/** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
+export async function saveFile(ctx, msg) {
+  try {
+    const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
+    if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
+      if (!saved) await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime));
+      return toast('In der Galerie gesichert');
+    }
+    await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime);
+  } catch (e) { toast(e.message); }
+}
+
+/** Bilder von Fremden weder laden noch sichern: das verriete die IP und füllte die Galerie. */
+export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
+
+/** Empfangene Bilder von Kontakten landen automatisch im Galerie-Ordner. */
+export function startAutoSave(ctx) {
+  let queue = Promise.resolve();
+  const save = msg => { queue = queue.then(async () => {
+    if (msg.type !== 'image' || msg.mine || msg.saved || msg.deleted || !trusted(ctx, msg) || await ctx.platform.gallery.state() !== 'ready') return;
+    try { await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); }
+  }); };
+  ctx.m.addEventListener('change', e => { if (e.detail.type === 'message' && e.detail.isNew) save(e.detail.message); });
+  /** Nach Auswahl oder Freigabe des Ordners alles Offene nachholen. */
+  ctx.saveOpenImages = async () => { if (ctx.m.me) for (const msg of await ctx.m.media({ type: 'image' })) save(msg); };
+  ctx.saveOpenImages();
+}

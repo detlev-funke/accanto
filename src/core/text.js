@@ -1,0 +1,67 @@
+// Textlogik: Links, Hashtags, Emoticons, Suche.
+
+const TLDS = 'de|at|ch|eu|com|org|net|io|app|dev|info|social|me|tv|it|fr|es|nl|uk|us|be|dk|se|no|fi|pl|cz|gov|edu|xyz|shop|blog|online|cloud|ai|gg|to|ly|berlin|hamburg|koeln|bayern|wien';
+const LINK = `https?://[^\\s<>"]+|(?<![\\p{L}\\p{N}@._/-])(?:www\\.|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLDS})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}]|@))[^\\s<>"]*`;
+const TAG = '(?<![\\p{L}\\p{N}_&/#])#(?=[\\p{N}_-]*\\p{L})[\\p{L}\\p{M}\\p{N}_-]{1,50}';
+const TOKEN = new RegExp(`(?<link>${LINK})|(?<tag>${TAG})`, 'giu');
+
+// Satzzeichen am Ende gehören nicht zum Link; eine schließende Klammer nur, wenn sie im Link geöffnet wurde.
+function trimLink(raw) {
+  let s = raw;
+  for (;;) {
+    const last = s.at(-1);
+    if (/[.,;:!?'"»“”’…*_]/.test(last) || (last === ')' && s.split(')').length > s.split('(').length) || (last === ']' && !s.includes('['))) s = s.slice(0, -1);
+    else return s;
+  }
+}
+
+export function tokenize(text) {
+  const out = []; let pos = 0;
+  const push = (type, value, extra) => value && out.push({ type, value, ...extra });
+  for (const m of text.matchAll(TOKEN)) {
+    let token;
+    if (m.groups.link) {
+      const value = trimLink(m[0]);
+      const href = URL.parse?.(/^https?:/i.test(value) ? value : `https://${value}`) ?? tryUrl(value);
+      if (!href?.hostname.includes('.') && href?.hostname !== 'localhost') continue;
+      token = { type: 'link', value, href: href.href };
+    } else token = { type: 'tag', value: m[0] };
+    push('text', text.slice(pos, m.index));
+    out.push(token);
+    pos = m.index + token.value.length;
+  }
+  push('text', text.slice(pos));
+  return out;
+}
+function tryUrl(value) { try { return new URL(/^https?:/i.test(value) ? value : `https://${value}`); } catch { return null; } }
+
+export const cleanTag = s => s.replace(/^#/, '').normalize('NFC').toLowerCase().slice(0, 50);
+export const isTag = s => /^(?=[\p{N}_-]*\p{L})[\p{L}\p{M}\p{N}_-]{1,50}$/u.test(s);
+export const extractTags = text => [...new Set(tokenize(text).filter(t => t.type === 'tag').map(t => cleanTag(t.value)))];
+export const extractLinks = text => [...new Set(tokenize(text).filter(t => t.type === 'link').map(t => t.href))];
+
+const EMOTICONS = {
+  ':)': '🙂', ':-)': '🙂', '=)': '🙂', ':D': '😃', ':-D': '😃', '=D': '😃', ';)': '😉', ';-)': '😉', ':(': '🙁', ':-(': '🙁', ":'(": '😢', ':’(': '😢',
+  ':P': '😛', ':-P': '😛', ':p': '😛', ':-p': '😛', ';P': '😜', ';p': '😜', ':o': '😮', ':O': '😮', ':-o': '😮', ':-O': '😮', ':*': '😘', ':-*': '😘', ':|': '😐', ':-|': '😐',
+  ':/': '😕', ':-/': '😕', ':$': '😳', '8-)': '😎', 'xD': '😆', 'XD': '😆', '<3': '❤️', '</3': '💔', '>:(': '😠', ':3': '😺', '^^': '😊', 'o_O': '🤨', 'O_o': '🤨', '\\o/': '🙌', '-.-': '😑',
+};
+const EMOTICON = new RegExp(`(?<=^|\\s)(?:${Object.keys(EMOTICONS).sort((a, b) => b.length - a.length).map(k => k.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).join('|')})(?=$|\\s|[.,!?](?:\\s|$))`, 'g');
+/** Nur freistehende Emoticons, damit z. B. Uhrzeiten und Links heil bleiben. */
+export const replaceEmoticons = text => text.replace(EMOTICON, s => EMOTICONS[s]);
+
+export const isEmojiOnly = text => /^(?:\s*(?:\p{RI}\p{RI}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?(?:[\u{E0020}-\u{E007F}]+)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*)){1,6}\s*$/u.test(text);
+
+const foldChar = c => c.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+export const normalize = text => foldChar(text);
+export const words = query => normalize(query).split(/\s+/).filter(Boolean);
+
+/** Fundstellen aller Suchwörter im Originaltext, zusammengefasst. */
+export function matchRanges(text, query) {
+  let folded = ''; const map = [];
+  let i = 0;
+  for (const c of text) { const f = foldChar(c); for (let k = 0; k < f.length; k++) map.push([i, i + c.length]); folded += f; i += c.length; }
+  const ranges = [];
+  for (const w of words(query)) for (let p = folded.indexOf(w); p >= 0; p = folded.indexOf(w, p + w.length)) ranges.push([map[p][0], map[p + w.length - 1][1]]);
+  ranges.sort((a, b) => a[0] - b[0]);
+  return ranges.reduce((out, r) => { const last = out.at(-1); if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else out.push([...r]); return out; }, []);
+}

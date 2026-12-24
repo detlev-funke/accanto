@@ -1,0 +1,110 @@
+// Kleine Helfer für die Oberfläche. Texte landen immer als Textknoten im DOM, nie als HTML.
+
+/** h('button', {class: 'btn', onclick: fn}, 'Text', knoten, null) */
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'vars') for (const [name, val] of Object.entries(v)) el.style.setProperty(name, val);
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat(Infinity).filter(c => c != null && c !== false));
+  return el;
+}
+
+const ICONS = {
+  back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7',
+  send: 'M5 12l15-7-5 15-3.5-6.5L5 12z', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',
+  image: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4.5 17l4.5-5 3.5 3.5L15 13l4.5 4.5M15.5 9.2h.01',
+  file: 'M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM13.5 3.5V8H18',
+  clip: 'M19 11.5l-7.2 7.2a4.5 4.5 0 0 1-6.4-6.4l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.5 7.5a1.5 1.5 0 0 1-2.2-2.2l6.7-6.6',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',
+  search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5L20 20', smile: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8.8 14a4 4 0 0 0 6.4 0M9.3 9.8h.01M14.7 9.8h.01',
+  style: 'M3.5 18L8.5 6l5 12M5.2 14h6.6M20.5 18v-6.5M20.5 14.7a2.8 3 0 1 1-5.6 0 2.8 3 0 0 1 5.6 0z',
+  more: 'M12 6h.01M12 12h.01M12 18h.01', reply: 'M9.5 7L4.5 12l5 5M5 12h8.5a6 6 0 0 1 6 6v.5', edit: 'M5 19l.8-3.8L16 5l3 3L8.8 18.2 5 19z',
+  trash: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7', copy: 'M9 9h10v10.5H9zM15 9V4.5H5V15h4', retry: 'M19 12a7 7 0 1 1-2-5l2 2M19 5v4h-4',
+  user: 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.8 19.5a7.2 6 0 0 1 14.4 0', users: 'M9 5.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3 19a6 5.2 0 0 1 12 0M16 6a3 3 0 0 1 0 5.8M17.5 14.3A5.3 5 0 0 1 21 19',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', bluetooth: 'M7 8l10 8-5 4V4l5 4-10 8', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z',
+  share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', download: 'M12 4v11M8 11.5l4 4 4-4M5 20h14', play: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13',
+  hash: 'M9.5 4.5l-2 15M16.5 4.5l-2 15M4.5 9.5h15.5M4 14.5h15.5', down: 'M6 9.5l6 6 6-6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.5V12l3 2', warn: 'M12 4.5L21 19.5H3zM12 10v4.5M12 17h.01',
+  block: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 6.5l11 11', key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3',
+};
+export function icon(name, label) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'icon');
+  if (label) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); } else svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', ICONS[name] ?? ICONS.more);
+  svg.append(path);
+  return svg;
+}
+export const iconBtn = (name, label, onclick, props = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick, ...props }, icon(name));
+
+/** Öffnet ein Blatt von unten; liefert {el, close}. onclose läuft in jedem Fall. */
+export function sheet(content, { title, onclose } = {}) {
+  const el = h('dialog', { class: 'sheet' });
+  const close = () => el.close();
+  el.append(title ? h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('close', 'Schließen', close)) : '', content);
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  el.addEventListener('close', () => { el.remove(); onclose?.(); });
+  document.body.append(el);
+  el.showModal();
+  return { el, close };
+}
+
+/** Rückfrage; liefert true/false. */
+export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
+  return new Promise(resolve => {
+    let result = false;
+    const s = sheet(h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text),
+      h('button', { class: `btn wide ${danger ? 'danger' : 'primary'}`, onclick: () => { result = true; s.close(); } }, ok),
+      h('button', { class: 'btn wide', onclick: () => s.close() }, 'Abbrechen')), { title, onclose: () => resolve(result) });
+  });
+}
+
+/** Menü aus [{icon, label, danger, run}] */
+export function menuSheet(items, { title, head } = {}) {
+  const s = sheet(h('div', {}, head, items.filter(Boolean).map(it =>
+    h('button', { class: `row ${it.danger ? 'danger' : ''}`, onclick: () => { s.close(); it.run(); } }, icon(it.icon), h('span', { class: 'grow' }, it.label)))), { title });
+  return s;
+}
+
+export function toast(text, ms = 3200) {
+  let box = document.getElementById('toasts');
+  if (!box) document.body.append(box = h('div', { id: 'toasts', role: 'status', popover: 'manual' }));
+  const t = h('div', { class: 'toast' }, text);
+  box.append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+/** Avatar aus Initialen; Farbe folgt dem Schlüssel. Fremde Profilbilder laden wir nicht (verrät die IP). */
+export function avatar(id, name, { group = false, small = false } = {}) {
+  const words = (name || '?').trim().split(/\s+/);
+  const initials = ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
+  return h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: { '--h': parseInt(id.slice(0, 6), 16) % 360 }, 'aria-hidden': 'true' }, initials);
+}
+
+const fmt = opts => { const f = new Intl.DateTimeFormat('de', opts); return ts => f.format(ts * 1000); };
+export const fmtTime = fmt({ hour: '2-digit', minute: '2-digit' });
+const fmtWeekday = fmt({ weekday: 'long' }), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
+const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
+export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? 'Heute' : d === 1 ? 'Gestern' : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
+/** Für Listen: heute Uhrzeit, sonst Tag. */
+export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? 'Gestern' : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
+export const fmtSize = b => b < 1000 ? `${b} B` : b < 1e6 ? `${Math.round(b / 1000)} KB` : `${(b / 1e6).toFixed(1).replace('.', ',')} MB`;
+export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+/** Textzeile für eine Nachricht (Liste, Antwortzitat). */
+export function preview(msg) {
+  if (!msg) return '';
+  if (msg.deleted) return 'Nachricht gelöscht';
+  return { image: '📷 Bild', audio: '🎤 Sprachnachricht', file: `📎 ${msg.file?.name || 'Datei'}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
+}
+
+export async function copyText(text, what = 'Kopiert') {
+  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast('Kopieren hat nicht geklappt'); }
+}

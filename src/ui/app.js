@@ -1,0 +1,95 @@
+// Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
+import { Messenger } from '../core/messenger.js';
+import { IdbStore } from '../platform/store.js';
+import { platform } from '../platform/index.js';
+import { h } from './dom.js';
+import { startAutoSave } from './files.js';
+import * as add from './add.js';
+import * as chat from './chat.js';
+import * as contact from './contact.js';
+import * as group from './group.js';
+import * as home from './home.js';
+import * as info from './info.js';
+import * as media from './media.js';
+import * as onboarding from './onboarding.js';
+import * as search from './search.js';
+import * as settings from './settings.js';
+
+const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
+// Lokaler Entwicklungsserver bringt eigenes Relay und eigenen Datei-Server mit.
+const local = location.hostname === 'localhost' ? { relays: [`ws://${location.host}/relay`], blossom: [location.origin], lookup: [] } : {};
+
+const ROUTES = [
+  [/^chat\/(\w+)(?:\/t\/([^/]+)|\/m\/(\w+))?$/, chat, ['id', 'tag', 'msgId']],
+  [/^info\/(\w+)$/, info, ['id']],
+  [/^contact\/(\w+)$/, contact, ['pubkey']],
+  [/^add(?:\/([^/?]+)(?:\?n=(.*))?)?$/, add, ['npub', 'name']],
+  [/^group$/, group, []],
+  [/^search$/, search, []],
+  [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
+  [/^settings$/, settings, []],
+];
+
+const ctx = {
+  m: null, platform,
+  go(path, { replace = false } = {}) { replace ? location.replace(`#/${path}`) : location.hash = `#/${path}`; },
+  // Auch nach einem Direkteinstieg (Link, Neuladen) führt „Zurück“ in die App, nicht hinaus.
+  back() { history.state?.inside ? history.back() : ctx.go('', { replace: true }); },
+};
+
+let cleanMain, cleanList, started = false;
+function route() {
+  const path = decodeURI(location.hash.replace(/^#\/?/, ''));
+  cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (!ctx.m.me) {
+    cleanList?.(); cleanList = null; list.replaceChildren();
+    app.dataset.pane = 'main';
+    cleanMain = onboarding.render(main, {}, ctx);
+    return;
+  }
+  cleanList ??= home.render(list, {}, ctx);
+  for (const [re, screen, names] of ROUTES) {
+    const m = path.match(re);
+    if (!m) continue;
+    app.dataset.pane = 'main';
+    cleanMain = screen.render(main, Object.fromEntries(names.map((n, i) => [n, m[i + 1] && decodeURIComponent(m[i + 1])])), ctx);
+    return;
+  }
+  app.dataset.pane = 'list';
+  main.append(h('div', { class: 'empty welcome' }, h('p', {}, 'Wähle links ein Gespräch aus.')));
+}
+
+window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
+
+function updateBadge() {
+  const unread = ctx.m.me ? ctx.m.conversations().filter(c => c.accepted).reduce((n, c) => n + c.unread, 0) : 0;
+  document.title = unread ? `(${unread}) Accanto` : 'Accanto';
+  unread ? navigator.setAppBadge?.(unread).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
+}
+
+async function start() {
+  // Zwei offene Fenster würden sich beim Speichern in die Quere kommen: nur eines arbeitet.
+  if (navigator.locks) {
+    const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: true }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
+    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, 'Accanto ist schon offen'), h('p', {}, 'Schließ das andere Fenster und lade neu.'), h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Neu laden'))); app.dataset.pane = 'main'; return; }
+  }
+  ctx.m = await new Messenger({ store: await IdbStore.open(), defaults: local }).start();
+  navigator.storage?.persist?.();
+  ctx.m.addEventListener('change', e => {
+    if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
+    if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
+  });
+  started = !!ctx.m.me;
+  startAutoSave(ctx);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
+  window.addEventListener('online', () => ctx.m.wake());
+  updateBadge(); route();
+  if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
+}
+
+start().catch(e => {
+  console.error(e);
+  app.dataset.pane = 'main';
+  main.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Accanto konnte nicht starten'), h('p', {}, e.message), h('button', { class: 'btn', onclick: () => location.reload() }, 'Neu laden')));
+});

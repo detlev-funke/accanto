@@ -1,0 +1,53 @@
+// Bilder vor dem Verschicken auf eine der vier Stufen bringen.
+
+export const QUALITIES = [
+  { id: 'sd', label: 'SD', hint: 'Bis 1024 Pixel, sehr klein', max: 1024, quality: 0.72 },
+  { id: 'hd', label: 'HD', hint: 'Bis 1920 Pixel, guter Mittelweg', max: 1920, quality: 0.8 },
+  { id: 'full', label: 'Volle Auflösung', hint: 'Alle Pixel, komprimiert', max: Infinity, quality: 0.85 },
+  { id: 'original', label: 'Original', hint: 'Unveränderte Datei, auch mit Aufnahmeort' },
+];
+
+/** Neu kodierte Stufen enthalten keine Metadaten mehr (EXIF, Ort); „original“ behält sie. */
+export async function encodeImage(file, qualityId) {
+  const q = QUALITIES.find(x => x.id === qualityId);
+  if (!q) throw new Error(`Unbekannte Bildqualität: ${qualityId}`);
+  // Ohne imageOrientation-Option: Der Standard beachtet die EXIF-Drehung, ältere Browser kennen 'from-image' nicht.
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  try {
+    const name = file.name || 'Bild';
+    if (q.id === 'original') {
+      return {
+        bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'application/octet-stream', name,
+        w: bitmap?.width ?? null, h: bitmap?.height ?? null,
+      };
+    }
+    if (!bitmap) throw new Error('Dieses Bildformat kann dein Browser nicht umwandeln. Als „Original“ lässt es sich trotzdem senden.');
+    const scale = Math.min(1, q.max / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
+    const blob = await toJpeg(bitmap, w, h, q.quality);
+    if (!blob) throw new Error('Das Bild ist für dein Gerät zu groß zum Umwandeln. Wähle eine kleinere Stufe oder „Original“.');
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/jpeg', name: name.replace(/\.[^.]*$/, '') + '.jpg', w, h };
+  } finally {
+    bitmap?.close();
+  }
+}
+
+/** Liefert null, wenn die Zeichenfläche die Grenzen des Browsers sprengt. */
+async function toJpeg(bitmap, w, h, quality) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  try {
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, w, h);
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(bitmap, 0, 0, w, h);
+    // iOS meldet eine zu große Fläche nicht, sie bleibt einfach leer.
+    if (c.getImageData(0, 0, 1, 1).data[3] !== 255) return null;
+    return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+  } catch {
+    return null;
+  } finally {
+    canvas.width = canvas.height = 0; // gibt den Speicher auf iOS sofort frei
+  }
+}
