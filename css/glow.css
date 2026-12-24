@@ -1,28 +1,21 @@
 /* Ringschrift: Feuerlicht von der Seite und Schreibanimation (src/ui/glow.js). */
 
-/* Das Feuer steht links neben der Blase. --heat: wie hell es brennt, --ray: Neigung der Strahlen, --gleam: Glanz, der mit der Feder wandert. */
+/* Das Feuer steht links neben der Blase. --heat: wie hell es brennt, --ray: Höhe des Feuers, --gleam: Glanz, der hinter den Buchstaben entlangwandert. */
 @property --heat { syntax: '<number>'; inherits: true; initial-value: .55; }
-@property --ray { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@property --ray { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --gleam { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
 
 .bubble.msg-style.msg-style.paper-ring {
   isolation: isolate;
   box-shadow: inset 0 0 0 1px #6b4a1c, -8px 0 26px -8px rgb(255 122 30 / var(--heat)), -26px 0 60px -22px rgb(255 90 0 / var(--heat));
 }
-/* Streiflicht auf der Fläche, darüber der wandernde Glanz. In Ruhe so gedämpft, dass jede Tinte 4,5:1 behält. */
+/* Die Fläche selbst bleibt dunkel, nur an der Kante zum Feuer glimmt sie. */
 .bubble.paper-ring::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background:
-    linear-gradient(108deg, transparent calc(var(--gleam) - 16%), #ffb25c40 var(--gleam), transparent calc(var(--gleam) + 9%)),
-    radial-gradient(42% 120% at -6% 50%, rgb(255 138 40 / calc(var(--heat) * var(--heat) * .55)), transparent),
-    radial-gradient(115% 170% at -8% 50%, rgb(190 74 8 / calc(var(--heat) * .5)), rgb(120 44 6 / calc(var(--heat) * .3)) 50%, transparent 85%);
+  background: radial-gradient(26% 120% at -8% 50%, rgb(255 120 30 / calc(var(--heat) * .4)), transparent);
 }
-.bubble.paper-ring::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: var(--heat);
-  background: conic-gradient(from calc(40deg + var(--ray)) at -7% 50%,
-    transparent 0 9deg, #ffc06e4d 13deg, transparent 18deg 27deg, #ffb0503d 30deg, transparent 33deg 41deg, #ffd08a59 47deg, transparent 54deg 60deg, #ffb0503d 63deg, transparent 67deg 77deg, #ffc06e45 83deg, transparent 88deg);
-  -webkit-mask: linear-gradient(90deg, #000, #0009 45%, transparent 92%); mask: linear-gradient(90deg, #000, #0009 45%, transparent 92%);
-}
+/* Das Licht, das durch die Buchstaben dringt (src/ui/light.js) */
+.bubble.paper-ring > .light { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; mix-blend-mode: screen; }
 /* Goldrand: links voll beschienen, nach rechts im Dunkeln */
 .bubble.paper-ring > .rim { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: linear-gradient(90deg, #fff0c2, #ffb84d 8%, #b4772699 40%, #b4772600 80%);
@@ -33,7 +26,7 @@
 
 .bubble.paper-ring:has(.glow-run) { animation: glow-fire calc(var(--write, 2s) + 1.5s) ease-out both, glow-gleam var(--write, 2s) linear; }
 @keyframes glow-fire {
-  0% { --heat: .1; --ray: -7deg; } 12% { --heat: 1.2; --ray: -4deg; } 24% { --heat: .85; } 37% { --heat: 1.1; } 48% { --heat: .85; } 60% { --heat: 1; } 100% { --heat: .55; --ray: 0deg; }
+  0% { --heat: .1; --ray: -5; } 12% { --heat: 1.2; --ray: 3; } 24% { --heat: .85; --ray: -2; } 37% { --heat: 1.1; --ray: 2; } 48% { --heat: .85; } 60% { --heat: 1; } 100% { --heat: .55; --ray: 0; }
 }
 @keyframes glow-gleam { from { --gleam: -10%; } to { --gleam: 125%; } }
 

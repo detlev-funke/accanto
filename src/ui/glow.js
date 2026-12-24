@@ -6,10 +6,10 @@ const PACE = 26, LONGEST = 3600, COOLING = 1500; // ms je Zeichen, Obergrenze je
 const started = new Map(); // Nachricht → Beginn; jede schreibt sich einmal je Sitzung von selbst
 
 /** Schreibt die Nachricht, sobald sie wirklich zu sehen ist. Antippen wiederholt oder beendet das Glühen. */
-export function glowOnSight(box, id, onSight) {
+export function glowOnSight(box, id, onSight, light) {
   const text = box.querySelector('.msg-text'), original = [...text.childNodes];
   let timer = 0, turn = 0;
-  const rest = () => { turn++; clearTimeout(timer); timer = 0; text.replaceChildren(...original); text.classList.remove('glow-run', 'glow-wait'); };
+  const rest = () => { turn++; clearTimeout(timer); timer = 0; text.replaceChildren(...original); text.classList.remove('glow-run', 'glow-wait'); light?.stop(); };
   const end = () => { started.set(id, 0); rest(); };
   const active = () => !started.has(id) || Date.now() - started.get(id) < LONGEST * 1.5 + COOLING;
 
@@ -24,7 +24,7 @@ export function glowOnSight(box, id, onSight) {
     if (length <= 0) return end();
     text.replaceChildren(...parts);
     box.style.setProperty('--write', `${Math.max(600, length - COOLING)}ms`); // so lange wandert das Seitenlicht mit
-    text.classList.remove('glow-wait'); text.classList.add('glow-run');
+    text.classList.remove('glow-wait'); text.classList.add('glow-run'); light?.run();
     timer = setTimeout(end, length);
   }
   text.addEventListener('click', e => {
@@ -43,6 +43,7 @@ function split(nodes, offset) {
   const word = node => {
     const chars = Math.max(2, node.textContent.length), time = Math.max(180, chars * pace * 1.6);
     const span = h('span', { class: 'glow-word', vars: { '--at': `${Math.round(at)}ms`, '--time': `${Math.round(time)}ms` } }, node);
+    span.pen = { at, time }; // für light.js
     length = Math.max(length, at + time + COOLING); at += chars * pace;
     return span;
   };

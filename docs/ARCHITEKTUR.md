@@ -72,7 +72,7 @@ Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.
 `src/core/styles.js` → `STYLES`, `INKS`, `PAPERS`, `cleanStyle(raw)`, `styleToTag(style)`, `styleFromTag(tag)`.
-`src/ui/style.js` → `applyStyle(el, style | null)`. `src/ui/glow.js` → Schreibanimation der Ringschrift.
+`src/ui/style.js` → `applyStyle(el, style | null)`. `src/ui/glow.js` → Schreibanimation der Ringschrift, `src/ui/light.js` → Licht, das beim Ringpapier durch die Buchstaben dringt.
 
 ## Plattform (src/platform/)
 

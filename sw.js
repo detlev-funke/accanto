@@ -15,7 +15,7 @@ const FILES = [
   'src/platform/bluetooth.js', 'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/qr.js',
   'src/platform/recorder.js', 'src/platform/store.js',
   'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
-  'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js',
+  'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
   'src/ui/info.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/style.js', 'src/ui/uploads.js', 'src/ui/viewer.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',

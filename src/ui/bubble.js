@@ -5,6 +5,7 @@ import { fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { richText } from './richtext.js';
 import { glowOnSight } from './glow.js';
+import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 
 const TYPE = { image: ['image', 'Bild'], audio: ['mic', 'Sprachnachricht'], file: ['file', 'Datei'] };
@@ -39,8 +40,10 @@ export function bubble(msg, view, { first, last }) {
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
   if (styled && !plain) applyStyle(box, msg.style);
-  if (styled && !plain && msg.style.paper === 'ring') box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
-  if (styled && !plain && isGlowing(msg.style)) glowOnSight(box, msg.id, view.onSight);
+  const ring = styled && !plain && msg.style.paper === 'ring';
+  if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
+  const light = ring ? lightThrough(box) : null;
+  if (styled && !plain && isGlowing(msg.style)) glowOnSight(box, msg.id, view.onSight, light);
 
   return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? 'Du' : name}, ${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
     h('span', { class: 'swipe-hint' }, icon('reply')),
