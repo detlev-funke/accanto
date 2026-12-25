@@ -116,6 +116,8 @@ export class Fire {
   hide(id) { const s = this.#sparks.get(id); if (s) { s.hidden = true; s.heart = false; this.onchange(); } }
   /** Aus dem Funken ist ein Kontakt geworden. Er bleibt gemerkt, falls die andere Seite es wegen eines Abrisses noch nicht weiß. true beim ersten Mal. */
   done(id, account) { const s = this.#sparks.get(id), first = !!s && !s.done; if (s) { s.done = true; s.account = account; this.onchange(); } return first; }
+  /** Zwei Herzen, Karte da, aber noch kein Kontakt */
+  waiting(account) { return [...this.#sparks.values()].find(s => s.account === account && !s.done); }
   /** Kontakt entfernt oder blockiert: Das alte Herz zählt nicht mehr, und an diesem Funken erkennt man mich nicht wieder. */
   forget(account) { for (const [id, s] of this.#sparks) if (s.account === account) this.#sparks.delete(id); }
   #alive(s) { return !s.hidden && !s.done && Date.now() - Math.max(s.seen, this.near.signal(s.radio)?.at ?? 0) < FRESH; }

@@ -108,9 +108,9 @@ export class Near {
   }
   prove(link, sk) { const l = this.#links.get(link); return l && bytesToHex(schnorr.sign(l.session.proof(l.out), sk)); }
   proven(link, p, s) { const l = this.#links.get(link); return !!l && typeof s === 'string' && /^[0-9a-f]{128}$/.test(s) && schnorr.verify(hexToBytes(s), l.session.proof(!l.out), hexToBytes(p)); }
-  /** Die Gegenseite nennt ihre Funkkennung, damit ich ihr Signal zuordnen kann. */
-  called(link, id) { const l = this.#links.get(link); if (!l || !/^[0-9a-f]{12}$/.test(id)) return false; l.id = id; return true; }
-  idOf(link) { return this.#links.get(link)?.id; }
+  /** Ein Fremder nennt seine Funkkennung, damit ich sein Signal zuordnen kann. Sie zählt nur dafür: Er könnte auch die eines anderen nennen. */
+  called(link, id) { const l = this.#links.get(link); if (!l || !/^[0-9a-f]{12}$/.test(id)) return false; l.radio = id; return true; }
+  idOf(link) { const l = this.#links.get(link); return l?.conv ? l.id : l?.radio ?? l?.id; }
   signal(id) { return this.#ids.get(id); }
   /** Das Treffen ist vorbei, das nächste kommt im festen Takt. */
   rest(link, close) { const l = this.#links.get(link); if (!l) return; if (l.pair) return; l.rested = true; if (close) this.#close(l); }
@@ -218,7 +218,10 @@ export class Near {
     if (!body.length || body.length % TAG || body.length > TAG * SLOTS * 64) throw new Error('Marken');
     const theirs = new Set(Array.from({ length: body.length / TAG }, (_, i) => bytesToHex(body.subarray(i * TAG, (i + 1) * TAG))));
     l.known = true; clearTimeout(l.timer);
-    for (const { conv, keys, them, spark, still } of this.contacts()) for (const K of spark && this.#pairing ? [] : keys) if (!l.conv && !l.still && theirs.has(bytesToHex(l.session.tag(K, !l.out, them ?? conv)))) Object.assign(l, still ? { still } : { conv, K, spark });
+    for (const { conv, keys, them, spark, still } of this.contacts()) for (const K of spark && this.#pairing ? [] : keys) if (theirs.has(bytesToHex(l.session.tag(K, !l.out, them ?? conv)))) {
+      if (!l.conv && !l.still) Object.assign(l, still ? { still } : { conv, K, spark });
+      else if (spark && l.conv && !l.spark) this.fire?.done(conv, l.conv); // der Funke ist jemand, den ich inzwischen kenne
+    }
     if (l.conv) {
       l.since = Date.now(); (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
       this.#send(l, { t: 'hi', id: this.id, dev: this.#devFor(l) });
@@ -259,7 +262,7 @@ export class Near {
   async confirm(link, card) { const l = this.#links.get(link); if (!l?.pair?.code || l.pair.mine) return; l.pair.mine = true; this.onpair(); const sent = this.#send(l, { t: 'ok', ...card }); this.#agreed(l); await sent; }
   #atFire(l, head, body) {
     if (!this.fire || l.still) return;
-    l.fire = true;
+    if (!this.#pairing) l.fire = true;
     this.fire.message(l.link, head, body).then(mine => { if (!mine && l.spark) return this.onmessage(null, head, body, l.link); })
       .catch(e => { console.warn('Feuer: Verbindung verworfen', e.message); this.#close(l); });
   }

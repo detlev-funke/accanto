@@ -58,12 +58,19 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   });
 
   test('Eine Karte mit fremdem Schlüssel zählt nicht', async () => {
-    const [air, a, b] = await seated(), c = await user(await server(), 'Clara'), send = b.near.sendTo.bind(b.near); b.near.sendTo = (link, head, body) => send(link, head.t === 'karte' ? { ...head, pubkey: c.me.pubkey } : head, body);
-    await hearts(a, b); assert.equal(a.contacts().length, 0); assert.equal(a.contact(c.me.pubkey), undefined); finish(air, a, b, c);
+    const s = await server(), [air, a, b] = await seated(), c = await user(s, 'Clara'), send = b.near.sendTo.bind(b.near); b.near.sendTo = (link, head, body) => send(link, head.t === 'karte' ? { ...head, pubkey: c.me.pubkey } : head, body);
+    await hearts(a, b); assert.equal(a.contacts().length, 0); assert.equal(a.contact(c.me.pubkey), undefined); await s.close(); finish(air, a, b, c);
   });
 
   test('Entfernt oder blockiert: Das alte Herz holt niemanden zurück, es bleibt keine Einladung offen', async () => {
     for (const way of ['removeContact', 'block']) { const [air, a, b] = await seated(); await hearts(a, b); await until(() => a.near.has(b.me.pubkey), 'verbunden'); assert.equal(invitesOf(a) + invitesOf(b), 0); await a[way](b.me.pubkey); await meetings(6, [a, b]); assert.equal(a.isContact(b.me.pubkey), false, way); assert.ok(!sparks(a).some(p => p.heart)); if (way === 'block') { assert.equal(sparks(a).length, 0); assert.equal(b.near.has(a.me.pubkey), false); } finish(air, a, b); }
+  });
+
+  test('Funk reißt nach dem Beitritt ab, das Hallo kommt übers Relay: trotzdem gefunkt, niemand sitzt doppelt, Entfernen gilt', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(), found = []; for (const m of [a, b]) m.addEventListener('change', e => { if (e.detail.type === 'sparked') found.push(m.me.name); }); await atFire(air, a, { likes: ['jazz'] }); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken');
+    let joiner; for (const m of [a, b]) { const send = m.near.sendTo.bind(m.near); m.near.sendTo = async (link, head, body) => { if (head.t === 'w' && !joiner) { joiner = m; air.setDown(true); return false; } return send(link, head, body); }; }
+    a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true); await meetings(12, [a, b], () => joiner); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey) && found.length === 2, 'Kontakt übers Relay'); air.setDown(false);
+    const other = joiner === a ? b : a; await until(() => a.near.has(b.me.pubkey) && b.near.has(a.me.pubkey), 'Funkkontakt'); assert.equal(sparks(a).length + sparks(b).length, 0); assert.equal(found.length, 2); await other.removeContact(joiner.me.pubkey); await meetings(6, [a, b]); assert.equal(other.isContact(joiner.me.pubkey), false); await s.close(); finish(air, a, b);
   });
 
   test('Bricht die andere Seite immer wieder ab, sammeln sich keine Einladungen', async () => {
@@ -74,7 +81,7 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   test('Umgebungssuche mit Code geht auch am Feuer, vor und nach dem ersten Funken', async () => {
     for (const both of [true, false]) {
       const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); await atFire(air, a); if (both) { await atFire(air, b); await until(() => sparks(a).length && sparks(b).length, 'Funken'); } else { await b.setSettings({ near: true }); await b.useRadio(air.radio()); }
-      await a.searchNearby(true); await b.searchNearby(true); await until(() => a.nearby()[0] && a.nearby()[0].code === b.nearby()[0]?.code, 'derselbe Code'); const { code, link } = a.nearby()[0]; await pause(2500); assert.equal(a.nearby()[0]?.code, code); assert.equal(b.nearby()[0]?.code, code); await a.confirmNearby(link); await b.confirmNearby(b.nearby()[0].link); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'Kontakt'); finish(air, a, b);
+      await a.searchNearby(true); await b.searchNearby(true); await until(() => a.nearby()[0] && a.nearby()[0].code === b.nearby()[0]?.code, 'derselbe Code'); const { code, link } = a.nearby()[0]; await pause(2500); assert.equal(a.nearby()[0]?.code, code); assert.equal(b.nearby()[0]?.code, code); await a.confirmNearby(link); await b.confirmNearby(b.nearby()[0].link); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'Kontakt'); await a.searchNearby(false); await b.searchNearby(false); await until(() => a.near.has(b.me.pubkey) && !sparks(a).length && !sparks(b).length, 'nicht doppelt'); finish(air, a, b);
     }
   });
 

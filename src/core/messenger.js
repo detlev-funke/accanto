@@ -290,13 +290,15 @@ export class Messenger extends EventTarget {
     if (this.#rerouting || this.stopped) return;
     this.#rerouting = true;
     this.#later(() => {
-      this.#rerouting = false; this.near?.refresh();
-      const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
-      this.routes = routes;
-      // Was mangels Weg verworfen wurde (etwa Nachrichten einer eben erst bekannten Gruppe), noch einmal anbieten lassen
-      if (changed) for (const link of this.#missed) { this.#missed.delete(link); this.near?.sendTo(link, { t: 'again' }); }
-      if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
+      this.#rerouting = false; this.near?.refresh(); this.#rewire();
     }, 30);
+  }
+  #rewire() {
+    const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
+    this.routes = routes;
+    // Was mangels Weg verworfen wurde (etwa Nachrichten einer eben erst bekannten Gruppe), noch einmal anbieten lassen
+    if (changed) for (const link of this.#missed) { this.#missed.delete(link); this.near?.sendTo(link, { t: 'again' }); }
+    if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
   }
 
   /** Neues live empfangen und Verpasstes nachladen; für neue Adressen von Anfang an. */
@@ -388,6 +390,8 @@ export class Messenger extends EventTarget {
     if (!this.contact(from)?.met) await this.#change('contacts', from, { met: true });
     await this.#onIntro(event, { conv: from }, row && !alive(row));
     if (invite.for) await this.#closeInvites(from);
+    const spark = invite.for && this.isContact(from) && this.#fire?.waiting(from);
+    if (spark) await this.#paired({ pubkey: from, match: { spark } }); // die Antwort auf zwei Herzen, vielleicht über ein Relay
     if (this.isContact(from)) await this.#introduce(from); // bestätigt der Gegenseite das neue Geheimnis
   }
 
@@ -1202,10 +1206,11 @@ export class Messenger extends EventTarget {
   async #onAgreed(link, { pubkey, name, s }, out, match) {
     if (!isHex64(pubkey) || !nostr.isPoint(pubkey) || pubkey === this.me.pubkey || !this.near?.proven(link, pubkey, s)) return;
     if (match && this.contact(pubkey)?.status === 'blocked') { this.#fire?.hide(match.spark.id); return this.near.rest(link, true); }
+    if (match) match.spark.account = pubkey;
     this.#agreed.set(link, { pubkey, name: cleanName(name), out, match });
     if (!out) return;
     const id = this.asked(pubkey)?.id ?? await this.#invite({ for: pubkey });
-    this.routes = this.#findRoutes();
+    this.#rewire(); // die Antwort kann auch über ein Relay kommen, falls der Funk gleich abreißt
     this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
   }
   async #onPairing(head, link) {
@@ -1236,6 +1241,7 @@ export class Messenger extends EventTarget {
   async #paired({ pubkey, match }) {
     await this.#closeInvites(pubkey); // vielleicht hatte ich in einem früheren Anlauf eingeladen
     if (!match) return this.#emit('paired', { conv: pubkey });
+    if (match.spark.done) return;
     const [warm, cold] = [match.spark.warm, match.spark.cold].map(list => list.map(x => x.text));
     if (this.contact(pubkey)) await this.#change('contacts', pubkey, { spark: { at: nostr.now(), warm, cold } });
     if (this.#fire?.done(match.spark.id, pubkey)) this.#emit('sparked', { conv: pubkey, warm, cold });
