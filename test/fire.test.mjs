@@ -96,6 +96,6 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   });
 
   test('Viele am Feuer: alle finden sich, Verbindungen bleiben nicht stehen', async () => {
-    const s = await server(), all = await Promise.all(['A', 'B', 'C', 'D', 'E'].map(n => user(s, n))), air = new Air(); for (const m of all) await atFire(air, m, { likes: ['jazz'] }); await until(() => all.every(m => sparks(m).length === 4 && sparks(m).every(p => p.warm === 1)), 'alle da', 25_000); await pause(1000); assert.ok(all.every(m => !m.radio.ends.size)); const before = air.links; await pause(2000); assert.equal(air.links, before); await s.close(); finish(air, ...all);
+    const s = await server(), all = await Promise.all(['A', 'B', 'C', 'D', 'E'].map(n => user(s, n))), air = new Air(); for (const m of all) await atFire(air, m, { likes: ['jazz'] }); await until(() => all.every(m => sparks(m).length === 4 && sparks(m).every(p => p.warm === 1)), 'alle da', 25_000); await until(() => all.every(m => m.radio.ends.size <= 4), 'Platz bleibt'); await pause(2500); assert.ok(all.every(m => m.radio.ends.size <= 4)); await s.close(); finish(air, ...all);
   });
 });

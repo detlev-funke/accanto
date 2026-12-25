@@ -9,7 +9,7 @@ const FILES = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
   'fonts/bricolage-700.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
-  'src/core/blossom.js', 'src/core/bytes.js', 'src/core/channel.js', 'src/core/fire.js', 'src/core/interests.js', 'src/core/messenger.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/rows.js',
+  'src/core/blossom.js', 'src/core/bytes.js', 'src/core/channel.js', 'src/core/find.js', 'src/core/fire.js', 'src/core/geo.js', 'src/core/interests.js', 'src/core/messenger.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/rows.js',
   'src/core/styles.js', 'src/core/text.js',
   'src/data/emoji-de.json',
   'src/games/chess.js', 'src/games/dame.js', 'src/games/index.js', 'src/games/ships.js', 'src/games/ttt.js',

@@ -111,6 +111,16 @@ export class Near {
   /** Ein Fremder nennt seine Funkkennung, damit ich sein Signal zuordnen kann. Sie zählt nur dafür: Er könnte auch die eines anderen nennen. */
   called(link, id) { const l = this.#links.get(link); if (!l || !/^[0-9a-f]{12}$/.test(id)) return false; l.radio = id; return true; }
   idOf(link) { const l = this.#links.get(link); return l?.conv ? l.id : l?.radio ?? l?.id; }
+  /** Aus einem Fremden ist ein Funke geworden, die Verbindung bleibt. */
+  adopt(link, conv, K) {
+    const l = this.#links.get(link);
+    if (!l || l.conv) return;
+    const x = this.#ids.get(l.id); if (x) x.stranger = false;
+    Object.assign(l, { conv, K, spark: 'funke', stranger: false, since: Date.now() });
+    this.#send(l, { t: 'hi', id: this.id, dev: this.#devFor(l) });
+  }
+  /** Sofort anwählen, ohne den Takt abzuwarten */
+  call(id) { const x = this.#ids.get(id); if (x) { x.first = x.next = 0; this.#dial(id, x); } }
   signal(id) { return this.#ids.get(id); }
   /** Das Treffen ist vorbei, das nächste kommt im festen Takt. */
   rest(link, close) { const l = this.#links.get(link); if (!l) return; if (l.pair) return; l.rested = true; if (close) this.#close(l); }
@@ -151,6 +161,10 @@ export class Near {
     if (Number.isFinite(rssi)) x.rssi = x.rssi === undefined ? rssi : x.rssi * .7 + rssi * .3; // geglättet: Funk schwankt stark
     this.#ids.delete(id); this.#ids.set(id, x); // zuletzt Gesehene stehen hinten
     if (this.#ids.size > MAX_IDS) this.#ids.delete(this.#ids.keys().next().value);
+    this.#dial(id, x);
+  }
+  #dial(id, x) {
+    const now = Date.now();
     if (x.busy || x.stranger || x.next > now || this.#dials >= MAX_DIALS || [...this.#links.values()].some(l => l.id === id)) return;
     // Einer wählt: die kleinere Kennung. Klappt das nicht, irgendwann auch die andere.
     if (this.id > id && !this.#pairing && now - x.first < ESCALATE) return;
@@ -234,7 +248,7 @@ export class Near {
     if (fire) fire.meet({ link: l.link, out: l.out });
     // Wer nicht am Feuer sitzt, legt nach zwei Sekunden selbst auf
     this.#later(() => { if (!l.pair?.code && !l.fire) this.#close(l); }, this.#pairing || fire ? OFFER : STRANGER);
-    if (fire) this.#later(() => { if (!l.pair?.code) this.#close(l); }, HELD);
+    if (fire) this.#later(() => { if (!l.pair?.code && !l.conv) this.#close(l); }, HELD);
   }
   /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. */
   #single(l, same) {
@@ -267,7 +281,7 @@ export class Near {
       .catch(e => { console.warn('Feuer: Verbindung verworfen', e.message); this.#close(l); });
   }
   #stranger(l, head, body) {
-    if (['feuer', 'offen', 'antwort'].includes(head.t)) return this.#atFire(l, head, body);
+    if (['feuer', 'offen', 'antwort', 'glut'].includes(head.t)) return this.#atFire(l, head, body);
     if (!this.#pairing || !l.nonce) return;
     const hex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
     if (head.t === 'pair' && !l.pair) {

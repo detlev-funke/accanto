@@ -292,13 +292,13 @@ function sparkSheet(ctx, id) {
       h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : 'Keine gemeinsame Sprache angegeben')));
     heart.setAttribute('aria-pressed', String(!!p.heart));
     heartText.textContent = p.heart ? 'Herz gegeben' : 'Herz geben';
-    note.textContent = p.heart ? 'Die Person erfährt davon nur, wenn sie dir auch eins gibt. Das kann bis zu einer Minute dauern. Tipp noch einmal, um es zurückzunehmen.'
+    note.textContent = p.heart ? 'Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann funkt es in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.'
       : 'Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann werdet ihr Kontakte und könnt euch schreiben.';
   }
   const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
-  const s = sheet(box, { title: 'Jemand am Feuer', onclose: () => { off(); clearInterval(timer); if (openSpark === s) openSpark = null; } });
+  const s = sheet(box, { title: 'Jemand am Feuer', onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
   s.el.classList.add('fire-sheet');
-  openSpark = s;
+  openSpark = s; m.lookAtSpark?.(id);
   draw();
 }
 

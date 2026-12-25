@@ -54,8 +54,10 @@ Darüber laufen dieselben Umschläge wie über Relays. Beim Wiedersehen nennen b
 Neue Kontakte: Beide haben die Suche offen, vergleichen einen sechsstelligen Code und bestätigen. In ihn fließen Zufallszahlen beider Seiten ein, auf die sie sich vorher festlegen; nach 20 aufgedeckten Codes ist die Suche zu Ende, damit niemand dazwischen Codes durchprobieren kann. Erst dann nennen sie ihre Schlüssel, und eine persönliche Einladung (`for`) reist über die Verbindung.
 
 **Am Lagerfeuer** (`fire.js`, `psi.js`, nur solange beide es angezündet haben, höchstens zwei Stunden ohne Nachlegen): Jedes Feuer hat einen eigenen Wegwerfschlüssel. Treffen sich zwei Fremde, unterschreiben beide damit die Verbindung (`feuer`) und vergleichen dann geheim ihre Interessen und Sprachen (`offen`, `antwort`): Ich zeige `s·H(x)` für alles, was ich mag, und frage `r·H(q)`; die andere Seite antwortet `s'·r·H(q)`, ich rechne `r` heraus und suche `s'·H(q)` in ihrer Liste. In H steckt der Feuerschlüssel dessen, dem die Liste gehört, damit niemand Listen spiegeln oder durchreichen kann. Beide Listen haben immer 32 und 40 Einträge (Rest Zufall), alle Geheimzahlen gelten für ein Treffen. Die Oberfläche zeigt nur die Zahl der Treffer.
-Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, bis eines der Feuer aus ist. Alle 30 Sekunden treffen sie sich kurz und vergleichen geheim, ob beide ein Herz gegeben haben (`herz`, `herz2`, `herz3`: `a·P`, `b·a·P` mit `b·Q`, `a·b·Q`; P und Q sind nur bei einem Herz derselbe Punkt, sonst Zufall). Der Takt ist fest, damit er nicht verrät, wer gerade getippt hat. Erst bei zwei Herzen nennen sie ihre Konten (`karte`, mit dem Kontoschlüssel über diese Verbindung unterschrieben, ebenso nach dem Codevergleich), und eine persönliche Einladung reist über die Verbindung. Kontakte und Blockierte werden vorher an ihren Marken erkannt und nie zu Funken. Wer als Kontakt entfernt wird, verliert auch das alte Herz. Während der Suche mit Code ruht das Feuer.
+Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, bis eines der Feuer aus ist. Sind beide so weit (`glut`), bleibt die Verbindung offen, und alle zwei Sekunden vergleichen sie geheim, ob beide ein Herz gegeben haben (`herz`, `herz2`, `herz3`: `a·P`, `b·a·P` mit `b·Q`, `a·b·Q`; P und Q sind nur bei einem Herz derselbe Punkt, sonst Zufall). Der Takt ist fest, damit er nicht verrät, wer gerade getippt hat. Höchstens drei Funken bleiben verbunden, die übrigen treffen sich alle 30 Sekunden kurz. Wer sich einen Funken ansieht, verbindet sich sofort mit ihm; das Ansehen kann eine veränderte App also bemerken, das Herz nicht. Erst bei zwei Herzen nennen sie ihre Konten (`karte`, mit dem Kontoschlüssel über diese Verbindung unterschrieben, ebenso nach dem Codevergleich), und eine persönliche Einladung reist über die Verbindung. Kontakte und Blockierte werden vorher an ihren Marken erkannt und nie zu Funken. Wer als Kontakt entfernt wird, verliert auch das alte Herz. Während der Suche mit Code ruht das Feuer.
 Grenzen: Eine veränderte App kann bei jedem Treffen 40 Begriffe abfragen und mit ständig neuen Schlüsseln nach und nach raten, was jemand mag. Sie kann auch allen ein Herz geben und nach der Antwort abbrechen; dann weiß sie von deinem Herz, du aber nicht von ihrem. Und ein Kontakt mit veränderter App kann seine eigene Marke weglassen, dich an deiner erkennen und so als namenloser Funke neben dir sitzen; dann weiß er, wessen Zahlen er sieht. Alle drei Lücken lassen sich mit diesem Verfahren nicht ganz schließen.
+
+**Freunde finden** (`find.js`, `geo.js`): Die Einladung ist eine Nachricht (1019, `{until}`, höchstens zwölf Stunden). Wer mitmacht, meldet sich in flüchtigen Umschlägen (21059, innen 1020). Seinen Ort verschlüsselt er darin einzeln für jeden, der sich in den letzten 90 Sekunden selbst gemeldet hat (NIP-44 zwischen den Konten). Wer nur zuschaut, bekommt deshalb nichts, auch nicht in einer Gruppe. Orte liegen nur im Arbeitsspeicher und verschwinden, wenn jemand aufhört. Es gibt keine Kartenserver, die mitlesen könnten: Die App zeichnet nur Richtung und Entfernung.
 
 **Spiele** (`play.js`, `src/games`): Die Einladung ist eine Nachricht (1017), wer eingeladen wird, beginnt. Jeder Zug (1018) nennt Partie (`e`) und vorigen Zug (`prev`), jedes Gerät spielt die Partie daraus selbst nach und verwirft Unerlaubtes. Gibt es zwei Züge auf dieselbe Stellung, gilt der, auf den geantwortet wurde. Schiffe versenken: Beide legen sich per Hash auf ihre Flotte fest und decken am Ende auf.
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
@@ -72,7 +74,7 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
   tags: ['urlaub'],          // Threads, kleingeschrieben, ohne #
   replyTo: id | null,
   file: { url, mime, size, name, w, h, duration, waveform /*[0..100]*/, x, key, nonce } | null,
-  type: 'text' | 'image' | 'audio' | 'file',
+  type: 'text' | 'image' | 'audio' | 'file' | 'game' | 'find', until /*nur find*/,
   saved: 'dateiname.jpg' | null,   // Name im Galerie-Ordner
   links: ['https://…'], reactions: { <pubkey>: '❤️' },
   editedAt: ts | null, deleted: bool, status: 'pending' | 'sent' | 'failed' | null }
@@ -91,7 +93,8 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
 `m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
 `m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`;
-`m.fire()` → `{on, until, people: [{id, contact, name, heat /*0…1 oder null*/, warm, cold, languages, heart}]}`, `m.feedFire()`, `m.giveHeart(id, an)`, `m.hideSpark(id)`;
+`m.fire()` → `{on, until, people: [{id, contact, name, heat /*0…1 oder null*/, warm, cold, languages, heart}]}`, `m.feedFire()`, `m.giveHeart(id, an)`, `m.hideSpark(id)`, `m.lookAtSpark(id | null)`;
+`m.find(conv)` → `{on, until, me, people: [{id, here, lat, lon, acc, at, distance /*m*/, bearing /*Grad*/, heat}]}`, `m.finding()` → [conv], `m.stopFind(conv)`, `m.setPlace({lat, lon, acc} | null)`;
 `m.settings.interests`, `m.settings.doubts` → `[{id, text}]`, `m.settings.languages` → `['de']` (gleichen sich zwischen den eigenen Geräten ab).
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
@@ -104,10 +107,10 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `edit(id, {text, style})`, `remove(id, {everyone})`, `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
 `search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
-`setSaved(id, name)`, `lightFire()`, `leaveFire()`.
+`setSaved(id, name)`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
-`message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `fire`, `sparked` (`{conv, warm: [Text], cold: [Text]}`, zwei Herzen), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
+`message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `find` (`{conv}`), `fire`, `sparked` (`{conv, warm: [Text], cold: [Text]}`, zwei Herzen), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.

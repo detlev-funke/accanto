@@ -2,17 +2,21 @@
 //
 // Begegnung: Beide zeigen den Wegwerfschlüssel ihres Feuers und vergleichen geheim ihre Interessen (psi.js). Keiner erfährt Namen, Konto oder Liste.
 // Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, solange beide Feuer brennen.
-// Danach treffen sie sich alle halbe Minute kurz und vergleichen geheim, ob beide ein Herz gegeben haben. Der Takt ist immer derselbe,
-// sonst verriete er, wer gerade auf das Herz getippt hat. Erst bei zwei Herzen tauschen sie ihre Konten aus.
+// Danach vergleichen sie alle zwei Sekunden geheim, ob beide ein Herz gegeben haben. Der Takt ist immer derselbe, sonst verriete er, wer gerade
+// auf das Herz getippt hat. Erst bei zwei Herzen tauschen sie ihre Konten aus. Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
+// treffen sich alle halbe Minute kurz, und sofort, wenn sich jemand einen Funken ansieht.
 import { bytesToHex, randomBytes } from './bytes.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 import { Compare, Secretly } from './psi.js';
 
-const BURN = 2 * 3600, TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, MAX_SPARKS = 40, SHOWN = 12;
+const BURN = 2 * 3600, TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12;
 const LIKE = 'mag:', TALK = 'spricht:';
 
+/** Signal → 0 fern … 1 ganz nah, null unbekannt */
+export const warmth = x => x?.rssi === undefined ? null : Math.round(Math.min(1, Math.max(0, (x.rssi + 95) / 50)) * 20) / 20;
+
 export class Fire {
-  #sk = generateKey(); #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1;
+  #sk = generateKey(); #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1; #looked = null;
   /** near: Near; profile() → { interests, doubts: [{id, text}], languages: [id] }; people() → Kontakte in der Nähe; onchange(); onmatch(spark, link, out); onend() */
   constructor({ near, profile, people, onchange, onmatch, onend }) {
     Object.assign(this, { near, profile, people, onchange, onmatch, onend });
@@ -20,9 +24,10 @@ export class Fire {
     this.#timer = setInterval(() => this.#tick(), TICK); this.#timer.unref?.();
   }
   feed() { this.until = Math.floor(Date.now() / 1000) + BURN; this.onchange(); }
-  stop() { clearInterval(this.#timer); for (const t of this.#talks.values()) clearTimeout(t.timer); this.#talks.clear(); this.#sparks.clear(); this.stopped = true; }
-  /** Interessen geändert: beim nächsten Treffen neu vergleichen */
-  update() { this.#version++; }
+  stop() { clearInterval(this.#timer); for (const t of this.#talks.values()) { clearTimeout(t.timer); clearTimeout(t.beat); } this.#talks.clear(); this.#sparks.clear(); this.stopped = true; }
+  /** Interessen geändert: gleich noch einmal treffen und neu vergleichen */
+  update() { this.#version++; for (const t of this.#talks.values()) if (t.held) this.#anew(t); }
+  #anew({ l: { link } }) { this.near.soon(link, 500); this.near.sendTo(link, { t: 'gleich' }).then(() => this.near.rest(link, true)); }
 
   // --- Für near.js ---
   /** Woran sich die Funken wiedererkennen. Auch Ausgeblendete: Sie sollen nichts davon merken. */
@@ -32,10 +37,9 @@ export class Fire {
     const t = { l, spark: l.conv && this.#sparks.get(l.conv) };
     this.#talks.set(l.link, t);
     t.timer = setTimeout(() => this.near.rest(l.link, true), STUCK); t.timer.unref?.();
-    if (!t.spark || t.spark.version !== this.#version) this.#greet(t);
-    if (t.spark && l.out) { t.vow = this.#vow(t.spark); this.near.sendTo(l.link, { t: 'herz' }, t.vow.first()); }
+    if (t.spark?.version === this.#version) this.#ready(t); else this.#greet(t);
   }
-  lost(link) { const t = this.#talks.get(link); if (t) { clearTimeout(t.timer); t.gone = true; this.#talks.delete(link); } }
+  lost(link) { const t = this.#talks.get(link); if (t) { clearTimeout(t.timer); clearTimeout(t.beat); t.gone = true; this.#talks.delete(link); } }
   /** Liefert false, wenn die Nachricht nicht zum Feuer gehört. */
   async message(link, head, body) {
     const t = this.#talks.get(link);
@@ -64,23 +68,46 @@ export class Fire {
       this.#light(t, hits);
       return true;
     }
+    if (head.t === 'glut') { if (!t.theirReady) { t.theirReady = true; this.#begin(t); } return true; }
     if (!t.spark) return head.t === 'herz' || head.t === 'herz2' || head.t === 'herz3' ? true : false;
     const { spark, l } = t;
-    if (head.t === 'herz' && !l.out && !t.vow) { t.vow = this.#vow(spark); this.near.sendTo(link, { t: 'herz2', more: !!t.greeted && !t.lit }, t.vow.second(body)); return true; }
+    if (head.t === 'gleich') { this.near.soon(link, 500); return true; }
+    if (['herz', 'herz2', 'herz3'].includes(head.t) && (t.matched || !t.begun)) return true;
+    if (head.t === 'herz' && !l.out && (!t.vow || t.vowed)) {
+      if (Date.now() - (t.last ?? 0) < 300) return true; // so schnell fragt nur, wer stören will
+      t.last = Date.now(); t.vowed = false; t.vow = this.#vow(spark); this.near.sendTo(link, { t: 'herz2' }, t.vow.second(body)); return true;
+    }
     if (head.t === 'herz2' && l.out && t.vow && !t.vowed) {
-      t.vowed = true; t.more = head.more === true; // ihr neuer Vergleich ist noch unterwegs
+      t.vowed = true;
       const { bytes, both } = t.vow.third(body), sent = this.near.sendTo(link, { t: 'herz3' }, bytes);
-      if (both) this.#match(spark, link, true); else { await sent; this.#finish(t); }
+      if (both) this.#match(t, true); else { await sent; this.#finish(t); }
       return true;
     }
-    if (head.t === 'herz3' && !l.out && t.vow && !t.vowed) { t.vowed = true; if (t.vow.done(body)) this.#match(spark, link, false); else this.#finish(t); return true; }
+    if (head.t === 'herz3' && !l.out && t.vow && !t.vowed) { t.vowed = true; if (t.vow.done(body)) this.#match(t, false); else this.#finish(t); return true; }
     return false;
   }
   /** Danach gleich wieder verbinden, dann als Kontakte. Reißt es immer wieder ab, werden die Pausen länger. */
-  #match(spark, link, out) { this.near.soon(link, Math.min(1000 * 2 ** (spark.matches = (spark.matches ?? -1) + 1), 30_000)); this.onmatch(spark, link, out); }
+  #match(t, out) {
+    const { spark, l: { link } } = t;
+    t.matched = true; clearTimeout(t.beat); clearTimeout(t.timer);
+    t.timer = setTimeout(() => this.near.rest(link, true), STUCK); t.timer.unref?.();
+    this.near.soon(link, Math.min(1000 * 2 ** (spark.matches = (spark.matches ?? -1) + 1), 30_000)); this.onmatch(spark, link, out);
+  }
   #vow(spark) { return new Secretly(spark.heart && !spark.hidden, `herz:${bytesToHex(spark.K)}`); }
 
   // --- Begegnung ---
+  #ready(t) { t.ready = true; this.near.sendTo(t.l.link, { t: 'glut' }); this.#begin(t); }
+  /** Beide kennen den Funken des anderen: Ab jetzt schlägt der Takt. */
+  #begin(t) {
+    if (!t.ready || !t.theirReady || t.begun || t.gone) return;
+    t.begun = true; this.near.adopt(t.l.link, t.spark.id, t.spark.K);
+    if (t.l.out) this.#beat(t);
+  }
+  #beat(t) {
+    if (t.gone || t.matched) return;
+    if (!t.vow || t.vowed) { t.vowed = false; t.vow = this.#vow(t.spark); this.near.sendTo(t.l.link, { t: 'herz' }, t.vow.first()); }
+    t.beat = setTimeout(() => this.#beat(t), BEAT); t.beat.unref?.();
+  }
   #greet(t) { if (t.greeted) return; t.greeted = true; this.near.sendTo(t.l.link, { t: 'feuer', id: this.near.id, p: this.me, s: this.near.prove(t.l.link, this.#sk) }); }
   async #compare(t) {
     const { interests = [], doubts = [], languages = [] } = this.profile(), version = this.#version;
@@ -101,14 +128,28 @@ export class Fire {
     }
     const warm = interests.filter(x => got.has(LIKE + x.id));
     Object.assign(spark, { version: t.version, seen: Date.now(), radio: this.near.idOf(t.l.link) ?? t.radio ?? spark.radio, warm, cold: doubts.filter(x => got.has(LIKE + x.id) && !warm.some(w => w.id === x.id)), languages: languages.filter(x => got.has(TALK + x)) });
-    t.lit = true;
+    t.lit = true; t.spark = spark;
     this.onchange();
-    this.#finish(t);
+    if (!t.ready && !t.gone) this.#ready(t);
   }
-  /** Der Anwählende legt auf, wenn alles gesagt ist. */
+  /** Eine Runde ist um: Verbindung halten oder Platz machen? Herzen zählen dabei nicht, das wäre von außen zu sehen. */
   #finish(t) {
-    if (t.spark) { t.spark.seen = Date.now(); t.spark.radio = this.near.idOf(t.l.link) ?? t.radio ?? t.spark.radio; }
-    if (!((t.greeted || t.more) && !t.lit) && !(t.spark && !t.vowed)) this.near.rest(t.l.link, t.l.out);
+    t.spark.seen = t.round = Date.now(); t.spark.radio = this.near.idOf(t.l.link) ?? t.radio ?? t.spark.radio;
+    if (t.greeted && !t.lit) return;
+    if (t.spark.version !== this.#version) return this.#anew(t); // inzwischen andere Interessen
+    if (!t.held && this.#held().length < this.#room()) t.held = true;
+    if (t.held || t.spark.id === this.#looked) clearTimeout(t.timer); else this.near.rest(t.l.link, true);
+  }
+  #held() { return [...this.#talks].filter(([, t]) => t.held); }
+  #room() { return Math.max(0, Math.min(HOLD, 5 - this.near.peers().length)); } // für Kontakte und kurze Treffen muss Platz bleiben
+  /** Diesen Funken sehe ich mir gerade an: sofort verbinden und verbunden bleiben. null: nicht mehr. */
+  look(id) {
+    clearTimeout(this.lingering);
+    if (id) { this.#looked = id; this.#reach(); } else { this.lingering = setTimeout(() => { this.#looked = null; }, LINGER); this.lingering.unref?.(); }
+  }
+  #reach() {
+    const s = this.#sparks.get(this.#looked);
+    if (s && !s.done && ![...this.#talks.values()].some(t => t.spark === s)) this.near.call(s.radio);
   }
 
   // --- Für die Oberfläche ---
@@ -122,7 +163,7 @@ export class Fire {
   forget(account) { for (const [id, s] of this.#sparks) if (s.account === account) this.#sparks.delete(id); }
   #alive(s) { return !s.hidden && !s.done && Date.now() - Math.max(s.seen, this.near.signal(s.radio)?.at ?? 0) < FRESH; }
   view() {
-    const heat = radio => { const x = this.near.signal(radio); return x?.rssi === undefined ? null : Math.round(Math.min(1, Math.max(0, (x.rssi + 95) / 50)) * 20) / 20; };
+    const heat = radio => warmth(this.near.signal(radio));
     const known = this.people().map(p => ({ id: p.id, contact: true, name: p.name, heat: heat(p.radio), warm: 0, cold: 0, languages: [], heart: false }));
     const strangers = [...this.#sparks.values()].filter(s => this.#alive(s)).map(s => ({ id: s.id, contact: false, name: null, heat: heat(s.radio), warm: s.warm.length, cold: s.cold.length, languages: s.languages, heart: s.heart }))
       .sort((a, b) => b.heart - a.heart || b.warm + b.cold - a.warm - a.cold || (b.heat ?? 0) - (a.heat ?? 0));
@@ -131,6 +172,9 @@ export class Fire {
   #tick() {
     if (Date.now() / 1000 >= this.until) return this.onend();
     for (const [id, s] of this.#sparks) if (Date.now() - Math.max(s.seen, this.near.signal(s.radio)?.at ?? 0) > FORGET) this.#sparks.delete(id);
+    for (const [link, t] of this.#talks) if (t.round && !t.matched && Date.now() - t.round > STALL) this.near.rest(link, true);
+    for (const [link, t] of this.#held().slice(this.#room())) { t.held = false; if (t.spark.id !== this.#looked) this.near.rest(link, true); }
+    this.#reach();
     const now = JSON.stringify(this.view().people);
     if (now !== this.#last) { this.#last = now; this.onchange(); }
   }

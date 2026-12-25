@@ -3,7 +3,8 @@
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
-import { Fire } from './fire.js';
+import { Finder, cleanUntil } from './find.js';
+import { Fire, warmth } from './fire.js';
 import { Near } from './near.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
@@ -15,7 +16,7 @@ import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018;
+const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020;
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -45,7 +46,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #getting = new Map(); #fire = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #getting = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -79,7 +80,7 @@ export class Messenger extends EventTarget {
       this.#setAccount(account); this.#applySelf();
       await this.#forget(); // Ging die App mitten im Entfernen aus, den Rest jetzt aufräumen
       // … oder mitten im Senden: Was in der Warteschlange steht, gehört auch in den Verlauf.
-      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE].includes(event.kind) && this.#addOp(event, conv, via));
+      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME, FIND].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE].includes(event.kind) && this.#addOp(event, conv, via));
       this.#connect(); this.#syncHome();
       for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
     }
@@ -112,7 +113,7 @@ export class Messenger extends EventTarget {
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
+    this.stopped = true; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -624,7 +625,7 @@ export class Messenger extends EventTarget {
       const used = !mine && contact?.keys?.find(k => k.id === key);
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
-    if (kind === TEXT || kind === FILE || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
+    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
     if ([DELETE, REACTION, EDIT, MOVE].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
     if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
@@ -715,7 +716,12 @@ export class Messenger extends EventTarget {
     const now = Date.now(), last = this.typed.get(conv) ?? 0, c = this.contact(conv);
     if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || this.#group(conv)?.members.some(m => this.contact(m.pubkey)?.status === 'blocked') || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
     this.typed.set(conv, on ? now : 0);
-    const { legs, bind, peers } = this.#channel(conv), event = this.#sign({ kind: TYPING, content: on ? '1' : '0', tags: [bind] });
+    this.#sendLive(conv, TYPING, on ? '1' : '0');
+  }
+  #sendLive(conv, kind, content) {
+    const target = this.#channel(conv);
+    if (!target) return;
+    const { legs, bind, peers } = target, event = this.#sign({ kind, content, tags: [bind] });
     for (const l of this.#nearTo(conv)) this.near.sendTo(l.link, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, l)) });
     for (const { K } of legs) {
       const wrap = channel.sealLive(event, K);
@@ -730,9 +736,10 @@ export class Messenger extends EventTarget {
     let e;
     try { e = channel.open(wrap, route.secret); } catch { return; }
     const { conv, group } = route, from = e.pubkey;
-    if (e.kind !== TYPING || from === this.me.pubkey || !this.settings.typing || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
+    if (![TYPING, PLACE].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || tagValue(e.tags, 'p') !== this.me.pubkey) return;
-    this.#typer(conv, from, e.content === '1');
+    if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content), e.created_at);
+    if (this.settings.typing) this.#typer(conv, from, e.content === '1');
   }
   #typer(conv, from, on) {
     const list = this.typers.get(conv) ?? new Map(), known = list.has(from);
@@ -741,6 +748,29 @@ export class Messenger extends EventTarget {
     this.typers.set(conv, list);
     if (known !== on) this.#emit('typing', { conv });
   }
+
+  // --- Freunde finden (find.js): Die Einladung ist eine Nachricht, die Orte sind flüchtig ---
+  /** { on, until, me, people: [{ id, here, lat, lon, acc, at, distance, bearing, heat }] } */
+  find(conv) { return this.#finder?.view(conv) ?? { on: false, until: 0, me: null, people: [] }; }
+  /** Gespräche, in denen ich gerade meinen Ort teile */
+  finding() { return this.#finder?.active() ?? []; }
+  /** Teilt meinen Ort für minutes mit allen, die auch mitmachen. Lädt ein, wenn hier noch keine Einladung läuft. */
+  async startFind(conv, minutes) {
+    if (conv === this.me.pubkey || !this.#small(conv)) throw new Error('Finden könnt ihr euch mit Kontakten und in Gruppen bis 20 Leuten');
+    const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now);
+    this.#finder ??= new Finder({
+      me: this.me.pubkey, onchange: conv => this.#emit('find', { conv }),
+      seal: (pubkey, text) => nostr.encrypt44(text, nostr.conversationKey(this.#sk, pubkey)), open: (pubkey, text) => nostr.decrypt44(text, nostr.conversationKey(this.#sk, pubkey)),
+      send: (conv, x) => this.#sendLive(conv, PLACE, JSON.stringify(x)),
+      allowed: conv => !this.#small(conv) ? [] : (this.#group(conv)?.members.map(m => m.pubkey) ?? [conv]).filter(p => p !== this.me.pubkey && this.contact(p)?.status !== 'blocked'),
+      heat: pubkey => { const all = (this.near?.peers() ?? []).filter(l => l.conv === pubkey).map(l => warmth(this.near.signal(l.id))).filter(x => x !== null); return all.length ? Math.max(...all) : null; },
+    });
+    this.#finder.start(conv, until);
+    if (!this.#list(conv).some(m => m.type === 'find' && !m.deleted && !m.gone && m.until > now + 60)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
+  }
+  stopFind(conv) { this.#finder?.stop(conv); }
+  /** Mein Ort { lat, lon, acc } oder null; gilt für alle Gespräche, in denen ich teile. */
+  setPlace(fix) { this.#finder?.place(fix); }
 
   // --- Spiele: Die Einladung ist eine Nachricht, jeder Zug eine Nachricht dazu ---
   async invitePlay(conv, game) {
@@ -782,9 +812,10 @@ export class Messenger extends EventTarget {
     if (this.msgs.has(r.id)) return void await this.#addVia('messages', this.msgs.get(r.id), via);
     const game = r.kind === GAME ? printable(parse(r.content).game).slice(0, 20) : undefined;
     if (game === '') return;
+    const until = r.kind === FIND ? cleanUntil(Number(parse(r.content).until), r.created_at) : undefined;
     const text = r.kind === TEXT ? r.content : '', file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
-      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : 'text', type: file ? fileType(file.mime) : game ? 'game' : 'text', game,
+      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : 'text', game, until,
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
@@ -1192,6 +1223,8 @@ export class Messenger extends EventTarget {
   feedFire() { this.#fire?.feed(); }
   async leaveFire() { const fire = this.#fire; this.#fire = null; this.burning = false; this.#matches.clear(); fire?.stop(); this.near?.gather(null); this.#emit('fire'); await this.#nearSwitch(); }
   giveHeart(id, on) { this.#fire?.heart(id, on); }
+  /** Funke, den ich mir gerade ansehe, oder null */
+  lookAtSpark(id) { this.#fire?.look(id); }
   hideSpark(id) { this.#fire?.hide(id); }
 
   // Neue Kontakte: Beide suchen, vergleichen den Code und bestätigen. Dann reist eine persönliche Einladung über die verschlüsselte Verbindung.
