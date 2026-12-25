@@ -1,5 +1,6 @@
 // Dateien aus Nachrichten: Die App hebt nur Links auf. Bilder kommen aus dem Galerie-Ordner, sonst vom Server.
 import { toast } from './dom.js';
+import { t } from './lang.js';
 
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'audio/mp4': 'm4a', 'audio/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg' };
 const pad = n => String(n).padStart(2, '0');
@@ -37,10 +38,10 @@ export async function saveFile(ctx, msg) {
     const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
     if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
       if (!saved) await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime));
-      return toast('In der Galerie gesichert');
+      return toast(t('In der Galerie gesichert'));
     }
     await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(t(e.message)); }
 }
 
 /** Bilder von Fremden weder laden noch sichern: das verriete die IP und füllte die Galerie. */

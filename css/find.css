@@ -1,0 +1,16 @@
+/* Freunde finden */
+.find { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.find-sign { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.find-sign .icon { width: 36px; height: 36px; }
+.find-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .find-times .btn { padding: 0 6px; }
+/* Kreis mit mir in der Mitte; --x und --y laufen von -1 bis 1 */
+.find-field { position: relative; width: min(100%, 380px, 52vh); aspect-ratio: 1; margin: 12px auto; border-radius: 50%; background: radial-gradient(circle, var(--brand-soft), transparent 70%); --r: 42%; }
+.find-ring { position: absolute; inset: 8%; border: 1.5px solid var(--line); border-radius: 50%; } .find-ring.half { inset: 29%; }
+.find-ring b { position: absolute; bottom: -.75em; left: 50%; transform: translateX(-50%); padding: 0 6px; font-size: .75rem; font-weight: 500; color: var(--muted); background: var(--bg); border-radius: 8px; white-space: nowrap; }
+.find-dot, .find-north, .find-me { position: absolute; left: calc(50% + var(--x, 0) * var(--r)); top: calc(50% + var(--y, 0) * var(--r)); transform: translate(-50%, -50%); }
+.find-dot { transition: left .25s linear, top .25s linear; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); } .find-dot.stale { opacity: .5; }
+.find-north { display: grid; place-items: center; width: 24px; height: 24px; font: 700 .8rem var(--display); color: var(--brand); background: var(--bg); border-radius: 50%; }
+.find-me { width: 18px; height: 18px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--brand); }
+.find-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.find-card:disabled { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .find-dot { transition: none; } }

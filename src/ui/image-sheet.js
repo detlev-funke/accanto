@@ -1,5 +1,6 @@
 // Bilder vor dem Senden: Vorschau und vier Qualitätsstufen mit echter Dateigröße.
 import { fmtSize, h, icon, sheet, toast } from './dom.js';
+import { t, tn } from './lang.js';
 
 /** onSend(files, encode) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
 export function openImageSheet({ m, platform }, files, onSend) {
@@ -16,7 +17,7 @@ export function openImageSheet({ m, platform }, files, onSend) {
     if (slot(file, q).promise) return slot(file, q).promise;
     const r = {};
     results.set(`${q} ${files.indexOf(file)}`, r);
-    r.promise = chain.then(() => closed && !sent ? null : platform.encodeImage(file, q)).then(out => { r.size = out?.bytes.length; return out; }, e => { r.error = e.message; throw e; });
+    r.promise = chain.then(() => closed && !sent ? null : platform.encodeImage(file, q)).then(out => { r.size = out?.bytes.length; return out; }, e => { r.error = e; throw e; });
     chain = r.promise.then(() => {}, () => {});
     return r.promise;
   }
@@ -29,12 +30,12 @@ export function openImageSheet({ m, platform }, files, onSend) {
   const strip = h('div', { class: 'image-strip' }), hint = h('p', { class: 'muted small quality-hint', 'aria-live': 'polite' });
   const options = platform.QUALITIES.map(q => {
     const input = h('input', { type: 'radio', name: 'quality', value: q.id, onchange: () => { quality = q.id; show(); } }), size = h('span', { class: 'quality-size' });
-    return { q, input, size, el: h('label', { class: 'quality' }, input, h('b', {}, q.label), size) };
+    return { q, input, size, el: h('label', { class: 'quality' }, input, h('b', {}, t(q.label)), size) };
   });
   const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => {
     sent = true;
     const chosen = quality;
-    m.setSettings({ imageQuality: chosen }).catch(e => toast(e.message));
+    m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
     onSend(list, file => encode(file, chosen));
   } });
@@ -42,9 +43,9 @@ export function openImageSheet({ m, platform }, files, onSend) {
   function show() {
     strip.classList.toggle('single', list.length === 1);
     strip.replaceChildren(...list.map((f, i) => {
-      const img = h('img', { src: urls.get(f), alt: `Vorschau ${i + 1}: ${f.name || 'Bild'}` });
-      img.onerror = () => img.replaceWith(h('span', { class: 'no-preview' }, icon('image'), f.name || 'Bild'));
-      return h('div', {}, img, list.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Bild ${i + 1} entfernen`, onclick: () => { list = list.filter(x => x !== f); show(); } }, icon('close')));
+      const img = h('img', { src: urls.get(f), alt: t('Vorschau {n}: {name}', { n: i + 1, name: f.name || t('Bild') }) });
+      img.onerror = () => img.replaceWith(h('span', { class: 'no-preview' }, icon('image'), f.name || t('Bild')));
+      return h('div', {}, img, list.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Bild {n} entfernen', { n: i + 1 }), onclick: () => { list = list.filter(x => x !== f); show(); } }, icon('close')));
     }));
     update();
   }
@@ -52,16 +53,16 @@ export function openImageSheet({ m, platform }, files, onSend) {
     for (const o of options) {
       const { size, error } = sizeOf(o.q.id);
       o.input.checked = o.q.id === quality; o.input.disabled = !!error;
-      o.size.textContent = error ? 'geht hier nicht' : size ? fmtSize(size) : 'rechnet …';
+      o.size.textContent = error ? t('geht hier nicht') : size ? fmtSize(size) : t('rechnet …');
     }
     const { error } = sizeOf(quality);
     if (error && quality !== 'original') { quality = 'original'; return update(); }
-    hint.textContent = platform.QUALITIES.find(q => q.id === quality).hint;
-    send.textContent = list.length > 1 ? `${list.length} Bilder senden` : 'Bild senden';
+    hint.textContent = t(platform.QUALITIES.find(q => q.id === quality).hint);
+    send.textContent = tn(list.length, 'Bild senden', '{n} Bilder senden');
   }
 
-  const s = sheet(h('div', { class: 'stack' }, strip, h('fieldset', { class: 'qualities' }, h('legend', { class: 'muted small' }, list.length > 1 ? 'Qualität für alle Bilder' : 'Qualität'), options.map(o => o.el)), hint, send), {
-    title: list.length > 1 ? 'Bilder senden' : 'Bild senden',
+  const s = sheet(h('div', { class: 'stack' }, strip, h('fieldset', { class: 'qualities' }, h('legend', { class: 'muted small' }, list.length > 1 ? t('Qualität für alle Bilder') : t('Qualität')), options.map(o => o.el)), hint, send), {
+    title: list.length > 1 ? t('Bilder senden') : t('Bild senden'),
     onclose: () => { closed = true; urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
   });
   show();

@@ -1,4 +1,5 @@
 // Kleine Helfer für die Oberfläche. Texte landen immer als Textknoten im DOM, nie als HTML.
+import { capital, date, num, t } from './lang.js';
 
 /** h('button', {class: 'btn', onclick: fn}, 'Text', knoten, null) */
 export function h(tag, props = {}, ...children) {
@@ -17,6 +18,7 @@ export function h(tag, props = {}, ...children) {
 
 const ICONS = {
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7', checks: 'M1.5 12.5L6 17l9.5-10M11 16l1 1 10-10.5',
+  find: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
   near: 'M7 8l10 8-5 4.5v-17L17 8 7 16',
   game: 'M8 8h8a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.3 2L14.5 15h-5l-1.2 1.5a3 3 0 0 1-5.3-2V13a5 5 0 0 1 5-5zM8.5 10.5v3M7 12h3M15.5 11.5h.01M17.5 13h.01',
   send: 'M5 12l15-7-5 15-3.5-6.5L5 12z', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',
@@ -33,6 +35,7 @@ const ICONS = {
   share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', download: 'M12 4v11M8 11.5l4 4 4-4M5 20h14', play: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13',
   hash: 'M9.5 4.5l-2 15M16.5 4.5l-2 15M4.5 9.5h15.5M4 14.5h15.5', down: 'M6 9.5l6 6 6-6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.5V12l3 2', warn: 'M12 4.5L21 19.5H3zM12 10v4.5M12 17h.01',
   logout: 'M10 4.5H5.5v15H10M14 8l4 4-4 4M18 12H9.5', next: 'M9 5l7 7-7 7',
+  globe: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c4.6 4.6 4.6 11.4 0 16M12 4c-4.6 4.6-4.6 11.4 0 16',
   block: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 6.5l11 11', key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3',
 };
 export function icon(name, label) {
@@ -51,7 +54,7 @@ export const iconBtn = (name, label, onclick, props = {}) => h('button', { type:
 export function sheet(content, { title, onclose } = {}) {
   const el = h('dialog', { class: 'sheet' });
   const close = () => el.close();
-  el.append(title ? h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('close', 'Schließen', close)) : '', content);
+  el.append(title ? h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('close', t('Schließen'), close)) : '', content);
   el.addEventListener('click', e => { if (e.target === el) close(); });
   el.addEventListener('close', () => { el.remove(); onclose?.(); });
   document.body.append(el);
@@ -65,7 +68,7 @@ export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
     let result = false;
     const s = sheet(h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text),
       h('button', { class: `btn wide ${danger ? 'danger' : 'primary'}`, onclick: () => { result = true; s.close(); } }, ok),
-      h('button', { class: 'btn wide', onclick: () => s.close() }, 'Abbrechen')), { title, onclose: () => resolve(result) });
+      h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title, onclose: () => resolve(result) });
   });
 }
 
@@ -79,11 +82,11 @@ export function menuSheet(items, { title, head } = {}) {
 export function toast(text, ms = 3200) {
   let box = document.getElementById('toasts');
   if (!box) document.body.append(box = h('div', { id: 'toasts', role: 'status', popover: 'manual' }));
-  const t = h('div', { class: 'toast' }, text);
-  box.append(t);
+  const el = h('div', { class: 'toast' }, text);
+  box.append(el);
   if (box.matches(':popover-open')) box.hidePopover();
   box.showPopover(); // neu geöffnet liegt es auch über offenen Dialogen
-  setTimeout(() => { t.remove(); if (!box.children.length) box.hidePopover(); }, ms);
+  setTimeout(() => { el.remove(); if (!box.children.length) box.hidePopover(); }, ms);
 }
 
 /** Avatar aus Initialen; Farbe folgt dem Schlüssel. Fremde Profilbilder laden wir nicht (verrät die IP). */
@@ -93,32 +96,33 @@ export function avatar(id, name, { group = false, small = false } = {}) {
   return h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: { '--h': parseInt(id.slice(0, 6), 16) % 360 }, 'aria-hidden': 'true' }, initials);
 }
 
-const fmt = opts => { const f = new Intl.DateTimeFormat('de', opts); return ts => f.format(ts * 1000); };
-export const fmtTime = fmt({ hour: '2-digit', minute: '2-digit' });
-const fmtWeekday = fmt({ weekday: 'long' }), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
+const fmt = opts => ts => date(ts, opts);
+export const fmtTime = fmt({ timeStyle: 'short' });
+const fmtWeekday = ts => capital(date(ts, { weekday: 'long' })), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
 const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
-export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? 'Heute' : d === 1 ? 'Gestern' : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
+export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Heute') : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
 /** Für Listen: heute Uhrzeit, sonst Tag. */
-export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? 'Gestern' : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
-export const fmtSize = b => b < 1000 ? `${b} B` : b < 1e6 ? `${Math.round(b / 1000)} KB` : `${(b / 1e6).toFixed(1).replace('.', ',')} MB`;
+export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
+export const fmtSize = b => b < 1000 ? t('{n} B', { n: b }) : b < 1e6 ? t('{n} KB', { n: Math.round(b / 1000) }) : t('{n} MB', { n: num(b / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
 export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 /** Wie steht es in der Partie? */
 export function gameStatus(m, g) {
   const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
-  if (g.over) return g.over.winner === null ? 'Unentschieden' : g.over.winner === g.me ? 'Du hast gewonnen' : `${other} hat gewonnen`;
-  if (g.state.phase === 'zeig') return 'Letzter Abgleich läuft';
-  return g.turn ? 'Du bist dran' : `${other} ist dran`;
+  if (g.over) return g.over.winner === null ? t('Unentschieden') : g.over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name: other });
+  if (g.state.phase === 'zeig') return t('Letzter Abgleich läuft');
+  return g.turn ? t('Du bist dran') : t('{name} ist dran', { name: other });
 }
 
 /** Textzeile für eine Nachricht (Liste, Antwortzitat). */
 export function preview(msg, m) {
   if (!msg) return '';
-  if (msg.deleted) return 'Nachricht gelöscht';
-  if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${g.engine.title}: ${gameStatus(m, g)}` : 'Spiel'}`; }
-  return { image: '📷 Bild', audio: '🎤 Sprachnachricht', file: `📎 ${msg.file?.name || 'Datei'}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
+  if (msg.deleted) return t('Nachricht gelöscht');
+  if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Spiel')}`; }
+  if (msg.type === 'find') return `📍 ${t('Zueinander finden')}`;
+  return { image: `📷 ${t('Bild')}`, audio: `🎤 ${t('Sprachnachricht')}`, file: `📎 ${msg.file?.name || t('Datei')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
 }
 
-export async function copyText(text, what = 'Kopiert') {
-  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast('Kopieren hat nicht geklappt'); }
+export async function copyText(text, what = t('Kopiert')) {
+  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast(t('Kopieren hat nicht geklappt')); }
 }

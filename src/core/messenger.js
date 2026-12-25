@@ -756,7 +756,7 @@ export class Messenger extends EventTarget {
   finding() { return this.#finder?.active() ?? []; }
   /** Teilt meinen Ort für minutes mit allen, die auch mitmachen. Lädt ein, wenn hier noch keine Einladung läuft. */
   async startFind(conv, minutes) {
-    if (conv === this.me.pubkey || !this.#small(conv)) throw new Error('Finden könnt ihr euch mit Kontakten und in Gruppen bis 20 Leuten');
+    if (!this.canFind(conv)) throw new Error('Finden könnt ihr euch mit Kontakten und in Gruppen bis 20 Leuten');
     const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now);
     this.#finder ??= new Finder({
       me: this.me.pubkey, onchange: conv => this.#emit('find', { conv }),
@@ -766,8 +766,11 @@ export class Messenger extends EventTarget {
       heat: pubkey => { const all = (this.near?.peers() ?? []).filter(l => l.conv === pubkey).map(l => warmth(this.near.signal(l.id))).filter(x => x !== null); return all.length ? Math.max(...all) : null; },
     });
     this.#finder.start(conv, until);
-    if (!this.#list(conv).some(m => m.type === 'find' && !m.deleted && !m.gone && m.until > now + 60)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
+    if (!this.openFind(conv)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
   }
+  canFind(conv) { return conv !== this.me.pubkey && this.#small(conv); }
+  /** Die laufende Einladung oder undefined */
+  openFind(conv) { return this.#list(conv).filter(m => m.type === 'find' && !m.deleted && !m.gone && m.until > nostr.now() + 60).sort((a, b) => b.until - a.until)[0]; }
   stopFind(conv) { this.#finder?.stop(conv); }
   /** Mein Ort { lat, lon, acc } oder null; gilt für alle Gespräche, in denen ich teile. */
   setPlace(fix) { this.#finder?.place(fix); }

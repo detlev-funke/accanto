@@ -3,51 +3,52 @@ import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached } from './bubble.js';
 import { emojiPanel } from './emoji-picker.js';
 import { saveFile } from './files.js';
+import { t } from './lang.js';
 
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
 export function openActions(view, msg, on) {
   const { m, ctx } = view, mine = msg.reactions[m.me.pubkey];
-  const react = emoji => { menu.close(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(e.message)); };
+  const react = emoji => { menu.close(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(t(e.message))); };
   const head = !msg.deleted && h('div', { class: 'quick' },
-    QUICK.map(e => h('button', { type: 'button', 'aria-label': `Mit ${e} reagieren`, 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
-    h('button', { type: 'button', class: 'quick-more', 'aria-label': 'Anderes Emoji wählen', onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
+    QUICK.map(e => h('button', { type: 'button', 'aria-label': t('Mit {emoji} reagieren', { emoji: e }), 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
+    h('button', { type: 'button', class: 'quick-more', 'aria-label': t('Anderes Emoji wählen'), onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
   const text = msg.type === 'text' && !msg.deleted;
   const menu = menuSheet([
-    !msg.deleted && { icon: 'reply', label: 'Antworten', run: () => on.reply(msg) },
-    text && { icon: 'copy', label: 'Text kopieren', run: () => copyText(msg.text) },
-    text && msg.mine && { icon: 'edit', label: 'Bearbeiten', run: () => on.edit(msg) },
-    text && msg.style && { icon: 'style', label: isPlain(view, msg) ? 'Im Stil zeigen' : 'Klar lesen', run: () => view.togglePlain(msg) },
-    msg.file && { icon: 'download', label: { image: 'Bild sichern', audio: 'Aufnahme sichern', file: 'Datei sichern' }[msg.type], run: () => saveFile(ctx, msg) },
-    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: 'Wer hat sie gelesen?', run: () => showReached(m, msg) },
-    msg.status === 'failed' && { icon: 'retry', label: 'Erneut senden', run: () => m.retry() },
-    { icon: 'trash', label: 'Löschen', danger: true, run: () => askRemove(m, msg) },
+    !msg.deleted && { icon: 'reply', label: t('Antworten'), run: () => on.reply(msg) },
+    text && { icon: 'copy', label: t('Text kopieren'), run: () => copyText(msg.text) },
+    text && msg.mine && { icon: 'edit', label: t('Bearbeiten'), run: () => on.edit(msg) },
+    text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Im Stil zeigen') : t('Klar lesen'), run: () => view.togglePlain(msg) },
+    msg.file && { icon: 'download', label: { image: t('Bild sichern'), audio: t('Aufnahme sichern'), file: t('Datei sichern') }[msg.type], run: () => saveFile(ctx, msg) },
+    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Wer hat sie gelesen?'), run: () => showReached(m, msg) },
+    msg.status === 'failed' && { icon: 'retry', label: t('Erneut senden'), run: () => m.retry() },
+    { icon: 'trash', label: t('Löschen'), danger: true, run: () => askRemove(m, msg) },
   ], { head });
-  menu.el.setAttribute('aria-label', 'Nachricht');
+  menu.el.setAttribute('aria-label', t('Nachricht'));
 }
 
 function showReached(m, msg) {
   const { peers, level } = reached(msg, m);
   sheet(h('div', { class: 'rows' }, peers.toSorted((a, b) => level(b) - level(a)).map(p => h('div', { class: 'row' }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p)),
-    h('span', { class: 'muted small' }, ['Noch nicht angekommen', 'Angekommen', 'Gelesen'][level(p)])))), { title: 'Gelesen von' });
+    h('span', { class: 'muted small' }, [t('Noch nicht angekommen'), t('Angekommen'), t('Gelesen')][level(p)])))), { title: t('Gelesen von') });
 }
 
 function pickReaction(react) {
-  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: 'Reagieren' });
+  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('Reagieren') });
 }
 
 function askRemove(m, msg) {
   const remove = everyone => async () => {
     s.close();
-    try { await m.remove(msg.id, { everyone }); } catch (e) { toast(e.message); }
+    try { await m.remove(msg.id, { everyone }); } catch (e) { toast(t(e.message)); }
   };
   const all = msg.mine && !msg.deleted;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, all ? 'Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.' : 'Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.'),
-    all && h('button', { class: 'btn wide danger', onclick: remove(true) }, 'Für alle löschen'),
-    h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, 'Nur bei mir löschen'),
-    h('button', { class: 'btn wide', onclick: () => s.close() }, 'Abbrechen')), { title: 'Nachricht löschen?' });
+    h('p', { class: 'muted' }, all ? t('Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
+    all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Für alle löschen')),
+    h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, t('Nur bei mir löschen')),
+    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title: t('Nachricht löschen?') });
 }
 
 const SWIPE = 56, HOLD = 450;

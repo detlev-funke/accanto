@@ -120,7 +120,7 @@
 .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; } }
 .rec-time { min-width: 42px; font-variant-numeric: tabular-nums; font-weight: 600; } .meter { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 2px; overflow: hidden; } .meter i { flex: none; width: 3px; border-radius: 2px; height: max(3px, calc(var(--v) * 1%)); background: var(--brand); }
 .request { display: grid; gap: 8px; padding: 14px 8px 6px; border-top: 1px solid var(--line); text-align: center; } .request-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.dropping::after { content: 'Zum Senden hier ablegen'; position: absolute; inset: 8px; z-index: 5; display: grid; place-items: center; font: 700 1.3rem var(--display); color: var(--brand); border: 3px dashed var(--brand); border-radius: 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); pointer-events: none; }
+.dropping::after { content: attr(data-drop); position: absolute; inset: 8px; z-index: 5; display: grid; place-items: center; font: 700 1.3rem var(--display); color: var(--brand); border: 3px dashed var(--brand); border-radius: 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); pointer-events: none; }
 
 /* Stilwahl */
 .drawer { padding: 4px 0 8px; }

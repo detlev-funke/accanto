@@ -6,6 +6,7 @@ import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast 
 import { emojiPanel } from './emoji-picker.js';
 import { pickGame } from './game.js';
 import { openImageSheet } from './image-sheet.js';
+import { t, tn } from './lang.js';
 import { createStyleBar } from './style-bar.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
@@ -20,7 +21,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   let style = null, replyTo = null, editing = null, parked = null, recorder = null, dead = false;
 
   // --- Aufbau ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? `Nachricht im Thread ${tag}` : 'Nachricht', placeholder: tag ? `In #${tag} schreiben` : 'Nachricht', autocapitalize: 'sentences', oninput: () => { grow(); if (!editing) m.typing(conv.id, !!field.value.trim()); } });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); if (!editing) m.typing(conv.id, !!field.value.trim()); } });
   const context = h('div', { class: 'context', hidden: true });
   const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
@@ -28,12 +29,12 @@ export function createComposer({ ctx, conv, tag, on }) {
   let drawerKind = null, panel;
   // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
-  const clipBtn = iconBtn('clip', 'Bild, Datei oder Spiel anhängen', () => attach(), keep);
-  const emojiBtn = iconBtn('smile', 'Emojis', () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
-  const styleBtn = iconBtn('style', 'Stil dieser Nachricht', () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
+  const clipBtn = iconBtn('clip', t('Bild, Datei oder Spiel anhängen'), () => attach(), keep);
+  const emojiBtn = iconBtn('smile', t('Emojis'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
+  const styleBtn = iconBtn('style', t('Stil dieser Nachricht'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
-  const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': 'Bilder auswählen', onchange: () => picked(images, addFiles) });
-  const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': 'Dateien auswählen', onchange: () => picked(files, sendFiles) });
+  const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Bilder auswählen'), onchange: () => picked(images, addFiles) });
+  const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
   const recording = h('div', { class: 'recording', hidden: true });
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, emojiBtn, styleBtn), sendBtn);
   const el = h('div', { class: 'composer' }, context, drawer, readable, row, recording, images, files);
@@ -50,7 +51,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (sendBtn.dataset.mode === mode) return;
     sendBtn.dataset.mode = mode;
     sendBtn.replaceChildren(icon(mode));
-    sendBtn.setAttribute('aria-label', { check: 'Änderung speichern', send: 'Senden', mic: 'Sprachnachricht aufnehmen' }[mode]);
+    sendBtn.setAttribute('aria-label', { check: t('Änderung speichern'), send: t('Senden'), mic: t('Sprachnachricht aufnehmen') }[mode]);
     sendBtn.title = sendBtn.getAttribute('aria-label');
   }
   function toggleDrawer(kind) {
@@ -67,8 +68,8 @@ export function createComposer({ ctx, conv, tag, on }) {
     const msg = editing ?? (replyTo && m.message(replyTo));
     context.hidden = !msg;
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
-      h('div', { class: 'grow' }, h('b', {}, editing ? 'Nachricht bearbeiten' : `Antwort an ${msg.mine ? 'dich' : m.displayName(msg.from)}`), h('div', { class: 'ellipsis muted' }, summary(msg))),
-      iconBtn('close', editing ? 'Bearbeiten abbrechen' : 'Antwort verwerfen', cancelContext));
+      h('div', { class: 'grow' }, h('b', {}, editing ? t('Nachricht bearbeiten') : msg.mine ? t('Antwort an dich') : t('Antwort an {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
+      iconBtn('close', editing ? t('Bearbeiten abbrechen') : t('Antwort verwerfen'), cancelContext));
   }
   function cancelContext() { if (editing) stopEditing(); else { replyTo = null; setContext(); } field.focus(); }
   function reply(msg) { stopEditing(); replyTo = msg.id; setContext(); field.focus(); }
@@ -86,8 +87,8 @@ export function createComposer({ ctx, conv, tag, on }) {
     const text = outgoing();
     if (editing) {
       const msg = editing;
-      if (!text) return toast('Zum Entfernen kannst du die Nachricht löschen');
-      try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(e.message); }
+      if (!text) return toast(t('Zum Entfernen kannst du die Nachricht löschen'));
+      try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(t(e.message)); }
       return;
     }
     const draft = { text: field.value, style, replyTo };
@@ -95,7 +96,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (drawerKind) toggleDrawer(drawerKind);
     try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, thread: tag }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
-      toast(e.message);
+      toast(t(e.message));
     }
   }
   field.addEventListener('keydown', e => {
@@ -104,8 +105,9 @@ export function createComposer({ ctx, conv, tag, on }) {
   });
 
   // --- Anhänge ---
-  const attach = () => menuSheet([{ icon: 'image', label: 'Bilder', run: () => images.click() }, { icon: 'file', label: 'Datei', run: () => files.click() },
-    m.isContact(conv.id) && { icon: 'game', label: 'Spiel', run: () => pickGame(m, conv.id, () => on.sent()) }], { title: 'Anhängen' });
+  const attach = () => menuSheet([{ icon: 'image', label: t('Bilder'), run: () => images.click() }, { icon: 'file', label: t('Datei'), run: () => files.click() },
+    m.isContact(conv.id) && { icon: 'game', label: t('Spiel'), run: () => pickGame(m, conv.id, () => on.sent()) },
+    m.canFind(conv.id) && { icon: 'find', label: t('Zueinander finden'), run: () => ctx.go(`find/${conv.id}`) }], { title: t('Anhängen') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   const takeReply = () => { const id = replyTo; replyTo = null; setContext(); return id; };
   function submit(jobs) {
@@ -122,7 +124,7 @@ export function createComposer({ ctx, conv, tag, on }) {
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const id = replyTo; restore(null); replyTo = id; }
       submit(jobs);
     });
-    else if (rest.length) confirmSheet({ title: rest.length > 1 ? `${rest.length} Dateien senden?` : 'Datei senden?', text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: 'Senden' }).then(ok => ok && sendFiles(rest));
+    else if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest));
   }
   function sendFiles(list) {
     submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type, name: f.name } })));
@@ -135,13 +137,13 @@ export function createComposer({ ctx, conv, tag, on }) {
     stopAudio();
     const me = recorder = {}, meter = h('div', { class: 'meter', 'aria-hidden': 'true' }), time = h('span', { class: 'rec-time', role: 'timer' }, '0:00');
     const finish = () => { clearInterval(me.timer); recorder = null; recording.hidden = true; row.hidden = false; };
-    const drop = iconBtn('trash', 'Aufnahme verwerfen', () => { finish(); me.rec?.cancel(); field.focus(); });
-    const done = h('button', { type: 'button', class: 'send', 'aria-label': 'Sprachnachricht senden', title: 'Sprachnachricht senden', disabled: true, onclick: async () => {
+    const drop = iconBtn('trash', t('Aufnahme verwerfen'), () => { finish(); me.rec?.cancel(); field.focus(); });
+    const done = h('button', { type: 'button', class: 'send', 'aria-label': t('Sprachnachricht senden'), title: t('Sprachnachricht senden'), disabled: true, onclick: async () => {
       finish();
       try {
         const { bytes, mime, duration, waveform } = await me.rec.stop();
         submit([{ kind: 'audio', duration, prepare: () => ({ bytes, mime, duration, waveform }) }]);
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(t(e.message)); }
     } }, icon('send'));
     me.cancel = () => { finish(); me.rec?.cancel(); };
     recording.replaceChildren(drop, h('span', { class: 'rec-dot' }), time, meter, done);
@@ -152,7 +154,7 @@ export function createComposer({ ctx, conv, tag, on }) {
       me.rec = rec; done.disabled = false; done.focus();
       const t0 = Date.now();
       me.timer = setInterval(() => { time.textContent = fmtDuration((Date.now() - t0) / 1000); }, 200);
-    } catch (e) { if (recorder === me) { finish(); toast(e.message, 5000); } }
+    } catch (e) { if (recorder === me) { finish(); toast(t(e.message), 5000); } }
   }
 
   restore(drafts.get(key));

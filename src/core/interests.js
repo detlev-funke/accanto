@@ -63,9 +63,12 @@ const tidy = text => [...String(text ?? '').normalize('NFC').replace(/\p{Cf}/gu,
 const fold = text => tidy(text).normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/[\s\p{Pd}]+/gu, ' ').trim();
 const byText = new Map(CATALOG.map(c => [fold(c.text), c]));
 
-/** Eingetippter Text → { id, text }, aus dem Katalog, falls er dort steht; leer → null. */
-export function toInterest(text) {
-  const key = fold(text), known = byText.get(key);
+/**
+ * Eingetippter Text → { id, text }, aus dem Katalog, falls er dort steht; leer → null.
+ * list: Katalog in der eigenen Sprache. Er führt auf dieselben ids, damit „Hiking“ und „Wandern“ zusammenfinden; Deutsch gilt daneben immer.
+ */
+export function toInterest(text, list = CATALOG) {
+  const key = fold(text), known = (list !== CATALOG && list.find(c => fold(c.text) === key)) || byText.get(key);
   return known ? { id: known.id, text: known.text } : key ? { id: `x:${key}`, text: tidy(text) } : null;
 }
 

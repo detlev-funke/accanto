@@ -1,5 +1,4 @@
 // Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
-import { Messenger } from '../core/messenger.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { h, preview } from './dom.js';
@@ -7,13 +6,16 @@ import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
+import * as find from './find.js';
 import * as fire from './fire.js';
 import * as game from './game.js';
 import * as group from './group.js';
 import * as home from './home.js';
 import * as info from './info.js';
 import * as interests from './interests.js';
+import { loadLang, t } from './lang.js';
 import * as media from './media.js';
+import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
@@ -30,6 +32,7 @@ const ROUTES = [
   [/^group$/, group, []],
   [/^game\/(\w+)$/, game, ['id']],
   [/^search$/, search, []],
+  [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
   [/^interests$/, interests, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
@@ -64,7 +67,7 @@ function route() {
     return;
   }
   app.dataset.pane = 'list';
-  main.append(h('div', { class: 'empty welcome' }, h('p', {}, 'Wähle links ein Gespräch aus.')));
+  main.append(h('div', { class: 'empty welcome' }, h('p', {}, t('Wähle links ein Gespräch aus.'))));
 }
 
 function updateBadge() {
@@ -74,12 +77,14 @@ function updateBadge() {
 }
 
 async function start() {
+  await loadLang().catch(e => console.error('Sprache', e)); // dann eben deutsch
+  list.setAttribute('aria-label', t('Gespräche'));
   // Zwei offene Fenster würden sich beim Speichern in die Quere kommen: nur eines arbeitet.
   if (navigator.locks) {
     const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: true }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
-    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, 'Accanto ist schon offen'), h('p', {}, 'Schließ das andere Fenster und lade neu.'), h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Neu laden'))); app.dataset.pane = 'main'; return; }
+    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto ist schon offen')), h('p', {}, t('Schließ das andere Fenster und lade neu.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Neu laden')))); app.dataset.pane = 'main'; return; }
   }
-  ctx.m = await new Messenger({ store: await IdbStore.open(), defaults: local }).start();
+  ctx.m = await new NamedMessenger({ store: await IdbStore.open(), defaults: local }).start();
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
@@ -88,7 +93,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startAutoSave(ctx); game.watchGames(ctx.m);
+  startAutoSave(ctx); game.watchGames(ctx.m); find.watchFinding(ctx);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();
@@ -111,7 +116,7 @@ async function startNative(native) {
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type !== 'sparked') return;
     if (native.visible && !document.hidden) return fire.celebrate(ctx, e);
-    native.notify(e.conv, 'Es hat gefunkt', `${m.displayName(e.conv)} hat dir auch ein Herz gegeben.`, `chat/${e.conv}`).catch(() => {});
+    native.notify(e.conv, t('Es hat gefunkt'), t('{name} hat dir auch ein Herz gegeben.', { name: m.displayName(e.conv) }), `chat/${e.conv}`).catch(() => {});
   });
   await native.ready();
   await m.useRadio(native.radio);
@@ -121,5 +126,5 @@ async function startNative(native) {
 start().catch(e => {
   console.error(e);
   app.dataset.pane = 'main';
-  main.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Accanto konnte nicht starten'), h('p', {}, e.message), h('button', { class: 'btn', onclick: () => location.reload() }, 'Neu laden')));
+  main.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, t('Accanto konnte nicht starten')), h('p', {}, t(e.message)), h('button', { class: 'btn', onclick: () => location.reload() }, t('Neu laden'))));
 });

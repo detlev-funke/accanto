@@ -3,6 +3,7 @@ import { QUALITIES, encodeImage } from './image.js';
 import { startRecording } from './recorder.js';
 import { gallery, safeName, saveManually } from './gallery.js';
 import { native, nativeGallery } from './native.js';
+import { place } from './place.js';
 import { canScan, qrSvg, scan } from './qr.js';
 
 /** In der Hülle gibt es keine Downloads: „Sichern“ legt Bilder in die Galerie, alles andere in den Ordner „Downloads“. */
@@ -10,4 +11,4 @@ const keep = async (name, bytes, mime) => { await nativeGallery.save(safeName(na
 const share = native ? native.share : navigator.share && (text => navigator.share({ title: 'Accanto', text }));
 const home = native?.home ?? `${location.origin}${location.pathname}`;
 
-export const platform = { QUALITIES, encodeImage, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, native, share, home, qrSvg, canScan, scan };
+export const platform = { QUALITIES, encodeImage, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, native, place, share, home, qrSvg, canScan, scan };

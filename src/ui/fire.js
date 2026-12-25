@@ -1,12 +1,12 @@
 // Lagerfeuer: Wer in Bluetooth-Reichweite auch am Feuer sitzt, erscheint als Funke. Näher heißt wärmer, mehr Gemeinsames heißt heller.
 // Dazu die Karte für den Startbildschirm und das Blatt „Es hat gefunkt“.
-import { LANGUAGES } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
+import { capital, list, t, tn, tnx, tx } from './lang.js';
+import { interestName, languageName } from './names.js';
 import { guard, live, page, plural, topBar } from './parts.js';
 
 const HOURS = 2 * 3600, FRAME = 30; // volle Brenndauer in Sekunden, Mindestabstand zweier Bilder in Millisekunden
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const list = new Intl.ListFormat('de'), language = new Map(LANGUAGES.map(l => [l.id, l.text]));
 const now = () => Date.now() / 1000;
 const burning = fire => fire.on && fire.until > now();
 
@@ -25,15 +25,16 @@ function sign(name) {
 }
 
 // --- Was man über einen Funken sagen kann ---
-const shared = n => n ? plural(n, 'gemeinsames Interesse', 'gemeinsame Interessen') : 'Noch nichts Gemeinsames gefunden';
-const dares = n => `brennt für ${n === 1 ? 'ein Thema, das' : `${n} Themen, die`} dich ${n === 1 ? 'herausfordert' : 'herausfordern'}`;
-const speaks = ids => { const names = (ids ?? []).map(id => language.get(id)).filter(Boolean); return names.length ? `ihr sprecht beide ${list.format(names)}` : ''; };
-const place = heat => heat == null || heat < .25 ? 'am Rand' : heat < .7 ? 'in der Nähe' : 'ganz in der Nähe';
-const warmth = heat => heat == null ? 'Kaum zu spüren' : heat < .25 ? 'Kühl' : heat < .5 ? 'Lau' : heat < .75 ? 'Warm' : 'Ganz warm';
-const describe = p => p.contact ? `${p.name}, dein Kontakt, ${place(p.heat)}. Chat öffnen`
-  : [`Funke ${place(p.heat)}`, p.warm ? shared(p.warm) : 'nichts Gemeinsames', p.cold && dares(p.cold), speaks(p.languages), p.heart && 'du hast ein Herz gegeben'].filter(Boolean).join(', ');
-const crowd = n => n ? `${n === 1 ? 'Ein Mensch' : `${n} Menschen`} an deinem Feuer` : 'Noch niemand da';
-const capital = s => s[0].toUpperCase() + s.slice(1);
+const shared = n => n ? plural(n, 'gemeinsames Interesse', 'gemeinsame Interessen') : t('Noch nichts Gemeinsames gefunden');
+const dares = n => tn(n, 'brennt für ein Thema, das dich herausfordert', 'brennt für {n} Themen, die dich herausfordern');
+const speaks = ids => { const names = (ids ?? []).map(languageName).filter(Boolean); return names.length ? t('ihr sprecht beide {languages}', { languages: list(names) }) : ''; };
+const near = heat => heat == null || heat < .25 ? 0 : heat < .7 ? 1 : 2;
+const sparkAt = heat => [t('Funke am Rand'), t('Funke in der Nähe'), t('Funke ganz in der Nähe')][near(heat)];
+const friendAt = ({ name, heat }) => [t('{name}, dein Kontakt, am Rand. Chat öffnen', { name }), t('{name}, dein Kontakt, in der Nähe. Chat öffnen', { name }), t('{name}, dein Kontakt, ganz in der Nähe. Chat öffnen', { name })][near(heat)];
+const warmth = heat => heat == null ? t('Kaum zu spüren') : heat < .25 ? t('Kühl') : heat < .5 ? t('Lau') : heat < .75 ? t('Warm') : t('Ganz warm');
+const describe = p => p.contact ? friendAt(p)
+  : [sparkAt(p.heat), p.warm ? shared(p.warm) : t('nichts Gemeinsames'), p.cold && dares(p.cold), speaks(p.languages), p.heart && t('du hast ein Herz gegeben')].filter(Boolean).join(', ');
+const crowd = n => n ? tn(n, 'Ein Mensch an deinem Feuer', '{n} Menschen an deinem Feuer') : t('Noch niemand da');
 /** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Interessen. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
 const look = p => ({ class: `spark-flame ${p.warm ? '' : 'faint'} ${p.cold ? 'daring' : ''}`, vars: { '--size': `${flameSize(p.warm)}px`, '--glow': String(Math.min(1, .4 + p.warm * .1)) } });
@@ -47,8 +48,8 @@ export function homeCard(ctx) {
   function draw() {
     const fire = ctx.m.fire(), on = burning(fire);
     el.classList.toggle('lit', on);
-    title.textContent = on ? 'Dein Lagerfeuer brennt' : 'Ans Lagerfeuer setzen';
-    text.textContent = on ? crowd(fire.people.length) : 'Schau, wer in deiner Nähe ist';
+    title.textContent = on ? t('Dein Lagerfeuer brennt') : t('Ans Lagerfeuer setzen');
+    text.textContent = on ? crowd(fire.people.length) : t('Schau, wer in deiner Nähe ist');
   }
   draw();
   const off = live(ctx, ['fire'], draw), timer = setInterval(draw, 60_000);
@@ -88,8 +89,8 @@ function hero() {
 
 function missing(root, ctx) {
   const picture = hero();
-  root.append(topBar(ctx, 'Lagerfeuer'), page(picture.el, h('div', { class: 'stack center' }, h('h2', { class: 'fire-title' }, 'Das Lagerfeuer brennt nur in der Android-App'),
-    h('p', { class: 'muted' }, 'Dort finden sich Menschen, die gerade in deiner Nähe sind, über Bluetooth. Im Browser geht das leider nicht. Alles andere in Accanto kannst du hier ganz normal benutzen.'))));
+  root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el, h('div', { class: 'stack center' }, h('h2', { class: 'fire-title' }, t('Das Lagerfeuer brennt nur in der Android-App')),
+    h('p', { class: 'muted' }, t('Dort finden sich Menschen, die gerade in deiner Nähe sind, über Bluetooth. Im Browser geht das leider nicht. Alles andere in Accanto kannst du hier ganz normal benutzen.')))));
   return picture;
 }
 
@@ -97,26 +98,26 @@ function unlit(root, ctx, draw) {
   const { m, platform: { native } } = ctx, picture = hero(), mine = h('div');
   let shown = '';
   const light = h('button', { class: 'btn primary wide', onclick: guard(async () => {
-    if (!await native.radio.permit()) return toast('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.', 5000);
+    if (!await native.radio.permit()) return toast(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'), 5000);
     await m.lightFire();
     draw();
-  }) }, sign('flame'), 'Feuer anzünden');
-  root.append(topBar(ctx, 'Lagerfeuer'), page(picture.el,
-    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, 'Wer sitzt hier noch?'), h('p', {}, 'Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Gebt ihr euch beide ein Herz, werdet ihr Kontakte und könnt euch schreiben.')),
+  }) }, sign('flame'), t('Feuer anzünden'));
+  root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el,
+    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Gebt ihr euch beide ein Herz, werdet ihr Kontakte und könnt euch schreiben.'))),
     mine,
-    h('section', {}, h('h2', {}, 'Was andere erfahren'), h('ul', { class: 'fire-points' },
-      point(icon('user'), 'Deinen Namen nicht', 'Fremde sehen nur, wie viele Interessen ihr teilt und welche Sprachen ihr beide sprecht. Nur deine Kontakte erkennen dich.'),
-      point(sign('heart'), 'Dein Herz bleibt geheim', 'Die andere Person erfährt davon nur, wenn sie dir auch eins gibt.'),
-      point(sign('flame'), 'Nur solange dein Feuer brennt', 'So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.')))),
-  h('div', { class: 'footer' }, light, h('p', { class: 'muted small center' }, 'Es brennt zwei Stunden. Löschen geht jederzeit.')));
+    h('section', {}, h('h2', {}, t('Was andere erfahren')), h('ul', { class: 'fire-points' },
+      point(icon('user'), t('Deinen Namen nicht'), t('Fremde sehen nur, wie viele Interessen ihr teilt und welche Sprachen ihr beide sprecht. Nur deine Kontakte erkennen dich.')),
+      point(sign('heart'), t('Dein Herz bleibt geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch eins gibt.')),
+      point(sign('flame'), t('Nur solange dein Feuer brennt'), t('So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.'))))),
+  h('div', { class: 'footer' }, light, h('p', { class: 'muted small center' }, t('Es brennt zwei Stunden. Löschen geht jederzeit.'))));
   return { destroy: picture.destroy, update() {
     const likes = m.settings.interests?.length ?? 0, talks = m.settings.languages?.length ?? 0;
     if (shown === `${likes} ${talks}`) return;
     shown = `${likes} ${talks}`;
-    mine.replaceChildren(likes ? h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/interests' }, icon('edit'), h('span', { class: 'grow' }, 'Meine Interessen',
-      h('span', { class: 'block muted small' }, [plural(likes, 'Interesse', 'Interessen'), talks ? plural(talks, 'Sprache', 'Sprachen') : 'noch keine Sprache'].join(', '))), icon('next')))
-      : h('div', { class: 'fire-first' }, h('strong', {}, 'Erzähl dem Feuer, was du magst'), h('p', { class: 'small' }, 'Du hast noch keine Interessen gewählt. Ohne sie findet ihr nicht heraus, was euch verbindet, und du bleibst für andere ein blasser Funke.'),
-        h('a', { class: 'btn primary wide', href: '#/interests' }, 'Interessen wählen')));
+    mine.replaceChildren(likes ? h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/interests' }, icon('edit'), h('span', { class: 'grow' }, t('Meine Interessen'),
+      h('span', { class: 'block muted small' }, [plural(likes, 'Interesse', 'Interessen'), talks ? plural(talks, 'Sprache', 'Sprachen') : t('noch keine Sprache')].join(', '))), icon('next')))
+      : h('div', { class: 'fire-first' }, h('strong', {}, t('Erzähl dem Feuer, was du magst')), h('p', { class: 'small' }, t('Du hast noch keine Interessen gewählt. Ohne sie findet ihr nicht heraus, was euch verbindet, und du bleibst für andere ein blasser Funke.')),
+        h('a', { class: 'btn primary wide', href: '#/interests' }, t('Interessen wählen'))));
   } };
 }
 
@@ -124,17 +125,17 @@ function lit(root, ctx, draw) {
   const { m, platform: { native } } = ctx, nodes = new Map();
   const status = h('div', { class: 'small muted ellipsis', role: 'status' }), left = h('p', { class: 'fire-left' });
   const sky = h('canvas', { 'aria-hidden': 'true' }), canvas = h('canvas', { class: 'fire-canvas', 'aria-hidden': 'true' }), glow = h('span', { class: 'fire-light', 'aria-hidden': 'true' });
-  const alone = h('p', { class: 'fire-alone' }, h('strong', { class: 'block' }, 'Noch bist du allein hier.'), 'Setzt sich in deiner Nähe jemand ans Feuer, taucht hier ein Funke auf. Das kann ein wenig dauern.');
-  const people = h('div', { class: 'fire-people', role: 'group', 'aria-label': 'Menschen an deinem Feuer' });
+  const alone = h('p', { class: 'fire-alone' }, h('strong', { class: 'block' }, t('Noch bist du allein hier.')), t('Setzt sich in deiner Nähe jemand ans Feuer, taucht hier ein Funke auf. Das kann ein wenig dauern.'));
+  const people = h('div', { class: 'fire-people', role: 'group', 'aria-label': t('Menschen an deinem Feuer') });
   const more = h('button', { class: 'chip fire-more', hidden: true, onclick: () => crowdSheet() });
-  const stage = h('div', { class: 'fire-stage' }, sky, glow, canvas, h('span', { class: 'fire-me' }, 'Du'), alone, people, more);
+  const stage = h('div', { class: 'fire-stage' }, sky, glow, canvas, h('span', { class: 'fire-me' }, t('Du')), alone, people, more);
   const trouble = h('p', { class: 'fire-trouble small', role: 'alert', hidden: true });
   const act = (label, run, cls = '', ...signs) => h('button', { class: `btn ${cls}`, onclick: guard(async () => { await run(); draw(); }) }, signs, label);
   root.append(h('div', { class: 'fire-screen' },
-    h('header', { class: 'bar' }, iconBtn('back', 'Zurück', () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis', tabIndex: -1 }, 'Lagerfeuer'), status), iconBtn('edit', 'Meine Interessen', () => ctx.go('interests'))),
+    h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis', tabIndex: -1 }, t('Lagerfeuer')), status), iconBtn('edit', t('Meine Interessen'), () => ctx.go('interests'))),
     trouble, stage,
     h('div', { class: 'fire-foot' }, left, h('div', { class: 'actions' },
-      act('Holz nachlegen', async () => { await m.feedFire(); flare = 1; paint?.burst(18); toast('Dein Feuer brennt wieder zwei Stunden'); }, 'primary', sign('flame')), act('Feuer löschen', () => m.leaveFire())))));
+      act(t('Holz nachlegen'), async () => { await m.feedFire(); flare = 1; paint?.burst(18); toast(t('Dein Feuer brennt wieder zwei Stunden')); }, 'primary', sign('flame')), act(t('Feuer löschen'), () => m.leaveFire())))));
 
   let fire = m.fire(), paint = null, size = null, rest = [], frame = 0, last = 0, flare = 1, level = 1;
 
@@ -162,7 +163,7 @@ function lit(root, ctx, draw) {
       Object.assign(n, { to: spot }, jump && { x: spot.x, y: spot.y });
     }
     more.hidden = !rest.length;
-    more.textContent = `Noch ${rest.length} zeigen`;
+    more.textContent = t('Noch {n} zeigen', { n: rest.length });
   }
 
   function update(state) {
@@ -193,16 +194,16 @@ function lit(root, ctx, draw) {
     const n = fire.people.length, text = crowd(n), minutes = Math.max(1, Math.ceil((fire.until - now()) / 60)), hrs = Math.floor(minutes / 60);
     if (status.textContent !== text) status.textContent = text;
     alone.hidden = n > 0;
-    left.textContent = `Brennt noch ${[hrs && plural(hrs, 'Stunde', 'Stunden'), minutes % 60 && plural(minutes % 60, 'Minute', 'Minuten')].filter(Boolean).join(' und ')}`;
+    left.textContent = t('Brennt noch {time}', { time: list([hrs && plural(hrs, 'Stunde', 'Stunden'), minutes % 60 && plural(minutes % 60, 'Minute', 'Minuten')].filter(Boolean)) });
     level = .68 + .32 * Math.min(1, (fire.until - now()) / HOURS); // brennt langsam herunter
-    const why = { off: 'Bluetooth ist aus. Schalte es ein, sonst findet dein Feuer niemanden.', denied: 'Accanto darf Bluetooth gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.' }[native.radio.state];
+    const why = { off: t('Bluetooth ist aus. Schalte es ein, sonst findet dein Feuer niemanden.'), denied: t('Accanto darf Bluetooth gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.') }[native.radio.state];
     trouble.hidden = !why; if (why && trouble.textContent !== why) trouble.textContent = why;
     settle(); wake();
   }
   function tap(id) { const p = nodes.get(id)?.p; if (p) p.contact ? ctx.go(`chat/${id}`) : sparkSheet(ctx, id); }
   function crowdSheet() {
     const s = sheet(h('div', { class: 'rows' }, rest.map(p => h('button', { class: 'row', onclick: () => { s.close(); tap(p.id); } }, p.contact ? avatar(p.id, p.name, { small: true }) : h('span', { class: 'fire-row-sign' }, flame(p)),
-      h('span', { class: 'grow' }, p.contact ? p.name : shared(p.warm), !p.contact && h('span', { class: 'block muted small' }, `Funke ${place(p.heat)}`))))), { title: 'Auch am Feuer' });
+      h('span', { class: 'grow' }, p.contact ? p.name : shared(p.warm), !p.contact && h('span', { class: 'block muted small' }, sparkAt(p.heat)))))), { title: t('Auch am Feuer') });
     s.el.classList.add('fire-sheet');
   }
 
@@ -266,7 +267,7 @@ function sparkSheet(ctx, id) {
   const { m } = ctx, box = h('div', { class: 'stack' }), find = () => { const fire = m.fire(); return burning(fire) ? fire.people.find(p => p.id === id) : null; };
   const sign1 = h('div', { class: 'spark-big', 'aria-hidden': 'true' }), warm = h('p', { class: 'spark-warmth', role: 'status' }), facts = h('ul', { class: 'spark-facts' }), note = h('p', { class: 'small muted' });
   const heartText = h('span'), heart = h('button', { class: 'btn wide heart-btn', onclick: guard(async () => { await m.giveHeart(id, !find()?.heart); draw(); }) }, sign('heart'), heartText);
-  const hide = h('button', { class: 'btn plain wide', onclick: guard(async () => { await m.hideSpark(id); s.close(); toast('Dieser Funke ist ausgeblendet'); }) }, sign('hidden'), 'Ausblenden');
+  const hide = h('button', { class: 'btn plain wide', onclick: guard(async () => { await m.hideSpark(id); s.close(); toast(t('Dieser Funke ist ausgeblendet')); }) }, sign('hidden'), t('Ausblenden'));
   box.append(sign1, warm, facts, heart, note, hide);
   let shown = '', lost = false;
   function draw() {
@@ -275,8 +276,8 @@ function sparkSheet(ctx, id) {
     if (!p) {
       if (lost) return;
       lost = true; shown = '';
-      box.replaceChildren(h('div', { class: 'spark-big', 'aria-hidden': 'true' }, h('span', look({ warm: 0 }))), h('p', { class: 'center', role: 'status' }, h('strong', { class: 'block' }, 'Der Funke ist weitergezogen.'), 'Vielleicht ist die Person aufgestanden oder gerade etwas zu weit weg. Kommt sie zurück, siehst du sie wieder am Feuer.'),
-        h('button', { class: 'btn primary wide', onclick: () => s.close() }, 'Zurück ans Feuer'));
+      box.replaceChildren(h('div', { class: 'spark-big', 'aria-hidden': 'true' }, h('span', look({ warm: 0 }))), h('p', { class: 'center', role: 'status' }, h('strong', { class: 'block' }, t('Der Funke ist weitergezogen.')), t('Vielleicht ist die Person aufgestanden oder gerade etwas zu weit weg. Kommt sie zurück, siehst du sie wieder am Feuer.')),
+        h('button', { class: 'btn primary wide', onclick: () => s.close() }, t('Zurück ans Feuer')));
       return;
     }
     if (lost) { lost = false; box.replaceChildren(sign1, warm, facts, heart, note, hide); }
@@ -287,16 +288,16 @@ function sparkSheet(ctx, id) {
     shown = sig;
     sign1.replaceChildren(h('span', look(p)));
     const talk = speaks(p.languages);
-    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, p.warm ? [h('strong', {}, String(p.warm)), shared(p.warm).slice(String(p.warm).length)] : shared(0))),
+    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, p.warm ? tnx(p.warm, '{n} gemeinsames Interesse', '{n} gemeinsame Interessen', { n: h('strong', {}, String(p.warm)) }) : shared(0))),
       p.cold ? h('li', { class: 'daring' }, sign('bolt'), h('span', {}, capital(dares(p.cold)))) : '',
-      h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : 'Keine gemeinsame Sprache angegeben')));
+      h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : t('Keine gemeinsame Sprache angegeben'))));
     heart.setAttribute('aria-pressed', String(!!p.heart));
-    heartText.textContent = p.heart ? 'Herz gegeben' : 'Herz geben';
-    note.textContent = p.heart ? 'Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann funkt es in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.'
-      : 'Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann werdet ihr Kontakte und könnt euch schreiben.';
+    heartText.textContent = p.heart ? t('Herz gegeben') : t('Herz geben');
+    note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann funkt es in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
+      : t('Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann werdet ihr Kontakte und könnt euch schreiben.');
   }
   const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
-  const s = sheet(box, { title: 'Jemand am Feuer', onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
+  const s = sheet(box, { title: t('Jemand am Feuer'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
   s.el.classList.add('fire-sheet');
   openSpark = s; m.lookAtSpark?.(id);
   draw();
@@ -305,13 +306,13 @@ function sparkSheet(ctx, id) {
 /** Beide haben sich ein Herz gegeben: festliches Blatt mit den gemeinsamen Themen. */
 export function celebrate(ctx, { conv, warm = [], cold = [] }) {
   openSpark?.close();
-  const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(t => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, t))));
-  const s = sheet(h('div', { class: 'stack fire-joy' }, iconBtn('close', 'Schließen', () => s.close()),
+  const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(x => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, interestName(x)))));
+  const s = sheet(h('div', { class: 'stack fire-joy' }, iconBtn('close', t('Schließen'), () => s.close()),
     h('div', { class: 'joy-art', 'aria-hidden': 'true' }, [...Array(18).keys()].map(i => h('i', { vars: { '--a': `${i * 20 + (i % 3) * 7}deg`, '--r': `${56 + (i * 37) % 32}px`, '--d': `${(i % 4) * 60}ms` } })), h('span', { class: 'spark-flame one' }), h('span', { class: 'spark-flame two' })),
-    h('h2', { class: 'fire-title' }, 'Es hat gefunkt'), h('p', {}, 'Du und ', h('strong', {}, name), ' habt euch beide ein Herz gegeben. Jetzt seid ihr Kontakte.'),
-    warm.length > 0 && [h('h3', {}, 'Das mögt ihr beide'), tags(warm)], cold.length > 0 && [h('h3', {}, 'Hier könnt ihr euch herausfordern'), tags(cold)],
-    h('button', { class: 'btn primary wide', onclick: () => { s.close(); ctx.go(`chat/${conv}`); } }, icon('send'), 'Schreiben')));
-  s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', 'Es hat gefunkt');
+    h('h2', { class: 'fire-title' }, t('Es hat gefunkt')), h('p', {}, tx('Du und {name} habt euch beide ein Herz gegeben. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
+    warm.length > 0 && [h('h3', {}, t('Das mögt ihr beide')), tags(warm)], cold.length > 0 && [h('h3', {}, t('Hier könnt ihr euch herausfordern')), tags(cold)],
+    h('button', { class: 'btn primary wide', onclick: () => { s.close(); ctx.go(`chat/${conv}`); } }, icon('send'), t('Schreiben|Knopf'))));
+  s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', t('Es hat gefunkt'));
   return s;
 }
 

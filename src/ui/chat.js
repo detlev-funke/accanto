@@ -5,8 +5,10 @@ import { createChatSearch } from './chat-search.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { trusted } from './files.js';
+import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
-import { typingText } from './parts.js';
+import { interestName } from './names.js';
+import { plural, typingText } from './parts.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
 
@@ -18,7 +20,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const { m } = ctx;
   let conv = m.conversation(id);
   if (!conv) {
-    root.append(h('header', { class: 'bar' }, iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' })), h('div', { class: 'empty' }, h('p', {}, 'Dieses Gespräch gibt es hier nicht.')));
+    root.append(h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' })), h('div', { class: 'empty' }, h('p', {}, t('Dieses Gespräch gibt es hier nicht.'))));
     return () => {};
   }
   const fromChat = previous?.id === id && !previous.tag;
@@ -27,11 +29,12 @@ export function render(root, { id, tag, msgId }, ctx) {
 
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null;
   const nodes = new Map(), versions = new Map(), media = new Map();
-  const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': 'Threads', hidden: true });
-  const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? `Thread ${tag}` : 'Nachrichten' });
+  const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
+  const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? t('Thread {tag}', { tag }) : t('Nachrichten') });
   const scroller = h('div', { class: 'scroll chat-scroll', onscroll: onScroll }, timeline);
-  const count = h('span', { class: 'badge', hidden: true }), down = h('button', { type: 'button', class: 'to-bottom', hidden: true, 'aria-label': 'Nach unten', onclick: () => toBottom() }, icon('down'), count);
+  const count = h('span', { class: 'badge', hidden: true }), down = h('button', { type: 'button', class: 'to-bottom', hidden: true, 'aria-label': t('Nach unten'), onclick: () => toBottom() }, icon('down'), count);
   const foot = h('div', { class: 'chat-foot' });
+  root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
   root.append(head, threads, h('div', { class: 'chat-body' }, scroller, down), foot);
 
@@ -44,8 +47,8 @@ export function render(root, { id, tag, msgId }, ctx) {
     onSight(el, fn) { el.onseen = fn; sight.observe(el); },
     // Medien überleben das Neuzeichnen einer Blase, sonst flackern Bilder und die Wiedergabe bricht ab.
     mediaNode(msg, build) { const k = `${msg.id} ${trusted(ctx, msg)}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
-    openTag: t => t === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(t)}`),
-    jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast('Nachricht nicht verfügbar'),
+    openTag: other => other === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(other)}`),
+    jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Nachricht nicht verfügbar')),
     actions: msg => openActions(view, msg, { reply: x => composer?.reply(x), edit: x => composer?.edit(x), togglePlain: view.togglePlain }),
     togglePlain(msg) { plain.has(msg.id) ? plain.delete(msg.id) : plain.add(msg.id); touch(msg.id); paint(); },
     viewImage(msg) {
@@ -95,12 +98,13 @@ export function render(root, { id, tag, msgId }, ctx) {
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
   }
   /** Am Lagerfeuer kennengelernt: womit man anfangen könnte */
-  const sparkHint = spark => spark && [h('p', {}, 'Ihr habt euch am Lagerfeuer gefunden.', spark.warm?.length > 0 && ` Das mögt ihr beide: ${spark.warm.join(', ')}.`),
-    spark.cold?.length > 0 && h('p', {}, `${conv.name} brennt für ${spark.cold.join(', ')}. Da wolltest du dich doch herausfordern lassen.`)];
-  const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, 'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.')]
-    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.'),
+  const topics = texts => texts.map(interestName).join(', ');
+  const sparkHint = spark => spark && [h('p', {}, t('Ihr habt euch am Lagerfeuer gefunden.'), spark.warm?.length > 0 && ` ${t('Das mögt ihr beide: {topics}.', { topics: topics(spark.warm) })}`),
+    spark.cold?.length > 0 && h('p', {}, t('{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.', { name: conv.name, topics: topics(spark.cold) }))];
+  const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.'))]
+    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
         sparkHint(m.contact(conv.id)?.spark),
-        conv.waiting && h('p', {}, `${conv.name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.`)]);
+        conv.waiting && h('p', {}, t('{name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.', { name: conv.name }))]);
 
   let size = '';
   const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;
@@ -119,11 +123,11 @@ export function render(root, { id, tag, msgId }, ctx) {
     paint();
     timeline.removeAttribute('aria-busy');
   }
-  function showDown() { down.hidden = stick; count.hidden = !missed; count.textContent = missed; down.setAttribute('aria-label', missed ? `Nach unten, ${missed} neue` : 'Nach unten'); }
+  function showDown() { down.hidden = stick; count.hidden = !missed; count.textContent = missed; down.setAttribute('aria-label', missed ? tn(missed, 'Nach unten, {n} neue', 'Nach unten, {n} neue') : t('Nach unten')); }
   function toBottom() { stick = true; missed = 0; settle(); showDown(); }
   function reveal(mid) {
     const i = all.findIndex(x => x.id === mid);
-    if (i < 0) return toast('Nachricht nicht verfügbar');
+    if (i < 0) return toast(t('Nachricht nicht verfügbar'));
     stick = false;
     if (i < from + 5) { anchor = all[Math.max(0, i - 20)]; paint(); }
     const { el } = nodes.get(mid);
@@ -154,27 +158,27 @@ export function render(root, { id, tag, msgId }, ctx) {
     const busy = typingText(m, conv), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near}`;
     if (!force && sig === headSig) return;
     headSig = sig;
-    if (tag) return head.replaceChildren(iconBtn('back', 'Zurück zum Chat', toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, `Thread in „${conv.name}“`)), iconBtn('search', 'In diesem Chat suchen', () => search.open()));
-    head.replaceChildren(iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' }),
-      h('button', { type: 'button', class: 'chat-who', 'aria-label': `${conv.name}, Infos`, onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, 'In der Nähe') : conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
-      iconBtn('search', 'In diesem Chat suchen', () => search.open()),
-      iconBtn('more', 'Mehr', () => menuSheet([
-        { icon: conv.group ? 'users' : 'user', label: 'Infos', run: () => ctx.go(`info/${id}`) },
-        { icon: 'image', label: 'Bilder', run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: 'Links', run: () => ctx.go(`media/link/${id}`) },
-        { icon: 'file', label: 'Dateien', run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: 'Sprachnachrichten', run: () => ctx.go(`media/audio/${id}`) },
+    if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
+    head.replaceChildren(iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
+      h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('In der Nähe')) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder')))),
+      iconBtn('search', t('In diesem Chat suchen'), () => search.open()),
+      iconBtn('more', t('Mehr'), () => menuSheet([
+        { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
+        { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
+        { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },
       ], { title: conv.name })));
   }
   function showThreads() {
     if (tag) return;
     const tags = new Map();
-    for (const x of everything) if (!x.deleted) for (const t of x.tags) { const e = tags.get(t) ?? { n: 0, ts: 0 }; e.n++; e.ts = x.ts; tags.set(t, e); }
+    for (const x of everything) if (!x.deleted) for (const tag of x.tags) { const e = tags.get(tag) ?? { n: 0, ts: 0 }; e.n++; e.ts = x.ts; tags.set(tag, e); }
     // Viel benutzt zählt, verblasst aber mit den Tagen seit der letzten Nachricht.
     const rank = ({ n, ts }) => n / (1 + (Date.now() / 1000 - ts) / 86400);
-    const sorted = [...tags].sort((a, b) => rank(b[1]) - rank(a[1]) || a[0].localeCompare(b[0], 'de')), sig = sorted.map(([t, e]) => `${t} ${e.n}`).join();
+    const sorted = [...tags].sort((a, b) => rank(b[1]) - rank(a[1]) || compare(a[0], b[0])), sig = sorted.map(([tag, e]) => `${tag} ${e.n}`).join();
     if (threads.dataset.sig === sig) return;
     threads.dataset.sig = sig; threads.hidden = !sorted.length;
-    threads.replaceChildren(...sorted.map(([t, e]) => h('button', { type: 'button', class: 'chip thread', 'aria-label': `Thread ${t}, ${e.n} Nachrichten`, onclick: () => view.openTag(t) }, `#${t}`, h('span', { class: 'thread-count' }, e.n))));
+    threads.replaceChildren(...sorted.map(([tag, e]) => h('button', { type: 'button', class: 'chip thread', 'aria-label': tn(e.n, 'Thread {tag}, {n} Nachricht', 'Thread {tag}, {n} Nachrichten', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`, h('span', { class: 'thread-count' }, e.n))));
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
 
@@ -186,24 +190,25 @@ export function render(root, { id, tag, msgId }, ctx) {
     footKind = kind;
     composer?.destroy(); composer = null;
     if (kind === 'compose') { composer = createComposer({ ctx, conv, tag, on: { sent: () => { toBottom(); schedule(); } } }); foot.replaceChildren(composer.el); composer.refresh(); composer.focus(); return; }
-    if (kind === 'blocked') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, `Du hast ${conv.name} blockiert.`), h('button', { class: 'btn', onclick: () => m.unblock(id) }, 'Blockierung aufheben')));
+    if (kind === 'blocked') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, t('Du hast {name} blockiert.', { name: conv.name })), h('button', { class: 'btn', onclick: () => m.unblock(id) }, t('Blockierung aufheben'))));
     foot.replaceChildren(requestBar());
   }
   function requestBar() {
     const who = conv.group ? m.groupCreator(id) : id, name = m.displayName(who);
     const accept = () => m.acceptConversation(id);
     const block = async () => {
-      if (!await confirmSheet({ title: `${name} blockieren?`, text: conv.group ? 'Du bekommst nichts mehr von dieser Person und verlässt die Gruppe.' : 'Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.', ok: 'Blockieren', danger: true })) return;
+      if (!await confirmSheet({ title: t('{name} blockieren?', { name }), text: conv.group ? t('Du bekommst nichts mehr von dieser Person und verlässt die Gruppe.') : t('Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.'), ok: t('Blockieren'), danger: true })) return;
       await m.block(who); if (conv.group) await m.deleteConversation(id);
       ctx.go('', { replace: true });
     };
-    return h('div', { class: 'request' }, h('p', {}, h('b', {}, name), conv.group ? ' hat dich in diese Gruppe geholt.' : ' möchte dir schreiben.'), h('p', { class: 'small muted' }, 'Bilder werden erst geladen, wenn du sie antippst oder annimmst.'),
-      h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(e.message)) }, icon('block'), 'Blockieren'), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(e.message)) }, icon('check'), 'Annehmen')));
+    return h('div', { class: 'request' }, h('p', {}, conv.group ? tx('{name} hat dich in diese Gruppe geholt.', { name: h('b', {}, name) }) : tx('{name} möchte dir schreiben.', { name: h('b', {}, name) })), h('p', { class: 'small muted' }, t('Bilder werden erst geladen, wenn du sie antippst oder annimmst.')),
+      h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(t(e.message))) }, icon('block'), t('Blockieren')), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(t(e.message))) }, icon('check'), t('Annehmen'))));
   }
 
   // --- Ereignisse ---
   let plainAll = m.settings.plainStyles;
-  function onChange({ detail: { type, message: msg, isNew } }) {
+  function onChange({ detail }) {
+    const { type, message: msg, isNew } = detail;
     if (type === 'message') {
       if (msg.conv !== id) return;
       touch(msg.id);
@@ -211,6 +216,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (msg.deleted || msg.gone) { stopAudio(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
+    } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
     } else if (type === 'typing') { if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();

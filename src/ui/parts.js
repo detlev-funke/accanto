@@ -1,5 +1,6 @@
 // Gemeinsame Bausteine der Bildschirme außerhalb des Chats.
-import { h, iconBtn, toast } from './dom.js';
+import { h, icon, iconBtn, sheet, toast } from './dom.js';
+import { chosenLang, deviceLang, lang, LANGS, setLang, t, tn } from './lang.js';
 
 /** Zwei Formen dicht beieinander; dieselben Pfade stehen in icons/icon.svg. */
 export function logo() {
@@ -12,7 +13,7 @@ export function logo() {
 }
 
 /** Kopfleiste eines Bildschirms in der rechten Spalte. */
-export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('back', 'Zurück', () => ctx.back()),
+export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()),
   h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title)));
 
 /** Rollbereich mit lesbarer Spaltenbreite. */
@@ -22,9 +23,10 @@ export const section = (title, ...children) => h('section', {}, title && h('h2',
 /** „Ben tippt …“; leer, wenn gerade niemand schreibt. */
 export function typingText(m, conv) {
   const who = conv.typing.map(p => m.displayName(p).split(' ')[0]);
-  return !who.length ? '' : !conv.group ? 'tippt …' : who.length === 1 ? `${who[0]} tippt …` : who.length === 2 ? `${who.join(' und ')} tippen …` : 'Mehrere tippen …';
+  return !who.length ? '' : !conv.group ? t('tippt …') : who.length === 1 ? t('{name} tippt …', { name: who[0] }) : who.length === 2 ? t('{a} und {b} tippen …', { a: who[0], b: who[1] }) : t('Mehrere tippen …');
 }
-export const plural = (n, one, many) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`;
+/** „3 Nachrichten“; im Wörterbuch steht das unter '{n} Nachrichten'. */
+export const plural = (n, one, many) => tn(n, `{n} ${one}`, `{n} ${many}`);
 
 /** Für Schaltflächen: Fehler als Hinweis zeigen, währenddessen nicht doppelt auslösen. */
 export const guard = fn => {
@@ -33,7 +35,7 @@ export const guard = fn => {
     e?.preventDefault?.();
     if (busy) return;
     busy = true;
-    try { await fn(e); } catch (err) { toast(err.message); } finally { busy = false; }
+    try { await fn(e); } catch (err) { toast(t(err.message)); } finally { busy = false; }
   };
 };
 
@@ -61,7 +63,14 @@ export function chunked(box, items, render, size = 60) {
 
 /** Galerie-Ordner nach einem Neustart wieder freigeben und Offenes nachholen. */
 export async function unlockGallery(ctx) {
-  if (await ctx.platform.gallery.unlock()) { ctx.saveOpenImages(); toast('Galerie ist wieder freigegeben'); }
+  if (await ctx.platform.gallery.unlock()) { ctx.saveOpenImages(); toast(t('Galerie ist wieder freigegeben')); }
   galleryChanged();
 }
 export const galleryChanged = () => window.dispatchEvent(new Event('gallerychange'));
+
+/** Sprachwahl. Jede Sprache steht mit ihrem eigenen Namen da, sonst fände niemand zurück. */
+export const langName = (id = lang()) => LANGS.find(l => l.id === id).name;
+export function pickLang() {
+  const row = (id, tag, ...label) => h('button', { type: 'button', class: 'row', lang: tag, 'aria-pressed': String(chosenLang() === id), onclick: () => { s.close(); setLang(id); } }, h('span', { class: 'grow' }, label), chosenLang() === id && icon('check'));
+  const s = sheet(h('div', { class: 'rows' }, row(null, null, t('Wie das Gerät'), h('span', { class: 'block muted small' }, langName(deviceLang()))), LANGS.map(l => row(l.id, l.id, l.name))), { title: t('Sprache') });
+}

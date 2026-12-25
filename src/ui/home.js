@@ -1,6 +1,7 @@
 // Startbildschirm und linke Spalte: Gespräche, darunter Kontakte ohne Nachrichten.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { homeCard } from './fire.js';
+import { t, tn } from './lang.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -9,19 +10,19 @@ const OFFLINE_DELAY = 4000;
 export function render(root, _params, ctx) {
   const { m, go } = ctx;
   const notices = h('div'), list = h('div', { class: 'conv-list' });
-  const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), 'Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.');
-  const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, 'Galerie wieder freigeben'), icon('down'));
+  const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
+  const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
   notices.append(offline, gallery);
   const fire = ctx.platform.native && homeCard(ctx);
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
-      iconBtn('search', 'Suchen', () => { resetSearch(); go('search'); }), iconBtn('settings', 'Einstellungen', () => go('settings'))),
+      iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
-      h('nav', { class: 'shelf', 'aria-label': 'Übersichten' }, [['image', 'Bilder', 'image'], ['link', 'Links', 'link'], ['file', 'Dateien', 'file'], ['audio', 'Audio', 'mic']]
+      h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
       fire?.el, notices, list),
-    h('button', { class: 'fab', 'aria-label': 'Neu', title: 'Neu', onclick: () => menuSheet([
-      { icon: 'user', label: 'Einladen oder hinzufügen', run: () => go('add') }, { icon: 'users', label: 'Neue Gruppe', run: () => go('group') }]) }, icon('plus')));
+    h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
+      { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }]) }, icon('plus')));
 
   let showRequests = false;
   function draw() {
@@ -31,25 +32,25 @@ export function render(root, _params, ctx) {
     if (!requests.length) showRequests = false;
     list.replaceChildren(...[
       requests.length && h('button', { class: 'row requests', 'aria-expanded': String(showRequests), onclick: () => { showRequests = !showRequests; draw(); } },
-        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, 'Über deine Einladung')), icon('down')),
+        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, t('Über deine Einladung'))), icon('down')),
       showRequests && h('div', { class: 'request-list' }, requests.map(row)),
       chats.map(row),
-      quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? 'Noch nichts geschrieben' : 'Kontakte'), quiet.map(row)],
-      !open.length && h('div', { class: 'empty' }, h('p', {}, 'Noch ist es still hier. Lade jemanden ein oder scann den Code, den man dir zeigt.'),
-        h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), 'Jemanden einladen')),
+      quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? t('Noch nichts geschrieben') : t('Kontakte')), quiet.map(row)],
+      !open.length && h('div', { class: 'empty' }, h('p', {}, t('Noch ist es still hier. Lade jemanden ein oder scann den Code, den man dir zeigt.')),
+        h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), t('Jemanden einladen'))),
     ].flat(Infinity).filter(Boolean));
     mark();
     if (focused) list.querySelector(`a[href="${focused}"]`)?.focus({ preventScroll: true });
   }
   function row(c) {
-    const { last } = c, busy = typingText(m, c), hint = c.group ? 'Gruppe ist bereit' : !c.accepted && 'Möchte dir schreiben';
-    const who = last && !last.deleted && last.type !== 'game' && (last.mine ? 'Du: ' : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
+    const { last } = c, busy = typingText(m, c), hint = c.group ? t('Gruppe ist bereit') : !c.accepted && t('Möchte dir schreiben');
+    const who = last && !last.deleted && last.type !== 'game' && (last.mine ? `${t('Du')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group }),
       h('span', { class: 'grow' },
-        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': 'In der Nähe', title: 'In der Nähe' })), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
+        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('In der Nähe'), title: t('In der Nähe') })), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m)] : hint),
-          last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', 'Nicht zugestellt')),
-          c.unread > 0 && h('span', { class: 'badge', 'aria-label': `${c.unread} ungelesen` }, c.unread > 99 ? '99+' : String(c.unread)))));
+          last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', t('Nicht zugestellt'))),
+          c.unread > 0 && h('span', { class: 'badge', 'aria-label': tn(c.unread, '{n} ungelesen', '{n} ungelesen') }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
   /** Offenes Gespräch hervorheben (nur zweispaltig sichtbar). */
   function mark() {

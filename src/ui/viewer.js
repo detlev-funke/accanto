@@ -1,6 +1,7 @@
 // Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
 import { fileUrl, saveFile, trusted } from './files.js';
+import { t } from './lang.js';
 import { guard } from './parts.js';
 
 const MAX_ZOOM = 6;
@@ -12,26 +13,26 @@ export function openViewer(ctx, messages, index = 0) {
   const { m } = ctx, slides = new Map();
   let zoom = { s: 1, x: 0, y: 0 }, busy = false;
   const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' });
-  const prev = iconBtn('back', 'Vorheriges Bild', () => step(-1)), next = iconBtn('back', 'Nächstes Bild', () => step(1));
+  const prev = iconBtn('back', t('Vorheriges Bild'), () => step(-1)), next = iconBtn('back', t('Nächstes Bild'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
-  const el = h('dialog', { class: 'viewer', 'aria-label': 'Bildansicht' }, track,
-    h('header', { class: 'bar' }, iconBtn('close', 'Schließen', () => el.close()), h('div', { class: 'title' }, title, when),
-      h('button', { class: 'icon-btn', 'aria-label': 'Sichern', title: 'Sichern', onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'))),
-    prev, next, h('footer', {}, h('button', { class: 'btn', onclick: showInChat }, 'Im Chat zeigen')));
+  const el = h('dialog', { class: 'viewer', 'aria-label': t('Bildansicht') }, track,
+    h('header', { class: 'bar' }, iconBtn('close', t('Schließen'), () => el.close()), h('div', { class: 'title' }, title, when),
+      h('button', { class: 'icon-btn', 'aria-label': t('Sichern'), title: t('Sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'))),
+    prev, next, h('footer', {}, h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
 
   function slide(i) {
     if (slides.has(i)) return slides.get(i);
     const msg = messages[i], fig = h('figure', {});
     slides.set(i, fig);
     const load = async () => {
-      fig.replaceChildren(h('p', {}, 'Lädt …'));
+      fig.replaceChildren(h('p', {}, t('Lädt …')));
       try {
-        const img = h('img', { alt: msg.file.name || 'Bild', draggable: false, src: await fileUrl(ctx, msg) });
+        const img = h('img', { alt: msg.file.name || t('Bild'), draggable: false, src: await fileUrl(ctx, msg) });
         await img.decode(); fig.replaceChildren(img);
-      } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? 'Dieses Bild lässt sich nicht anzeigen.' : e.message), h('button', { class: 'btn', onclick: load }, 'Noch einmal versuchen')); }
+      } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Dieses Bild lässt sich nicht anzeigen.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Noch einmal versuchen'))); }
     };
     if (mayLoad(ctx, msg)) load();
-    else fig.replaceChildren(h('p', {}, 'Dieses Bild kommt von jemandem, den du nicht kennst.'), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, 'Bild laden'));
+    else fig.replaceChildren(h('p', {}, t('Dieses Bild kommt von jemandem, den du nicht kennst.')), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, t('Bild laden')));
     return fig;
   }
   function show() {
@@ -39,8 +40,8 @@ export function openViewer(ctx, messages, index = 0) {
     for (const i of slides.keys()) if (Math.abs(i - index) > 1) slides.delete(i);
     track.replaceChildren(...[-1, 0, 1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; }));
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
-    title.textContent = msg.mine ? 'Du' : m.displayName(msg.from);
-    when.textContent = `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}${messages.length > 1 ? ` · ${index + 1} von ${messages.length}` : ''}`;
+    title.textContent = msg.mine ? t('Du') : m.displayName(msg.from);
+    when.textContent = `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
     prev.hidden = index === 0; next.hidden = index === messages.length - 1;
   }
   function move(x, y) { track.style.setProperty('transform', `translate(${x}px, ${y}px)`); }

@@ -1,6 +1,7 @@
 // Bilder, Sprachnachrichten und Dateien in einer Blase. Geladen wird erst, wenn es nötig ist.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
 import { fileUrl, saveFile, trusted } from './files.js';
+import { num, t } from './lang.js';
 
 /** Platz vorab reservieren, damit beim Laden nichts springt. */
 export function imageBox(el, w, h) {
@@ -13,32 +14,32 @@ export function imageBox(el, w, h) {
 export function imageNode(msg, view) {
   const box = imageBox(h('div', { class: 'image' }), msg.file.w, msg.file.h);
   const load = async () => {
-    box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': 'Bild wird geladen' }));
-    const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, 'Nochmal versuchen')));
+    box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Bild wird geladen') }));
+    const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, t('Nochmal versuchen'))));
     try {
-      const img = h('img', { alt: msg.mine ? 'Bild von dir' : `Bild von ${view.m.displayName(msg.from)}`, src: await fileUrl(view.ctx, msg), draggable: 'false' });
-      await img.decode().catch(() => { if (!img.naturalWidth) throw new Error('Das Bild lässt sich nicht anzeigen'); });
+      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), src: await fileUrl(view.ctx, msg), draggable: 'false' });
+      await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Das Bild lässt sich nicht anzeigen')); });
       view.loaded.add(msg.id);
-      box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': 'Bild groß ansehen', onclick: () => view.viewImage(msg) }, img));
-    } catch (e) { retry(e.message); }
+      box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('Bild groß ansehen'), onclick: () => view.viewImage(msg) }, img));
+    } catch (e) { retry(t(e.message)); }
   };
   if (trusted(view.ctx, msg) || view.loaded.has(msg.id)) view.observe(box, load);
-  else box.append(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('image'), h('b', {}, 'Bild laden'), msg.file.size && h('span', {}, fmtSize(msg.file.size))));
+  else box.append(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('image'), h('b', {}, t('Bild laden')), msg.file.size && h('span', {}, fmtSize(msg.file.size))));
   return box;
 }
 
 export function fileNode(msg, view) {
   const { file } = msg, ext = file.name?.match(/\.(\w{1,5})$/)?.[1];
-  const save = iconBtn('download', 'Datei sichern', async () => { save.disabled = true; await saveFile(view.ctx, msg); save.disabled = false; });
+  const save = iconBtn('download', t('Datei sichern'), async () => { save.disabled = true; await saveFile(view.ctx, msg); save.disabled = false; });
   return h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('file')),
-    h('div', { class: 'grow' }, h('div', { class: 'file-name' }, file.name || 'Datei'), h('div', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · '))), save);
+    h('div', { class: 'grow' }, h('div', { class: 'file-name' }, file.name || t('Datei')), h('div', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · '))), save);
 }
 
 // --- Sprachnachrichten: Es spielt immer nur eine. ---
 const player = new Audio();
 let active = null; // {id, node, tick, reset}
 let rate = 1;
-const RATES = [1, 1.5, 2], speedLabel = () => `${String(rate).replace('.', ',')}×`;
+const RATES = [1, 1.5, 2], speedLabel = () => `${num(rate)}×`;
 for (const type of ['timeupdate', 'play', 'pause']) player.addEventListener(type, () => active?.tick());
 player.addEventListener('ended', () => { const a = active; active = null; a?.reset(); });
 /** Hält alles an, mit id nur diese Nachricht (z. B. weil sie gelöscht wurde). */
@@ -52,14 +53,14 @@ export function audioNode(msg, view) {
   let total = file.duration || 0, at = 0, frame;
   const mine = () => active?.node === el;
   const wave = h('span', { class: 'wave-bars', 'aria-hidden': 'true' }, bars.map(v => h('i', { vars: { '--v': Math.max(6, v) } })));
-  const seek = h('input', { type: 'range', min: '0', max: '1000', step: '1', value: '0', 'aria-label': 'Position in der Sprachnachricht' });
-  const time = h('span', { class: 'voice-time' }), speed = h('button', { type: 'button', class: 'voice-speed', 'aria-label': 'Geschwindigkeit' });
-  const button = iconBtn('play', 'Abspielen', () => toggle(), { class: 'icon-btn voice-play' });
+  const seek = h('input', { type: 'range', min: '0', max: '1000', step: '1', value: '0', 'aria-label': t('Position in der Sprachnachricht') });
+  const time = h('span', { class: 'voice-time' }), speed = h('button', { type: 'button', class: 'voice-speed', 'aria-label': t('Geschwindigkeit') });
+  const button = iconBtn('play', t('Abspielen'), () => toggle(), { class: 'icon-btn voice-play' });
 
   const show = () => {
     const p = total ? Math.min(1, at / total) : 0;
     seek.value = p * 1000;
-    seek.setAttribute('aria-valuetext', `${fmtDuration(at)} von ${fmtDuration(total)}`);
+    seek.setAttribute('aria-valuetext', t('{n} von {max}', { n: fmtDuration(at), max: fmtDuration(total) }));
     [...wave.children].forEach((b, i) => b.classList.toggle('on', i < p * bars.length));
     time.textContent = fmtDuration(mine() && at ? at : total);
     speed.textContent = speedLabel();
@@ -69,7 +70,7 @@ export function audioNode(msg, view) {
     if (playing === shown) return;
     shown = playing;
     button.replaceChildren(icon(playing ? 'pause' : 'play'));
-    button.title = playing ? 'Anhalten' : 'Abspielen'; button.setAttribute('aria-label', button.title);
+    button.title = playing ? t('Anhalten') : t('Abspielen'); button.setAttribute('aria-label', button.title);
   };
   // timeupdate kommt nur viermal pro Sekunde; dazwischen läuft die Wellenform mit jedem Bild weiter.
   const tick = () => {
@@ -98,7 +99,7 @@ export function audioNode(msg, view) {
       if (e.name === 'AbortError') return; // eine andere wurde angetippt
       if (mine()) active = null;
       reset();
-      toast(e.name === 'NotSupportedError' ? 'Dein Browser kann diese Aufnahme nicht abspielen' : e.message);
+      toast(e.name === 'NotSupportedError' ? t('Dein Browser kann diese Aufnahme nicht abspielen') : t(e.message));
     } finally { el.classList.remove('loading'); }
   }
   seek.addEventListener('input', () => { at = seek.value / 1000 * total; if (mine()) player.currentTime = at; show(); });
