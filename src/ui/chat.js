@@ -6,6 +6,7 @@ import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { trusted } from './files.js';
 import { attachGestures, openActions } from './message-actions.js';
+import { typingText } from './parts.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
 
@@ -146,13 +147,13 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const sig = `${conv.name} ${conv.peers.length}`;
+    const busy = typingText(m, conv), sig = `${conv.name} ${conv.peers.length} ${busy}`;
     if (!force && sig === headSig) return;
     headSig = sig;
     if (tag) return head.replaceChildren(iconBtn('back', 'Zurück zum Chat', toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, `Thread in „${conv.name}“`)), iconBtn('search', 'In diesem Chat suchen', () => search.open()));
     head.replaceChildren(iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' }),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': `${conv.name}, Infos`, onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
       iconBtn('search', 'In diesem Chat suchen', () => search.open()),
       iconBtn('more', 'Mehr', () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: 'Infos', run: () => ctx.go(`info/${id}`) },
@@ -206,7 +207,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (msg.deleted || msg.gone) { stopAudio(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
-    } else if (['conversations', 'contacts'].includes(type)) {
+    } else if (type === 'typing') { if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
       if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben

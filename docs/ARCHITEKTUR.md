@@ -9,6 +9,7 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 |---|---|---|
 | `src/core/` | Protokoll, Krypto, Messenger-Logik | Kein DOM, kein `window`, läuft auch in Node (Tests) |
 | `src/platform/` | Speicher, Galerie, Mikrofon, Bilder, QR | Einzige Stelle mit Geräte-APIs; wird für native Apps ausgetauscht |
+| `src/games/` | Spielregeln | Reine Funktionen: `{id, title, start(), play(state, player, move) → state\|null, moves(state, player)}` |
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
 
 UI-Texte deutsch (du-Form), Bezeichner englisch, Kommentare deutsch und sparsam. ES-Module, relative Pfade
@@ -40,7 +41,14 @@ Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschw
 **Blockiert** heißt nicht mitlesen. Nach dem Entsperren erscheint, was noch auf den Relays liegt.
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays),
-1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar).
+1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
+1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug.
+
+**Quittungen** (Kind 1015, Inhalt `1` angekommen, `2` gelesen) nennen bis zu 100 Nachrichten per `e` und werden gebündelt verschickt. Dieselben Quittungen sagen auch den eigenen Geräten, was gelesen ist. Ohne Lesebestätigung steht „gelesen“ nur in den eigenen Notizen (mit `c` = Gespräch). Anfragen, nicht angenommene Gruppen und Gruppen über 20 Mitglieder bekommen keine.
+
+**„Tippt gerade“** reist in einem flüchtigen Umschlag (Kind 21059): Relays reichen ihn durch, statt ihn aufzuheben. Es zählt nur, was höchstens zehn Minuten alt ist.
+
+**Spiele** (`play.js`, `src/games`): Die Einladung ist eine Nachricht (1017), wer eingeladen wird, beginnt. Jeder Zug (1018) nennt Partie (`e`) und vorigen Zug (`prev`), jedes Gerät spielt die Partie daraus selbst nach und verwirft Unerlaubtes. Gibt es zwei Züge auf dieselbe Stellung, gilt der, auf den geantwortet wurde. Schiffe versenken: Beide legen sich per Hash auf ihre Flotte fest und decken am Ende auf.
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
 
 **Was trotzdem sichtbar bleibt:** Ein Relay sieht IP-Adressen und welche Adressen dieselbe Verbindung abfragt, also dass zwei Verbindungen denselben Kanal lesen, nicht wer dahintersteht.
@@ -70,7 +78,9 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
 Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.blocked()`; `m.contact(pubkey)`; `m.isContact(pubkey)`;
 `m.displayName(pubkey)`; `m.theirName(pubkey)`; `m.conversations()` (neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`; `m.groupCreator(id)`;
 `m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
-`m.settings` → `{relays, blossom, plainStyles, emoticons, imageQuality, styleTweaks}`.
+`m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
+`m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
+`m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`.
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
 `newInvite(label)` → id, `revokeInvite(id)`, `join(decodeInvite(link), name?)` → pubkey, `askMember(pubkey)` (aus einer gemeinsamen Gruppe),
@@ -85,7 +95,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `setSaved(id, name)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
-`message` (`{message, isNew}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
+`message` (`{message, isNew}`), `typing` (`{conv}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.

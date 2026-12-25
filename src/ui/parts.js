@@ -19,6 +19,11 @@ export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('bac
 export const page = (...children) => h('div', { class: 'scroll' }, h('div', { class: 'page' }, children));
 export const section = (title, ...children) => h('section', {}, title && h('h2', {}, title), children);
 
+/** „Ben tippt …“; leer, wenn gerade niemand schreibt. */
+export function typingText(m, conv) {
+  const who = conv.typing.map(p => m.displayName(p).split(' ')[0]);
+  return !who.length ? '' : !conv.group ? 'tippt …' : who.length === 1 ? `${who[0]} tippt …` : who.length === 2 ? `${who.join(' und ')} tippen …` : 'Mehrere tippen …';
+}
 export const plural = (n, one, many) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`;
 
 /** Für Schaltflächen: Fehler als Hinweis zeigen, währenddessen nicht doppelt auslösen. */

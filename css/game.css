@@ -1,0 +1,33 @@
+/* Spiele: Karte im Chat und Spielbretter (src/ui/game.js). */
+.game-card { display: flex; align-items: center; gap: 12px; min-width: 220px; min-height: 56px; padding: 6px 4px; text-align: left; border-radius: 12px; }
+.game-card.turn b + span { font-weight: 700; color: var(--brand); }
+.game-sign { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
+.game-sign svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.game { display: grid; gap: 16px; justify-items: center; } .game > *, .game .stack { width: min(100%, 480px, 68dvh); }
+.game .stack { justify-items: center; } .game h2 { justify-self: start; }
+.game-state { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--surface); text-align: center; } .game-state strong { font-size: 1.1rem; }
+.game-state.turn { background: var(--brand-soft); color: var(--brand); } .game-state.turn .muted { color: inherit; }
+
+.board { --light: #ecdfe3; --dark: #a2738f; display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border-radius: 10px; }
+.board button { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: var(--dark); touch-action: manipulation; }
+.board .light { background: var(--light); }
+.board .last { box-shadow: inset 0 0 0 99px rgb(243 189 88 / .38); }
+.board .picked { box-shadow: inset 0 0 0 99px rgb(243 189 88 / .75); }
+.board .target::after { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgb(43 15 35 / .5); }
+.board .target:has(svg)::after { width: 88%; height: 88%; background: none; border: 4px solid rgb(43 15 35 / .5); }
+.board.dame .movable svg { filter: drop-shadow(0 0 3px #f3bd58) drop-shadow(0 0 2px #f3bd58); }
+.board button:focus-visible { outline: 3px solid #0b5cad; outline-offset: -3px; z-index: 1; }
+.piece { width: 88%; height: 88%; stroke-width: 1.7; stroke-linejoin: round; } .piece.white { fill: #fffaf6; stroke: #3a1f33; } .piece.black { fill: #33182c; stroke: #f0d9e6; }
+.promote { display: flex; justify-content: center; gap: 12px; } .promote button { width: 68px; height: 68px; display: grid; place-items: center; border-radius: 14px; background: #c9a5ba; }
+
+.ttt { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; aspect-ratio: 1; }
+.ttt button:disabled { opacity: 1; } .ttt button { display: grid; place-items: center; border-radius: 16px; background: var(--surface); } .ttt button.last { background: var(--raised); box-shadow: inset 0 0 0 2px var(--line); } .ttt button.win { background: var(--brand-soft); }
+.ttt svg { width: 76%; height: 76%; fill: none; stroke: var(--brand); stroke-width: 4.5; stroke-linecap: round; } .ttt .p1 svg { stroke: var(--thread); }
+
+.sea { --water: light-dark(#cfe0ee, #22384b); display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); gap: 2px; width: 100%; aspect-ratio: 1; } .sea.small-sea { width: 66%; justify-self: start; }
+.sea > * { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 4px; background: var(--water); }
+.sea.open button:hover { background: color-mix(in srgb, var(--water) 70%, var(--brand)); } .sea .ship { background: light-dark(#7c8796, #8d99aa); }
+.sea > :is(.wasser, .treffer, .versenkt, .offen)::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: light-dark(#5b7c98, #7fa3c0); }
+.sea > .treffer::after, .sea > .versenkt::after { width: 62%; height: 62%; background: #d8432f; } .sea > .versenkt { background: light-dark(#4b2030, #6e2b3d); } .sea > .offen::after { background: none; border: 2px solid var(--muted); }
+.sea > .last { box-shadow: 0 0 0 2px var(--thread); z-index: 1; }

@@ -5,7 +5,7 @@ import { hmac } from '../../vendor/noble/hashes/hmac.js';
 import { bytesToHex, bytesToUtf8, concatBytes, fromBase64, hexToBytes, randomBytes, toBase64, utf8ToBytes } from './bytes.js';
 import { decrypt44, deriveKey, encrypt44, fuzzyPast, generateKey, getPublicKey, isPoint, sharedSecret, signEvent, verifyEvent } from './nostr.js';
 
-export const WRAP = 1059;
+export const WRAP = 1059, LIVE = 21059; // LIVE: flüchtig, Relays reichen es nur durch
 const VERSION = 1, HEAD = 49;
 
 const addresses = new Map(); // Punktmultiplikation ist teuer, K ändert sich nie
@@ -20,6 +20,7 @@ const envelope = (event, K, to, signer) => signEvent({ kind: WRAP, tags: [['p', 
 
 /** event: mit dem Konto signiert; die Signatur sieht nur, wer K kennt. */
 export const seal = (event, K) => envelope(event, K, address(K), generateKey());
+export const sealLive = (event, K) => signEvent({ kind: LIVE, tags: [['p', address(K)]], content: encrypt44(JSON.stringify(event), contentKey(K)) }, generateKey());
 /** Entpackt und prüft die Signatur; wirft bei Fälschung. */
 export function open(wrap, K) {
   const event = JSON.parse(decrypt44(wrap.content, contentKey(K)));

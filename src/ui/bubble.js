@@ -3,12 +3,13 @@
 import { extractTags, isEmojiOnly } from '../core/text.js';
 import { fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
+import { gameCard } from './game.js';
 import { richText } from './richtext.js';
 import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 
-const TYPE = { image: ['image', 'Bild'], audio: ['mic', 'Sprachnachricht'], file: ['file', 'Datei'] };
+const TYPE = { image: ['image', 'Bild'], audio: ['mic', 'Sprachnachricht'], file: ['file', 'Datei'], game: ['game', 'Spiel'] };
 /** Kurzfassung für Zitat und Antwortleiste. */
 export function summary(msg) {
   if (!msg) return h('span', {}, 'Nachricht nicht verfügbar');
@@ -53,6 +54,7 @@ export function bubble(msg, view, { first, last }) {
 
 function content(msg, view) {
   if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
+  if (msg.type === 'game') return gameCard(msg, view);
   return view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
 }
 
@@ -79,8 +81,20 @@ function meta(msg, view, styled, plain) {
     h('time', {}, fmtTime(msg.ts)));
   if (msg.mine && !msg.deleted) {
     if (msg.status === 'failed') el.append(h('button', { type: 'button', class: 'meta-btn failed', onclick: () => { view.m.retry(); toast('Wird noch einmal gesendet'); } }, icon('warn'), 'Erneut senden'));
-    else el.append(msg.status === 'pending' ? icon('clock', 'Wird gesendet') : icon('check', 'Gesendet'));
+    else el.append(tick(msg, view));
   }
+  return el;
+}
+
+/** Wer hat die Nachricht? In Gruppen zählt, was für alle gilt. */
+export function reached(msg, m) {
+  const { peers = [] } = m.conversation(msg.conv) ?? {}, level = p => Math.min(msg.got?.[p] ?? 0, m.settings.receipts ? 2 : 1);
+  return { peers, level, all: peers.length && msg.conv !== m.me.pubkey ? Math.min(...peers.map(level)) : 0 };
+}
+function tick(msg, { m }) {
+  if (msg.status === 'pending') return icon('clock', 'Wird gesendet');
+  const { all } = reached(msg, m), el = all ? icon('checks', all > 1 ? 'Gelesen' : 'Angekommen') : icon('check', 'Gesendet');
+  if (all > 1) el.classList.add('read');
   return el;
 }
 

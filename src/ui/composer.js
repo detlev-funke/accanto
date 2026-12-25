@@ -4,6 +4,7 @@ import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
 import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { emojiPanel } from './emoji-picker.js';
+import { pickGame } from './game.js';
 import { openImageSheet } from './image-sheet.js';
 import { createStyleBar } from './style-bar.js';
 import { applyStyle, isCryptic } from './style.js';
@@ -19,7 +20,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   let style = null, replyTo = null, editing = null, parked = null, recorder = null, dead = false;
 
   // --- Aufbau ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? `Nachricht im Thread ${tag}` : 'Nachricht', placeholder: tag ? `In #${tag} schreiben` : 'Nachricht', autocapitalize: 'sentences', oninput: () => grow() });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? `Nachricht im Thread ${tag}` : 'Nachricht', placeholder: tag ? `In #${tag} schreiben` : 'Nachricht', autocapitalize: 'sentences', oninput: () => { grow(); if (!editing) m.typing(conv.id, !!field.value.trim()); } });
   const context = h('div', { class: 'context', hidden: true });
   const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
@@ -27,7 +28,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   let drawerKind = null, panel;
   // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
-  const clipBtn = iconBtn('clip', 'Bild oder Datei anhängen', () => attach(), keep);
+  const clipBtn = iconBtn('clip', 'Bild, Datei oder Spiel anhängen', () => attach(), keep);
   const emojiBtn = iconBtn('smile', 'Emojis', () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
   const styleBtn = iconBtn('style', 'Stil dieser Nachricht', () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
@@ -103,7 +104,8 @@ export function createComposer({ ctx, conv, tag, on }) {
   });
 
   // --- Anhänge ---
-  const attach = () => menuSheet([{ icon: 'image', label: 'Bilder', run: () => images.click() }, { icon: 'file', label: 'Datei', run: () => files.click() }], { title: 'Anhängen' });
+  const attach = () => menuSheet([{ icon: 'image', label: 'Bilder', run: () => images.click() }, { icon: 'file', label: 'Datei', run: () => files.click() },
+    m.isContact(conv.id) && { icon: 'game', label: 'Spiel', run: () => pickGame(m, conv.id, () => on.sent()) }], { title: 'Anhängen' });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   const takeReply = () => { const id = replyTo; replyTo = null; setContext(); return id; };
   function submit(jobs) {

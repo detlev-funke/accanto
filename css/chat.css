@@ -44,7 +44,8 @@
 /* Uhrzeit und Zustellung; bei reinem Text in der letzten Zeile */
 .meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 3px; min-height: 16px; font-size: .74rem; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bubble.own .meta { color: color-mix(in srgb, currentColor 72%, transparent); } .bubble.msg-style.msg-style .meta { color: var(--muted); }
-.meta .icon { width: 15px; height: 15px; }
+.meta .icon { width: 15px; height: 15px; } .meta .icon.read { color: var(--link); stroke-width: 2.6; }
+.typing { color: var(--brand); }
 .meta-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; } .meta-btn.failed { color: var(--danger); text-decoration: none; }
 .meta:has(.meta-btn) { flex-wrap: wrap; }
 .bubble.tail .meta:not(:has(.meta-btn, span)) { position: absolute; right: 12px; bottom: 7px; margin: 0; }

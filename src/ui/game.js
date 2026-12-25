@@ -1,0 +1,150 @@
+// Spiele: Karte im Chat, Auswahl und Spielbildschirm. Regeln in src/games, Züge verschickt der Messenger.
+import { GAMES } from '../games/index.js';
+import { RESIGN } from '../core/play.js';
+import { bytesToHex, randomBytes } from '../core/bytes.js';
+import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
+import { confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
+import { page, topBar } from './parts.js';
+
+const ABOUT = {
+  ttt: 'Drei in einer Reihe, schnell gespielt.', dame: 'Schlagen ist Pflicht. Deutsche Regeln.',
+  chess: 'Alle Regeln, auch Rochade und en passant.', ships: 'Verdeckte Flotten. Schummeln fliegt am Ende auf.',
+};
+const fail = e => toast(e.message);
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (box, ...paths) => { const el = document.createElementNS(SVG, 'svg'); el.setAttribute('viewBox', box); el.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); el.append(p); } return el; };
+
+/** Blatt mit den vier Spielen; done() nach dem Einladen. */
+export function pickGame(m, conv, done) {
+  const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); m.invitePlay(conv, id).then(done, fail); } },
+    h('span', { class: 'game-sign' }, sign(id)), h('span', { class: 'grow' }, title, h('span', { class: 'block muted small' }, ABOUT[id]))))), { title: 'Spiel aussuchen' });
+}
+const sign = id => svg('0 0 40 40', { ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
+
+/** Karte in der Blase. */
+export function gameCard(msg, { m, ctx }) {
+  const g = m.game(msg.id);
+  if (!g) return h('div', { class: 'game-card' }, h('span', { class: 'game-sign' }, sign()), h('span', { class: 'grow' }, h('b', {}, 'Unbekanntes Spiel'), h('span', { class: 'block small' }, 'Mit der neuesten Fassung von Accanto kannst du mitspielen.')));
+  return h('button', { type: 'button', class: `game-card ${g.turn ? 'turn' : ''}`, onclick: () => ctx.go(`game/${msg.id}`) }, h('span', { class: 'game-sign' }, sign(g.game)),
+    h('span', { class: 'grow' }, h('b', {}, g.engine.title), h('span', { class: 'block small' }, gameStatus(m, g))), icon('next'));
+}
+
+// --- Schiffe versenken: Was die App von selbst erledigt ---
+const mySecret = (m, g) => { try { const { fleet, salt } = JSON.parse(m.openForMe(g.state.geheim[g.me])); return { fleet: decodeFleet(fleet), salt }; } catch { return null; } };
+const busy = new Set();
+/** Zu Ende gebrachte Partien aufdecken: Dabei gibt es nichts zu entscheiden. */
+async function settle(m, id) {
+  const g = m.game(id);
+  if (g?.game !== 'ships' || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
+  const mine = mySecret(m, g), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : answer(g.state, g.me, mine.fleet, mine.salt)?.end);
+  if (!move) return;
+  busy.add(id);
+  try { await m.playMove(id, move); } catch (e) { console.warn('Aufdecken', e); } finally { busy.delete(id); }
+}
+export function watchGames(m) { m.addEventListener('change', ({ detail: { type, message } }) => { if (type === 'message' && message.game === 'ships') settle(m, message.id); }); }
+
+// --- Spielbildschirm ---
+export function render(root, { id }, ctx) {
+  const { m } = ctx;
+  let path = [], fleet = null, sending = false, shown = '';
+  const bar = h('div'), body = h('div', { class: 'game' });
+  root.append(bar, page(body));
+
+  async function play(move) {
+    if (sending) return;
+    sending = true; path = [];
+    try { await m.playMove(id, move); } catch (e) { fail(e); } finally { sending = false; draw(true); }
+  }
+
+  function draw(force) {
+    const g = m.game(id);
+    if (!g) { bar.replaceChildren(topBar(ctx, 'Spiel')); return body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, 'Dieses Spiel gibt es hier nicht mehr.'))); }
+    if (!document.hidden) m.markSeen(id);
+    const sig = `${g.last} ${path} ${m.displayName(g.conv)}`;
+    if (!force && sig === shown) return;
+    if (shown.split(' ')[0] !== g.last) path = [];
+    shown = sig;
+    const { over, engine, state } = g, foe = m.displayName(g.players[1 - g.me]);
+    bar.replaceChildren(h('header', { class: 'bar' }, iconBtn('back', 'Zurück', ctx.back), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, engine.title), h('div', { class: 'small muted ellipsis' }, `mit ${foe}`)),
+      iconBtn('more', 'Mehr', () => menuSheet([{ icon: 'reply', label: 'Zum Chat', run: () => ctx.go(`chat/${g.conv}`) }, !over && { icon: 'close', label: 'Aufgeben', danger: true, run: giveUp }], { title: engine.title }))));
+    const reason = over && over.reason !== gameStatus(m, g) && over.reason;
+    body.replaceChildren(h('div', { class: `game-state ${g.turn ? 'turn' : ''}`, role: 'status' }, h('strong', {}, state.check && !over ? `Schach! ${gameStatus(m, g)}` : gameStatus(m, g)), reason && h('span', { class: 'small muted' }, reason[0].toUpperCase() + reason.slice(1))),
+      { ttt: ticTacToe, dame: squares, chess: squares, ships }[g.game](g),
+      ...(!over ? [] : [h('button', { class: 'btn primary wide', onclick: () => m.invitePlay(g.conv, g.game).then(msg => ctx.go(`game/${msg.id}`, { replace: true }), fail) }, 'Noch eine Partie')]));
+  }
+  const giveUp = async () => { if (await confirmSheet({ title: 'Partie aufgeben?', text: 'Damit gewinnt die andere Person.', ok: 'Aufgeben', danger: true })) play(RESIGN); };
+
+  function ticTacToe({ state, turn }) {
+    return h('div', { class: 'ttt' }, state.board.map((p, i) => h('button', { type: 'button', class: `${state.line?.includes(i) ? 'win' : ''} ${state.last?.includes(i) ? 'last' : ''} p${p}`, disabled: !turn || p !== null, 'aria-label': `Reihe ${Math.floor(i / 3) + 1}, Spalte ${i % 3 + 1}${p === null ? '' : p ? ', Kreis' : ', Kreuz'}`, onclick: () => play(String(i)) },
+      p !== null && svg('0 0 40 40', p ? 'M20 9a11 11 0 1 0 .01 0z' : 'M10 10l20 20M30 10L10 30'))));
+  }
+
+  /** Schach und Dame: Figur antippen, dann ihr Ziel. Bei Mehrfachschlägen Feld für Feld. */
+  function squares({ game, engine, state, turn, me }) {
+    const chess = game === 'chess', name = i => 'abcdefgh'[i & 7] + ((i >> 3) + 1);
+    const options = (turn ? engine.moves(state, me) : []).map(move => ({ move, steps: chess ? [move.slice(0, 2), move.slice(2, 4)] : move.split(/[-x]/) }));
+    const starts = p => options.filter(o => p.every((sq, i) => o.steps[i] === sq));
+    const next = new Set(starts(path).map(o => o.steps[path.length])), movable = new Set(options.map(o => o.steps[0]));
+    const tap = sq => {
+      if (!path.length || !next.has(sq)) { path = movable.has(sq) && path[0] !== sq ? [sq] : []; return draw(); }
+      const trail = [...path, sq], hits = starts(trail), full = hits.filter(o => o.steps.length === trail.length);
+      if (!full.length) { path = trail; return draw(); }
+      if (full.length === 1) return play(full[0].move);
+      const names = { q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer' };
+      const s = sheet(h('div', { class: 'promote' }, full.map(({ move }) => h('button', { type: 'button', 'aria-label': names[move[4]], onclick: () => { s.close(); play(move); } }, piece(me ? move[4] : move[4].toUpperCase())))), { title: 'Bauer wird zu' });
+    };
+    const order = [...Array(64).keys()].map(i => me ? (i & ~7) + 7 - (i & 7) : (7 - (i >> 3)) * 8 + (i & 7)); // eigene Seite unten
+    return h('div', { class: `board ${game}`, role: 'group', 'aria-label': 'Spielbrett' }, order.map(i => {
+      const sq = name(i), p = state.board[i];
+      return h('button', { type: 'button', class: [(i + (i >> 3)) & 1 ? 'light' : 'dark', state.last?.includes(i) && 'last', path.includes(sq) && 'picked', path.length && next.has(sq) && 'target', !path.length && movable.has(sq) && 'movable'].filter(Boolean).join(' '),
+        'aria-label': `${sq}${p ? `, ${label(p, chess)}` : ''}${path.length && next.has(sq) ? ', möglich' : ''}`, 'aria-disabled': String(!turn), onclick: () => turn && !sending && tap(sq) }, p && (chess ? piece(p) : disc(p)));
+    }));
+  }
+
+  function ships({ state, turn, me, players }) {
+    if (state.phase === 'flotte' && !state.hash[me]) {
+      fleet ??= randomFleet();
+      return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'So stehen deine Schiffe. Die andere Person sieht sie erst, wenn die Partie vorbei ist.'), sea({ ships: fleet }),
+        h('button', { class: 'btn wide', onclick: () => { fleet = randomFleet(); draw(true); } }, icon('retry'), 'Anders aufstellen'),
+        turn ? h('button', { class: 'btn primary wide', onclick: () => { const salt = bytesToHex(randomBytes(16)); play(`flotte ${commit(fleet, salt)} ${m.sealForMe(JSON.stringify({ fleet: encodeFleet(fleet), salt }))}`); } }, 'So bleiben sie stehen') : h('p', { class: 'muted' }, 'Gleich kannst du deine Flotte aufstellen.'));
+    }
+    const mine = mySecret(m, { state, me }), incoming = state.shots[1 - me], pending = incoming.at(-1)?.result === null, reply = turn && pending && mine && answer(state, me, mine.fleet, mine.salt);
+    const canFire = turn && state.phase === 'schuss' && mine && !reply?.end;
+    const said = reply && { wasser: 'daneben', treffer: 'getroffen', versenkt: 'ein Schiff versenkt' }[reply.reply];
+    return h('div', { class: 'stack' }, said && h('p', { class: 'small' }, `Schuss auf ${incoming.at(-1).cell.toUpperCase()}: ${said}.`),
+      turn && !mine && state.phase !== 'vorbei' && h('p', { class: 'danger' }, 'Deine Aufstellung lässt sich nicht lesen. Du kannst nur aufgeben.'),
+      h('h2', {}, `Bei ${m.displayName(players[1 - me])}`), sea({ shots: state.shots[me], ships: state.fleets[1 - me], fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
+      h('h2', {}, 'Deine Flotte'), sea({ shots: incoming, ships: mine?.fleet, small: true }));
+  }
+  /** Ein Meer mit 10×10 Feldern. Eigene Schiffe zeigen Treffer sofort, auch bevor die Antwort raus ist. */
+  function sea({ shots = [], ships: list, fire, small }) {
+    const at = new Map(shots.map(s => [s.cell, s])), sunk = new Set(shots.flatMap(s => s.sunk ?? [])), ship = new Set(list?.flat());
+    return h('div', { class: `sea ${small ? 'small-sea' : ''} ${fire ? 'open' : ''}`, role: 'group', 'aria-label': small ? 'Deine Flotte' : 'Meer' }, [...Array(100).keys()].map(i => {
+      const cell = 'abcdefghij'[i % 10] + (Math.floor(i / 10) + 1), shot = at.get(cell), result = shot && (shot.result ?? (list ? ship.has(cell) ? 'treffer' : 'wasser' : 'offen'));
+      const kind = sunk.has(cell) ? 'versenkt' : result ?? '', name = `${cell.toUpperCase()}${kind ? `, ${kind}` : ''}${ship.has(cell) ? ', Schiff' : ''}`;
+      return h(fire && !shot ? 'button' : 'span', { class: `${kind} ${ship.has(cell) ? 'ship' : ''} ${shot && shot === shots.at(-1) ? 'last' : ''}`, 'aria-label': name, ...(fire && !shot ? { type: 'button', onclick: () => fire(cell) } : { role: 'img' }) });
+    }));
+  }
+
+  const onChange = ({ detail: { type, message } }) => { if ((type === 'message' && message.id === id) || type === 'contacts') draw(); };
+  const onShow = () => draw();
+  m.addEventListener('change', onChange); document.addEventListener('visibilitychange', onShow);
+  draw(); settle(m, id);
+  return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); };
+}
+
+// --- Figuren ---
+const FOOT = 'M9 29h22v5H9z', DISC = 'M20 7a13 13 0 1 0 .01 0zM20 13a7 7 0 1 0 .01 0z', CROWN = 'M13 25l-2-10 5 4 4-7 4 7 5-4-2 10z';
+const PIECES = {
+  p: `M20 8a5.5 5.5 0 0 1 3.6 9.6c3 2 4.4 5.9 4.9 9.400h-17c.5-3.5 1.9-7.4 4.9-9.400A5.5 5.5 0 0 1 20 8z${FOOT}`,
+  r: `M10 7h5v4h2.500V7h5v4H25V7h5v8l-3 3v9H13v-9l-3-3z${FOOT}`,
+  n: `M13 27c0-6 5-7 5-12l-5 3.5-3.5-4L17 7l1-3.5 3 3c7 1 10 9 9 20.500z${FOOT}`,
+  b: `M20 4a2.2 2.2 0 0 1 1.5 3.800c4 2.6 6 6.2 6 9.7 0 3-1.5 5-3.5 6.500l1 3H15l1-3c-2-1.5-3.5-3.5-3.5-6.5 0-3.5 2-7.1 6-9.700A2.2 2.2 0 0 1 20 4z${FOOT}`,
+  q: `M7 11l6 7 1-11 6 10 6-10 1 11 6-7-3 16H10z${FOOT}`,
+  k: `M18.5 4h3v3h3v3h-3v3.500c6-3 11 0 11 5 0 4-3 5.5-4 8.500h-17c-1-3-4-4.5-4-8.5 0-5 5-8 11-5V10h-3V7h3z${FOOT}`,
+};
+const NAMES = { p: 'Bauer', r: 'Turm', n: 'Springer', b: 'Läufer', q: 'Dame', k: 'König' };
+const label = (p, chess) => chess ? `${NAMES[p.toLowerCase()]} ${p === p.toUpperCase() ? 'weiß' : 'schwarz'}` : `${p === p.toUpperCase() ? 'Dame' : 'Stein'} ${p.toLowerCase() === 'w' ? 'hell' : 'dunkel'}`;
+const colored = (el, white) => { el.setAttribute('class', `piece ${white ? 'white' : 'black'}`); return el; };
+const piece = p => colored(svg('0 0 40 40', PIECES[p.toLowerCase()]), p === p.toUpperCase());
+const disc = p => colored(svg('0 0 40 40', 'M20 5a15 15 0 1 0 .01 0z', p === p.toUpperCase() ? CROWN : 'M20 11a9 9 0 1 0 .01 0z'), p.toLowerCase() === 'w');

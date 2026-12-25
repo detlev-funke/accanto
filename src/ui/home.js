@@ -1,6 +1,6 @@
 // Startbildschirm und linke Spalte: Gespräche, darunter Kontakte ohne Nachrichten.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
-import { guard, live, logo, plural, unlockGallery } from './parts.js';
+import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
 const OFFLINE_DELAY = 4000;
@@ -40,12 +40,12 @@ export function render(root, _params, ctx) {
     if (focused) list.querySelector(`a[href="${focused}"]`)?.focus({ preventScroll: true });
   }
   function row(c) {
-    const { last } = c, hint = c.group ? 'Gruppe ist bereit' : !c.accepted && 'Möchte dir schreiben';
-    const who = last && !last.deleted && (last.mine ? 'Du: ' : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
+    const { last } = c, busy = typingText(m, c), hint = c.group ? 'Gruppe ist bereit' : !c.accepted && 'Möchte dir schreiben';
+    const who = last && !last.deleted && last.type !== 'game' && (last.mine ? 'Du: ' : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group }),
       h('span', { class: 'grow' },
-        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name), last && h('time', { class: 'small muted' }, fmtWhen(last.ts))),
-        (last || hint) && h('span', { class: 'line' }, h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last)] : hint),
+        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
+        (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m)] : hint),
           last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', 'Nicht zugestellt')),
           c.unread > 0 && h('span', { class: 'badge', 'aria-label': `${c.unread} ungelesen` }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
@@ -62,7 +62,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); };
 
-  const offs = [live(ctx, ['conversations', 'contacts'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
+  const offs = [live(ctx, ['conversations', 'contacts', 'typing'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();

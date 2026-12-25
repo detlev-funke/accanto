@@ -7,6 +7,7 @@ import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
+import * as game from './game.js';
 import * as group from './group.js';
 import * as home from './home.js';
 import * as info from './info.js';
@@ -25,6 +26,7 @@ const ROUTES = [
   [/^contact\/(\w+)$/, contact, ['pubkey']],
   [/^add(?:\/([\w-]+)(?:\?.*)?)?$/, add, ['code']],
   [/^group$/, group, []],
+  [/^game\/(\w+)$/, game, ['id']],
   [/^search$/, search, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
@@ -82,7 +84,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startAutoSave(ctx);
+  startAutoSave(ctx); game.watchGames(ctx.m);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();

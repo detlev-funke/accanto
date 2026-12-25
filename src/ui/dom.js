@@ -16,7 +16,8 @@ export function h(tag, props = {}, ...children) {
 }
 
 const ICONS = {
-  back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7',
+  back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7', checks: 'M1.5 12.5L6 17l9.5-10M11 16l1 1 10-10.5',
+  game: 'M8 8h8a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.3 2L14.5 15h-5l-1.2 1.5a3 3 0 0 1-5.3-2V13a5 5 0 0 1 5-5zM8.5 10.5v3M7 12h3M15.5 11.5h.01M17.5 13h.01',
   send: 'M5 12l15-7-5 15-3.5-6.5L5 12z', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',
   image: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4.5 17l4.5-5 3.5 3.5L15 13l4.5 4.5M15.5 9.2h.01',
   file: 'M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM13.5 3.5V8H18',
@@ -101,10 +102,19 @@ export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts
 export const fmtSize = b => b < 1000 ? `${b} B` : b < 1e6 ? `${Math.round(b / 1000)} KB` : `${(b / 1e6).toFixed(1).replace('.', ',')} MB`;
 export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
+/** Wie steht es in der Partie? */
+export function gameStatus(m, g) {
+  const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
+  if (g.over) return g.over.winner === null ? 'Unentschieden' : g.over.winner === g.me ? 'Du hast gewonnen' : `${other} hat gewonnen`;
+  if (g.state.phase === 'zeig') return 'Letzter Abgleich läuft';
+  return g.turn ? 'Du bist dran' : `${other} ist dran`;
+}
+
 /** Textzeile für eine Nachricht (Liste, Antwortzitat). */
-export function preview(msg) {
+export function preview(msg, m) {
   if (!msg) return '';
   if (msg.deleted) return 'Nachricht gelöscht';
+  if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${g.engine.title}: ${gameStatus(m, g)}` : 'Spiel'}`; }
   return { image: '📷 Bild', audio: '🎤 Sprachnachricht', file: `📎 ${msg.file?.name || 'Datei'}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
 }
 

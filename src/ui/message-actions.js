@@ -1,6 +1,6 @@
 // Was man mit einer Nachricht tun kann: Blatt mit Aktionen, dazu die Gesten (lang drücken, wischen).
-import { copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
-import { isPlain } from './bubble.js';
+import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
+import { isPlain, reached } from './bubble.js';
 import { emojiPanel } from './emoji-picker.js';
 import { saveFile } from './files.js';
 
@@ -20,10 +20,17 @@ export function openActions(view, msg, on) {
     text && msg.mine && { icon: 'edit', label: 'Bearbeiten', run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? 'Im Stil zeigen' : 'Klar lesen', run: () => view.togglePlain(msg) },
     msg.file && { icon: 'download', label: { image: 'Bild sichern', audio: 'Aufnahme sichern', file: 'Datei sichern' }[msg.type], run: () => saveFile(ctx, msg) },
+    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: 'Wer hat sie gelesen?', run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: 'Erneut senden', run: () => m.retry() },
     { icon: 'trash', label: 'Löschen', danger: true, run: () => askRemove(m, msg) },
   ], { head });
   menu.el.setAttribute('aria-label', 'Nachricht');
+}
+
+function showReached(m, msg) {
+  const { peers, level } = reached(msg, m);
+  sheet(h('div', { class: 'rows' }, peers.toSorted((a, b) => level(b) - level(a)).map(p => h('div', { class: 'row' }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p)),
+    h('span', { class: 'muted small' }, ['Noch nicht angekommen', 'Angekommen', 'Gelesen'][level(p)])))), { title: 'Gelesen von' });
 }
 
 function pickReaction(react) {
@@ -37,7 +44,7 @@ function askRemove(m, msg) {
   };
   const all = msg.mine && !msg.deleted;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, all ? 'Für alle: Accanto entfernt sie auf allen Geräten. Wer eine andere Nostr-App benutzt, kann sie trotzdem behalten.' : 'Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.'),
+    h('p', { class: 'muted' }, all ? 'Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.' : 'Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.'),
     all && h('button', { class: 'btn wide danger', onclick: remove(true) }, 'Für alle löschen'),
     h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, 'Nur bei mir löschen'),
     h('button', { class: 'btn wide', onclick: () => s.close() }, 'Abbrechen')), { title: 'Nachricht löschen?' });

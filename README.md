@@ -29,7 +29,7 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 |---|---|
 | Empfangene Bilder in die Galerie | Chrome/Edge (Android, Desktop): automatisch in einen einmal gewählten Ordner. iPhone und Firefox: einzeln über „Sichern“ – Browser dürfen dort nicht selbst in die Fotos schreiben. |
 | Bluetooth | Kommt mit der nativen App: Browser können Bluetooth-Geräte nur suchen, nicht selbst gefunden werden. |
-| Mehrere Geräte | Verlauf kommt nur so weit zurück, wie die Server ihn aufheben. „Gelesen“ gilt je Gerät. |
+| Mehrere Geräte | Verlauf kommt nur so weit zurück, wie die Server ihn aufheben. Was auf einem Gerät gelesen ist, gilt auf allen. |
 | Benachrichtigungen | Nur solange die App offen ist (Zähler). Push bei geschlossener App bräuchte einen eigenen Server oder die native App. |
 | Löschen/Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
 
