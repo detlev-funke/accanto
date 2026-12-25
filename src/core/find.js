@@ -5,17 +5,18 @@
 // Die Einträge tragen keine Namen. Es sind immer gleich viele und gleich lange, der Rest ist Zufall, und der Takt ist fest: So verrät weder die Länge
 // noch die Häufigkeit, wer mitmacht und ob sich jemand bewegt. Orte liegen nur im Arbeitsspeicher und enden mit der App.
 //
-// Meldung: { on: 1 | 0, s: Zufallszahl dieser Teilnahme, n: fortlaufend, to: [Eintrag] }. Eintrag: { r: s des Empfängers, lat, lon, acc, age }.
-// An r erkennt der Empfänger, dass der Ort seiner jetzigen Teilnahme gilt und keine alte Meldung noch einmal eingespielt wurde.
+// Meldung: { on: 1 | 0, s: Zufallszahl dieser Teilnahme, n: fortlaufend, to: [Eintrag] }. Eintrag: { r: [s des Empfängers], lat, lon, acc, age }.
+// An r erkennt der Empfänger, dass der Ort seiner jetzigen Teilnahme gilt und keine alte Meldung noch einmal eingespielt wurde. Wer mit zwei Geräten
+// mitmacht, hat zwei Teilnahmen (runs). Weg ist er erst, wenn beide geendet haben.
 import { bytesToHex, randomBytes } from './bytes.js';
 import { bearing, distance, isPlace } from './geo.js';
 
-const TICK = 2500, EAGER = 20_000, PACE = 7500, PROVE = 2000, HERE = 90_000, FORGET = 10 * 60_000, LEFT = 60_000, MAX = 12 * 3600, LENGTH = 160, MOST = 32;
+const TICK = 2500, EAGER = 20_000, PACE = 7500, PROVE = 2000, HERE = 90_000, FORGET = 10 * 60_000, LEFT = 60_000, MAX = 12 * 3600, LENGTH = 192, MOST = 32, RUNS = 4;
 /** Ende einer Einladung; from: wann sie geschrieben wurde. 1 = abgelaufen */
 export function cleanUntil(until, from, now = Date.now() / 1000) { return !Number.isFinite(until) || from > now + 600 ? 1 : Math.min(Math.max(until, from), Math.min(from, now) + MAX); }
 
 export class Finder {
-  #rooms = new Map(); #fix = null; #timer = null;
+  #rooms = new Map(); #fix = null; #timer = null; #ended = new Set();
   /** seal/open(pubkey, text): nur für diese Person; noise(text): sieht genauso aus, niemand kann es lesen; send(conv, objekt); allowed(conv) → [pubkey]; slots(conv): so viele Einträge; heat(pubkey) → 0…1 oder null; onchange(conv) */
   constructor(ways) { Object.assign(this, ways); }
   active() { return [...this.#rooms.keys()]; }
@@ -49,32 +50,39 @@ export class Finder {
     this.#fix = isPlace(fix) ? { lat: fix.lat, lon: fix.lon, acc: Math.round(Math.min(Math.max(1, fix.acc ?? 50), 100_000)), at: Date.now() } : null;
     for (const conv of this.active()) { if (first && this.#fix) this.#soon(conv); this.onchange(conv); }
   }
-  /** Von jemandem, der in diesem Gespräch sprechen darf. sent: wann er es abgeschickt hat (Sekunden seiner Uhr) */
-  receive(conv, from, msg, sent) {
+  /** Von jemandem, der in diesem Gespräch sprechen darf. */
+  receive(conv, from, msg) {
     const room = this.#room(conv), { s, n } = msg, now = Date.now();
     if (!room || !this.allowed(conv).includes(from) || !/^[0-9a-f]{16}$/.test(s) || !Number.isSafeInteger(n)) return;
-    const old = room.people.get(from), same = old?.s === s;
-    if (old && (same ? old.gone || n <= old.n : sent < old.sent || old.past.includes(s))) return; // überholt oder noch einmal eingespielt
-    if (msg.on !== 1) { if (same) { Object.assign(old, { gone: now, fix: null }); this.onchange(conv); } return; }
-    const still = same && now - old.seen < HERE, p = still ? old : { past: old ? [...old.past, ...(same ? [] : [old.s])].slice(-50) : [], since: now, fix: null };
-    Object.assign(p, { s, n, sent, seen: now });
+    const key = `${from} ${s}`, runs = room.people.get(from) ?? new Map(), old = runs.get(s);
+    if (this.#ended.has(key) || (old && n <= old.n)) return; // überholt oder noch einmal eingespielt
+    if (msg.on !== 1) { this.#end(key); if (old) { Object.assign(old, { gone: now, fix: null }); this.onchange(conv); } return; }
+    const still = old && now - old.seen < HERE, run = still ? old : { since: now, fix: null };
+    Object.assign(run, { n, seen: now }); runs.set(s, run); room.people.set(from, runs);
+    for (const [k, r] of runs) if (r.gone && k !== s) runs.delete(k); // das Neue zählt
+    while (runs.size > RUNS) { const [k] = runs.keys(); runs.delete(k); this.#end(`${from} ${k}`); }
     for (const entry of Array.isArray(msg.to) ? msg.to.slice(0, MOST) : []) try {
       const x = JSON.parse(this.open(from, entry));
-      if (x.r === room.s && isPlace(x)) p.fix = { lat: x.lat, lon: x.lon, acc: Math.min(Math.max(Number(x.acc) || 50, 1), 100_000), at: now - Math.min(Math.max(Number(x.age) || 0, 0), 3600) * 1000 };
+      if (x.r?.includes(room.s) && isPlace(x)) run.fix = { lat: x.lat, lon: x.lon, acc: Math.min(Math.max(Number(x.acc) || 50, 1), 100_000), at: now - Math.min(Math.max(Number(x.age) || 0, 0), 3600) * 1000 };
       break;
     } catch { /* nicht für mich */ }
-    room.people.set(from, p);
     if (!still) this.#soon(conv); // Wer neu dabei ist, soll nicht warten
     this.onchange(conv);
+  }
+  #end(key) { this.#ended.add(key); if (this.#ended.size > 500) this.#ended.delete(this.#ended.values().next().value); }
+  /** Was von jemandem zu sehen ist: das Neueste aus allen seinen Teilnahmen */
+  #sum(runs) {
+    const all = [...runs.values()], live = all.filter(r => !r.gone && Date.now() - r.seen < HERE), open = all.filter(r => !r.gone);
+    return { here: !!live.length, left: !open.length, seen: Math.max(...all.map(r => r.gone ?? r.seen)), fix: (live.length ? live : open).map(r => r.fix).filter(Boolean).sort((a, b) => b.at - a.at)[0] ?? null };
   }
 
   view(conv) {
     const room = this.#room(conv), now = Date.now();
     if (!room) return { on: false, until: 0, me: null, people: [] };
     const allowed = this.allowed(conv), me = this.#fix;
-    const people = [...room.people].filter(([id, p]) => allowed.includes(id) && now - (p.gone ?? p.seen) < (p.gone ? LEFT : FORGET)).map(([id, { seen, fix, gone }]) => ({
-      id, here: !gone && now - seen < HERE, left: !!gone, lat: fix?.lat ?? null, lon: fix?.lon ?? null, acc: fix?.acc ?? null, at: fix ? Math.floor(fix.at / 1000) : null,
-      distance: me && fix ? distance(me, fix) : null, bearing: me && fix ? bearing(me, fix) : null, heat: gone ? null : this.heat(id),
+    const people = [...room.people].map(([id, runs]) => [id, this.#sum(runs)]).filter(([id, p]) => allowed.includes(id) && now - p.seen < (p.left ? LEFT : FORGET)).map(([id, { here, left, fix }]) => ({
+      id, here, left, lat: fix?.lat ?? null, lon: fix?.lon ?? null, acc: fix?.acc ?? null, at: fix ? Math.floor(fix.at / 1000) : null,
+      distance: me && fix ? distance(me, fix) : null, bearing: me && fix ? bearing(me, fix) : null, heat: left ? null : this.heat(id),
     }));
     return { on: true, until: room.until, me: me && { ...me }, people };
   }
@@ -94,12 +102,12 @@ export class Finder {
   #say(conv) {
     const room = this.#room(conv), now = Date.now(), fix = this.#fix;
     if (!room) return;
-    const allowed = this.allowed(conv), there = [...room.people].filter(([id, p]) => !p.gone && now - p.seen < HERE && allowed.includes(id));
+    const allowed = this.allowed(conv), there = [...room.people].filter(([id]) => allowed.includes(id)).map(([id, runs]) => [id, [...runs].filter(([, r]) => !r.gone && now - r.seen < HERE)]);
     const place = fix && { lat: Math.round(fix.lat * 1e6) / 1e6, lon: Math.round(fix.lon * 1e6) / 1e6, acc: fix.acc, age: Math.round((now - fix.at) / 1000) };
-    const to = there.filter(([, p]) => now - p.since >= PROVE).map(([id, p]) => this.seal(id, JSON.stringify({ r: p.s, ...place }).padEnd(LENGTH)));
+    const to = there.map(([id, runs]) => [id, runs.filter(([, r]) => now - r.since >= PROVE).map(([s]) => s)]).filter(([, r]) => r.length).map(([id, r]) => this.seal(id, JSON.stringify({ r, ...place }).padEnd(LENGTH)));
     room.sent = now;
     this.send(conv, { on: 1, s: room.s, n: ++room.n, to: this.#entries(conv, to) });
-    if (there.some(([, p]) => now - p.since < PROVE)) this.#soon(conv);
+    if (there.some(([, runs]) => runs.some(([, r]) => now - r.since < PROVE))) this.#soon(conv);
   }
   #tick() {
     const now = Date.now();
@@ -107,7 +115,7 @@ export class Finder {
       const room = this.#room(conv);
       if (!room) continue;
       if (!this.allowed(conv).length) { this.stop(conv); continue; }
-      for (const [, p] of room.people) if (now - p.seen > FORGET) p.fix = null; // der Rest bleibt gemerkt, damit sich nichts Altes neu einspielen lässt
+      for (const runs of room.people.values()) for (const r of runs.values()) if (now - r.seen > FORGET) r.fix = null;
       // Am Anfang öfter melden: Vielleicht ist die Verbindung der anderen noch nicht bereit.
       if (now - room.sent >= (now - room.began < EAGER ? TICK : PACE) - 500) this.#say(conv);
       this.onchange(conv);

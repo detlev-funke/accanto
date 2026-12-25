@@ -189,7 +189,10 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const known = alive(this.rows[table].get(row.id));
     this.rows[table].set(row.id, row);
-    if (table === 'contacts' && (!alive(row) || row.status === 'blocked') && this.#fire) this.#fire.forget(row.id);
+    if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
+      // Erst trennen, dann Feuerschlüssel und Funkkennung wechseln: Über die alte Verbindung erführe die Person die neue Kennung.
+      this.near?.part(row.id); this.#fire?.forget(row.id); this.near?.turn();
+    }
     // Auf dem anderen Gerät entfernt und gleich neu verbunden: Der alte Verlauf muss auch hier weg.
     if (alive(row) && known?.keys?.some(k => row.dead?.includes(k.id))) await this.#forget();
     await this.store.put(table, row);
@@ -741,7 +744,7 @@ export class Messenger extends EventTarget {
     const { conv, group } = route, from = e.pubkey;
     if (![TYPING, PLACE].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || tagValue(e.tags, 'p') !== this.me.pubkey) return;
-    if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content), e.created_at);
+    if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content));
     if (this.settings.typing) this.#typer(conv, from, e.content === '1');
   }
   #typer(conv, from, on) {
@@ -1247,6 +1250,7 @@ export class Messenger extends EventTarget {
   async #onAgreed(link, { pubkey, name, s }, out, match) {
     if (!isHex64(pubkey) || !nostr.isPoint(pubkey) || pubkey === this.me.pubkey || !this.near?.proven(link, pubkey, s)) return;
     if (match && this.contact(pubkey)?.status === 'blocked') { this.#fire?.hide(match.spark.id); return this.near.rest(link, true); }
+    if (match?.spark.account && match.spark.account !== pubkey) return this.#fire?.refuse(match.spark, link); // jedes Mal ein anderes Konto: Da will jemand nur Namen sammeln
     if (match) match.spark.account = pubkey;
     this.#agreed.set(link, { pubkey, name: cleanName(name), out, match });
     if (!out) return;

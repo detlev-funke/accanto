@@ -613,7 +613,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'In deze groep zit iemand die je hebt geblokkeerd. Die ziet dat je meedoet, maar niet waar je bent.',
   'oder nur für': 'of alleen voor',
   'macht nicht mehr mit': 'doet niet meer mee',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Dat is niet gelukt: de ander wilde je hartje, maar stelde zich niet voor. Misschien kent die nu je naam.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Dat is niet gelukt: de ander gaf je een hartje terug, maar is geen contact geworden. Misschien kent die nu je naam.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Wacht tot er iemand meedoet. Tot die tijd weet niemand waar je bent.',
   'Dein Standort wird gesucht …': 'Je locatie wordt gezocht…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Je locatie is nu niet zo nauwkeurig. Buiten gaat het beter.',

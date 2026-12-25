@@ -262,7 +262,7 @@ function seats(people, size, gap = 5) {
 }
 
 /** Jemand hat ein Herz gegeben, sich danach aber nicht zu erkennen gegeben. */
-export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.'), 9000); });
+export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.'), 9000); });
 
 // --- Ein Funke ---
 let openSpark = null;

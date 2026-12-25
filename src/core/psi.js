@@ -21,7 +21,7 @@ const anyPoint = () => secp256k1_hasher.hashToCurve(randomBytes(32), { DST });
 const mul = (p, k) => p.multiplyUnsafe(k).toBytes(); // Geheimzahlen leben nur einen Augenblick, Laufzeit verrät nichts Brauchbares
 const pause = () => new Promise(r => setTimeout(r));
 /** In kleinen Stücken rechnen, damit die Oberfläche flüssig bleibt. */
-async function each(list, fn) { const out = []; for (let i = 0; i < list.length; i++) { if (i && i % 6 === 0) await pause(); out.push(fn(list[i])); } return out; }
+async function each(list, fn, stop) { const out = []; for (let i = 0; i < list.length; i++) { if (i && i % 6 === 0) await pause(); if (stop?.()) return []; out.push(fn(list[i])); } return out; }
 const split = (bytes, count) => {
   if (bytes.length !== count * SIZE) throw new Error('Vergleich');
   return Array.from({ length: count }, (_, i) => Point.fromBytes(bytes.subarray(i * SIZE, (i + 1) * SIZE)));
@@ -32,9 +32,10 @@ const shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = 
 export class Compare {
   #s = scalar(); #r = scalar(); #ask; #offer = null; #me; #them;
   constructor(me, them, mine, ask) { this.#me = me; this.#them = them; this.mine = mine.slice(0, OFFERS); this.#ask = shuffle([...ask.slice(0, ASKS), ...Array(Math.max(0, ASKS - ask.length)).fill(null)]); }
-  async open() {
+  /** stop() → true: abbrechen, das Ergebnis braucht niemand mehr */
+  async open(stop) {
     const offer = shuffle([...this.mine, ...Array(OFFERS - this.mine.length).fill(null)]);
-    return concatBytes(...await each(offer, x => mul(x === null ? anyPoint() : hash(`${this.#me} ${x}`), this.#s)), ...await each(this.#ask, x => mul(x === null ? anyPoint() : hash(`${this.#them} ${x}`), this.#r)));
+    return concatBytes(...await each(offer, x => mul(x === null ? anyPoint() : hash(`${this.#me} ${x}`), this.#s), stop), ...await each(this.#ask, x => mul(x === null ? anyPoint() : hash(`${this.#them} ${x}`), this.#r), stop));
   }
   /** Ihre Eröffnung → meine Antwort */
   async answer(opening) {

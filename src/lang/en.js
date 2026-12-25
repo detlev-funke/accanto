@@ -612,7 +612,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'Someone you’ve blocked is in this group. They can see that you’re taking part, but not where you are.',
   'oder nur für': 'or just for',
   'macht nicht mehr mit': 'has left',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'That didn’t work: the other person wanted your heart but never introduced themselves. They may know your name now.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'That didn’t work: the other person returned your heart but never became a contact. They may know your name now.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Waiting for someone to join in. Until then, no one knows where you are.',
   'Dein Standort wird gesucht …': 'Finding your location…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Your location is a bit vague right now. It gets better outdoors.',

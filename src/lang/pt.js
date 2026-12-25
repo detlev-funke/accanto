@@ -613,7 +613,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'Neste grupo há alguém que você bloqueou. A pessoa vê que você participa, mas não onde você está.',
   'oder nur für': 'ou só por',
   'macht nicht mehr mit': 'não participa mais',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Não deu certo: a outra pessoa queria seu coração, mas não se apresentou. Talvez agora ela saiba seu nome.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Não deu certo: a outra pessoa retribuiu seu coração, mas não virou um contato. Talvez agora ela saiba seu nome.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Espere até alguém participar. Até lá, ninguém sabe onde você está.',
   'Dein Standort wird gesucht …': 'Buscando a sua localização…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Sua localização está imprecisa agora. Ao ar livre melhora.',

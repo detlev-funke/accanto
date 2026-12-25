@@ -616,7 +616,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'У цій групі є людина, яку ти блокуєш. Вона бачить, що ти береш участь, але не бачить, де ти.',
   'oder nur für': 'або лише на',
   'macht nicht mehr mit': 'більше не бере участі',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Не вийшло: ця людина хотіла твоє серце, але не назвалася. Можливо, тепер вона знає твоє ім’я.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Не вийшло: ця людина відповіла серцем, але не стала контактом. Можливо, тепер вона знає твоє ім’я.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Зачекай, поки хтось долучиться. Доти ніхто не знатиме, де ти.',
   'Dein Standort wird gesucht …': 'Визначаю твоє місцеперебування…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Твоє місцеперебування зараз неточне. Надворі буде краще.',

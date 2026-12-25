@@ -66,6 +66,7 @@ describe('Am Feuer', { concurrency: 6 }, () => {
 
   test('Karte nehmen und auflegen: höchstens dreimal, dann ist das Herz zurück und ich erfahre es', async () => {
     const [air, a, b] = await seated(), send = b.near.sendTo.bind(b.near), on = b.near.onmessage; let cards = 0, refused = 0; a.addEventListener('change', e => { if (e.detail.type === 'refused') refused++; });
+    b.addEventListener('change', e => { if (e.detail.type === 'refused') b.giveHeart(sparks(b)[0].id, true); }); // eine veränderte App bremst sich nicht
     b.near.sendTo = (l, head, body) => head.t === 'karte' ? Promise.resolve(true) : send(l, head, body); b.near.onmessage = (c, head, body, link) => { if (!c && head.t === 'karte') { cards++; b.near.rest(link, true); return Promise.resolve(); } return on(c, head, body, link); };
     a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true); await meetings(60, [a, b], () => refused); await meetings(6, [a, b]); assert.equal(refused, 1); assert.ok(cards >= 1 && cards <= 3, `${cards} Karten`); assert.equal(sparks(a)[0].heart, false); assert.equal(a.contacts().length, 0); finish(air, a, b);
   });
@@ -78,12 +79,17 @@ describe('Am Feuer', { concurrency: 6 }, () => {
     }
   });
 
-  test('Ständig neu vergleichen geht nicht: je Feuer dreimal in der Minute, insgesamt vierzigmal', async () => {
-    const compared = [], rested = [], near = { id: '0'.repeat(12), proven: () => true, prove: () => '', called: () => false, peers: () => [], signal: () => undefined, rest: l => rested.push(l), sendTo: async (l, head) => { if (head.t === 'offen') compared.push(l); return true; } };
-    const fire = new Fire({ near, profile: () => ({}), people: () => [], onchange() {}, onend() {} }), key = () => getPublicKey(generateKey());
-    const same = key(), ask = async (link, p) => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p, s: '' }); await until(() => compared.includes(link) || rested.includes(link), 'Antwort'); fire.lost(link); };
-    for (let i = 0; i < 6; i++) await ask(`gleich${i}`, same); assert.equal(compared.length, 3); assert.equal(rested.length, 3);
-    for (let i = 0; i < 45; i++) await ask(`neu${i}`, key()); assert.equal(compared.length, 40); assert.equal(rested.length, 11); fire.stop();
+  test('Großer Andrang: danach geht es langsam weiter, aber niemand wird ausgesperrt', async () => {
+    const opened = [], near = { id: '0'.repeat(12), proven: () => true, prove: () => '', called: () => false, peers: () => [], signal: () => undefined, rest() {}, sendTo: async (l, head) => { if (head.t === 'offen') opened.push(l); return true; } };
+    const fire = new Fire({ near, profile: () => ({}), people: () => [], onchange() {}, onend() {} }), knock = async link => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p: getPublicKey(generateKey()), s: '' }); };
+    for (let i = 0; i < 60; i++) { await knock(`neu${i}`); await until(() => i >= 40 || opened.length > i, 'Antwort'); if (i >= 40) fire.lost(`neu${i}`); } assert.equal(opened.length, 40);
+    await knock('Clara'); await until(() => opened.includes('Clara'), 'Clara kommt dran', 4000); assert.ok(opened.length <= 42); fire.stop();
+  });
+
+  test('Funkabriss beim ersten Treffen: gleich noch einmal', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); let cut = 0;
+    for (const m of [a, b]) { await m.setSettings({ interests: items('jazz') }); await m.useRadio(air.radio()); const { radio } = m, send = radio.send; radio.send = async (link, data) => { if (data.length > 2300 && cut < 1) { cut++; air.setDown(true); air.setDown(false); throw new Error('Abriss'); } return send(link, data); }; }
+    const t = Date.now(); await a.lightFire(); await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotz Abriss', 8000); assert.equal(cut, 1); assert.ok(Date.now() - t < 5000, `${Date.now() - t} ms`); finish(air, a, b);
   });
 
   test('Entfernt oder blockiert: Das alte Herz holt niemanden zurück, es bleibt keine Einladung offen', async () => {
@@ -99,7 +105,7 @@ describe('Am Feuer', { concurrency: 6 }, () => {
 
   test('Bricht die andere Seite immer wieder ab, sammeln sich keine Einladungen', async () => {
     const [air, a, b] = await seated(), message = b.near.onmessage; let cut = 0; b.near.onmessage = (c, head, body, link) => !c && head.t === 'invite' ? (cut++, b.near.rest(link, true), Promise.resolve()) : message(c, head, body, link); const other = a.near.onmessage; a.near.onmessage = (c, head, body, link) => !c && head.t === 'invite' ? (cut++, a.near.rest(link, true), Promise.resolve()) : other(c, head, body, link);
-    await hearts(a, b); assert.ok(cut > 1, `${cut} Abrisse`); assert.ok(invitesOf(a) <= 1 && invitesOf(b) <= 1); a.near.onmessage = other; b.near.onmessage = message; await meetings(12, [a, b], () => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey)); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'heilt'); await pause(200); assert.equal(invitesOf(a) + invitesOf(b), 0); finish(air, a, b);
+    a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true); await meetings(12, [a, b], () => cut > 1); assert.ok(cut > 1, `${cut} Abrisse`); assert.ok(invitesOf(a) <= 1 && invitesOf(b) <= 1); a.near.onmessage = other; b.near.onmessage = message; await meetings(12, [a, b], () => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey)); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'heilt'); await pause(200); assert.equal(invitesOf(a) + invitesOf(b), 0); finish(air, a, b);
   });
 
   test('Umgebungssuche mit Code geht auch am Feuer, vor und nach dem ersten Funken', async () => {

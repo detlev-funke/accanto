@@ -613,7 +613,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'In questo gruppo c’è una persona che hai bloccato. Vede che partecipi, ma non dove sei.',
   'oder nur für': 'oppure solo per',
   'macht nicht mehr mit': 'non partecipa più',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Non ha funzionato: l’altra persona voleva il tuo cuore, ma non si è presentata. Forse ora conosce il tuo nome.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Non ha funzionato: l’altra persona ha ricambiato il tuo cuore, ma non è diventata un contatto. Forse ora conosce il tuo nome.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Aspetta che qualcuno partecipi. Fino ad allora nessuno sa dove sei.',
   'Dein Standort wird gesucht …': 'Cerco la tua posizione…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Al momento la tua posizione è imprecisa. All’aperto migliora.',

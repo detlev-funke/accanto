@@ -616,7 +616,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'W tej grupie jest osoba, którą blokujesz. Widzi, że bierzesz udział, ale nie widzi, gdzie jesteś.',
   'oder nur für': 'albo tylko na',
   'macht nicht mehr mit': 'już nie bierze udziału',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Nie udało się: ta osoba chciała twojego serca, ale się nie przedstawiła. Możliwe, że zna już twoje imię.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Nie udało się: ta osoba odwzajemniła twoje serce, ale nie trafiła do kontaktów. Możliwe, że zna już twoje imię.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Poczekaj, aż ktoś dołączy. Do tego czasu nikt nie wie, gdzie jesteś.',
   'Dein Standort wird gesucht …': 'Szukam twojej lokalizacji…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Twoja lokalizacja jest teraz niedokładna. Na zewnątrz będzie lepiej.',

@@ -613,7 +613,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'Une personne que tu as bloquée est dans ce groupe. Elle voit que tu participes, mais pas où tu es.',
   'oder nur für': 'ou seulement pour',
   'macht nicht mehr mit': 'ne participe plus',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Ça n’a pas marché : l’autre personne voulait ton cœur, mais ne s’est pas présentée. Elle connaît peut-être ton nom maintenant.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Ça n’a pas marché : l’autre personne t’a rendu ton cœur, mais n’est pas devenue un contact. Elle connaît peut-être ton nom maintenant.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Attends que quelqu’un participe. D’ici là, personne ne sait où tu es.',
   'Dein Standort wird gesucht …': 'Recherche de ta position…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Ta position n’est pas très précise. Dehors, ça ira mieux.',

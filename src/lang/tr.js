@@ -615,7 +615,7 @@ export default {
   'In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.': 'Bu grupta engellediğin biri var. Katıldığını görür, ama nerede olduğunu görmez.',
   'oder nur für': 'ya da yalnızca',
   'macht nicht mehr mit': 'artık katılmıyor',
-  'Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.': 'Olmadı: karşındaki kişi kalbini istedi ama kendini tanıtmadı. Artık adını biliyor olabilir.',
+  'Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.': 'Olmadı: karşındaki kişi kalbine karşılık verdi ama kişilerine eklenmedi. Artık adını biliyor olabilir.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Birinin katılmasını bekle. O zamana kadar nerede olduğunu kimse bilmez.',
   'Dein Standort wird gesucht …': 'Konumun aranıyor…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Konumun şu an tam belli değil. Dışarıda daha iyi olur.',
