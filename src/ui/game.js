@@ -35,7 +35,7 @@ const busy = new Set();
 /** Zu Ende gebrachte Partien aufdecken: Dabei gibt es nichts zu entscheiden. */
 async function settle(m, id) {
   const g = m.game(id);
-  if (g?.game !== 'ships' || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
+  if (g?.game !== 'ships' || !m.isContact(g.conv) || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
   const mine = mySecret(m, g), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : answer(g.state, g.me, mine.fleet, mine.salt)?.end);
   if (!move) return;
   busy.add(id);

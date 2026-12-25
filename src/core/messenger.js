@@ -21,7 +21,7 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, receipts: true, typing: true, imageQuality: 'hd', styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 1000; // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
+const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000; // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const SHARED = ['contacts', 'groups', 'invites', 'self']; // gleichen sich zwischen den eigenen Geräten ab
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
@@ -63,8 +63,8 @@ export class Messenger extends EventTarget {
     await Promise.all([load('messages', this.msgs), load('ops', this.ops), load('outbox', this.outbox), ...SHARED.map(t => load(t, this.rows[t]))]);
     for (const m of this.msgs.values()) this.#list(m.conv).push(m);
     for (const list of this.byConv.values()) list.sort((a, b) => a.ts - b.ts);
-    // Quittungen für Nachrichten, die nie kamen
-    for (const op of this.ops.values()) if (op.kind === RECEIPT && op.ts < nostr.now() - FORMER) { this.ops.delete(op.id); await this.store.delete('ops', op.id); } else this.#indexOp(op);
+    // Quittungen und Züge zu Nachrichten, die nie kamen
+    for (const op of this.ops.values()) if (op.ts < nostr.now() - FORMER && (op.kind === RECEIPT || (op.kind === MOVE && !this.msgs.has(op.targets[0])))) { this.ops.delete(op.id); await this.store.delete('ops', op.id); } else this.#indexOp(op);
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
@@ -75,6 +75,7 @@ export class Messenger extends EventTarget {
       // … oder mitten im Senden: Was in der Warteschlange steht, gehört auch in den Verlauf.
       for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE].includes(event.kind) && this.#addOp(event, conv, via));
       this.#connect(); this.#syncHome();
+      for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
     }
     return this;
   }
@@ -109,14 +110,14 @@ export class Messenger extends EventTarget {
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
-    this.#timers.clear();
+    this.#timers.clear(); this.#receipts.clear();
   }
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); }
 
   /** Kontakte und Gruppen erfahren den neuen Namen verschlüsselt, sonst niemand. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
   async setSettings(patch) {
-    const { relays, blossom: servers, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('Diese Relay-Adresse ist zu lang');
@@ -129,7 +130,10 @@ export class Messenger extends EventTarget {
     }));
     Object.assign(this.settings, local);
     await this.#setKv('settings', { ...(await this.#kv('settings')), ...local });
-    if (relays || servers) await this.#change('self', ME, mine);
+    // Was andere über mich erfahren, gilt für alle meine Geräte.
+    if (receipts !== undefined) mine.receipts = !!receipts;
+    if (typing !== undefined) mine.typing = !!typing;
+    if (Object.keys(mine).length) await this.#change('self', ME, mine);
     this.#emit('settings');
     if (relays && this.me) await this.#introduceAll();
   }
@@ -144,6 +148,7 @@ export class Messenger extends EventTarget {
     const row = this.rows.self.get(ME) ?? {}, before = [...this.settings.relays, ...this.former].join();
     this.me.name = cleanName(row.name);
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
+    this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing;
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
     if ([...this.settings.relays, ...this.former].join() !== before && this.relayMap.size) this.#connect();
   }
@@ -196,7 +201,7 @@ export class Messenger extends EventTarget {
   }
   #receiveRow(event, relay) {
     this.#queue = this.#queue.then(async () => {
-      const item = !this.stopped && this.#vault.open(event);
+      const item = !this.stopped && this.#vault?.open(event);
       if (!item) return;
       const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote;
       if (!local || !rows.same(row, local) || row.v !== local.v) await this.#keep(table, { ...local, ...row });
@@ -300,7 +305,7 @@ export class Messenger extends EventTarget {
           for (const [i, f] of filters.entries()) await this.#page(relay, f, oldest[i], receive, going);
           await this.#queue;
           if (going() && !this.stopped) { await this.#setKv(key, { at: started, known: all }); relay.synced = true; }
-        } catch { /* nächster Verbindungsaufbau holt es nach */ }
+        } catch { if (going()) this.#again(relay); }
       },
     });
   }
@@ -551,11 +556,19 @@ export class Messenger extends EventTarget {
   /** tag: nur Nachrichten dieses Threads */
   async markRead(id, tag) {
     const unread = this.#list(id).filter(m => m.unread && (!tag || m.tags.includes(tag)));
-    for (const m of unread) { m.unread = false; await this.store.put('messages', m); }
+    for (const m of unread) await this.#see(m);
     if (unread.length) { this.#emit('conversations'); this.#receiptSoon(id); }
   }
+  async #see(msg) {
+    msg.unread = false;
+    if (!this.settings.receipts) msg.quiet = true; // gilt für immer, auch wenn die Bestätigung später wieder an ist
+    if (msg.game) msg.seenMove = this.game(msg.id)?.moves.at(-1)?.id;
+    await this.#save(msg);
+  }
+  /** Schreibt nur, was noch gilt: Während des Wartens kann die Nachricht hier gelöscht worden sein. */
+  async #save(msg) { if (this.msgs.get(msg.id) === msg) await this.store.put('messages', msg); }
   /** Nur diese eine, etwa eine Partie, die gerade offen ist. */
-  async markSeen(id) { const msg = this.message(id); if (msg?.unread) { msg.unread = false; await this.store.put('messages', msg); this.#emit('conversations'); this.#receiptSoon(msg.conv); } }
+  async markSeen(id) { const msg = this.message(id); if (msg?.unread) { await this.#see(msg); this.#emit('conversations'); this.#receiptSoon(msg.conv); } }
   async messages(id) { return this.#list(id).filter(m => !m.gone); }
   message(id) { const m = this.msgs.get(id); return m && !m.gone ? m : null; }
 
@@ -596,50 +609,70 @@ export class Messenger extends EventTarget {
   }
 
   // --- Quittungen: „angekommen“ und „gelesen“, gebündelt. Dieselben sagen auch meinen anderen Geräten, was gelesen ist. ---
-  // msg.got: { Konto: 1 angekommen | 2 gelesen } für eigene Nachrichten; msg.told: was ich (auf irgendeinem Gerät) schon quittiert habe; msg.noted: „gelesen“ steht nur in meinen Notizen.
+  // msg.got: { Konto: 1 angekommen | 2 gelesen } für eigene Nachrichten; msg.told: was ich (auf irgendeinem Gerät) schon quittiert habe.
+  // msg.quiet: still gelesen, das erfährt die Gegenseite nie; msg.noted: „gelesen“ steht in meinen Notizen. seenMove/notedMove: dasselbe für den letzten Zug einer Partie.
   /** Anfragen, Fremde und große Gruppen erfahren nichts. */
   #small(conv) { const g = this.#group(conv); return g ? this.#joined(g) && g.members.length <= SMALL : this.isContact(conv); }
   #receiptSoon(conv) {
     if (conv === this.me.pubkey || this.#receipts.has(conv)) return;
     this.#receipts.add(conv);
-    const flush = () => {
+    const since = Date.now(), flush = () => {
       // Erst nachladen: Vielleicht hat ein anderes Gerät längst quittiert.
-      const live = [...this.relayMap.values()].filter(r => this.#live(r));
-      if (!live.length || live.some(r => !r.synced)) return this.#later(flush, 2000);
+      const live = [...this.relayMap.values()].filter(r => this.#live(r)), ready = live.filter(r => r.synced).length;
+      if (!ready || (ready < live.length && Date.now() - since < PATIENCE)) return this.#later(flush, 2000);
       this.#receipts.delete(conv);
       this.#queue = this.#queue.then(() => !this.stopped && this.#sendReceipts(conv)).catch(e => console.error('Quittung', e));
     };
     this.#later(flush, 600 + Math.random() * 1200);
   }
-  async #sendReceipts(conv) {
-    // Ohne Lesebestätigung erfährt die Gegenseite nur „angekommen“; „gelesen“ geht dann allein an meine eigenen Geräte.
-    const open = this.#small(conv), aloud = open && this.settings.receipts, read = [], here = [];
-    for (const m of this.#list(conv)) if (!m.mine && !m.gone && m.ts > this.loginTs - DAY && (m.told ?? 0) < 2) {
-      if (!m.unread && !(m.noted && (m.told || !aloud))) read.push(m); // still Gelesenes wird nicht nachträglich verraten
-      if (open && !m.told && (m.unread || !aloud)) here.push(m);
+  /** Was noch zu quittieren ist: [angekommen, gelesen, still gelesen, in Anfragen gelesen, Partien mit gelesenem Zug] */
+  #owed(conv) {
+    const open = this.#small(conv), here = [], read = [], quiet = [], noted = [], moves = [];
+    if (conv !== this.me.pubkey) for (const m of this.#list(conv)) {
+      if (m.gone || m.ts <= this.loginTs - DAY && !m.seenMove) continue;
+      if (m.seenMove && m.seenMove !== m.notedMove) moves.push(m);
+      if (m.mine || (m.told ?? 0) > 1 || m.ts <= this.loginTs - DAY || this.contact(m.from)?.status === 'blocked') continue;
+      const still = m.quiet || !this.settings.receipts, loud = open && !still;
+      if (!m.unread && loud) read.push(m); else if (!m.unread && !m.noted) (still ? quiet : noted).push(m);
+      if (open && !m.told && (m.unread || !loud)) here.push(m);
     }
-    const tell = async (list, level, target) => {
+    return [here, read, quiet, noted, moves];
+  }
+  async #sendReceipts(conv) {
+    const [here, read, quiet, noted, moves] = this.#owed(conv), me = this.me.pubkey;
+    // Abgeschaltet heißt: Die Gegenseite erfährt nur „angekommen“, „gelesen“ geht allein an meine eigenen Geräte.
+    for (const m of quiet) { m.quiet = true; await this.#save(m); }
+    const tell = async (list, level, target, mark, { tags = [], id = m => m.id } = {}) => {
       for (const part of chunks(list, 100)) {
-        await this.#dispatch(target, { kind: RECEIPT, content: String(level), tags: [...(target === conv ? [] : [['c', conv]]), ...part.map(m => ['e', m.id])] });
-        for (const m of part) { if (target === conv) m.told = Math.max(m.told ?? 0, level); else m.noted = true; await this.store.put('messages', m); }
+        const ids = part.map(id);
+        await this.#dispatch(target, { kind: RECEIPT, content: String(level), tags: [...(target === conv ? [] : [['c', conv]]), ...tags, ...ids.map(e => ['e', e])] });
+        for (const [i, m] of part.entries()) { mark(m, ids[i]); await this.#save(m); }
       }
     };
-    await tell(here, 1, conv); await tell(read, 2, aloud ? conv : this.me.pubkey);
+    await tell(here, 1, conv, m => { m.told = Math.max(m.told ?? 0, 1); }); await tell(read, 2, conv, m => { m.told = 2; });
+    await tell(quiet, 2, me, m => { m.noted = true; }, { tags: [['still', '1']] }); await tell(noted, 2, me, m => { m.noted = true; });
+    await tell(moves, 2, me, (m, id) => { m.notedMove = id; }, { id: m => m.seenMove });
   }
   async #onReceipt(r, conv, via) {
     const quiet = conv === this.me.pubkey;
     if (quiet) { conv = tagValue(r.tags, 'c'); via = undefined; if (!this.conversation(conv)) return; }
-    const targets = uniq(tagValues(r.tags, 'e').filter(isHex64)).slice(0, 100), missing = targets.filter(t => !this.msgs.has(t));
-    const op = { id: r.id, conv, via, kind: RECEIPT, quiet, from: r.pubkey, ts: r.created_at, targets: missing, content: r.content === '2' ? '2' : '1' };
+    const targets = uniq(tagValues(r.tags, 'e').filter(isHex64)).slice(0, 100), missing = targets.filter(t => !this.msgs.has(t) && !this.ops.has(t));
+    const op = { id: r.id, conv, via, kind: RECEIPT, quiet, still: tagValue(r.tags, 'still') === '1', from: r.pubkey, ts: r.created_at, targets: missing, content: r.content === '2' ? '2' : '1' };
     let changed = false;
-    for (const t of targets) { const msg = this.msgs.get(t); if (msg && !msg.gone && msg.conv === conv && this.#receipt(msg, op)) { changed = true; await this.store.put('messages', msg); this.#emit('message', { message: msg, isNew: false }); } }
+    for (const t of targets) {
+      const move = quiet && this.ops.get(t), msg = this.msgs.get(move?.kind === MOVE ? move.targets[0] : t);
+      if (!msg || msg.gone || msg.conv !== conv) continue;
+      if (move) { msg.seenMove = msg.notedMove = t; this.#turn(msg); } else if (!this.#receipt(msg, op)) continue;
+      changed = true; await this.#save(msg); this.#emit('message', { message: msg, isNew: false });
+    }
     if (missing.length && !this.ops.has(op.id)) { this.ops.set(op.id, op); this.#indexOp(op); await this.store.put('ops', op); }
     if (changed) this.#emit('conversations');
   }
-  #receipt(msg, { from, content, quiet }) {
+  #receipt(msg, { from, content, quiet, still }) {
     const level = Number(content);
     if (from === this.me.pubkey) {
       if (msg.mine || ((quiet ? msg.noted : (msg.told ?? 0) >= level) && !(level === 2 && msg.unread))) return false;
+      if (still) msg.quiet = true;
       if (quiet) msg.noted = true; else msg.told = Math.max(msg.told ?? 0, level);
       if (level === 2) msg.unread = false;
       return true;
@@ -654,7 +687,7 @@ export class Messenger extends EventTarget {
   /** Bei jedem Tastendruck aufrufen; on = false, wenn der Text wieder leer ist. */
   typing(conv, on = true) {
     const now = Date.now(), last = this.typed.get(conv) ?? 0, c = this.contact(conv);
-    if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
+    if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || this.#group(conv)?.members.some(m => this.contact(m.pubkey)?.status === 'blocked') || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
     this.typed.set(conv, on ? now : 0);
     const { legs, bind, peers } = this.#channel(conv), event = this.#sign({ kind: TYPING, content: on ? '1' : '0', tags: [bind] });
     for (const { K } of legs) {
@@ -701,9 +734,18 @@ export class Messenger extends EventTarget {
   }
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(id);
+    if (g && !this.isContact(g.conv)) throw new Error('Nimm zuerst die Anfrage an, dann könnt ihr spielen');
     if (!g || g.over || !(move === RESIGN || g.engine.play(g.state, g.me, move))) throw new Error('Dieser Zug geht gerade nicht');
-    await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', id], ['prev', g.last]], created_at: Math.max(nostr.now(), (g.moves.at(-1)?.ts ?? msg.ts) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
+    await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
+  }
+  /** Ob eine Partie auf mich wartet, folgt allein aus ihrem letzten Zug, nicht daraus, wann er hier ankam. */
+  #turn(msg) {
+    const last = this.game(msg.id)?.moves.at(-1);
+    if (!last) return;
+    msg.active = Math.min(last.ts, nostr.now() + 60);
+    if (this.#opsFor(last.id).some(o => o.kind === RECEIPT && o.quiet)) msg.seenMove = msg.notedMove = last.id;
+    msg.unread = msg.game && last.player !== this.game(msg.id).me && last.id !== msg.seenMove && last.ts > this.loginTs - DAY;
   }
   /** Für Verdecktes in Spielen: nur meine eigenen Geräte können es lesen. */
   sealForMe(text) { return nostr.encrypt44(text, nostr.deriveKey(this.#sk, 'accanto/spiel')); }
@@ -723,8 +765,8 @@ export class Messenger extends EventTarget {
     const list = this.#list(conv); let i = list.length;
     while (i && list[i - 1].ts > msg.ts) i--;
     list.splice(i, 0, msg);
-    this.#fold(msg);
-    await this.store.put('messages', msg);
+    this.#fold(msg); this.#turn(msg);
+    await this.#save(msg);
     // Vorausgeeilte Quittungen sind jetzt eingerechnet.
     for (const o of this.#opsFor(msg.id)) if (o.kind === RECEIPT) {
       this.opTargets.get(msg.id).delete(o); o.targets = o.targets.filter(t => t !== msg.id);
@@ -763,12 +805,9 @@ export class Messenger extends EventTarget {
     for (const id of affected) {
       const msg = this.msgs.get(id);
       if (!msg || msg.gone) continue;
-      if (r.kind === MOVE && !msg.deleted && r.created_at > Math.max(this.loginTs - DAY, msg.active ?? 0) && this.game(id)?.moves.some(m => m.id === r.id)) {
-        msg.active = Math.min(r.created_at, nostr.now() + 60);
-        if (r.pubkey !== this.me.pubkey) { msg.unread = true; this.#typer(conv, r.pubkey, false); } else msg.unread = false; // auf einem anderen Gerät schon gezogen
-      }
       this.#fold(msg);
-      await this.store.put('messages', msg);
+      if (r.kind === MOVE) { this.#turn(msg); this.#typer(conv, r.pubkey, false); }
+      await this.#save(msg);
       this.#emit('message', { message: msg, isNew: false });
     }
     if (affected.size) this.#emit('conversations');
@@ -850,7 +889,7 @@ export class Messenger extends EventTarget {
   }
   async #setStatus(msg, status) {
     if (msg.status === status) return;
-    msg.status = status; await this.store.put('messages', msg);
+    msg.status = status; await this.#save(msg);
     this.#emit('message', { message: msg, isNew: false });
   }
   retry() { for (const entry of this.outbox.values()) this.#deliver(entry); }

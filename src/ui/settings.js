@@ -33,7 +33,7 @@ export function render(root, _params, ctx) {
       toggle('plainStyles', 'Alles in klarer Schrift', 'Zeigt Nachrichten anderer ohne ihre Schriftstile.'),
       toggle('emoticons', 'Emoticons umwandeln', 'Macht aus :) beim Schreiben ein Emoji.'))),
     section('Privatsphäre', h('div', { class: 'rows' },
-      toggle('receipts', 'Lesebestätigungen', 'Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht.'),
+      toggle('receipts', 'Lesebestätigungen', 'Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.'),
       toggle('typing', '„Tippt gerade“', 'Ihr seht gegenseitig, wenn jemand schreibt. Das wird nirgends gespeichert.'))),
     section('Bildqualität beim Senden', h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, 'Beim Verschicken kannst du sie für jedes Bild ändern.')),
     section('App installieren', boxes.install),

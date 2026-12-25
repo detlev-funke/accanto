@@ -1,19 +1,20 @@
 // Partien aus Nachrichten: Jeder Zug nennt seinen Vorgänger. So ergibt sich auf allen Geräten dieselbe Partie, egal in welcher Reihenfolge Züge eintreffen.
 export const RESIGN = 'aufgeben';
-const LIMIT = 2000;
+const LIMIT = 2000, TRIES = 8; // TRIES: mehr Züge auf dieselbe Stellung sind Müll und sollen nichts kosten
 
 /**
  * players: [beginnt, hat eingeladen]; moves: [{ id, from, prev, move, ts }].
- * Hat jemand zweimal auf dieselbe Stellung gezogen (zwei Geräte, Schummeln), gilt der Zug, auf den die Gegenseite geantwortet hat, sonst der frühere.
+ * Aufgeben gilt immer und lässt sich nicht zurücknehmen. Hat jemand zweimal auf dieselbe Stellung gezogen (zwei Geräte, Schummeln), gilt der Zug, auf den die Gegenseite geantwortet hat, sonst der frühere.
  */
 export function replay(engine, id, players, moves) {
   const next = new Map();
   for (const m of moves) if (players.includes(m.from)) next.set(m.prev, [...(next.get(m.prev) ?? []), m]);
-  const answered = m => next.get(m.id)?.some(r => r.from !== m.from) ? 0 : 1, played = [];
+  const rank = m => m.move === RESIGN ? 0 : next.get(m.id)?.some(r => r.from !== m.from) ? 1 : 2, played = [];
   let state = engine.start(), last = id;
   while (!state.over && played.length < LIMIT) {
     let best = null;
-    for (const m of (next.get(last) ?? []).sort((a, b) => answered(a) - answered(b) || a.ts - b.ts || (a.id < b.id ? -1 : 1))) {
+    const list = (next.get(last) ?? []).filter(m => m.move === RESIGN || players[state.turn] === m.from);
+    for (const m of list.sort((a, b) => rank(a) - rank(b) || a.ts - b.ts || (a.id < b.id ? -1 : 1)).slice(0, TRIES)) {
       const player = players.indexOf(m.from), after = m.move === RESIGN ? { ...state, over: { winner: 1 - player, reason: 'aufgegeben' } } : engine.play(state, player, m.move);
       if (after) { best = { m, player, after }; break; }
     }

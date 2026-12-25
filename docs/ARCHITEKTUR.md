@@ -44,7 +44,7 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
 1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug.
 
-**Quittungen** (Kind 1015, Inhalt `1` angekommen, `2` gelesen) nennen bis zu 100 Nachrichten per `e` und werden gebündelt verschickt. Dieselben Quittungen sagen auch den eigenen Geräten, was gelesen ist. Ohne Lesebestätigung steht „gelesen“ nur in den eigenen Notizen (mit `c` = Gespräch). Anfragen, nicht angenommene Gruppen und Gruppen über 20 Mitglieder bekommen keine.
+**Quittungen** (Kind 1015, Inhalt `1` angekommen, `2` gelesen) nennen bis zu 100 Nachrichten per `e` und werden gebündelt verschickt. Dieselben Quittungen sagen auch den eigenen Geräten, was gelesen ist. Ohne Lesebestätigung steht „gelesen“ nur in den eigenen Notizen (mit `c` = Gespräch, `still`), und zwar für immer: Was still gelesen wurde, wird auch später nicht verraten. Die Einstellung gilt auf allen eigenen Geräten. Anfragen, nicht angenommene Gruppen und Gruppen über 20 Mitglieder bekommen keine.
 
 **„Tippt gerade“** reist in einem flüchtigen Umschlag (Kind 21059): Relays reichen ihn durch, statt ihn aufzuheben. Es zählt nur, was höchstens zehn Minuten alt ist.
 
