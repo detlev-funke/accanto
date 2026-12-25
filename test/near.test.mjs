@@ -47,7 +47,7 @@ describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
 
 describe('Wer erfährt was', { concurrency: 4 }, () => {
   test('Fremde und Blockierte werden nicht erkannt, Entfernte auch nicht; Entsperrte wieder', async () => {
-    const s = await server(), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'), air = new Air(); await radioOn(air, a, b, c); await together(a, b); await pause(200); assert.deepEqual(c.near.peers(), []); assert.deepEqual(a.near.peers(), [toB]);
+    const s = await server(), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'), air = new Air(); await radioOn(air, a, b, c); await together(a, b); await pause(200); assert.deepEqual(c.near.peers(), []); assert.deepEqual(a.near.peers().map(l => l.conv), [toB]);
     await b.block(fromA); await until(() => !a.conversation(toB).near, 'getrennt'); await pause(300); assert.equal(a.conversation(toB).near, false); await b.unblock(fromA); await together(a, b);
     await a.removeContact(toB); await until(() => !b.near.has(fromA), 'entfernt'); await s.close(); finish(air, a, b, c);
   });
@@ -60,10 +60,10 @@ describe('Wer erfährt was', { concurrency: 4 }, () => {
 
 describe('Verbindung', { concurrency: 4 }, () => {
   const K = randomBytes(32), wait = () => pause(20);
-  const node = (air, keys = [K], conv = 'x', extra = {}) => { const seen = [], n = new Near({ radio: air.radio(), contacts: () => keys.map(k => ({ conv, keys: [k] })), onpeer: (c, on) => seen.push(on), onmessage: async (c, head, body) => seen.push({ c, head, body }), onpair() {}, ...extra }); n.log = seen; return n; };
+  const node = (air, keys = [K], conv = 'x', extra = {}) => { const seen = [], n = new Near({ radio: air.radio(), me: 'x', contacts: () => keys.map(k => ({ conv, keys: [k] })), onpeer: (c, on) => seen.push(on), onmessage: async (c, head, body) => seen.push({ c, head, body }), onpair() {}, ...extra }); n.log = seen; return n; };
   test('Gleichzeitiges Anwählen: am Ende steht genau eine Verbindung, nichts geht verloren', async () => {
     const air = new Air(), a = node(air), b = node(air); await Promise.all([a.start(), b.start()]); await Promise.all([a.radio.connect(b.id), b.radio.connect(a.id)].map(p => p.then(() => {}))); await until(() => a.has('x') && b.has('x'), 'erkannt'); await pause(300); assert.equal(a.peers().length, 1); assert.equal(b.peers().length, 1);
-    assert.ok(await a.send('x', { t: 'hallo' }, Uint8Array.of(1, 2, 3))); await until(() => b.log.some(e => e.head?.t === 'hallo' && e.body.length === 3), 'da'); a.stop(); b.stop(); air.close();
+    assert.ok(await a.sendTo(a.peers()[0].link, { t: 'hallo' }, Uint8Array.of(1, 2, 3))); await until(() => b.log.some(e => e.head?.t === 'hallo' && e.body.length === 3), 'da'); a.stop(); b.stop(); air.close();
   });
 
   test('Ein Dazwischenstehender lernt nichts und wird nicht erkannt; verfälschte Rahmen beenden die Verbindung', async () => {

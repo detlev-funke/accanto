@@ -23,7 +23,7 @@ export const DEFAULTS = {
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
-const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
+const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const SHARED = ['contacts', 'groups', 'invites', 'self']; // gleichen sich zwischen den eigenen Geräten ab
 const NOT_NEAR = 'Nicht in der Nähe';
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
@@ -43,7 +43,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -55,7 +55,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = [];
+    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -108,9 +108,9 @@ export class Messenger extends EventTarget {
     if (found.length) await this.#keep('self', found.reduce(rows.merge));
     this.#connect(); this.#emit('account');
   }
-  async logout() { this.near?.stop(); this.near = null; this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
+  async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.near?.stop(); this.near = null;
+    this.stopped = true; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -286,6 +286,8 @@ export class Messenger extends EventTarget {
       this.#rerouting = false; this.near?.refresh();
       const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
       this.routes = routes;
+      // Was mangels Weg verworfen wurde (etwa Nachrichten einer eben erst bekannten Gruppe), noch einmal anbieten lassen
+      if (changed) for (const link of this.#missed) { this.#missed.delete(link); this.near?.sendTo(link, { t: 'again' }); }
       if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
     }, 30);
   }
@@ -581,7 +583,7 @@ export class Messenger extends EventTarget {
   #receive(wrap) {
     if (this.seen.has(wrap?.id) || !nostr.hasValidId(wrap)) return;
     const route = this.routes.get(tagValue(wrap.tags, 'p'));
-    if (!route) return;
+    if (!route) return true;
     this.seen.add(wrap.id);
     this.#queue = this.#queue.then(async () => {
       if (this.stopped) return;
@@ -592,18 +594,21 @@ export class Messenger extends EventTarget {
       await new Promise(r => setTimeout(r)); // Oberfläche zwischendurch zeichnen lassen
     }).catch(e => { this.seen.delete(wrap.id); console.error('Empfang', e); });
   }
-  /** event ist mit dem Konto des Absenders signiert. Hier zählt, ob er in diesem Kanal sprechen darf und ob es für diesen Kanal gedacht war. */
-  async #apply(event, { conv, group, key }) {
+  async #apply(event, route) {
+    // Erst verarbeiten, dann als bekannt merken: Geht die App dazwischen aus, holt sie es über Funk noch einmal.
+    if (await this.#take(event, route) !== false && event.pubkey !== this.me?.pubkey) await this.#remember(event, route.conv, route.key && [route.key]);
+  }
+  /** false: gehört nicht hierher. event ist mit dem Konto des Absenders signiert. Hier zählt, ob er in diesem Kanal sprechen darf und ob es für diesen Kanal gedacht war. */
+  async #take(event, { conv, group, key }) {
     const { pubkey: from, kind, tags } = event, mine = from === this.me.pubkey;
     if (group) {
-      if (tagValue(tags, 'g') !== conv || !this.#group(conv)?.members.some(m => m.pubkey === from) || (this.contact(from)?.status === 'blocked' && kind !== INTRO)) return;
+      if (tagValue(tags, 'g') !== conv || !this.#group(conv)?.members.some(m => m.pubkey === from) || (this.contact(from)?.status === 'blocked' && kind !== INTRO)) return false;
     } else {
       const contact = this.contact(conv);
-      if ((!mine && from !== conv) || tagValue(tags, 'p') !== (mine ? conv : this.me.pubkey) || (conv !== this.me.pubkey && !contact?.keys?.some(k => k.id === key))) return; // eben vergessene Geheimnisse stehen kurz noch in den Routen
+      if ((!mine && from !== conv) || tagValue(tags, 'p') !== (mine ? conv : this.me.pubkey) || (conv !== this.me.pubkey && !contact?.keys?.some(k => k.id === key))) return false; // eben vergessene Geheimnisse stehen kurz noch in den Routen
       const used = !mine && contact?.keys?.find(k => k.id === key);
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
-    if (!mine) await this.#remember(event, conv, key && [key]);
     if (kind === TEXT || kind === FILE || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
     if ([DELETE, REACTION, EDIT, MOVE].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
@@ -696,7 +701,7 @@ export class Messenger extends EventTarget {
     if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || this.#group(conv)?.members.some(m => this.contact(m.pubkey)?.status === 'blocked') || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
     this.typed.set(conv, on ? now : 0);
     const { legs, bind, peers } = this.#channel(conv), event = this.#sign({ kind: TYPING, content: on ? '1' : '0', tags: [bind] });
-    for (const p of this.#nearTo(conv)) this.near.send(p, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, p)) });
+    for (const l of this.#nearTo(conv)) this.near.sendTo(l.link, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, l)) });
     for (const { K } of legs) {
       const wrap = channel.sealLive(event, K);
       this.seen.add(wrap.id);
@@ -958,10 +963,13 @@ export class Messenger extends EventTarget {
       const { file } = msg, waiting = this.outbox.get(id);
       // Auch die Kopie an die eigenen anderen Geräte zählt.
       const reached = !waiting || !!waiting.done?.length || !!msg.got || !!this.recent.get(id)?.sent;
-      if (file?.x) blossom.removeBlob(file.url, file.x, this.#signFor(file.x)).catch(() => {});
+      if (file?.x) this.#removeFile(file.x, [file.url, ...(file.fallback ?? [])]);
       await this.#cancel(id);
       if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14']]);
-    } else await this.#cancel(id);
+    } else {
+      if (msg.mine && msg.file?.x && this.outbox.has(id) && !this.recent.get(id)?.sent) await this.#dropBlob(msg.file.x);
+      await this.#cancel(id);
+    }
     // Nur hier entfernen; der Grabstein verhindert, dass ein Relay sie zurückbringt.
     const stone = { id, conv: msg.conv, ts: msg.ts, gone: true };
     this.msgs.set(id, stone);
@@ -984,24 +992,30 @@ export class Messenger extends EventTarget {
     if (!want) { this.near?.stop(); this.near = null; this.#emit('near'); this.#emit('conversations'); return; }
     if (this.near) return;
     const near = this.near = new Near({
-      radio: this.radio,
+      radio: this.radio, me: this.me.pubkey,
       contacts: () => [...this.rows.contacts.values()].filter(c => c.status === 'contact' && c.keys?.length).map(c => ({ conv: c.id, keys: c.keys.map(k => hexToBytes(k.k)) })),
-      onpeer: (conv, on) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(conv); else this.#dropFetches(conv); },
-      onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
+      onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); },
+      onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body, link) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
       onpair: () => this.#emit('nearby'),
     });
+    // Was noch auf ein Relay wartet, darf auch über Funk raus
+    for (const { conv, event, hello, via } of [...this.outbox.values()]) if (!hello) await this.#remember(event, conv, via, true);
+    if (this.near !== near) return;
     try { await near.start(); } catch (e) { if (this.near === near) this.near = null; this.#emit('near'); throw e; }
     this.#emit('near');
   }
   #reaches(conv, peer) { const g = this.#group(conv); return conv === peer || !!(g && this.#joined(g) && g.members.some(m => m.pubkey === peer)); }
-  #nearTo(conv) { return this.near && conv !== this.me.pubkey ? this.near.peers().filter(p => this.#reaches(conv, p)) : []; }
-  #nearKey(conv, peer) { const g = this.#group(conv); return g ? hexToBytes(g.key) : this.near.keyOf(peer); }
+  /** Verbindungen zu allen Geräten, die dieses Gespräch lesen dürfen: [{ link, conv: Kontakt, K }] */
+  #nearTo(conv) { return this.near && conv !== this.me.pubkey ? this.near.peers().filter(l => this.#reaches(conv, l.conv)) : []; }
+  #nearKey(conv, l) { const g = this.#group(conv); return g ? hexToBytes(g.key) : l.K; }
   async #remember(event, conv, via, own) {
     if (!this.near || conv === this.me.pubkey || this.recent.has(event.id)) return;
     const row = { id: event.id, conv, via, ts: nostr.now(), ...(own && { event }) };
     this.recent.set(row.id, row); await this.store.put('near', row);
+    if (row.ts > this.tidied + 3600) await this.#tidyNear();
   }
   async #tidyNear() {
+    this.tidied = nostr.now();
     for (const [id, r] of this.recent) if (r.ts < nostr.now() - (r.event ? NEAR_DAYS : HEARD)) { this.recent.delete(id); await this.store.delete('near', id); }
     const keep = this.blobs.filter(b => b.ts > nostr.now() - (b.late ? NEAR_DAYS : BLOB_DAYS));
     if (keep.length === this.blobs.length) return;
@@ -1013,79 +1027,128 @@ export class Messenger extends EventTarget {
     // Gelöschtes nicht weiter anbieten
     if (event.kind === DELETE) for (const id of tagValues(event.tags, 'e')) if (this.recent.get(id)?.event) { const { event: _, ...row } = this.recent.get(id); this.recent.set(id, row); await this.store.put('near', row); }
     await this.#remember(event, conv, via, true);
-    for (const p of this.#nearTo(conv)) this.#nearSend(this.recent.get(event.id), p);
+    for (const l of this.#nearTo(conv)) this.#nearSend(this.recent.get(event.id), l);
   }
-  async #nearSend(row, peer) {
-    const K = row?.event && this.near?.has(peer) && this.#nearKey(row.conv, peer);
-    if (!K || !await this.near.send(peer, { t: 'w', e: channel.seal(row.event, K) }) || row.sent || this.recent.get(row.id) !== row) return;
-    row.sent = true; await this.store.put('near', row);
+  async #nearSend(row, l) {
+    if (!row?.event || !this.near) return;
+    // Schon vor dem Senden merken: Wird sie jetzt gelöscht, muss auch die andere Seite davon erfahren.
+    if (!row.sent) { row.sent = true; await this.store.put('near', row); if (this.recent.get(row.id) !== row) return; }
+    await this.near?.sendTo(l.link, { t: 'w', e: channel.seal(row.event, this.#nearKey(row.conv, l)) });
   }
-  #nearOffer(peer) {
-    const ids = [...this.recent.values()].filter(r => r.event && this.#reaches(r.conv, peer)).slice(-NEAR_MAX).map(r => hexToBytes(r.id.slice(0, PREFIX * 2)));
-    if (ids.length) this.near.send(peer, { t: 'have' }, concatBytes(...ids));
-    for (const c of [peer, ...[...this.rows.groups.keys()].filter(g => this.#reaches(g, peer))]) if (this.#owed(c).some(list => list.length)) this.#receiptSoon(c);
+  #nearOffer(link) {
+    const l = this.near?.peers().find(x => x.link === link);
+    if (!l) return;
+    const ids = [...this.recent.values()].filter(r => r.event && this.#reaches(r.conv, l.conv)).slice(-NEAR_MAX).map(r => hexToBytes(r.id.slice(0, PREFIX * 2)));
+    if (ids.length) this.near.sendTo(link, { t: 'have' }, concatBytes(...ids));
+    for (const c of [l.conv, ...[...this.rows.groups.keys()].filter(g => this.#reaches(g, l.conv))]) if (this.#owed(c).some(list => list.length)) this.#receiptSoon(c);
   }
-  async #onNear(peer, head, body) {
+  #nearLost(link) { this.#lanes.delete(link); this.#missed.delete(link); for (const [key, fn] of [...this.#fetches]) if (key.startsWith(`${link} `)) fn(null); }
+  /** Bitten einer Gegenstelle nacheinander erledigen und nur begrenzt viele annehmen, sonst könnte sie die App lahmlegen. */
+  #lane(link, job) {
+    const lane = this.#lanes.get(link) ?? { busy: Promise.resolve(), waiting: 0, sent: new Map() };
+    this.#lanes.set(link, lane);
+    if (lane.waiting >= LANE) return false;
+    lane.waiting++;
+    lane.busy = lane.busy.then(() => this.#lanes.get(link) === lane && job(lane)).catch(e => console.warn('Funk', e.message)).finally(() => { lane.waiting--; });
+    return true;
+  }
+  async #onNear(peer, head, body, link) {
     const prefixes = () => Array.from({ length: Math.min(NEAR_MAX, Math.floor(body.length / PREFIX)) }, (_, i) => bytesToHex(body.subarray(i * PREFIX, (i + 1) * PREFIX)));
-    if (head.t === 'w') return head.e?.kind === LIVE ? this.#receiveLive(head.e) : this.#receive(head.e);
-    if (head.t === 'have') {
+    if (head.t === 'w') {
+      if (head.e?.kind === LIVE) this.#receiveLive(head.e); else if (this.#receive(head.e)) this.#missed.add(link);
+    } else if (head.t === 'again') this.#lane(link, () => this.#nearOffer(link));
+    else if (head.t === 'have') this.#lane(link, async () => {
       await this.#queue;
       const known = new Set([this.recent, this.msgs, this.ops].flatMap(map => [...map.keys()].map(id => id.slice(0, PREFIX * 2)))), missing = prefixes().filter(p => !known.has(p));
-      if (missing.length) this.near?.send(peer, { t: 'want' }, concatBytes(...missing.map(hexToBytes)));
-    } else if (head.t === 'want') {
+      if (missing.length) await this.near?.sendTo(link, { t: 'want' }, concatBytes(...missing.map(hexToBytes)));
+    });
+    else if (head.t === 'want') this.#lane(link, async lane => {
       const want = new Set(prefixes());
-      for (const r of [...this.recent.values()]) if (r.event && want.has(r.id.slice(0, PREFIX * 2)) && this.#reaches(r.conv, peer)) await this.#nearSend(r, peer);
-    } else if (head.t === 'get' && isHex64(head.x)) {
-      const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
-      if (!n) return this.near?.send(peer, { t: 'none', x: head.x });
-      for (let i = 0; i < n; i++) if (!await this.near?.send(peer, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
-    } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${peer} ${head.x}`)?.(head, body);
+      for (const r of [...this.recent.values()]) {
+        const l = this.near?.peers().find(x => x.link === link), times = lane.sent.get(r.id) ?? 0;
+        if (!l) return;
+        if (!r.event || times >= 3 || !want.has(r.id.slice(0, PREFIX * 2)) || !this.#reaches(r.conv, peer)) continue;
+        lane.sent.set(r.id, times + 1);
+        await this.#nearSend(r, l);
+      }
+    });
+    else if (head.t === 'get' && isHex64(head.x)) {
+      const none = () => this.near?.sendTo(link, { t: 'none', x: head.x });
+      if (!this.#lane(link, async () => {
+        const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
+        if (!n) return none();
+        for (let i = 0; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
+      })) none();
+    } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${link} ${head.x}`)?.(head, body);
   }
 
   // Dateien: Die verschlüsselte Fassung bleibt ein paar Tage hier liegen, damit jemand in der Nähe sie holen kann, und bis sie auf einem Server ist.
   async #putFile(conv, data, hash, onProgress) {
-    const servers = this.settings.blossom, near = this.near && conv !== this.me.pubkey;
+    const { me } = this, servers = this.settings.blossom, near = this.near && conv !== me.pubkey;
     let late = false, url;
     try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress)); } catch (e) {
       if (!near || !servers.length || [...this.relayMap.values()].some(r => r.connected)) throw e;
       late = true; url = `${servers[0]}/${hash}`; // Blossom-Adressen stehen durch den Inhalt schon fest
     }
+    if (this.me !== me) throw new Error('Abgemeldet');
     if (near) { await this.store.put('blobs', { id: hash, data }); this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late }); await this.#setKv('blobs', this.blobs); }
     return url;
   }
+  async #dropBlob(x) {
+    if (!this.blobs.some(b => b.id === x)) return;
+    this.blobs = this.blobs.filter(b => b.id !== x);
+    await this.store.delete('blobs', x); await this.#setKv('blobs', this.blobs);
+  }
+  #removeFile(x, urls) { this.#dropBlob(x).catch(() => {}); const sign = this.#signFor(x); for (const url of urls) blossom.removeBlob(url, x, sign).catch(() => {}); }
   async #uploadLate() {
     if (this.uploading) return;
     this.uploading = true;
+    const { me } = this;
     try {
       for (const b of this.blobs.filter(x => x.late)) {
         const row = await this.store.get('blobs', b.id);
-        try { if (row) await blossom.upload(this.settings.blossom, row.data, this.#signFor); b.late = false; await this.#setKv('blobs', this.blobs); } catch { /* beim nächsten Versuch */ }
+        if (!row || !this.blobs.includes(b)) continue;
+        try {
+          const { url } = await blossom.upload(this.settings.blossom, row.data, this.#signFor);
+          if (this.me !== me) return;
+          if (!this.blobs.includes(b)) { this.#removeFile(b.id, [url]); continue; } // inzwischen für alle gelöscht
+          b.late = false; await this.#setKv('blobs', this.blobs);
+        } catch { /* beim nächsten Versuch */ }
       }
     } finally { this.uploading = false; }
   }
-  #nearFetch({ file, from, conv }) {
-    const { x } = file ?? {}, peer = from === this.me.pubkey ? conv : from, key = `${peer} ${x}`;
-    if (!x || !this.near?.has(peer) || from === this.me.pubkey) {
-      return from === this.me.pubkey && this.blobs.some(b => b.id === x) ? this.store.get('blobs', x).then(row => blossom.unpack(file, row.data)) : Promise.reject(new Error(NOT_NEAR));
-    }
-    return this.#pending.get(key) ?? this.#pending.set(key, new Promise((resolve, reject) => {
-      const parts = []; let size = 0, timer;
-      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, new Error('Die Übertragung in der Nähe ist abgerissen')), 30_000); timer.unref?.(); };
+  async #nearFetch({ file, from }) {
+    const { x } = file ?? {}, own = from === this.me.pubkey;
+    if (own && this.blobs.some(b => b.id === x)) return blossom.unpack(file, (await this.store.get('blobs', x)).data);
+    if (!x || own || !this.near?.has(from)) throw new Error(NOT_NEAR);
+    return this.#pending.get(x) ?? this.#pending.set(x, this.#nearLoad(file, from).finally(() => this.#pending.delete(x))).get(x);
+  }
+  /** Hat der Kontakt mehrere Geräte dabei, liegt die Datei vielleicht nur auf einem. */
+  async #nearLoad(file, from) {
+    let last = new Error(NOT_NEAR);
+    for (const { link } of this.near.peers().filter(l => l.conv === from)) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { last = e; }
+    throw last;
+  }
+  #nearGet(x, link) {
+    return new Promise((resolve, reject) => {
+      const key = `${link} ${x}`, parts = [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = 0, timer;
+      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, new Error(torn)), 30_000); timer.unref?.(); };
       this.#fetches.set(key, (head, body) => {
-        if (!head || head.t === 'none') return end(reject, new Error(head ? 'Die Datei ist auch in der Nähe nicht mehr da' : 'Die Übertragung in der Nähe ist abgerissen'));
+        if (!head || head.t === 'none') return end(reject, new Error(head ? 'Die Datei ist auch in der Nähe nicht mehr da' : torn));
         size += body.length;
         if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('Die Übertragung in der Nähe ist fehlerhaft'));
         parts.push(body); wait();
-        if (parts.length === head.n) end(resolve, blossom.unpack(file, concatBytes(...parts)));
+        if (parts.length === head.n) end(resolve, concatBytes(...parts));
       });
-      wait(); this.near.send(peer, { t: 'get', x });
-    }).finally(() => this.#pending.delete(key))).get(key);
+      wait(); this.near.sendTo(link, { t: 'get', x });
+    });
   }
-  #dropFetches(peer) { for (const [key, fn] of [...this.#fetches]) if (key.startsWith(peer)) fn(null); }
 
   // Neue Kontakte: Beide suchen, vergleichen den Code und bestätigen. Dann reist eine persönliche Einladung über die verschlüsselte Verbindung.
   searchNearby(on) { this.#agreed.clear(); this.near?.pair(on ? { name: this.me.name } : null); }
   nearby() { return this.near?.found() ?? []; }
+  /** Zu viele Versuche in dieser Suche: vielleicht nur Gedränge, vielleicht probiert jemand Codes durch. */
+  get crowded() { return !!this.near?.crowded; }
   confirmNearby(link) { return this.near?.confirm(link, { pubkey: this.me.pubkey, name: this.me.name }); }
   async #onPairing(head, link) {
     if (head.t === 'agreed') {

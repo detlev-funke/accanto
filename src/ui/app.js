@@ -103,6 +103,7 @@ async function startNative(native) {
     native.notify(msg.conv, conv.name, `${conv.group ? `${who}: ` : ''}${preview(msg, m)}`, `chat/${msg.conv}`).catch(() => {});
   });
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
+  m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   await native.ready();
   await m.useRadio(native.radio);
   if (m.settings.background) await native.background(true);

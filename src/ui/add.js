@@ -57,17 +57,19 @@ function labelSheet(create) {
 async function nearbySheet(ctx) {
   const { m, platform: { native: { radio } } } = ctx, was = m.settings.near;
   try { if (!await radio.permit()) return toast('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'); if (!was) await m.setSettings({ near: true }); } catch (e) { return toast(e.message); }
+  let paired = false;
   const list = h('div', { class: 'stack' });
   const draw = () => {
     const found = m.nearby();
     list.replaceChildren(...found.map(p => h('div', { class: 'near-card' }, h('strong', {}, p.name || 'Ohne Namen'), h('span', { class: 'near-code' }, `${p.code.slice(0, 3)} ${p.code.slice(3)}`),
       p.mine ? h('p', { class: 'muted small' }, p.theirs ? 'Ihr werdet verbunden …' : 'Warte auf die Bestätigung auf dem anderen Handy …')
         : h('button', { class: 'btn primary wide', onclick: guard(() => m.confirmNearby(p.link)) }, 'Der Code stimmt überein'))),
-    ...(found.length ? [] : [h('p', { class: 'muted searching', role: 'status' }, 'Suche läuft …')]));
+    ...(m.crowded ? [h('p', { class: 'danger small', role: 'alert' }, 'Hier versuchen sehr viele Geräte, sich zu verbinden. Vielleicht stört jemand absichtlich. Schließ die Suche und versucht es woanders noch einmal.')]
+      : found.length ? [] : [h('p', { class: 'muted searching', role: 'status' }, 'Suche läuft …')]));
   };
-  const change = ({ detail: { type, conv } }) => { if (type === 'nearby') draw(); if (type === 'paired') { s.close(); ctx.go(`chat/${conv}`, { replace: true }); toast(`${m.displayName(conv)} ist jetzt dein Kontakt`); } };
+  const change = ({ detail: { type, conv } }) => { if (type === 'nearby') draw(); if (type === 'paired') { paired = true; s.close(); ctx.go(`chat/${conv}`, { replace: true }); toast(`${m.displayName(conv)} ist jetzt dein Kontakt${was ? '' : '. Chatten über Bluetooth ist jetzt an.'}`); } };
   const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Lies den Code auf beiden Handys vor. Nur wenn er gleich ist, seid ihr direkt miteinander verbunden.'), list),
-    { title: 'In der Nähe', onclose: () => { m.removeEventListener('change', change); m.searchNearby(false); } });
+    { title: 'In der Nähe', onclose: () => { m.removeEventListener('change', change); m.searchNearby(false); if (!was && !paired) m.setSettings({ near: false }).catch(() => {}); } });
   m.addEventListener('change', change); m.searchNearby(true); draw();
 }
 
