@@ -58,6 +58,8 @@ export const native = bridge ? {
   /** Die Hülle zeigt die Dateien aus der App; Einladungslinks brauchen eine Adresse, die auch im Browser funktioniert. */
   home: 'https://detlev-funke.github.io/accanto/',
   radio: createRadio(), place: createPlace(), on, visible: true,
+  /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
+  staysAwake: !bridge.qr,
   async ready() { const info = await call('ready'); native.radio.state = info.radio; on('visible', e => { native.visible = e.on; }); return info; },
   share: text => call('share', { text }),
   notify: (tag, title, text, path) => call('notify', { tag, title, text, path }), clear: tag => call('notify.clear', { tag }),

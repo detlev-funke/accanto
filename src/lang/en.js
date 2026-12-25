@@ -608,6 +608,7 @@ export default {
   'meldet sich gerade nicht': 'no signal right now',
   'Noch niemand zu sehen': 'No one in sight yet',
   'Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts, sonst können dich die anderen nicht finden.': 'Accanto can’t see your location. Allow it in your device’s settings, or the others won’t be able to find you.',
+  'Dein Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Geräts ein, dann geht es von selbst weiter.': 'Location is turned off. Turn it on in your device settings and this will pick up on its own.',
   'Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.': 'Waiting for someone to join in. Until then, no one knows where you are.',
   'Dein Standort wird gesucht …': 'Finding your location…',
   'Dein Standort ist gerade ungenau. Draußen wird es besser.': 'Your location is a bit vague right now. It gets better outdoors.',

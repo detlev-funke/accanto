@@ -75,7 +75,7 @@ export function render(root, _params, ctx) {
         if (want && !await native.radio.permit()) throw new Error(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'));
         await m.setSettings({ near: want });
       }),
-      change('background', t('Im Hintergrund erreichbar'), t('Accanto läuft weiter, wenn du es schließt, und meldet neue Nachrichten. Das kostet etwas Akku, und Android zeigt dafür dauerhaft einen Hinweis.'), async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); })),
+      native.staysAwake && change('background', t('Im Hintergrund erreichbar'), t('Accanto läuft weiter, wenn du es schließt, und meldet neue Nachrichten. Das kostet etwas Akku, und Android zeigt dafür dauerhaft einen Hinweis.'), async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); }) || ''),
       on && ['off', 'denied', 'unsupported'].includes(state) ? h('p', { class: 'danger small' }, { off: t('Bluetooth ist ausgeschaltet.'), denied: t('Accanto darf Bluetooth nicht benutzen.'), unsupported: t('Dieses Gerät kann kein Bluetooth, wie Accanto es braucht.') }[state]) : '');
   }
   async function drawGallery() {

@@ -1,5 +1,6 @@
 /* Grundfarben, Typografie und gemeinsame Bausteine. Hell/Dunkel folgt dem System. */
 @font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700-ext.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 
 :root {
   color-scheme: light dark;

@@ -5,7 +5,7 @@ import { lang, t } from './lang.js';
 import { plural } from './parts.js';
 
 const KEY = 'accanto-emoji';
-const NAMES = ['de', 'en']; // Namen und Suchwörter gibt es in diesen Sprachen, sonst englisch (dev/build-emoji.mjs)
+const NAMES = ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'uk']; // Namen und Suchwörter gibt es in diesen Sprachen, sonst englisch (dev/build-emoji.mjs)
 let data;
 const load = () => data ??= fetch(new URL(`../data/emoji-${NAMES.includes(lang()) ? lang() : 'en'}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`Status ${r.status}`); return r.json(); })
   .then(groups => groups.map(({ g, e }) => ({ name: t(g), items: e.map(([emoji, text]) => ({ emoji, text, find: normalize(text) })) })))

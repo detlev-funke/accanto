@@ -137,3 +137,4 @@ a.btn { text-decoration: none; }
 .near-card { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--brand-soft); text-align: center; } .near-code { font: 700 2.2rem/1.1 var(--display); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
+@media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } }

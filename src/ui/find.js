@@ -22,7 +22,7 @@ export function watchFinding({ m, platform: { place } }) {
     if (want === running) return;
     running = want; heading = null; blocked = false;
     if (!want) return place.stop();
-    place.start({ onfix: fix => { if (blocked) blocked = false; m.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: () => { blocked = true; changed(); } })
+    place.start({ onfix: fix => { if (blocked) blocked = false; m.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: off => { blocked = off ? 'off' : true; changed(); } })
       .catch(() => { blocked = true; changed(); });
   };
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'find' || type === 'account') check(); });
@@ -102,11 +102,12 @@ function sharing(box, { m }, id) {
       rows.replaceChildren(...lines.map(([pid, name, place, since]) => h('li', { class: 'row' }, avatar(pid, name), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, name), h('span', { class: 'block' }, place), since && h('span', { class: 'block muted small' }, since)))));
       field.setAttribute('aria-label', lines.map(l => `${l[1]}: ${l[2]}`).join('. ') || t('Noch niemand zu sehen'));
     }
-    const text = blocked ? t('Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts, sonst können dich die anderen nicht finden.')
+    const text = blocked === 'off' ? t('Dein Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Geräts ein, dann geht es von selbst weiter.')
+      : blocked ? t('Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts, sonst können dich die anderen nicht finden.')
       : !people.length ? t('Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.')
       : !view.me ? t('Dein Standort wird gesucht …') : view.me.acc > 100 ? t('Dein Standort ist gerade ungenau. Draußen wird es besser.') : heading === null && placed.length ? t('Oben ist Norden.') : '';
     if (note.textContent !== text) note.textContent = text;
-    note.classList.toggle('danger', blocked);
+    note.classList.toggle('danger', !!blocked);
     until.textContent = t('Du teilst bis {time}, solange Accanto offen ist.', { time: fmtTime(view.until) });
   };
 }

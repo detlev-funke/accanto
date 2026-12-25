@@ -7,6 +7,14 @@
 export const LANGS = [
   { id: 'de', name: 'Deutsch' },
   { id: 'en', name: 'English' },
+  { id: 'es', name: 'Español' },
+  { id: 'fr', name: 'Français' },
+  { id: 'it', name: 'Italiano' },
+  { id: 'nl', name: 'Nederlands' },
+  { id: 'pl', name: 'Polski' },
+  { id: 'pt', name: 'Português' },
+  { id: 'tr', name: 'Türkçe' },
+  { id: 'uk', name: 'Українська' },
 ];
 const SOURCE = 'de', FALLBACK = 'en', KEY = 'accanto-sprache';
 const RTL = /^(ar|fa|he|ur)\b/;

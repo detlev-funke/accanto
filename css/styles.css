@@ -7,6 +7,11 @@
 @font-face { font-family: 'Msg Suetterlin'; src: url('../fonts/suetterlin.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Technik'; src: url('../fonts/technik.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Herzlich'; src: url('../fonts/herzlich.woff2') format('woff2'); font-display: swap; }
+/* Polnisch, Türkisch und andere; nur geladen, wenn solche Buchstaben vorkommen */
+@font-face { font-family: 'Msg Mittelerde'; src: url('../fonts/mittelerde-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Schwung'; src: url('../fonts/schwung-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Schwung'; src: url('../fonts/schwung-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Herzlich'; src: url('../fonts/herzlich-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 
 /* --s-line: Zeilenhöhe in em, --s-base: Abstand Zeilenoberkante → Schreiblinie in em (für das Schulheft) */
 .msg-style { --s-font: var(--body); --s-size: 1rem; --s-line: 1.4; --s-base: 1.16; color: var(--msg-ink); }

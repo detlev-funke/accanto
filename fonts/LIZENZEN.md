@@ -14,6 +14,8 @@ Alle Schriften dürfen eingebettet und weiterverteilt werden. Lizenztexte: `lize
 | `suetterlin.woff2` | Sütterlin | Accanto Suetterlin, abgeleitet von `wesu` | Walter Entenmann (Original) | [LPPL 1.3c](lizenzen/LPPL-1.3c.txt) | [CTAN: schulschriften](https://ctan.org/pkg/schulschriften) |
 
 Die OFL-Dateien mit npm-Quelle sind unverändert die lateinischen Teilschriften aus den genannten Paketen (Dateiname geändert, Schriftname nicht).
+`…-ext.woff2` und `…-kyrillisch.woff2` sind weitere Teilschriften derselben Schriften für Polnisch, Türkisch, Ukrainisch und andere, ebenso unverändert
+(Bricolage Grotesque, Great Vibes und Merienda aus Version 6.0.0, Uncial Antiqua aus 5.3.1). Share Tech Mono hat keine; dort springt die Schrift des Geräts ein.
 
 ## Sütterlin
 

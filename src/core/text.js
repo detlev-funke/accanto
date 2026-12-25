@@ -53,7 +53,7 @@ export const replaceEmoticons = text => text.replace(EMOTICON, s => EMOTICONS[s]
 
 export const isEmojiOnly = text => /^(?:\s*(?:\p{RI}\p{RI}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?(?:[\u{E0020}-\u{E007F}]+)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*)){1,6}\s*$/u.test(text);
 
-const foldChar = c => c.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+const foldChar = c => c.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').replace(/ß/g, 'ss');
 export const normalize = text => foldChar(text);
 export const words = query => normalize(query).split(/\s+/).filter(Boolean);
 

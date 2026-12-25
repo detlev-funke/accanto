@@ -60,7 +60,7 @@ export const LANGUAGES = Object.freeze(Object.entries({
 const MAX = 40;
 const tidy = text => [...String(text ?? '').normalize('NFC').replace(/\p{Cf}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim()].slice(0, MAX).join('').trim();
 /** Schreibweisen zusammenführen: Groß und klein, Leerraum, Bindestriche, ß. Umlaute bleiben, sonst träfen sich „drücken“ und „drucken“. */
-const fold = text => tidy(text).normalize('NFKC').toLowerCase().replace(/ß/g, 'ss').replace(/[\s\p{Pd}]+/gu, ' ').trim();
+const fold = text => tidy(text).normalize('NFKC').replace(/[İı]/g, 'i').toLowerCase().replace(/ß/g, 'ss').replace(/[\s\p{Pd}]+/gu, ' ').trim();
 const byText = new Map(CATALOG.map(c => [fold(c.text), c]));
 
 /**

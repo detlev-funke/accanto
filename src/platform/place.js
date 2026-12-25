@@ -9,13 +9,13 @@ function turned(e) {
 }
 
 export const place = {
-  /** onfix({lat, lon, acc}), onheading(Grad), onblocked(): kein Zugriff auf den Standort */
+  /** onfix({lat, lon, acc}), onheading(Grad), onblocked(aus): kein Zugriff auf den Standort; aus: Er ist am ganzen Gerät ausgeschaltet */
   async start({ onfix, onheading, onblocked }) {
     onHeading = onheading;
     if (native?.place) {
       Object.assign(native.place, { onfix, onheading });
-      const { ok } = await native.place.start();
-      if (!ok) onblocked();
+      const { ok, off } = await native.place.start().catch(e => { if (e.code === 'off') return { off: true }; throw e; });
+      if (!ok) onblocked(!!off);
       return;
     }
     addEventListener(absolute, turned);
