@@ -1,4 +1,5 @@
 // QR-Codes erzeugen (ISO 18004: Byte-Modus, Fehlerkorrektur M, Version 1–15) und mit der Kamera lesen.
+import { native } from './native.js';
 
 // Je Version (Index 0 = Version 1) für Stufe M: Korrekturbytes je Block und Anzahl der Blöcke
 const ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24];
@@ -193,12 +194,20 @@ export function qrSvg(text) {
 }
 
 export async function canScan() {
+  if (native?.scan) return true;
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.BarcodeDetector) return false;
   return (await BarcodeDetector.getSupportedFormats().catch(() => [])).includes('qr_code');
 }
 
 /** Zeigt die Kamera im <video> und liefert den ersten gelesenen Code. Abbruch über das Signal wirft AbortError. */
 export async function scan(video, signal) {
+  if (native?.scan) {
+    signal?.throwIfAborted();
+    const text = await native.scan(signal).catch(e => { throw new Error(e.message, { cause: e }); });
+    if (text !== null) return text;
+    video.closest('dialog')?.close(); // im Bild der Hülle abgebrochen
+    throw new DOMException('Abgebrochen', 'AbortError');
+  }
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });

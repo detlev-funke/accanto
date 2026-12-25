@@ -35,6 +35,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.accanto.link.Beacon;
 import org.accanto.link.Budget;
 import org.accanto.link.Link;
 import org.accanto.link.Seen;
@@ -45,7 +46,7 @@ import org.accanto.link.Seen;
  */
 @SuppressLint("MissingPermission") // geprüft in state(); entzogene Rechte fängt guard() ab
 final class Radio {
-  static final UUID SERVICE = UUID.fromString("0eeb99de-80d8-4787-9bca-eb828c5dd721"), CHANNEL = UUID.fromString("b503b529-0113-4355-9fa6-e4dfa9f5a186"),
+  static final UUID SERVICE = Beacon.SERVICE, CHANNEL = UUID.fromString("b503b529-0113-4355-9fa6-e4dfa9f5a186"),
       CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
   static final String TAG = "AccantoFunk";
   private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
@@ -217,10 +218,12 @@ final class Radio {
       BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
       if (a == null) return;
       ads.add(this);
-      // 3 (Flags) + 2 + 16 (UUID) + 6 (Kennung) = 27 von 31 Byte; Kennung als Service-Daten, kein Name, keine Scan-Antwort
+      // 3 (Flags) + 2 + 16 (UUID) + 6 (Kennung) = 27 von 31 Byte; Kennung als Service-Daten, kein Name.
+      // Die Scan-Antwort nennt dieselbe Kennung als UUID (18 Byte), denn darauf sucht das iPhone
       a.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
               .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(),
-          new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(new ParcelUuid(SERVICE), Hex.decode(id)).build(), this);
+          new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(new ParcelUuid(SERVICE), Hex.decode(id)).build(),
+          new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceUuid(new ParcelUuid(Beacon.uuid(id))).build(), this);
     }
     void stop() {
       ads.remove(this);
@@ -262,7 +265,8 @@ final class Radio {
     scan = next;
     try {
       // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
-      s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build()),
+      s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build(),
+              new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE), new ParcelUuid(Beacon.MASK)).build()), // iPhones
           new ScanSettings.Builder().setScanMode(mode).build(), next);
     } catch (RuntimeException e) { scan = null; throw e; }
   }
@@ -275,10 +279,17 @@ final class Radio {
       if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Log.w(TAG, "Suche ließ sich nicht beenden"); }
     }
     @Override public void onScanResult(int type, ScanResult r) {
-      ScanRecord record = r.getScanRecord();
-      byte[] data = record == null ? null : record.getServiceData(new ParcelUuid(SERVICE));
-      if (data == null || data.length != ID_LENGTH) return;
-      post(() -> { String who = Hex.encode(data); if (scan == this && !who.equals(id) && seen.hit(who, r.getDevice(), now())) events.seen(who, r.getRssi()); });
+      String who = read(r.getScanRecord());
+      if (who == null) return;
+      post(() -> { if (scan == this && !who.equals(id) && seen.hit(who, r.getDevice(), now())) events.seen(who, r.getRssi()); });
+    }
+    /** Kennung aus den Service-Daten (Android) oder aus der Dienst-UUID (iPhone). */
+    private static String read(ScanRecord record) {
+      if (record == null) return null;
+      byte[] data = record.getServiceData(new ParcelUuid(SERVICE));
+      if (data != null) return data.length == ID_LENGTH ? Hex.encode(data) : null;
+      if (record.getServiceUuids() != null) for (ParcelUuid u : record.getServiceUuids()) { String id = Beacon.id(u.getUuid()); if (id != null) return id; }
+      return null;
     }
     @Override public void onScanFailed(int code) {
       post(() -> {

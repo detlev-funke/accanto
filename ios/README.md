@@ -1,0 +1,103 @@
+# iPhone-Hülle
+
+Dünne App in Swift, nur mit Apples eigenen Bibliotheken, ab iOS 16. Sie zeigt die Web-App aus dem App-Paket in einer WKWebView und gibt ihr Bluetooth, Fotos, Benachrichtigungen, Standort und
+einen QR-Leser. Die Brücke ist dieselbe wie in `android/`. Verschlüsselt wird allein im JS-Kern, die Hülle sieht nur Geheimtext und protokolliert keine Inhalte.
+
+**Stand:** Verbindungslogik und Funkformat sind unter Linux getestet. Auf einem echten iPhone lief die App noch nie; ob sie baut und startet, zeigt der Ablauf „iPhone“ auf GitHub.
+
+## Was man braucht
+
+| Ziel | Mac | Apple-Konto |
+|---|---|---|
+| Prüfen, ob es baut, und ein Bild sehen | nein, GitHub baut (`.github/workflows/ios.yml`) | nein |
+| Auf dem eigenen iPhone ausprobieren | ja, mit Xcode ab 16 | kostenlos; höchstens 3 Geräte, nach 7 Tagen neu aufspielen |
+| An andere verteilen (TestFlight, App Store) | ja | Apple Developer Program, 99 USD im Jahr |
+
+Eine Datei zum Herunterladen und Installieren wie das APK gibt es für iPhones nicht.
+
+## Bauen
+
+```sh
+ios/test.sh                               # Verbindungslogik; geht auch unter Linux mit Swift
+ios/build.sh                              # für den Simulator, ohne Signatur
+ios/simulator.sh <Accanto.app> <Ordner>   # startet sie zweimal, prüft die Selbstauskunft, macht Bilder
+ACCANTO_TEAM=ABCDE12345 ios/build.sh iphone
+```
+
+Fürs eigene iPhone am einfachsten: `ios/Accanto.xcodeproj` öffnen, unter „Signing & Capabilities“ das eigene Team wählen, iPhone anstecken, Entwicklermodus einschalten, Start drücken.
+Ist die Kennung `org.accanto.app` vergeben, dort eine eigene eintragen (in `build.sh`: `ACCANTO_BUNDLE`). Das Team nicht einchecken.
+
+Die Projektdatei ist von Hand geschrieben und lesbar. Neue Dateien in `App/` und `Link/Sources/` nimmt Xcode von selbst auf. Ins Paket kommen genau die `FILES` aus `sw.js` (`web.sh`).
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `Link/` | Verbindungslogik ohne UIKit und CoreBluetooth als Swift-Paket mit Tests; Gegenstück zu `org/accanto/link` |
+| `App/App`, `Shell` | Start und Fenster; das Dauerhafte: WebView, Brücke, Funk, Standort |
+| `App/Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
+| `App/WebFiles` | liefert die Web-App unter `accanto://accanto.localhost/` |
+| `App/Radio`, `Central`, `Host`, `Pipe` | Werben, Suchen, Anwählen; GATT in beide Richtungen, L2CAP |
+| `App/Place`, `Gallery`, `Notes`, `Scanner` | Standort, Fotos und Dateien, Benachrichtigungen, QR-Code |
+| `App/Probe` | nur im Debug-Bau: Selbstauskunft für `simulator.sh` |
+
+Unterschiede zur Android-Brücke: `qr.scan {}` → `{text}` (null bei Abbruch) und `qr.stop {}`, weil Safari keinen BarcodeDetector hat. `seen.rssi` kann null sein. `background` behält nur bestehende Verbindungen (siehe unten).
+
+**Eigene Adresse.** WebKit behandelt Seiten aus einem `WKURLSchemeHandler` ab iOS 16 als sicheren Kontext; das ist Voraussetzung für Mikrofon, `crypto.subtle` und `navigator.locks`. Die Adresse braucht einen
+Hostnamen, sonst scheitert die Aufnahme, und er darf nicht genau `localhost` heißen, weil die Seite dann den Entwicklungsserver sucht. `simulator.sh` prüft das alles samt IndexedDB über einen Neustart hinweg.
+
+**Sprachnachrichten.** iPhones nehmen AAC in MP4 auf, das spielt Chrome ab. Android nimmt ebenfalls AAC, wenn seine WebView es kann, sonst WebM/Opus; das spielen iPhones verlässlich erst ab iOS 17.4.
+
+## Funk
+
+Pakete und GATT-Dienst stehen in `android/README.md`; `Link/Tests` vergleicht den Mitschnitt `android/test/funkformat.txt` Byte für Byte.
+
+iPhones dürfen nur Dienst-UUIDs und einen Namen werben. Die Kennung steckt deshalb in der UUID (`0eeb99de-80d8-4787-9bca-<Kennung>`, 18 von 28 Byte). Als Name wäre sie unsicher: Er steht in der
+Scan-Antwort, und iOS kürzt ihn, wenn der Platz nicht reicht.
+
+| | Accanto auf beiden offen | iPhone im Hintergrund oder gesperrt |
+|---|---|---|
+| iPhone und iPhone | finden, verbinden, senden | finden sich nicht |
+| iPhone und Android | finden, verbinden, senden | finden sich nicht; das Android-Gerät darf im Hintergrund sein, solange Accanto auf dem iPhone offen ist |
+
+**Warum im Hintergrund nicht?** iOS wirbt dort weder Namen noch UUIDs lesbar, sondern nur in einem eigenen Format, das allein iPhones verstehen, die gezielt nach dieser UUID suchen. Unsere kennt vorher niemand, denn sie wechselt.
+Eine feste UUID fände ein Android-Gerät auch nicht und verriete jedem iPhone in der Nähe, dass hier Accanto läuft. Deshalb wirbt und sucht die App nur, solange sie zu sehen ist.
+
+**Bestehende Verbindungen** enden etwa 20 s nach dem Verlassen der App. Mit „Im Hintergrund erreichbar“ bleiben sie, bis Daten kommen und die Seite sie nicht annimmt: iOS hält die WebView an, dann legt
+die Hülle nach etwa 15 s auf, statt Empfang vorzutäuschen. **Auf Meldungen im Hintergrund ist auf dem iPhone kein Verlass**, weder über Bluetooth noch über Relays; Nachrichten kommen, wenn man die App öffnet.
+Push bräuchte einen Server, der weiß, wer wann Post bekommt.
+
+**State Restoration** ist weggelassen: iOS könnte die beendete App mit ihren Verbindungen wecken, aber deren Schlüssel lebten in der Seite und sind weg.
+
+## Privatsphäre
+
+- Accanto sendet nur die wechselnde Kennung, keinen Namen. Der Dienst verschwindet, sobald der Funk aus ist.
+- Die Bluetooth-Adresse wechselt iOS nach eigenem Takt, nicht mit unserer Kennung. Wer dauernd mithört, kann alte und neue Kennung verknüpfen, solange die Adresse bleibt.
+- Wer sich verbindet, erreicht auch die Bluetooth-Dienste, die iOS selbst anbietet. Eine App kann sie nicht abschalten; was sie verraten (etwa Gerätename oder Modell), ist mit nRF Connect zu prüfen.
+- Die Datenbank der WebView ist von iCloud- und Finder-Sicherungen ausgenommen. Auf ein neues iPhone kommt das Konto also nur mit dem geheimen Schlüssel.
+- `PrivacyInfo.xcprivacy`: keine Daten an uns, kein Tracking; einziger Grund ist das Messen von Zeitabständen.
+
+## Weitere Grenzen
+
+- Einladungslinks öffnen Safari, nicht die App; dort den Link kopieren und in Accanto einfügen. Direkt ginge es nur mit bezahltem Konto und einer Datei auf oberster Ebene der Domain.
+- Bilder landen in „Fotos“, anderes in „Dateien“ → „Auf meinem iPhone“ → „Accanto“. Mit der App löscht iOS auch diesen Ordner.
+- Bei Platzmangel darf iOS Daten von WebViews räumen. Den geheimen Schlüssel also sichern.
+- Für iOS 26 berichten Entwickler von gekürzten Werbedaten und vom iPhone 17 von Lücken bei der Suche ohne Filter. Unsere Werbung sollte das nicht treffen, die Suche vielleicht.
+- Für den App Store sind noch nötig: Datenschutzerklärung, Angaben zur Verschlüsselung (Export), Bilder und Meldewege für Inhalte von anderen.
+
+## Nur auf echten Geräten prüfbar
+
+Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 oder 17, eines mit dem neuesten) und ein Android-Gerät:
+
+- [ ] Start, Hell/Dunkel, Drehen, Tastatur, Wischen zurück: nichts liegt unter Kerbe oder Tastatur
+- [ ] App beenden, iPhone neu starten: Konto und Gespräche sind noch da
+- [ ] Rechte: Jede Frage kommt erst beim Benutzen, auf Deutsch und Englisch; nach Ablehnen erklärt die App den Weg
+- [ ] QR-Code scannen, abbrechen, fremden Code zeigen
+- [ ] Sprachnachricht iPhone → Android und zurück, auch auf iOS 16
+- [ ] Bild empfangen und in „Fotos“ sehen, auch mit „Eingeschränkter Zugriff“; PDF in „Dateien“
+- [ ] Flugmodus an, Bluetooth an: iPhone/iPhone und iPhone/Android finden sich in beide Richtungen, Text und großes Bild kommen an
+- [ ] nRF Connect: Werbung enthält nur die UUID; nach 15 min eine andere; was steht in den Diensten von iOS selbst?
+- [ ] App verlassen: Die Gegenseite sieht das Ende nach etwa 20 s; nach dem Zurückkehren verbinden sich beide wieder
+- [ ] „Im Hintergrund erreichbar“: wie lange hält die Verbindung wirklich, was kostet sie an Akku?
+- [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen: Verbindung kommt von selbst zurück
+- [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer; Ortungsdienste aus und nur ungefährer Standort werden erklärt

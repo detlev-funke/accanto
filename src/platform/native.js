@@ -1,4 +1,4 @@
-// Brücke zur nativen Hülle (android/). Im Browser ist native null, dort bleibt alles beim Alten.
+// Brücke zur nativen Hülle (android/, ios/). Im Browser ist native null, dort bleibt alles beim Alten.
 // Aufrufe: accantoNative.call(id, methode, json); Antworten und Ereignisse kommen über window.accantoEvent(json). Binärdaten als Base64.
 import { fromBase64, toBase64 } from '../core/bytes.js';
 
@@ -43,14 +43,31 @@ function createRadio() {
   return radio;
 }
 
+/** Standort und Blickrichtung. start() liefert {ok, blocked?} und wirft mit code „off“, wenn der Standort ausgeschaltet ist; er meldet sich dann, sobald es doch geht. */
+function createPlace() {
+  const place = {
+    onfix: null, onheading: null, // ({lat, lon, acc, at}), (Grad)
+    start: () => call('place.start'), stop: () => call('place.stop'),
+  };
+  on('place', ({ lat, lon, acc, at }) => place.onfix?.({ lat, lon, acc, at }));
+  on('heading', ({ deg }) => place.onheading?.(deg));
+  return place;
+}
+
 export const native = bridge ? {
   /** Die Hülle zeigt die Dateien aus der App; Einladungslinks brauchen eine Adresse, die auch im Browser funktioniert. */
   home: 'https://detlev-funke.github.io/accanto/',
-  radio: createRadio(), on, visible: true,
+  radio: createRadio(), place: createPlace(), on, visible: true,
   async ready() { const info = await call('ready'); native.radio.state = info.radio; on('visible', e => { native.visible = e.on; }); return info; },
   share: text => call('share', { text }),
   notify: (tag, title, text, path) => call('notify', { tag, title, text, path }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
+  /** Nur auf dem iPhone, dessen WebView keine Codes lesen kann: ein eigenes Bild der Hülle. Liefert den Text oder null bei Abbruch. */
+  scan: bridge.qr ? async signal => {
+    const stop = () => call('qr.stop').catch(() => {});
+    signal?.addEventListener('abort', stop);
+    try { return (await call('qr.scan')).text; } finally { signal?.removeEventListener('abort', stop); }
+  } : null,
 } : null;
 
 /** Empfangene Bilder gehen ohne Umweg in die Galerie des Handys. */

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>$(DEVELOPMENT_LANGUAGE)</string>
+  <key>CFBundleDisplayName</key><string>Accanto</string>
+  <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+  <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+  <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+  <key>LSRequiresIPhoneOS</key><true/>
+
+  <!-- Bestehende Bluetooth-Verbindungen dürfen die App im Hintergrund wecken; genutzt nur mit „Im Hintergrund erreichbar“ -->
+  <key>UIBackgroundModes</key>
+  <array><string>bluetooth-central</string><string>bluetooth-peripheral</string></array>
+
+  <!-- Die Texte stehen in de.lproj und en.lproj; diese hier gelten, falls keiner davon passt -->
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Accanto findet deine Kontakte in der Nähe und schickt Nachrichten direkt von Handy zu Handy.</string>
+  <key>NSCameraUsageDescription</key><string>Mit der Kamera scannst du Einladungen und machst Bilder zum Verschicken.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Accanto legt empfangene Bilder in deine Fotos und zeigt sie von dort. „Eingeschränkter Zugriff“ genügt.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Dein Standort hilft Freunden, dich auf Events zu finden, wenn du ihn teilst. Nur solange Accanto offen ist.</string>
+  <key>NSLocationTemporaryUsageDescriptionDictionary</key>
+  <dict><key>Freunde</key><string>Mit dem ungefähren Standort lässt sich im Gedränge niemand finden.</string></dict>
+
+  <!-- Gespeicherte Dateien erscheinen in „Dateien“ unter „Auf meinem iPhone“ -->
+  <key>UIFileSharingEnabled</key><true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+  <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key><true/>
+
+  <key>UILaunchScreen</key>
+  <dict><key>UIColorName</key><string>Paper</string></dict>
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key>
+    <dict>
+      <key>UIWindowSceneSessionRoleApplication</key>
+      <array>
+        <dict>
+          <key>UISceneConfigurationName</key><string>Fenster</string>
+          <key>UISceneDelegateClassName</key><string>$(PRODUCT_MODULE_NAME).Scene</string>
+        </dict>
+      </array>
+    </dict>
+  </dict>
+  <key>UISupportedInterfaceOrientations</key>
+  <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+</dict>
+</plist>

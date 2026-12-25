@@ -31,6 +31,7 @@ final class Shell {
 
   final Context app;
   final Radio radio;
+  final Place place;
   final Bridge bridge;
   private final MutableContextWrapper context;
   private WebView web;
@@ -44,6 +45,7 @@ final class Shell {
     context = new MutableContextWrapper(app);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
+    place = new Place(app, bridge);
     WebView.setWebContentsDebuggingEnabled(debug());
     // Einen Service Worker braucht die App hier nicht (alles liegt im APK); er bekäme sonst eigene Netzanfragen
     ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
@@ -155,6 +157,7 @@ final class Shell {
     if (visible == on) return;
     visible = on;
     radio.visible(on);
+    place.visible(on);
     bridge.visible(on);
   }
 
@@ -206,6 +209,17 @@ final class Shell {
     if (radio.bluetoothOn() && !radio.located()) launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS), x -> radioAnswer(r)); else radioAnswer(r);
   }
   private void radioAnswer(Radio.Result<Object> r) { radio.refresh(); r.ok(Bridge.json("radio", radio.state(), "blocked", blocked(Radio.permissions()))); }
+
+  void startPlace(Radio.Result<Object> r) {
+    place.start();
+    if (place.permitted()) place(r); else queue(new Question(Place.RIGHTS, null, x -> place(r)));
+  }
+  private void place(Radio.Result<Object> r) {
+    boolean ok = place.permitted();
+    place.again();
+    if (ok && !place.on()) { r.fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Handys ein."); return; }
+    r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.RIGHTS)));
+  }
 
   void permitNotes(Radio.Result<Object> r) {
     String[] rights = Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.POST_NOTIFICATIONS} : new String[0];

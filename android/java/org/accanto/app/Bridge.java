@@ -15,7 +15,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js */
-final class Bridge implements Radio.Events {
+final class Bridge implements Radio.Events, Place.Events {
   private static final int MAX_WAITING = 200;
 
   static final class Fail extends Exception {
@@ -67,9 +67,12 @@ final class Bridge implements Radio.Events {
   @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), false); }
   @Override public void closed(int link) { emit(json("t", "closed", "link", link), false); }
 
+  @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
+  @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }
+
   /** Die Seite wird (neu) geladen; beliebiger Thread. */
   void newPage() { page.incrementAndGet(); main.post(this::forget); }
-  private void forget() { shell.loading(); if (ready) { ready = false; shell.radio.stop(null); } }
+  private void forget() { shell.loading(); shell.place.stop(); if (ready) { ready = false; shell.radio.stop(null); } }
 
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
@@ -105,6 +108,8 @@ final class Bridge implements Radio.Events {
       case "radio.connect": radio.connect(radioId(a), as("link", r)); break;
       case "radio.send": radio.send(a.getInt("link"), data(a), r); break;
       case "radio.close": radio.close(a.getInt("link"), () -> r.ok(null)); break;
+      case "place.start": ui(r, () -> shell.startPlace(r)); break;
+      case "place.stop": ui(r, () -> { shell.place.stop(); r.ok(null); }); break;
       case "gallery.save": {
         String name = a.optString("name"), mime = a.optString("mime");
         byte[] d = data(a);

@@ -10,7 +10,7 @@ Nötig: JDK 17 oder neuer, Android-SDK mit `build-tools` und `platforms/android-
 ```sh
 ANDROID_HOME=~/Android/Sdk android/build.sh     # → ~/.cache/accanto/accanto.apk (Debug, Wegwerfschlüssel daneben)
 adb install -r ~/.cache/accanto/accanto.apk
-android/test.sh                                 # Verbindungslogik, ohne Gerät
+android/test.sh                                 # Verbindungslogik und Funkformat, ohne Gerät
 ```
 
 `ACCANTO_OUT` = andere Ausgabedatei. Für eine Veröffentlichung `ACCANTO_KEYSTORE` und `ACCANTO_KEYSTORE_PASS` setzen. Den Schlüssel gut aufheben: Mit einem anderen
@@ -20,22 +20,27 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 
 | Datei | Aufgabe |
 |---|---|
-| `org/accanto/link/` | Verbindungslogik ohne Android: `Link` (Rahmen, Bestätigung, Wiederholung, Lebenszeichen), `Seen`, `Budget`, `PacketStream` |
+| `org/accanto/link/` | Verbindungslogik ohne Android: `Link` (Rahmen, Bestätigung, Wiederholung, Lebenszeichen), `Seen`, `Budget`, `PacketStream`, `Beacon` (Kennung in der Dienst-UUID), `Track` (Takt von Standort und Kompass) |
 | `Shell` | Einmal je Prozess: WebView, Brücke, Funk. Überlebt das Fenster, solange der Dienst läuft |
 | `MainActivity` | Fenster, Ränder, Tastatur, Antworten auf Rückfragen |
 | `Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
 | `Pages`, `Assets`, `Requests` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
+| `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
 `notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
+**Standort:** `place.start {}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
+`{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
+
 ## Funkformat
 
-**Werbung** (verbindbar, klassisch, 27 von 31 Byte): Flags 3 + Service-Daten 2 + 16 + 6. UUID `0eeb99de-80d8-4787-9bca-eb828c5dd721`, Inhalt die 6-Byte-Kennung. Kein Name, keine Scan-Antwort.
-Eine UUID-Liste passt nicht mehr daneben, deshalb filtert die Suche auf die Service-Daten. Jede neue Kennung ist eine neue Werbung mit neuer zufälliger Geräteadresse; die alte endet, sobald die neue läuft.
+**Werbung** (verbindbar, klassisch, 27 von 31 Byte): Flags 3 + Service-Daten 2 + 16 + 6. UUID `0eeb99de-80d8-4787-9bca-eb828c5dd721`, Inhalt die 6-Byte-Kennung. Kein Name.
+Eine UUID-Liste passt nicht mehr daneben. Sie steht in der Scan-Antwort (18 Byte): dieselbe UUID, deren letzte 6 Byte die Kennung sind, also `0eeb99de-80d8-4787-9bca-<Kennung>`.
+iPhones können keine Service-Daten werben und senden nur diese UUID. Die Suche hat deshalb zwei Filter: Service-Daten und UUID mit Maske. Jede neue Kennung ist eine neue Werbung mit neuer zufälliger Geräteadresse; die alte endet, sobald die neue läuft.
 
 **GATT:** ein Dienst (dieselbe UUID) mit einem Kanal `b503b529-0113-4355-9fa6-e4dfa9f5a186`: Schreiben hin, Benachrichtigen zurück, MTU bis 517.
 
@@ -55,6 +60,8 @@ Der Strom ist eine Folge von Rahmen `[Länge:4][Daten]`, 1 Byte bis 256 KiB. Hö
 der Wechsel des Weges mitten im Rahmen nicht. Ab 8 KiB Rückstand kommt L2CAP dazu (Pakete dort als `[Länge:2][Paket]`); fällt es aus, geht es über GATT weiter.
 Grenzen: 6 Verbindungen, davon 4 eingehende; je Verbindung 4 MiB Warteschlange und 1000 Rahmen je Sekunde.
 
+`test/funkformat.txt` ist ein Mitschnitt aller Pakete eines festen Gesprächs. Java und Swift (`ios/Link`) müssen ihn Byte für Byte erzeugen; `android/test.sh --neu` schreibt ihn neu, wenn sich das Format ändern soll.
+
 Wählen sich zwei gleichzeitig an, entstehen zwei Verbindungen. Welche bleibt, entscheidet der JS-Kern, denn nur er weiß, wer dahintersteckt.
 
 ## Nur auf echten Geräten prüfbar
@@ -72,3 +79,6 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Lagerfeuer mit drei und mehr Handys: alle sehen sich, Akku nach einer Stunde vergleichen, Bild ruckelt nicht
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
+- [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer gehalten; bei verstecktem Accanto verschwindet das Standortzeichen des Systems
+- [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
+- [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`

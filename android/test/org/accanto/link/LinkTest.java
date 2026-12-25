@@ -2,12 +2,15 @@ package org.accanto.link;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Random;
+import java.util.UUID;
 
 /** Kleiner Test-Lauf ohne Fremdpakete: Zwei Verbindungen über einen simulierten, launischen Funk mit künstlicher Uhr. */
 public final class LinkTest {
@@ -103,6 +106,53 @@ public final class LinkTest {
     check(p.a.link.idle() && p.b.link.idle(), "nicht leer");
   }
 
+  // ---- Mitschrift ----
+  static byte[] pattern(int n, int from) { byte[] b = new byte[n]; for (int i = 0; i < n; i++) b[i] = (byte) (from + 7 * i + (i >> 8)); return b; }
+
+  /** Fester Ablauf ohne Zufall; test/funkformat.txt hält jedes Paket fest. Die iPhone-Hülle muss dieselben Zeilen liefern (ios/Link/Tests). */
+  static final class Tape {
+    final List<String> lines = new ArrayList<>(); final java.util.ArrayDeque<Runnable> air = new java.util.ArrayDeque<>();
+    final Side a = new Side(), b = new Side(); long now = 1000; int drop;
+
+    final class Way extends Transport {
+      final String name; final int max; final boolean fast; Way back; Side from, to;
+      Way(String name, int max, boolean fast, Side from, Side to) { this.name = name; this.max = max; this.fast = fast; this.from = from; this.to = to; }
+      @Override public int max() { return max; }
+      @Override public boolean fast() { return fast; }
+      @Override public void send(byte[] p) {
+        log(name, p);
+        boolean lost = drop > 0 && drop-- > 0;
+        air.add(() -> { from.link.sent(this); if (!lost) to.link.receive(back, p); });
+      }
+    }
+    Way[] ways(String x, String y, int maxA, int maxB, boolean fast) { Way p = new Way(x, maxA, fast, a, b), q = new Way(y, maxB, fast, b, a); p.back = q; q.back = p; return new Way[]{p, q}; }
+    void log(String who, byte[] p) {
+      int sum = 0x811c9dc5; for (byte x : p) sum = (sum ^ x & 255) * 0x01000193;
+      StringBuilder s = new StringBuilder(who + " " + p.length + " " + String.format("%08x", sum) + " ");
+      for (int i = 0; i < Math.min(p.length, 12); i++) s.append(String.format("%02x", p[i]));
+      lines.add(s.toString());
+    }
+    void settle() { while (!air.isEmpty()) air.poll().run(); }
+    void wait(int ms) { now += ms; a.link.tick(); b.link.tick(); settle(); }
+
+    List<String> run() {
+      for (String id : new String[]{"000000000000", "0123456789ab", "ffffffffffff"}) { lines.add("Kennung " + id + " " + Beacon.uuid(id)); check(id.equals(Beacon.id(Beacon.uuid(id))), id); }
+      Way[] w = ways("A", "B", 60, 100, false);
+      a.link = new Link(true, pattern(8, 1), 0, w[0], a, () -> now); b.link = new Link(false, pattern(8, 0xa1), 0x0123, w[1], b, () -> now);
+      a.link.start(); settle();
+      a.link.send(pattern(1, 1), e -> {}); a.link.send(pattern(200, 2), e -> {}); settle();
+      lines.add("Verlust"); drop = 1; a.link.send(pattern(150, 3), e -> {}); settle(); wait(2_000); wait(4_000);
+      lines.add("Stille"); wait(9_000);
+      lines.add("Viel"); b.link.send(pattern(9_000, 4), e -> {}); for (int i = 0; i < 6; i++) air.poll().run();
+      log("Ausweis", PacketStream.wrap(a.link.join()));
+      Way[] f = ways("A+", "B+", 2048, 1500, true); b.link.attachFast(f[1]); a.link.attachFast(f[0]); settle();
+      lines.add("Zurück"); a.link.send(pattern(4_000, 5), e -> {}); a.link.detach(f[0]); b.link.detach(f[1]); settle();
+      lines.add("Ende"); a.link.close("fertig", true); settle();
+      check(b.got.size() == 4 && a.got.size() == 1 && Arrays.equals(a.got.get(0), pattern(9_000, 4)) && Arrays.equals(b.got.get(3), pattern(4_000, 5)) && b.closes == 1, "Ablauf " + b.got.size() + "/" + a.got.size());
+      return lines;
+    }
+  }
+
   // ---- Fälle ----
   interface Case { void run() throws Exception; }
   static int failed, count;
@@ -111,7 +161,14 @@ public final class LinkTest {
     try { c.run(); System.out.println("ok   " + name); } catch (Throwable t) { failed++; System.out.println("FEHL " + name + ": " + t); for (int i = 0; i < Math.min(4, t.getStackTrace().length); i++) System.out.println("       " + t.getStackTrace()[i]); }
   }
 
-  public static void main(String[] args) {
+  public static void main(String[] args) throws IOException {
+    Path tape = Path.of(args[0]);
+    if (args.length > 1) { Files.write(tape, new Tape().run()); System.out.println("neu geschrieben: " + tape); return; }
+    test("Funkformat wie festgehalten", () -> {
+      List<String> want = Files.readAllLines(tape), is = new Tape().run();
+      for (int i = 0; i < Math.max(want.size(), is.size()); i++) check(i < want.size() && i < is.size() && want.get(i).equals(is.get(i)), "Zeile " + (i + 1) + ": " + (i < is.size() ? is.get(i) : "fehlt"));
+    });
+
     for (int mtu : new int[]{20, 23, 100, 182, 244, 512})
       test("Zerlegung bei " + mtu + " Byte je Paket", () -> exchange(new Pair(new World(), mtu, mtu, mtu).open(), 60_000, 1, 2, mtu - 9, mtu - 8, mtu - 5, 5000, 1, 20_000));
 
@@ -277,6 +334,29 @@ public final class LinkTest {
       byte[] a = bytes(300, 1), wa = PacketStream.wrap(a), two = Arrays.copyOf(wa, wa.length * 2); System.arraycopy(wa, 0, two, wa.length, wa.length);
       PacketStream s = new PacketStream(new ByteArrayInputStream(two)); check(Arrays.equals(s.read(), a) && Arrays.equals(s.read(), a), "Inhalt");
       for (byte[] bad : new byte[][]{{}, {0, 0}, {-1, -1, 0}, {0, 5, 1}}) try { new PacketStream(new ByteArrayInputStream(bad)).read(); throw new AssertionError("angenommen"); } catch (IOException expected) { }
+    });
+
+    test("Kennung in der Dienst-UUID", () -> {
+      check(Beacon.id(Beacon.SERVICE) == null && Beacon.id(new UUID(0, 0)) == null && Beacon.id(new UUID(Beacon.SERVICE.getMostSignificantBits(), 5)) == null, "Fremdes erkannt");
+      check(Beacon.uuid("0a0b0c0d0e0f").toString().equals("0eeb99de-80d8-4787-9bca-0a0b0c0d0e0f") && Beacon.MASK.toString().equals("ffffffff-ffff-ffff-ffff-000000000000"), "Aufbau");
+    });
+
+    test("Standorte: gedrosselt, Grobes verdrängt Genaues nicht", () -> {
+      Track t = new Track(); double m = 1 / 111_195.0; // ein Meter in Grad
+      check(!t.fix(Double.NaN, 0, 5, 0) && !t.fix(91, 0, 5, 0) && !t.fix(1, 1, 0, 0), "Unsinn angenommen");
+      check(t.fix(50, 8, 10, 0) && !t.fix(50 + 20 * m, 8, 10, 1_999) && t.fix(50 + 20 * m, 8, 10, 2_000), "2 s");
+      check(!t.fix(50 + 21 * m, 8, 10, 5_000) && t.fix(50 + 21 * m, 8, 10, 12_000), "im Stehen");
+      check(t.fix(50 + 21 * m, 8, 4, 14_000), "genauer geworden");
+      check(!t.fix(50 + 900 * m, 8, 800, 17_000) && t.fix(50 + 900 * m, 8, 800, 29_000), "Funkzelle");
+      check(Math.abs(Track.distance(50, 179.9999, 50, -179.9999) - 14.3) < .1, "Datumsgrenze");
+    });
+
+    test("Blickrichtung", () -> {
+      Track t = new Track();
+      check(t.turn(-90, 0) == 270 && t.turn(0, 199) == -1 && t.turn(359.6, 200) > 359 && t.turn(.3, 500) == -1 && t.turn(361, 500) == 1 && t.turn(Double.NaN, 900) == -1, "Drosselung");
+      float[] flat = {1, 0, 0, 0, 1, 0, 0, 0, 1}, upright = {1, 0, 0, 0, 0, -1, 0, 1, 0}, east = {0, 1, 0, -1, 0, 0, 0, 0, 1};
+      check(Track.heading(flat, 0) == 0 && Track.heading(upright, 0) == 0 && Track.heading(east, 0) == 90, "Hochformat");
+      check(Track.heading(flat, 1) == 90 && Track.heading(flat, 3) == -90 && Math.abs(Track.heading(flat, 2)) == 180, "Querformat");
     });
 
     System.out.println(count - failed + " von " + count + " bestanden");

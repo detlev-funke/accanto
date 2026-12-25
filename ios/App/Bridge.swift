@@ -1,0 +1,135 @@
+import UIKit
+import WebKit
+
+/// window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js
+@MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events {
+  static let name = "accanto"
+  /// Läuft vor der Seite; `qr` sagt ihr, dass die Hülle Codes scannen kann (Safari hat keinen BarcodeDetector).
+  static let script = "window.accantoNative = { call: (id, method, args) => webkit.messageHandlers.\(name).postMessage([id, method, args]), qr: true };"
+  private static let maxWaiting = 200, maxFlight = 4 * 1024 * 1024, stalledAfter: Int64 = 15_000
+
+  /// Antwort auf einen Aufruf; gehört zu genau einer geladenen Seite.
+  @MainActor struct Reply {
+    fileprivate let bridge: Bridge, id: String, page: Int
+    func ok(_ value: [String: Any]? = nil) { send(["t": "result", "id": id, "ok": true, "value": value ?? NSNull()]) }
+    func fail(_ code: String, _ message: String) { send(["t": "result", "id": id, "ok": false, "error": message, "code": code]) }
+    func fail(_ e: Error) { let f = e as? Fail ?? Fail("failed", "Das hat nicht geklappt."); fail(f.code, f.message) }
+    /// Verpackt das Ergebnis als {key: …}.
+    func answer<T>(_ key: String, _ r: Result<T, Fail>) { switch r { case .success(let v): ok([key: v]); case .failure(let e): fail(e) } }
+    private func send(_ o: [String: Any]) { if page == bridge.page { bridge.run(o) } }
+  }
+
+  private unowned let shell: Shell
+  private var waiting: [[String: Any]] = []
+  private var page = 0 // zählt geladene Seiten: Antworten an eine frühere verfallen
+  private var ready = false
+  private var flight: [(size: Int, at: Int64)] = [] // übergeben, aber von der Seite noch nicht angenommen
+
+  init(_ shell: Shell) { self.shell = shell }
+
+  // MARK: Ereignisse
+
+  private func run(_ o: [String: Any]) {
+    guard let web = shell.web, let json = try? JSONSerialization.data(withJSONObject: o), let text = String(data: json, encoding: .utf8) else { return }
+    let mine = page
+    flight.append((text.utf8.count, shell.radio.awake))
+    web.callAsyncJavaScript("window.accantoEvent?.(e); return true", arguments: ["e": text], in: nil, in: .page) { [weak self] _ in
+      if let self, mine == self.page, !self.flight.isEmpty { self.flight.removeFirst() }
+    }
+  }
+  /// - Parameter keep: bis zum ready der Seite aufheben?
+  private func emit(_ o: [String: Any], keep: Bool = false) {
+    if ready { return run(o) }
+    if !keep { return }
+    if waiting.count >= Self.maxWaiting { waiting.removeFirst() }
+    waiting.append(o)
+  }
+  func open(_ path: String) { emit(["t": "open", "path": path], keep: true) }
+  func visible(_ on: Bool) { emit(["t": "visible", "on": on], keep: true) }
+  func radio(_ state: String) { emit(["t": "radio", "state": state], keep: true) }
+  // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
+  func seen(_ id: String, _ rssi: Int?) { emit(["t": "seen", "id": id, "rssi": rssi ?? NSNull()]) }
+  func link(_ link: Int, _ id: String?, _ out: Bool) { emit(["t": "link", "link": link, "id": id ?? NSNull(), "out": out]) }
+  func data(_ link: Int, _ data: Bytes) {
+    if flight.reduce(0, { $0 + $1.size }) > Self.maxFlight { return shell.radio.close(link) }
+    emit(["t": "data", "link": link, "data": Data(data).base64EncodedString()])
+  }
+  func closed(_ link: Int) { emit(["t": "closed", "link": link]) }
+  func place(_ lat: Double, _ lon: Double, _ acc: Double, _ at: Int64) { emit(["t": "place", "lat": lat, "lon": lon, "acc": acc, "at": at]) }
+  func heading(_ deg: Double) { emit(["t": "heading", "deg": deg]) }
+
+  var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
+
+  /// Die Seite wird (neu) geladen.
+  func newPage() { page += 1; flight = []; shell.place.stop(); if ready { ready = false; shell.radio.stop() } }
+
+  private func ready(_ r: Reply) {
+    if ready { ready = false; shell.radio.stop() } // doppelt gerufen: von vorn
+    shell.radio.settled { state in
+      if r.page != self.page { return }
+      r.ok(["version": Shell.version, "sdk": ProcessInfo.processInfo.operatingSystemVersion.majorVersion, "radio": state])
+      self.ready = true
+      let w = self.waiting
+      self.waiting = []
+      w.forEach(self.run)
+      self.visible(self.shell.isVisible)
+    }
+  }
+
+  // MARK: Aufrufe
+
+  func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+    guard message.frameInfo.isMainFrame, WebFiles.ours(message.frameInfo.securityOrigin), let call = message.body as? [String], call.count == 3 else { return }
+    let r = Reply(bridge: self, id: call[0], page: page), method = call[1]
+    guard let args = call[2].isEmpty ? [:] : (try? JSONSerialization.jsonObject(with: Data(call[2].utf8))) as? [String: Any] else { return r.fail(Self.broken(method)) }
+    do { try run(method, Args(method, args), r) } catch { r.fail(error) }
+  }
+  private static func broken(_ method: String) -> Fail { Fail("args", "Der Aufruf \(method) ist fehlerhaft.") }
+
+  @MainActor private struct Args {
+    let method: String, all: [String: Any]
+    init(_ method: String, _ all: [String: Any]) { self.method = method; self.all = all }
+    func need<T>(_ key: String) throws -> T { if let v = all[key] as? T { return v }; throw Bridge.broken(method) }
+    func text(_ key: String) -> String { all[key] as? String ?? "" }
+    func data() throws -> Data { if let d = Data(base64Encoded: try need("data") as String, options: .ignoreUnknownCharacters) { return d }; throw Bridge.broken(method) }
+    func radioId() throws -> String {
+      let id = (try need("id") as String).lowercased()
+      if !Beacon.valid(id) { throw Fail("args", "Die Kennung muss aus 12 Hex-Zeichen bestehen.") }
+      return id
+    }
+  }
+
+  private func run(_ method: String, _ a: Args, _ r: Reply) throws {
+    let radio: Radio = shell.radio
+    switch method {
+    case "ready": ready(r)
+    case "radio.permit": radio.permit { r.ok(["radio": $0, "blocked": $1]) }
+    case "radio.start": r.ok(["radio": radio.start(try a.radioId())])
+    case "radio.rotate": r.ok(["radio": try radio.rotate(try a.radioId())])
+    case "radio.stop": radio.stop(); r.ok()
+    case "radio.connect": radio.connect(try a.radioId()) { r.answer("link", $0) }
+    case "radio.send":
+      radio.send(try a.need("link"), Bytes(try a.data())) { switch $0 { case .success: r.ok(); case .failure(let e): r.fail(e) } }
+    case "radio.close": radio.close(try a.need("link")); r.ok()
+    case "place.start": shell.place.start { switch $0 { case .success(let p): r.ok(["ok": p.ok, "blocked": p.blocked]); case .failure(let e): r.fail(e) } }
+    case "place.stop": shell.place.stop(); r.ok()
+    case "gallery.save":
+      let name = a.text("name"), mime = a.text("mime"), data = try a.data()
+      Task { do { r.ok(["uri": try await Gallery.save(name, mime, data)]) } catch { r.fail(error) } }
+    case "gallery.read":
+      let uri: String = try a.need("uri")
+      Task { do { r.ok(try await Gallery.read(uri).map { ["data": $0.data.base64EncodedString(), "mime": $0.mime] }) } catch { r.fail(error) } }
+    case "qr.scan": shell.scan { switch $0 { case .success(let text): r.ok(["text": text ?? NSNull()]); case .failure(let e): r.fail(e) } }
+    case "qr.stop": shell.endScan(); r.ok()
+    case "share": shell.share(try a.need("text")); r.ok()
+    case "settings": if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }; r.ok()
+    case "notify.permit": Task { let p = await Notes.permit(); r.ok(["granted": p.granted, "blocked": p.blocked]) }
+    case "notify":
+      let tag: String = try a.need("tag")
+      Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"))]) }
+    case "notify.clear": Notes.clear(a.text("tag")); r.ok()
+    case "background": radio.keep = try a.need("on"); r.ok()
+    default: throw Fail("unknown", "Unbekannter Aufruf: \(method)")
+    }
+  }
+}
