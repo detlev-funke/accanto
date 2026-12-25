@@ -9,14 +9,22 @@ import WebKit
     let watch = "window.fehler = []; for (const t of ['error', 'unhandledrejection', 'securitypolicyviolation']) addEventListener(t, e => fehler.push(t + ': ' + (e.message ?? e.reason?.message ?? e.blockedURI)), true);"
     Shell.shared.web.configuration.userContentController.addUserScript(WKUserScript(source: watch, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     Shell.shared.web.load(URLRequest(url: WebFiles.start))
-    later(2_000) {
-      Shell.shared.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { r in
-        var out: [String: Any]
-        switch r { case .success(let v): out = v as? [String: Any] ?? [:]; case .failure(let e): out = ["fehler": ["\(e)"]] }
-        out["funk"] = Shell.shared.radio.state; out["fassung"] = Shell.version; out["ios"] = UIDevice.current.systemVersion
-        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe.json")
-        try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]).write(to: file, options: .atomic)
+    later(2_000) { ask(15) }
+  }
+
+  /// Beim ersten, langsamen Start kann die Seite erst nach der Frage da sein; dann bricht WebKit sie ab.
+  private static func ask(_ tries: Int) {
+    Shell.shared.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { r in
+      var out: [String: Any]
+      switch r {
+      case .success(let v): out = v as? [String: Any] ?? [:]
+      case .failure(let e):
+        if tries > 0 { return later(2_000) { ask(tries - 1) } }
+        out = ["fehler": ["\(e)"]]
       }
+      out["funk"] = Shell.shared.radio.state; out["fassung"] = Shell.version; out["ios"] = UIDevice.current.systemVersion
+      let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe.json")
+      try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]).write(to: file, options: .atomic)
     }
   }
 
