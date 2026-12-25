@@ -9,7 +9,7 @@ globalThis.addEventListener?.('appinstalled', () => { installPrompt = null; onIn
 
 export function render(root, _params, ctx) {
   const { m, platform } = ctx;
-  const boxes = Object.fromEntries(['gallery', 'relays', 'blossom', 'blocked', 'install'].map(id => [id, h('div', { class: 'stack' })]));
+  const boxes = Object.fromEntries(['gallery', 'relays', 'blossom', 'blocked', 'install', 'native'].map(id => [id, h('div', { class: 'stack' })]));
 
   const name = h('input', { class: 'input', maxLength: 60, required: true, autocomplete: 'nickname', value: m.me.name, 'aria-label': 'Mein Name' });
   const save = h('button', { class: 'btn', disabled: true }, 'Speichern');
@@ -28,6 +28,7 @@ export function render(root, _params, ctx) {
     section('Mein Schlüssel', h('p', { class: 'muted small' }, 'Der geheime Schlüssel ist dein Konto. Mit ihm meldest du dich auf weiteren Geräten an, Kontakte und Gruppen kommen dann von selbst. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.'),
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, 'Geheimen Schlüssel sichern')))),
+    platform.native && section('Bluetooth und Hintergrund', boxes.native),
     section('Galerie', boxes.gallery),
     section('Darstellung', h('div', { class: 'rows' },
       toggle('plainStyles', 'Alles in klarer Schrift', 'Zeigt Nachrichten anderer ohne ihre Schriftstile.'),
@@ -36,7 +37,7 @@ export function render(root, _params, ctx) {
       toggle('receipts', 'Lesebestätigungen', 'Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.'),
       toggle('typing', '„Tippt gerade“', 'Ihr seht gegenseitig, wenn jemand schreibt. Das wird nirgends gespeichert.'))),
     section('Bildqualität beim Senden', h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, 'Beim Verschicken kannst du sie für jedes Bild ändern.')),
-    section('App installieren', boxes.install),
+    !platform.native && section('App installieren', boxes.install),
     section('Relays', h('p', { class: 'muted small' }, 'Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie. Entfernst du ein Relay, liest Accanto dort noch 30 Tage mit, damit nichts verloren geht.'), boxes.relays, adder('relays', 'wss://…', 'Relay hinzufügen')),
     section('Datei-Server', h('p', { class: 'muted small' }, 'Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.'), boxes.blossom, adder('blossom', 'https://…', 'Datei-Server hinzufügen')),
     boxes.blocked,
@@ -64,7 +65,19 @@ export function render(root, _params, ctx) {
       h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.id)) }, 'Entsperren'))))));
   }
 
+  function drawNative() {
+    const { native } = platform, { state } = native.radio, on = m.settings.near;
+    const change = (key, label, hint, run) => { const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: async () => { try { await run(box.checked); } catch (e) { toast(e.message); } drawNative(); } }); return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box); };
+    boxes.native.replaceChildren(h('div', { class: 'rows' },
+      change('near', 'Über Bluetooth chatten', 'Seid ihr nah beieinander, gehen Nachrichten direkt von Handy zu Handy, auch ohne Internet. Fremde sehen nur eine Zufallszahl, die alle 15 Minuten wechselt.', async want => {
+        if (want && !await native.radio.permit()) throw new Error('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.');
+        await m.setSettings({ near: want });
+      }),
+      change('background', 'Im Hintergrund erreichbar', 'Accanto läuft weiter, wenn du es schließt, und meldet neue Nachrichten. Das kostet etwas Akku, und Android zeigt dafür dauerhaft einen Hinweis.', async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); })),
+      on && ['off', 'denied', 'unsupported'].includes(state) ? h('p', { class: 'danger small' }, { off: 'Bluetooth ist ausgeschaltet.', denied: 'Accanto darf Bluetooth nicht benutzen.', unsupported: 'Dieses Gerät kann kein Bluetooth, wie Accanto es braucht.' }[state]) : '');
+  }
   async function drawGallery() {
+    if (platform.gallery.own) return boxes.gallery.replaceChildren(h('p', { class: 'state-ok' }, icon('check'), 'Bilder von deinen Kontakten landen in deiner Galerie, im Album „Accanto“.'));
     const { gallery } = platform, state = await gallery.state();
     const choose = label => h('button', { class: 'btn wide', onclick: guard(async () => { if (await gallery.choose()) { ctx.saveOpenImages(); toast('Empfangene Bilder landen jetzt in deiner Galerie'); } galleryChanged(); }) }, icon('image'), label);
     const say = text => h('p', { class: 'muted small' }, text);
@@ -86,10 +99,11 @@ export function render(root, _params, ctx) {
   }
 
   drawServers(); drawBlocked(); drawGallery(); drawInstall();
+  if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
   const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['contacts'], drawBlocked)];
-  return () => { offs.forEach(off => off()); onInstallable = () => {}; window.removeEventListener('gallerychange', drawGallery); };
+  return () => { offs.forEach(off => off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
 }
 
 async function showSecret(m) {

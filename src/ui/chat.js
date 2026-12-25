@@ -147,13 +147,13 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), sig = `${conv.name} ${conv.peers.length} ${busy}`;
+    const busy = typingText(m, conv), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near}`;
     if (!force && sig === headSig) return;
     headSig = sig;
     if (tag) return head.replaceChildren(iconBtn('back', 'Zurück zum Chat', toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, `Thread in „${conv.name}“`)), iconBtn('search', 'In diesem Chat suchen', () => search.open()));
     head.replaceChildren(iconBtn('back', 'Zurück', ctx.back, { class: 'icon-btn chat-back' }),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': `${conv.name}, Infos`, onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, 'In der Nähe') : conv.group && h('span', { class: 'small muted ellipsis' }, conv.peers.length + 1, ' Mitglieder'))),
       iconBtn('search', 'In diesem Chat suchen', () => search.open()),
       iconBtn('more', 'Mehr', () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: 'Infos', run: () => ctx.go(`info/${id}`) },

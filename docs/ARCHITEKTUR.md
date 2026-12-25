@@ -9,6 +9,7 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 |---|---|---|
 | `src/core/` | Protokoll, Krypto, Messenger-Logik | Kein DOM, kein `window`, läuft auch in Node (Tests) |
 | `src/platform/` | Speicher, Galerie, Mikrofon, Bilder, QR | Einzige Stelle mit Geräte-APIs; wird für native Apps ausgetauscht |
+| `android/` | Native Hülle | Zeigt dieselben Dateien und stellt über `src/platform/native.js` Bluetooth, Galerie und Benachrichtigungen bereit |
 | `src/games/` | Spielregeln | Reine Funktionen: `{id, title, start(), play(state, player, move) → state\|null, moves(state, player)}` |
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
 
@@ -48,6 +49,10 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 
 **„Tippt gerade“** reist in einem flüchtigen Umschlag (Kind 21059): Relays reichen ihn durch, statt ihn aufzuheben. Es zählt nur, was höchstens zehn Minuten alt ist.
 
+**In der Nähe** (`near.js`, nur native Hülle): In der Luft ist nur eine zufällige 6-Byte-Kennung, die alle 15 Minuten wechselt. Eine Verbindung beginnt mit einem Handschlag (Wegwerfschlüssel, der Anwählende legt sich vorher per Hash fest), danach ist alles ChaCha20-Poly1305. Beide schicken dann gleich viele Marken: je Kontakt `HMAC(Funkschlüssel aus K, Verbindung, Richtung)`, aufgefüllt mit Zufall. Nur wer dasselbe K hat, erkennt seine Marke; Fremde und Blockierte lernen nichts.
+Darüber laufen dieselben Umschläge wie über Relays. Beim Wiedersehen nennen beide die Anfänge ihrer eigenen Ereignisse der letzten sieben Tage (`have`), der andere fordert Fehlendes an (`want`). Die Relays bekommen alles trotzdem, sobald Netz da ist. Dateien liegen dafür bis zu drei Tage verschlüsselt auf dem Gerät und werden mit `get`/`part` übertragen; ohne Netz verschickte landen später auf dem Datei-Server.
+Neue Kontakte: Beide haben die Suche offen, vergleichen den sechsstelligen Code der Verbindung und bestätigen. Erst dann nennen sie ihre Schlüssel, und eine persönliche Einladung (`for`) reist über die Verbindung.
+
 **Spiele** (`play.js`, `src/games`): Die Einladung ist eine Nachricht (1017), wer eingeladen wird, beginnt. Jeder Zug (1018) nennt Partie (`e`) und vorigen Zug (`prev`), jedes Gerät spielt die Partie daraus selbst nach und verwirft Unerlaubtes. Gibt es zwei Züge auf dieselbe Stellung, gilt der, auf den geantwortet wurde. Schiffe versenken: Beide legen sich per Hash auf ihre Flotte fest und decken am Ende auf.
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
 
@@ -80,7 +85,8 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
 `m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
 `m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
-`m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`.
+`m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
+`m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`.
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
 `newInvite(label)` → id, `revokeInvite(id)`, `join(decodeInvite(link), name?)` → pubkey, `askMember(pubkey)` (aus einer gemeinsamen Gruppe),
@@ -95,7 +101,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `setSaved(id, name)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
-`message` (`{message, isNew}`), `typing` (`{conv}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
+`message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.

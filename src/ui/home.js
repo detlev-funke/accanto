@@ -44,7 +44,7 @@ export function render(root, _params, ctx) {
     const who = last && !last.deleted && last.type !== 'game' && (last.mine ? 'Du: ' : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group }),
       h('span', { class: 'grow' },
-        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
+        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': 'In der Nähe', title: 'In der Nähe' })), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m)] : hint),
           last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', 'Nicht zugestellt')),
           c.unread > 0 && h('span', { class: 'badge', 'aria-label': `${c.unread} ungelesen` }, c.unread > 99 ? '99+' : String(c.unread)))));

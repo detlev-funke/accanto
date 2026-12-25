@@ -4,7 +4,7 @@ import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from '.
 import { guard, live, page, plural, section, topBar } from './parts.js';
 
 const cardPath = (code, name) => `add/${code}?n=${encodeURIComponent(name || '')}`;
-export const inviteLink = (m, id) => `${location.origin}${location.pathname}#/${cardPath(m.inviteCode(id), m.me.name)}`;
+const inviteLink = ({ m, platform }, id) => `${platform.home}#/${cardPath(m.inviteCode(id), m.me.name)}`;
 
 export function render(root, { code }, ctx) { return code ? confirm(root, ctx) : overview(root, ctx); }
 
@@ -19,13 +19,13 @@ function overview(root, ctx) {
 
   async function draw() {
     if (!m.invites().length) await m.newInvite('');
-    const list = m.invites(), current = list.find(i => i.id === shown) ?? list[0], url = inviteLink(m, current.id);
+    const list = m.invites(), current = list.find(i => i.id === shown) ?? list[0], url = inviteLink(ctx, current.id);
     shown = current.id;
     mine.replaceChildren(section(current.label ? `Einladung „${current.label}“` : 'Meine Einladung',
       h('div', { class: 'my-code' }, h('div', { class: 'qr' }, platform.qrSvg(url)),
         h('div', { class: 'stack' }, h('strong', { class: 'code-name' }, m.me.name || 'Ich'), h('p', { class: 'muted small' }, 'Lass den Code scannen oder schick den Link. Nur wer ihn hat, kann dich anschreiben, und du bestätigst jede Person.'),
           h('div', { class: 'actions' },
-            navigator.share && h('button', { class: 'btn', onclick: () => navigator.share({ title: 'Accanto', text: `Schreib mir auf Accanto${m.me.name ? ` – ${m.me.name}` : ''}`, url }).catch(e => { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }) }, icon('share'), 'Teilen'),
+            platform.share && h('button', { class: 'btn', onclick: () => platform.share(`Schreib mir auf Accanto${m.me.name ? ` – ${m.me.name}` : ''}: ${url}`).catch(e => { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }) }, icon('share'), 'Teilen'),
             h('button', { class: 'btn', onclick: () => copyText(url, 'Link kopiert') }, icon('copy'), 'Link kopieren'))))));
     others.replaceChildren(section('Offene Einladungen', h('p', { class: 'muted small' }, 'Zieh eine Einladung zurück, wenn der Link in falsche Hände geraten ist. Wer schon verbunden ist, bleibt es.'),
       h('div', { class: 'rows' }, list.map(i => h('div', { class: 'member' },
@@ -38,6 +38,7 @@ function overview(root, ctx) {
   }
 
   root.append(topBar(ctx, 'Einladen und hinzufügen'), page(mine,
+    platform.native && section('Ihr steht nebeneinander?', h('p', { class: 'muted small' }, 'Findet euch über Bluetooth, auch ganz ohne Internet. Öffnet beide diese Suche.'), h('button', { class: 'btn primary wide', onclick: () => nearbySheet(ctx) }, icon('near'), 'In der Nähe suchen')),
     section('Du hast eine Einladung bekommen?', h('div', { class: 'stack' }, scan,
       h('form', { class: 'inline', onsubmit: guard(() => check(link.value)) }, link, h('button', { class: 'btn' }, 'Weiter')))),
     others));
@@ -50,6 +51,24 @@ function labelSheet(create) {
   const s = sheet(h('form', { class: 'stack', onsubmit: guard(async () => { await create(field.value); s.close(); }) },
     h('p', { class: 'muted' }, 'Mit einem eigenen Link je Anlass kannst du ihn später einzeln zurückziehen. Den Namen siehst nur du.'),
     h('label', { class: 'field' }, h('span', {}, 'Wofür ist sie?'), field), h('button', { class: 'btn primary wide' }, 'Einladung erstellen')), { title: 'Neue Einladung' });
+}
+
+/** Beide suchen, vergleichen den Code und bestätigen. */
+async function nearbySheet(ctx) {
+  const { m, platform: { native: { radio } } } = ctx, was = m.settings.near;
+  try { if (!await radio.permit()) return toast('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'); if (!was) await m.setSettings({ near: true }); } catch (e) { return toast(e.message); }
+  const list = h('div', { class: 'stack' });
+  const draw = () => {
+    const found = m.nearby();
+    list.replaceChildren(...found.map(p => h('div', { class: 'near-card' }, h('strong', {}, p.name || 'Ohne Namen'), h('span', { class: 'near-code' }, `${p.code.slice(0, 3)} ${p.code.slice(3)}`),
+      p.mine ? h('p', { class: 'muted small' }, p.theirs ? 'Ihr werdet verbunden …' : 'Warte auf die Bestätigung auf dem anderen Handy …')
+        : h('button', { class: 'btn primary wide', onclick: guard(() => m.confirmNearby(p.link)) }, 'Der Code stimmt überein'))),
+    ...(found.length ? [] : [h('p', { class: 'muted searching', role: 'status' }, 'Suche läuft …')]));
+  };
+  const change = ({ detail: { type, conv } }) => { if (type === 'nearby') draw(); if (type === 'paired') { s.close(); ctx.go(`chat/${conv}`, { replace: true }); toast(`${m.displayName(conv)} ist jetzt dein Kontakt`); } };
+  const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Lies den Code auf beiden Handys vor. Nur wenn er gleich ist, seid ihr direkt miteinander verbunden.'), list),
+    { title: 'In der Nähe', onclose: () => { m.removeEventListener('change', change); m.searchNearby(false); } });
+  m.addEventListener('change', change); m.searchNearby(true); draw();
 }
 
 function scanSheet(platform, found) {

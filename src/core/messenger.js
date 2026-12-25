@@ -1,8 +1,9 @@
 // Messenger-Logik: Konto, Kontakte, Gruppen, Nachrichten, Zustellung, Abgleich eigener Geräte. Kein DOM.
 // Alle Nachrichten liegen im Arbeitsspeicher (nur Text und Links, nie Dateien); der Store hält sie dauerhaft.
-import { bytesToHex, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
+import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
+import { Near } from './near.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
 import * as rows from './rows.js';
@@ -18,11 +19,13 @@ export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  plainStyles: false, emoticons: true, receipts: true, typing: true, imageQuality: 'hd', styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, imageQuality: 'hd', styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000; // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
+const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
+const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const SHARED = ['contacts', 'groups', 'invites', 'self']; // gleichen sich zwischen den eigenen Geräten ab
+const NOT_NEAR = 'Nicht in der Nähe';
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
 const uniq = a => [...new Set(a)];
@@ -40,7 +43,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -52,7 +55,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.games = new Map();
+    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = [];
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -60,7 +63,7 @@ export class Messenger extends EventTarget {
   // --- Start und Konto ---
   async start() {
     const load = async (table, map) => { for (const row of await this.store.getAll(table)) map.set(row.id, row); };
-    await Promise.all([load('messages', this.msgs), load('ops', this.ops), load('outbox', this.outbox), ...SHARED.map(t => load(t, this.rows[t]))]);
+    await Promise.all([load('messages', this.msgs), load('ops', this.ops), load('outbox', this.outbox), load('near', this.recent), ...SHARED.map(t => load(t, this.rows[t]))]);
     for (const m of this.msgs.values()) this.#list(m.conv).push(m);
     for (const list of this.byConv.values()) list.sort((a, b) => a.ts - b.ts);
     // Quittungen und Züge zu Nachrichten, die nie kamen
@@ -68,6 +71,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
+    this.blobs = (await this.#kv('blobs')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -104,9 +108,9 @@ export class Messenger extends EventTarget {
     if (found.length) await this.#keep('self', found.reduce(rows.merge));
     this.#connect(); this.#emit('account');
   }
-  async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
+  async logout() { this.near?.stop(); this.near = null; this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true;
+    this.stopped = true; this.near?.stop(); this.near = null;
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -135,6 +139,7 @@ export class Messenger extends EventTarget {
     if (typing !== undefined) mine.typing = !!typing;
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
     this.#emit('settings');
+    if ('near' in local) await this.#nearSwitch();
     if (relays && this.me) await this.#introduceAll();
   }
   /** Alte Relays noch eine Weile mitlesen: Dorthin schreiben Leute, die den Umzug noch nicht kennen, und dort liest mein anderes Gerät, wohin es geht. */
@@ -234,7 +239,7 @@ export class Messenger extends EventTarget {
   #live(relay) { return !this.stopped && relay.connected && this.relayMap.get(relay.url) === relay; }
   #connect() {
     this.stopped = false;
-    this.routes = this.#findRoutes();
+    this.routes = this.#findRoutes(); this.#nearSwitch().catch(e => console.warn('Funk', e.message));
     const urls = [...this.settings.relays, ...this.former];
     for (const [url, relay] of this.relayMap) if (!urls.includes(url)) { relay.close(); this.relayMap.delete(url); }
     for (const url of urls) {
@@ -278,7 +283,7 @@ export class Messenger extends EventTarget {
     if (this.#rerouting || this.stopped) return;
     this.#rerouting = true;
     this.#later(() => {
-      this.#rerouting = false;
+      this.#rerouting = false; this.near?.refresh();
       const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
       this.routes = routes;
       if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
@@ -482,7 +487,7 @@ export class Messenger extends EventTarget {
     const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
       id, group: !!group, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
-      last, ts: last ? when(last) : 0, typing: [...(this.typers.get(id)?.keys() ?? [])], unread: list.filter(m => m.unread && !m.deleted).length,
+      last, ts: last ? when(last) : 0, typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.has(id), unread: list.filter(m => m.unread && !m.deleted).length,
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen
     };
@@ -512,7 +517,7 @@ export class Messenger extends EventTarget {
   }
   async #forget() {
     const gone = new Set();
-    for (const [table, map] of [['messages', this.msgs], ['ops', this.ops], ['outbox', this.outbox]]) for (const [id, x] of map) if (this.#stale(x)) { gone.add(x); map.delete(id); await this.store.delete(table, id); }
+    for (const [table, map] of [['messages', this.msgs], ['ops', this.ops], ['outbox', this.outbox], ['near', this.recent]]) for (const [id, x] of map) if (this.#stale(x)) { gone.add(x); map.delete(id); await this.store.delete(table, id); }
     if (!gone.size) return;
     for (const [conv, list] of this.byConv) { const rest = list.filter(m => !gone.has(m)); if (rest.length) list.splice(0, list.length, ...rest); else this.byConv.delete(conv); }
     for (const [target, set] of this.opTargets) { for (const op of set) if (gone.has(op)) set.delete(op); if (!set.size) this.opTargets.delete(target); }
@@ -598,6 +603,7 @@ export class Messenger extends EventTarget {
       const used = !mine && contact?.keys?.find(k => k.id === key);
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
+    if (!mine) await this.#remember(event, conv, key && [key]);
     if (kind === TEXT || kind === FILE || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
     if ([DELETE, REACTION, EDIT, MOVE].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
@@ -619,7 +625,7 @@ export class Messenger extends EventTarget {
     const since = Date.now(), flush = () => {
       // Erst nachladen: Vielleicht hat ein anderes Gerät längst quittiert.
       const live = [...this.relayMap.values()].filter(r => this.#live(r)), ready = live.filter(r => r.synced).length;
-      if (!ready || (ready < live.length && Date.now() - since < PATIENCE)) return this.#later(flush, 2000);
+      if (!(ready || this.#nearTo(conv).length) || (ready < live.length && Date.now() - since < PATIENCE)) return this.#later(flush, 2000);
       this.#receipts.delete(conv);
       this.#queue = this.#queue.then(() => !this.stopped && this.#sendReceipts(conv)).catch(e => console.error('Quittung', e));
     };
@@ -690,6 +696,7 @@ export class Messenger extends EventTarget {
     if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || this.#group(conv)?.members.some(m => this.contact(m.pubkey)?.status === 'blocked') || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
     this.typed.set(conv, on ? now : 0);
     const { legs, bind, peers } = this.#channel(conv), event = this.#sign({ kind: TYPING, content: on ? '1' : '0', tags: [bind] });
+    for (const p of this.#nearTo(conv)) this.near.send(p, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, p)) });
     for (const { K } of legs) {
       const wrap = channel.sealLive(event, K);
       this.seen.add(wrap.id);
@@ -842,7 +849,7 @@ export class Messenger extends EventTarget {
     await this.#enqueue(entry, () => onsigned?.(event, via));
     return event;
   }
-  async #enqueue(entry, shown) { this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (this.outbox.has(entry.id)) this.#deliver(entry); }
+  async #enqueue(entry, shown) { this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
   async #drop(id) { this.outbox.delete(id); await this.store.delete('outbox', id); }
   /**
    * Ein Umschlag je Weg für alle, an mindestens ein Relay jedes Empfängers. done merkt „Empfänger Weg“, damit Wiederholungen nichts doppelt ablegen.
@@ -872,7 +879,7 @@ export class Messenger extends EventTarget {
     } finally { this.#delivering.delete(entry.id); }
     if (this.stopped || !this.outbox.has(entry.id)) return;
     entry.done = [...done];
-    const must = legs.filter(l => l.seen), arrived = p => must.length ? must.every(l => has(p, l)) : legs.some(l => has(p, l));
+    const must = legs.filter(l => l.seen), arrived = p => this.msgs.get(entry.id)?.got?.[p] || (must.length ? must.every(l => has(p, l)) : legs.some(l => has(p, l)));
     const msg = this.msgs.get(entry.id);
     if (msg && !msg.gone) {
       const online = [...this.relayMap.values()].some(r => r.connected);
@@ -892,7 +899,7 @@ export class Messenger extends EventTarget {
     msg.status = status; await this.#save(msg);
     this.#emit('message', { message: msg, isNew: false });
   }
-  retry() { for (const entry of this.outbox.values()) this.#deliver(entry); }
+  retry() { this.#uploadLate(); for (const entry of this.outbox.values()) this.#deliver(entry); }
 
   // Zeitstempel haben nur Sekunden und Uhren gehen verschieden: Neues steht trotzdem immer hinter dem, was man schon sieht.
   #nextTs(conv) { const last = this.#list(conv).at(-1); return Math.max(nostr.now(), last ? last.ts + 1 : 0); }
@@ -913,8 +920,10 @@ export class Messenger extends EventTarget {
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
     const enc = await blossom.encryptFile(bytes);
-    const { url, hash } = await blossom.upload(this.settings.blossom, enc.data, this.#signFor, onProgress);
+    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, url = await this.#putFile(convId, enc.data, hash, onProgress);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
+    // Kommt die Datei erst später auf einen Server, steht noch nicht fest, auf welchen.
+    if (this.blobs.some(b => b.id === hash && b.late)) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
     if (name) tags.push(['name', name]);
     if (w && h) tags.push(['dim', `${w}x${h}`]);
     if (duration) tags.push(['duration', String(duration)]);
@@ -948,7 +957,7 @@ export class Messenger extends EventTarget {
       if (!msg.mine) throw new Error('Nur eigene Nachrichten lassen sich für alle löschen');
       const { file } = msg, waiting = this.outbox.get(id);
       // Auch die Kopie an die eigenen anderen Geräte zählt.
-      const reached = !waiting || !!waiting.done?.length;
+      const reached = !waiting || !!waiting.done?.length || !!msg.got || !!this.recent.get(id)?.sent;
       if (file?.x) blossom.removeBlob(file.url, file.x, this.#signFor(file.x)).catch(() => {});
       await this.#cancel(id);
       if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14']]);
@@ -962,11 +971,160 @@ export class Messenger extends EventTarget {
   }
   /** Wartende Zustellung abbrechen, samt noch wartenden Bearbeitungen und Reaktionen dazu. */
   async #cancel(id) {
-    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) await this.#drop(key);
+    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) { await this.#drop(key); this.recent.delete(key); await this.store.delete('near', key); }
+  }
+
+  // --- In der Nähe: dieselben Umschläge, nur über Funk statt über Relays (near.js) ---
+  // recent hält kurz, was ich selbst geschickt habe (event) und was ich schon kenne: Beim Wiedersehen gleichen beide ab, was dem anderen fehlt.
+  // Die Relays bekommen alles trotzdem, sobald Netz da ist, damit auch die anderen Geräte der Gegenseite es sehen.
+  /** Funkgerät der nativen Hülle; im Browser gibt es keins. */
+  async useRadio(radio) { this.radio = radio; await this.#nearSwitch(); }
+  async #nearSwitch() {
+    const want = !!(this.radio && this.settings.near && this.me && !this.stopped);
+    if (!want) { this.near?.stop(); this.near = null; this.#emit('near'); this.#emit('conversations'); return; }
+    if (this.near) return;
+    const near = this.near = new Near({
+      radio: this.radio,
+      contacts: () => [...this.rows.contacts.values()].filter(c => c.status === 'contact' && c.keys?.length).map(c => ({ conv: c.id, keys: c.keys.map(k => hexToBytes(k.k)) })),
+      onpeer: (conv, on) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(conv); else this.#dropFetches(conv); },
+      onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
+      onpair: () => this.#emit('nearby'),
+    });
+    try { await near.start(); } catch (e) { if (this.near === near) this.near = null; this.#emit('near'); throw e; }
+    this.#emit('near');
+  }
+  #reaches(conv, peer) { const g = this.#group(conv); return conv === peer || !!(g && this.#joined(g) && g.members.some(m => m.pubkey === peer)); }
+  #nearTo(conv) { return this.near && conv !== this.me.pubkey ? this.near.peers().filter(p => this.#reaches(conv, p)) : []; }
+  #nearKey(conv, peer) { const g = this.#group(conv); return g ? hexToBytes(g.key) : this.near.keyOf(peer); }
+  async #remember(event, conv, via, own) {
+    if (!this.near || conv === this.me.pubkey || this.recent.has(event.id)) return;
+    const row = { id: event.id, conv, via, ts: nostr.now(), ...(own && { event }) };
+    this.recent.set(row.id, row); await this.store.put('near', row);
+  }
+  async #tidyNear() {
+    for (const [id, r] of this.recent) if (r.ts < nostr.now() - (r.event ? NEAR_DAYS : HEARD)) { this.recent.delete(id); await this.store.delete('near', id); }
+    const keep = this.blobs.filter(b => b.ts > nostr.now() - (b.late ? NEAR_DAYS : BLOB_DAYS));
+    if (keep.length === this.blobs.length) return;
+    for (const b of this.blobs) if (!keep.includes(b)) await this.store.delete('blobs', b.id);
+    this.blobs = keep; await this.#setKv('blobs', keep);
+  }
+  async #nearShare({ conv, event, hello, via }) {
+    if (!this.near || hello || conv === this.me.pubkey) return;
+    // Gelöschtes nicht weiter anbieten
+    if (event.kind === DELETE) for (const id of tagValues(event.tags, 'e')) if (this.recent.get(id)?.event) { const { event: _, ...row } = this.recent.get(id); this.recent.set(id, row); await this.store.put('near', row); }
+    await this.#remember(event, conv, via, true);
+    for (const p of this.#nearTo(conv)) this.#nearSend(this.recent.get(event.id), p);
+  }
+  async #nearSend(row, peer) {
+    const K = row?.event && this.near?.has(peer) && this.#nearKey(row.conv, peer);
+    if (!K || !await this.near.send(peer, { t: 'w', e: channel.seal(row.event, K) }) || row.sent || this.recent.get(row.id) !== row) return;
+    row.sent = true; await this.store.put('near', row);
+  }
+  #nearOffer(peer) {
+    const ids = [...this.recent.values()].filter(r => r.event && this.#reaches(r.conv, peer)).slice(-NEAR_MAX).map(r => hexToBytes(r.id.slice(0, PREFIX * 2)));
+    if (ids.length) this.near.send(peer, { t: 'have' }, concatBytes(...ids));
+    for (const c of [peer, ...[...this.rows.groups.keys()].filter(g => this.#reaches(g, peer))]) if (this.#owed(c).some(list => list.length)) this.#receiptSoon(c);
+  }
+  async #onNear(peer, head, body) {
+    const prefixes = () => Array.from({ length: Math.min(NEAR_MAX, Math.floor(body.length / PREFIX)) }, (_, i) => bytesToHex(body.subarray(i * PREFIX, (i + 1) * PREFIX)));
+    if (head.t === 'w') return head.e?.kind === LIVE ? this.#receiveLive(head.e) : this.#receive(head.e);
+    if (head.t === 'have') {
+      await this.#queue;
+      const known = new Set([this.recent, this.msgs, this.ops].flatMap(map => [...map.keys()].map(id => id.slice(0, PREFIX * 2)))), missing = prefixes().filter(p => !known.has(p));
+      if (missing.length) this.near?.send(peer, { t: 'want' }, concatBytes(...missing.map(hexToBytes)));
+    } else if (head.t === 'want') {
+      const want = new Set(prefixes());
+      for (const r of [...this.recent.values()]) if (r.event && want.has(r.id.slice(0, PREFIX * 2)) && this.#reaches(r.conv, peer)) await this.#nearSend(r, peer);
+    } else if (head.t === 'get' && isHex64(head.x)) {
+      const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
+      if (!n) return this.near?.send(peer, { t: 'none', x: head.x });
+      for (let i = 0; i < n; i++) if (!await this.near?.send(peer, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
+    } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${peer} ${head.x}`)?.(head, body);
+  }
+
+  // Dateien: Die verschlüsselte Fassung bleibt ein paar Tage hier liegen, damit jemand in der Nähe sie holen kann, und bis sie auf einem Server ist.
+  async #putFile(conv, data, hash, onProgress) {
+    const servers = this.settings.blossom, near = this.near && conv !== this.me.pubkey;
+    let late = false, url;
+    try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress)); } catch (e) {
+      if (!near || !servers.length || [...this.relayMap.values()].some(r => r.connected)) throw e;
+      late = true; url = `${servers[0]}/${hash}`; // Blossom-Adressen stehen durch den Inhalt schon fest
+    }
+    if (near) { await this.store.put('blobs', { id: hash, data }); this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late }); await this.#setKv('blobs', this.blobs); }
+    return url;
+  }
+  async #uploadLate() {
+    if (this.uploading) return;
+    this.uploading = true;
+    try {
+      for (const b of this.blobs.filter(x => x.late)) {
+        const row = await this.store.get('blobs', b.id);
+        try { if (row) await blossom.upload(this.settings.blossom, row.data, this.#signFor); b.late = false; await this.#setKv('blobs', this.blobs); } catch { /* beim nächsten Versuch */ }
+      }
+    } finally { this.uploading = false; }
+  }
+  #nearFetch({ file, from, conv }) {
+    const { x } = file ?? {}, peer = from === this.me.pubkey ? conv : from, key = `${peer} ${x}`;
+    if (!x || !this.near?.has(peer) || from === this.me.pubkey) {
+      return from === this.me.pubkey && this.blobs.some(b => b.id === x) ? this.store.get('blobs', x).then(row => blossom.unpack(file, row.data)) : Promise.reject(new Error(NOT_NEAR));
+    }
+    return this.#pending.get(key) ?? this.#pending.set(key, new Promise((resolve, reject) => {
+      const parts = []; let size = 0, timer;
+      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, new Error('Die Übertragung in der Nähe ist abgerissen')), 30_000); timer.unref?.(); };
+      this.#fetches.set(key, (head, body) => {
+        if (!head || head.t === 'none') return end(reject, new Error(head ? 'Die Datei ist auch in der Nähe nicht mehr da' : 'Die Übertragung in der Nähe ist abgerissen'));
+        size += body.length;
+        if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('Die Übertragung in der Nähe ist fehlerhaft'));
+        parts.push(body); wait();
+        if (parts.length === head.n) end(resolve, blossom.unpack(file, concatBytes(...parts)));
+      });
+      wait(); this.near.send(peer, { t: 'get', x });
+    }).finally(() => this.#pending.delete(key))).get(key);
+  }
+  #dropFetches(peer) { for (const [key, fn] of [...this.#fetches]) if (key.startsWith(peer)) fn(null); }
+
+  // Neue Kontakte: Beide suchen, vergleichen den Code und bestätigen. Dann reist eine persönliche Einladung über die verschlüsselte Verbindung.
+  searchNearby(on) { this.#agreed.clear(); this.near?.pair(on ? { name: this.me.name } : null); }
+  nearby() { return this.near?.found() ?? []; }
+  confirmNearby(link) { return this.near?.confirm(link, { pubkey: this.me.pubkey, name: this.me.name }); }
+  async #onPairing(head, link) {
+    if (head.t === 'agreed') {
+      const { pubkey, name } = head.card;
+      if (!isHex64(pubkey) || !nostr.isPoint(pubkey) || pubkey === this.me.pubkey) return;
+      this.#agreed.set(link, { pubkey, name: cleanName(name), out: head.out });
+      if (!head.out) return;
+      const id = await this.#invite({ for: pubkey });
+      this.routes = this.#findRoutes();
+      return void this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
+    }
+    const peer = this.#agreed.get(link);
+    if (!peer) return;
+    if (head.t === 'invite' && !peer.out && !peer.joined) {
+      const invite = channel.decodeInvite(String(head.code));
+      if (invite.pubkey !== peer.pubkey) return;
+      peer.joined = true;
+      await this.join({ ...invite, name: peer.name });
+      const { event, hello } = this.outbox.get(`hallo:${invite.secret}`) ?? {};
+      if (hello) await this.near?.sendTo(link, { t: 'w', e: channel.sealHello(event, hexToBytes(hello.guest), invite) });
+      this.#emit('paired', { conv: peer.pubkey });
+    } else if (head.t === 'w' && peer.out && !peer.joined) {
+      peer.joined = true;
+      this.#receive(head.e); await this.#queue;
+      if (!this.isContact(peer.pubkey)) return;
+      this.near?.refresh(); this.near?.renew(link);
+      this.#emit('paired', { conv: peer.pubkey });
+    }
   }
 
   // --- Dateien, Suche, Übersichten ---
-  fetchFile(msg) { return blossom.download(msg.file); }
+  /** Ohne Netz zuerst über Funk, sonst nur, wenn der Server sie nicht hat. */
+  async fetchFile(msg) {
+    const ways = [() => blossom.download(msg.file), () => this.#nearFetch(msg)];
+    if (![...this.relayMap.values()].some(r => r.connected)) ways.reverse();
+    let last;
+    for (const way of ways) try { return await way(); } catch (e) { last = way === ways[0] || e.message !== NOT_NEAR ? e : last; }
+    throw last;
+  }
   async setSaved(id, name) { const m = this.msgs.get(id); if (m && !m.gone) { m.saved = name; await this.store.put('messages', m); this.#emit('message', { message: m, isNew: false }); } }
 
   #visible(conv) { return (conv ? this.#list(conv) : [...this.msgs.values()].filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
@@ -996,6 +1154,7 @@ function parseFile({ content, tags }) {
   return {
     url, mime: /^[\w.+-]+\/[\w.+-]+$/.test(mime) ? mime : 'application/octet-stream', key: get('decryption-key'), nonce: get('decryption-nonce'), x: isHex64(get('x')) ? get('x') : null,
     size: num(get('size'), 1e11), name: cleanFileName(get('name')) || null, w: dim ? num(dim[1], 99999) : null, h: dim ? num(dim[2], 99999) : null,
+    ...(tagValues(tags, 'fallback').length && { fallback: tagValues(tags, 'fallback').flatMap(u => blossom.safeUrl(u) ?? []).slice(0, 4) }),
     duration: num(get('duration'), 86400), waveform: (get('waveform') ?? '').split(' ').map(Number).filter(n => n >= 0 && n <= 100).slice(0, 100),
   };
 }

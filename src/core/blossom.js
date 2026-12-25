@@ -56,11 +56,19 @@ export async function removeBlob(url, hash, sign) {
   await fetch(`${new URL(url).origin}/${hash}`, { method: 'DELETE', headers: { Authorization: authHeader(sign, 'delete', hash) } });
 }
 
-export async function download({ url, x, key, nonce }) {
+export async function download(file) {
+  let last;
+  for (const url of [file.url, ...(file.fallback ?? [])]) try { return await unpack(file, await get(url)); } catch (e) { last ??= e; }
+  throw last;
+}
+async function get(url) {
   let res;
   try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw new Error('Datei-Server nicht erreichbar'); }
   if (!res.ok) throw new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`);
-  const data = new Uint8Array(await res.arrayBuffer());
+  return new Uint8Array(await res.arrayBuffer());
+}
+/** Prüft und entschlüsselt, egal auf welchem Weg die Bytes kamen. */
+export async function unpack({ x, key, nonce }, data) {
   if (x && await sha256Hex(data) !== x) throw new Error('Datei beschädigt oder verändert');
   try { return await decryptFile(data, key, nonce); } catch { throw new Error('Datei lässt sich nicht entschlüsseln'); }
 }

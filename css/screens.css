@@ -131,3 +131,9 @@ a.btn { text-decoration: none; }
 .viewer img { display: block; max-width: 100vw; max-height: 100dvh; user-select: none; -webkit-user-select: none; }
 .viewer-prev, .viewer-next { position: absolute; top: calc(50% - 24px); width: 48px; height: 48px; background: rgb(13 10 15 / .55); } .viewer-prev { left: 12px; } .viewer-next { right: 12px; } .viewer-next .icon { transform: scaleX(-1); }
 @media (hover: none) { .viewer-prev, .viewer-next { display: none; } }
+
+/* In der Nähe (Bluetooth) */
+.near { color: var(--ok); } .near-dot { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }
+.near-card { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--brand-soft); text-align: center; } .near-code { font: 700 2.2rem/1.1 var(--display); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .searching { animation: none; } }

@@ -2,7 +2,7 @@
 import { Messenger } from '../core/messenger.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
-import { h } from './dom.js';
+import { h, preview } from './dom.js';
 import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
@@ -88,7 +88,24 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();
+  if (ctx.platform.native) return startNative(ctx.platform.native);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
+}
+
+/** Was nur die native Hülle kann: Funk, Benachrichtigungen, Weiterlaufen im Hintergrund. */
+async function startNative(native) {
+  const { m } = ctx, open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
+  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) location.hash = `#/${path}`; });
+  native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
+  m.addEventListener('change', ({ detail: { type, message: msg, isNew } }) => {
+    if (type !== 'message' || !msg.unread || msg.gone || (native.visible && !document.hidden) || !(isNew || msg.game) || !m.conversation(msg.conv)?.accepted) return;
+    const conv = m.conversation(msg.conv), who = m.displayName(msg.from);
+    native.notify(msg.conv, conv.name, `${conv.group ? `${who}: ` : ''}${preview(msg, m)}`, `chat/${msg.conv}`).catch(() => {});
+  });
+  window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
+  await native.ready();
+  await m.useRadio(native.radio);
+  if (m.settings.background) await native.background(true);
 }
 
 start().catch(e => {
