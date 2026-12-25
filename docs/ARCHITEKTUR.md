@@ -27,12 +27,14 @@ es gibt kein öffentliches Profil und keine Posteingangsliste. Andere Nostr-Apps
 | Umschlag | Kind 1059 von einem Wegwerfschlüssel an die Kanaladresse, Zeit bis zu 2 Tage rückdatiert. Darin ein mit dem Konto signiertes Event. **Einer je Nachricht**, auch in Gruppen; die eigenen Geräte lesen denselben |
 | Bindung | Das innere Event trägt `["p", Empfänger]` bzw. `["g", Gruppe]`, sonst ließe es sich in einen anderen Kanal verpflanzen |
 | Einladung | Link `#/add/<code>?n=Name`; Code = Version, Kontoschlüssel des Einladenden, 16 Byte Geheimnis, Relays falls unüblich. Beliebig viele, einzeln zurückziehbar |
-| Annehmen | Gast nimmt je Einladung einen Wegwerfschlüssel. `K = HMAC(Geheimnis, ECDH(Gast, Kontoschlüssel) ‖ beide öffentlichen Teile)`. Steht sofort fest, Schreiben geht, auch wenn der andere offline ist. Kommt dort als Anfrage an. Ein Link mit fremdem Kontoschlüssel nützt seinem Bastler nichts, denn K braucht dessen geheimen Teil |
+| Annehmen | Gast nimmt je Annahme einen Wegwerfschlüssel. `K = HMAC(Geheimnis, ECDH(Gast, Kontoschlüssel) ‖ beide öffentlichen Teile)`. Steht sofort fest, Schreiben geht, auch wenn der andere offline ist. Kommt dort als Anfrage an. Ein Link mit fremdem Kontoschlüssel nützt seinem Bastler nichts, denn K braucht dessen geheimen Teil |
 | Gruppe | Zufälliges K, vom Ersteller jedem Mitglied im Paar-Kanal gegeben (Kind 1012). `id = SHA-256(Ersteller, Zufall)`, niemand kann sie kapern. Mitglieder stehen fest |
 | Ablage (`rows.js`) | Kontakte, Gruppen, Einladungen, eigenes Profil: je Zeile ein Kind 30078 unter einem abgeleiteten Schlüssel, `d` = HMAC, Inhalt NIP-44. Zeitstempel je Feld, das jüngere gewinnt. Geheimnisse sind eine Menge, vergessene stehen namentlich in `dead` und kommen nie zurück; Uhren spielen dabei keine Rolle. Jedes Relay wird beim Verbinden gelesen, dann ergänzt |
 
 **Mehrere Geheimnisse je Paar:** Nach einer neuen Einladung kennt die Gegenseite das neue Geheimnis vielleicht nicht. Deshalb geht jede Nachricht über das letzte bewährte (`seen`: Gegenseite hat es benutzt)
-und alle neueren oder höchstens einen Tag älteren; doppelt Angekommenes fällt über die id weg.
+und alle neueren oder höchstens einen Tag älteren, unbewährte nur eine Woche lang nebenher; doppelt Angekommenes fällt über die id weg. „Gesendet“ zählt nach den bewährten Wegen.
+Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschwindet genau, was nur darüber kam.
+**Persönliche Anfragen** (Kind 1014): Der Gastschlüssel ist aus Konto und Einladung abgeleitet statt zufällig, damit alle eigenen Geräte auf dasselbe Geheimnis kommen.
 **Relay-Umzug:** Verlassene Relays (`former`) werden 30 Tage weiter mitgelesen, damit alte Links, Kontakte und eigene Geräte nachkommen.
 **Anfragen** (Personen und Gruppen) erfahren vor dem Annehmen nichts: keinen Namen, keine Relays, keine Verbindung zu ihren Servern. Zum Kontakt macht nur eine eigene Handlung.
 **Blockiert** heißt nicht mitlesen. Nach dem Entsperren erscheint, was noch auf den Relays liegt.

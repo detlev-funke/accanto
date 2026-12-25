@@ -14,6 +14,8 @@ const done = async (users, list) => { users.forEach(m => m.stop()); await Promis
 const move = async (m, s) => { await m.setSettings({ relays: [s.relay] }); await until(() => m.relays()[0].connected, 'umgezogen'); };
 const copy = m => Object.assign(new MemoryStore(), { tables: m.mem.tables });
 async function put(s, wrap) { const r = new Relay(s.relay), res = await r.publish(wrap); r.close(); assert.ok(res.ok, res.reason); }
+/** Wie oft liegt dieselbe Nachricht auf dem Relay? */
+const copiesOf = (s, K, id) => [...s.events.values()].filter(e => { try { return e.kind === 1059 && channel.open(e, K).id === id; } catch { return false; } }).length;
 /** Eine Fremde mit eigener App, die sich an keine Regel hält */
 async function stranger(s, a, card = { name: 'Eve' }) {
   const sk = nostr.generateKey(), guest = nostr.generateKey(), pubkey = nostr.getPublicKey(sk), A = a.me.pubkey, invite = await link(a), K = channel.joinKey(guest, invite), t = nostr.now();
@@ -24,7 +26,7 @@ async function stranger(s, a, card = { name: 'Eve' }) {
   await hello(-5); await until(() => a.contact(pubkey), 'Anfrage'); return { sk, pubkey, ev, hello, tell, group, gid, key };
 }
 
-describe('Angriffe und Pannen', { concurrency: 6 }, () => {
+describe('Angriffe und Pannen', { concurrency: 4 }, () => {
   test('Fremde können sich nicht selbst zum Kontakt machen', async () => {
     const [s] = await servers(1), a = await user(s, 'Anna'), e = await stranger(s, a), A = a.me.pubkey;
     await e.group(); await until(() => a.conversation(e.gid), 'Gruppe als Anfrage');
@@ -51,7 +53,7 @@ describe('Angriffe und Pannen', { concurrency: 6 }, () => {
     const [s] = await servers(1), [a, b, toB, fromA] = await pair(s), m = await b.send(fromA, { text: 'hi' }); await got(a, m.id);
     const K = hexToBytes(b.contact(fromA).keys[0].k), sk = nostr.decodeSecret(b.me.nsec), relay = new Relay(s.relay), start = Date.now();
     await Promise.all(Array.from({ length: 1000 }, (_, i) => relay.publish(channel.seal(nostr.signEvent({ kind: 7, content: i === 999 ? '🎉' : '👍' + 'x'.repeat(200), created_at: nostr.now() - 1000 + i, tags: [['p', fromA], ['e', m.id]] }, sk), K))));
-    await got(a, m.id, x => x.reactions[toB] === '🎉' || JSON.stringify(x.reactions).includes('🎉')); assert.ok(a.ops.size <= 2, `${a.ops.size} gemerkt`); assert.ok(Date.now() - start < 15000); relay.close(); await done([a, b], [s]);
+    await until(() => a.message(m.id).reactions[toB] === '🎉', 'letzte Reaktion', 14000); assert.ok(a.ops.size <= 2, `${a.ops.size} gemerkt`); assert.ok(Date.now() - start < 15000); relay.close(); await done([a, b], [s]);
   });
 
   test('Eigene Geräte finden sich nach einem Relay-Umzug wieder, auch wenn eins aus war', async () => {
@@ -110,6 +112,56 @@ describe('Angriffe und Pannen', { concurrency: 6 }, () => {
     const { port } = r2, saved = [...r2.events.values()]; await r2.close(); const old = await user(r1, '', { store: copy(a2), relays }); await until(() => old.contact(toB), 'als Anfrage gesehen'); await pause(1100);
     const back = await startServer({ port }); saved.forEach(e => back.events.set(e.id, e)); old.wake(); const first = await user(r1, '', { store: copy(a), relays });
     await until(() => old.contact(toB)?.status === final, 'zweites Gerät'); await pause(300); assert.equal(first.contact(toB)?.status, final); assert.equal(old.contact(toB)?.status, final); await done([old, first, b], [r1, back]);
+  });
+
+  test('Link mit totem Relay: Status bleibt richtig, nichts wird doppelt abgelegt', async () => {
+    const [s] = await servers(1), [a, b, toB, fromA] = await pair(s); await until(() => !b.outbox.size, 'zugestellt'); const K = hexToBytes(b.contact(fromA).keys.find(k => k.seen).k);
+    await b.join(channel.decodeInvite(channel.encodeInvite({ pubkey: fromA, secret: channel.newSecret(), relays: ['ws://localhost:9'] })));
+    const m = await b.send(fromA, { text: 'hallo' }); await got(a, m.id); await got(b, m.id, x => x.status === 'sent'); const copies = () => copiesOf(s, K, m.id), before = copies(); assert.equal(before, 1);
+    for (let i = 0; i < 4; i++) { b.retry(); await pause(120); } assert.equal(copies(), before); assert.equal(b.message(m.id).status, 'sent'); const r = await a.send(toB, { text: 'ja' }); await got(b, r.id); await done([a, b], [s]);
+  });
+
+  test('Persönliche Anfrage: Alle Geräte kommen auf dasselbe Geheimnis, auch nach mehrfachem Neuanfragen', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s), c = await user(s, 'Cem'); await connect(a, c); const toC = c.me.pubkey, g = await a.createGroup([toB, toC], 'G'); await until(() => b.conversation(g) && c.conversation(g), 'Gruppe');
+    const c2 = await user(s, '', { nsec: c.me.nsec }); await until(() => c2.conversation(g), 'Zweitgerät');
+    await b.askMember(toC); await until(() => c.contact(toB), 'Anfrage'); await c.acceptConversation(toB); await until(() => b.isContact(toC) && c2.isContact(toB), 'verbunden'); await pause(150);
+    await b.removeContact(toC); await b.askMember(toC); await until(() => b.isContact(toC), 'wieder verbunden'); await pause(300);
+    const c3 = await user(s, '', { nsec: c.me.nsec }), c4 = await user(s, '', { nsec: c.me.nsec }); await until(() => c3.isContact(toB) && c4.isContact(toB), 'neue Geräte'); await pause(300);
+    const known = b.contact(toC).keys.map(k => k.id); assert.equal(known.length, 1); for (const m of [c, c2, c3, c4]) { assert.equal(m.contact(toB).keys.length, 2); assert.ok(m.contact(toB).keys.some(k => k.id === known[0])); }
+    const m = await c4.send(toB, { text: 'da' }); await got(b, m.id); await done([a, b, c, c2, c3, c4], [s]);
+  });
+
+  test('Anfrage angenommen, obwohl noch eine vergessene Verbindung bekannt ist', async () => {
+    const [s] = await servers(1), d = await user(s, 'Dora'), a = await user(s, 'Anna'), b = await user(s, 'Ben'); await Promise.all([connect(d, a), connect(d, b)]); const fromA = a.me.pubkey, toB = b.me.pubkey;
+    const g = await d.createGroup([fromA, toB], 'G'); await until(() => a.conversation(g) && b.conversation(g), 'Gruppe'); await b.join(await link(a)); await until(() => a.contact(toB), 'Anfrage'); await pause(100);
+    await b.removeContact(fromA); await b.askMember(fromA); await until(() => a.contact(toB).offer, 'Angebot'); await a.acceptConversation(toB); const m = await a.send(toB, { text: 'gern!' }); await got(b, m.id); assert.ok(b.isContact(fromA)); await done([a, b, d], [s]);
+  });
+
+  test('Kontaktzeile kommt später als die neuen Nachrichten: Nur der alte Verlauf verschwindet', async () => {
+    const [r1, r2] = await servers(2), relays = [r1.relay, r2.relay], a = await user(r1, 'Anna', { relays }), b = await user(r1, 'Ben', { relays }), invite = await link(a), fromA = a.me.pubkey, toB = b.me.pubkey;
+    await b.join(invite); await until(() => a.contact(toB), 'Anfrage'); await a.acceptConversation(toB); const old = await b.send(fromA, { text: 'alt' }), mine = await a.send(toB, { text: 'alt von mir' });
+    const a2 = await user(r1, '', { nsec: a.me.nsec, relays }); await got(a2, old.id); await got(a2, mine.id); await pause(200); a2.stop();
+    await a.removeContact(toB); await b.join(invite); await until(() => a.contact(toB), 'neu'); await a.acceptConversation(toB); const m = await b.send(fromA, { text: 'neu' }); await got(a, m.id); await pause(300); a.stop();
+    const vault = nostr.deriveKey(nostr.decodeSecret(a.me.nsec), 'accanto/ablage'), tag = bytesToHex(nostr.deriveKey(vault, `contacts:${toB}`)); for (const [id, e] of r1.events) if (e.tags[0][1] === tag) r1.events.delete(id);
+    const { port } = r2, saved = [...r2.events.values()]; await r2.close(); const x = await user(r1, '', { store: copy(a2), relays }); await got(x, m.id);
+    const back = await startServer({ port }); saved.forEach(e => back.events.set(e.id, e)); x.wake(); await until(() => !x.message(old.id) && !x.message(mine.id), 'altes weg'); await pause(150); assert.deepEqual(await texts(x, toB), ['neu']); await done([x, b], [r1, back]);
+  });
+
+  test('App-Abbruch beim Senden: Nachricht geht raus und steht nach dem Start im Verlauf', async () => {
+    const [s] = await servers(1), [a, b, toB, fromA] = await pair(s); await until(() => !a.outbox.size, 'leer'); await pause(100);
+    const save = a.mem.put.bind(a.mem); a.mem.put = (t, v) => t === 'messages' ? new Promise(() => {}) : save(t, v); a.send(toB, { text: 'wichtig' }); await pause(60); a.stop();
+    const again = await user(s, '', { store: copy(a) }); assert.deepEqual(await texts(again, toB), ['wichtig']); await until(async () => (await texts(b, fromA)).join() === 'wichtig', 'bei Ben'); await until(async () => (await again.messages(toB))[0].status === 'sent', 'gesendet'); await done([again, b], [s]);
+  });
+
+  test('Entsperren stellt genau den Stand davor her, auch nach doppeltem Blockieren', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s); await a.block(toB); await a.block(toB); await a.unblock(toB); assert.equal(a.contact(toB).status, 'contact');
+    const e = await stranger(s, a); await a.block(e.pubkey); await a.unblock(e.pubkey); assert.equal(a.contact(e.pubkey).status, 'request'); await done([a, b], [s]);
+  });
+
+  test('Zu große Gruppe hinterlässt nichts', async () => {
+    const [s] = await servers(1), [a, b, toB] = await pair(s); // 98 Kontakte ohne echte Gegenseite
+    const many = Array.from({ length: 98 }, () => nostr.getPublicKey(nostr.generateKey())); for (const id of many) a.rows.contacts.set(id, { id, v: 1, at: {}, status: 'contact', relays: Array.from({ length: 3 }, (_, i) => `wss://${i}.example/${'a'.repeat(170)}`) });
+    await assert.rejects(a.createGroup([toB, ...many], 'Alle'), /zu groß/); assert.equal(a.conversations().filter(c => c.group).length, 0); await done([a, b], [s]);
   });
 });
 

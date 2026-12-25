@@ -19,8 +19,10 @@ const joinKeys = (keys, dead = []) => {
     const old = all.get(k.id);
     if (!dead.includes(k.id)) all.set(k.id, old ? { ...old, ...k, ts: Math.max(old.ts, k.ts), ...((old.seen || k.seen) && { seen: true }), ...((old.relays ?? k.relays) && { relays: old.relays ?? k.relays }) } : k);
   }
-  const list = [...all.values()].sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : 1)), proven = list.find(k => k.seen);
-  return list.length > MAX_KEYS && list.indexOf(proven) >= MAX_KEYS ? [...list.slice(0, MAX_KEYS - 1), proven] : list.slice(0, MAX_KEYS);
+  const list = [...all.values()].sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : 1)), newest = seen => list.filter(k => !!k.seen === seen).slice(0, MAX_KEYS);
+  // Getrennt begrenzt, damit unbewährte nie die bewährten verdrängen und umgekehrt
+  const kept = [...newest(true), ...newest(false)];
+  return list.filter(k => kept.includes(k));
 };
 const joinDead = (...lists) => [...new Set(lists.flatMap(l => l ?? []))].sort();
 const settle = row => { if (row.keys) row.keys = joinKeys(row.keys, row.dead); return row; };
