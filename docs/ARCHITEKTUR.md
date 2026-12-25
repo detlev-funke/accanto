@@ -27,16 +27,22 @@ es gibt kein öffentliches Profil und keine Posteingangsliste. Andere Nostr-Apps
 | Umschlag | Kind 1059 von einem Wegwerfschlüssel an die Kanaladresse, Zeit bis zu 2 Tage rückdatiert. Darin ein mit dem Konto signiertes Event. **Einer je Nachricht**, auch in Gruppen; die eigenen Geräte lesen denselben |
 | Bindung | Das innere Event trägt `["p", Empfänger]` bzw. `["g", Gruppe]`, sonst ließe es sich in einen anderen Kanal verpflanzen |
 | Einladung | Link `#/add/<code>?n=Name`; Code = Version, Kontoschlüssel des Einladenden, 16 Byte Geheimnis, Relays falls unüblich. Beliebig viele, einzeln zurückziehbar |
-| Annehmen | Gast leitet je Einladung einen Schlüssel ab. `K = HMAC(Geheimnis, ECDH(Gast, Kontoschlüssel) ‖ beide öffentlichen Teile)`. Steht sofort fest, Schreiben geht, auch wenn der andere offline ist. Kommt dort als Anfrage an. Ein Link mit fremdem Kontoschlüssel nützt seinem Bastler nichts, denn K braucht dessen geheimen Teil |
+| Annehmen | Gast nimmt je Einladung einen Wegwerfschlüssel. `K = HMAC(Geheimnis, ECDH(Gast, Kontoschlüssel) ‖ beide öffentlichen Teile)`. Steht sofort fest, Schreiben geht, auch wenn der andere offline ist. Kommt dort als Anfrage an. Ein Link mit fremdem Kontoschlüssel nützt seinem Bastler nichts, denn K braucht dessen geheimen Teil |
 | Gruppe | Zufälliges K, vom Ersteller jedem Mitglied im Paar-Kanal gegeben (Kind 1012). `id = SHA-256(Ersteller, Zufall)`, niemand kann sie kapern. Mitglieder stehen fest |
-| Ablage (`rows.js`) | Kontakte, Gruppen, Einladungen, eigenes Profil: je Zeile ein Kind 30078 unter einem abgeleiteten Schlüssel, `d` = HMAC, Inhalt NIP-44. Zeitstempel je Feld, das jüngere gewinnt; Geheimnisse sammeln sich, bis `cut` sie verwirft. Jedes Relay wird beim Verbinden gelesen, dann ergänzt |
+| Ablage (`rows.js`) | Kontakte, Gruppen, Einladungen, eigenes Profil: je Zeile ein Kind 30078 unter einem abgeleiteten Schlüssel, `d` = HMAC, Inhalt NIP-44. Zeitstempel je Feld, das jüngere gewinnt. Geheimnisse sind eine Menge, vergessene stehen namentlich in `dead` und kommen nie zurück; Uhren spielen dabei keine Rolle. Jedes Relay wird beim Verbinden gelesen, dann ergänzt |
+
+**Mehrere Geheimnisse je Paar:** Nach einer neuen Einladung kennt die Gegenseite das neue Geheimnis vielleicht nicht. Deshalb geht jede Nachricht über das letzte bewährte (`seen`: Gegenseite hat es benutzt)
+und alle neueren oder höchstens einen Tag älteren; doppelt Angekommenes fällt über die id weg.
+**Relay-Umzug:** Verlassene Relays (`former`) werden 30 Tage weiter mitgelesen, damit alte Links, Kontakte und eigene Geräte nachkommen.
+**Anfragen** (Personen und Gruppen) erfahren vor dem Annehmen nichts: keinen Namen, keine Relays, keine Verbindung zu ihren Servern. Zum Kontakt macht nur eine eigene Handlung.
+**Blockiert** heißt nicht mitlesen. Nach dem Entsperren erscheint, was noch auf den Relays liegt.
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays),
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar).
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
 
 **Was trotzdem sichtbar bleibt:** Ein Relay sieht IP-Adressen und welche Adressen dieselbe Verbindung abfragt, also dass zwei Verbindungen denselben Kanal lesen, nicht wer dahintersteht.
-Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Relays liegt (keine Vorwärtsgeheimhaltung). Wer alle eigenen Relays auf einmal wechselt, verpasst, was Kontakte noch an die alten schicken.
+Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Relays liegt (keine Vorwärtsgeheimhaltung). Wer länger als 30 Tage nach einem Umzug noch an die alten Relays schreibt, erreicht niemanden mehr.
 
 ## Messenger (src/core/messenger.js) – Schnittstelle für die UI
 

@@ -10,22 +10,32 @@ export const shared = row => Object.fromEntries(Object.entries(row).filter(([k])
 const content = ({ v, ...row }) => json(shared(row));
 export const same = (a, b) => content(a) === content(b);
 
-/** Geheimnisse sammeln sich an, neueste zuerst; was vor dem Vergessen (cut) galt, kommt nie zurück. */
-const joinKeys = (keys, cut = 0) => {
+// Zwei Felder sind Mengen und haben keinen Zeitstempel:
+// keys: Geheimnisse {id, k, ts, seen, relays}, neueste zuerst. seen = Die Gegenseite hat es schon benutzt.
+// dead: ids vergessener Geheimnisse. Sie kommen auch durch ein altes Gerät nie zurück, egal wie die Uhren gehen.
+const joinKeys = (keys, dead = []) => {
   const all = new Map();
-  for (const k of keys) if (k.ts > cut && !(all.get(k.k)?.ts >= k.ts)) all.set(k.k, k);
-  return [...all.values()].sort((a, b) => b.ts - a.ts || (a.k < b.k ? -1 : 1)).slice(0, MAX_KEYS);
+  for (const k of keys) {
+    const old = all.get(k.id);
+    if (!dead.includes(k.id)) all.set(k.id, old ? { ...old, ...k, ts: Math.max(old.ts, k.ts), ...((old.seen || k.seen) && { seen: true }), ...((old.relays ?? k.relays) && { relays: old.relays ?? k.relays }) } : k);
+  }
+  const list = [...all.values()].sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : 1)), proven = list.find(k => k.seen);
+  return list.length > MAX_KEYS && list.indexOf(proven) >= MAX_KEYS ? [...list.slice(0, MAX_KEYS - 1), proven] : list.slice(0, MAX_KEYS);
 };
-const settle = row => { if (row.keys) row.keys = joinKeys(row.keys, row.cut); return row; };
+const joinDead = (...lists) => [...new Set(lists.flatMap(l => l ?? []))].sort();
+const settle = row => { if (row.keys) row.keys = joinKeys(row.keys, row.dead); return row; };
 
 /** Ohne ts: Handlung des Nutzers, gewinnt immer. Mit ts: aus einer Nachricht, gewinnt nur gegen Älteres. Liefert dieselbe Zeile, wenn sich nichts ändert. */
-export function patch(old, fields, now, { ts, key } = {}) {
+export function patch(old, fields, now, { ts, key, dead } = {}) {
   const row = { ...old, at: { ...old.at } };
   for (const [f, value] of Object.entries(fields)) {
     if (value === undefined || (json(value) === json(old[f]) && f in old.at)) continue;
     const at = ts ?? Math.max(now, (old.at[f] ?? 0) + 1);
-    if (at > (old.at[f] ?? 0)) { row[f] = value; row.at[f] = at; }
+    const before = old.at[f] ?? 0;
+    if (at > before || (at === before && json(value) > json(old[f]))) { // Gleichstand wie in merge
+      row[f] = value; row.at[f] = at; }
   }
+  if (dead?.length) row.dead = joinDead(row.dead, dead);
   if (key) row.keys = [...(row.keys ?? []), key];
   settle(row);
   if (same(old, row)) return old;
@@ -40,6 +50,7 @@ export function merge(a, b) {
     const x = a.at[f] ?? 0, y = b.at[f];
     if (y > x || (y === x && json(b[f]) > json(a[f]))) { row[f] = b[f]; row.at[f] = y; }
   }
+  if (a.dead || b.dead) row.dead = joinDead(a.dead, b.dead);
   if (a.keys || b.keys) row.keys = [...(a.keys ?? []), ...(b.keys ?? [])];
   settle(row);
   const likeA = same(row, a), likeB = same(row, b);

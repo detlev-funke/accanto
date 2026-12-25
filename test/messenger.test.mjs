@@ -8,48 +8,12 @@ import { Messenger } from '../src/core/messenger.js';
 import * as nostr from '../src/core/nostr.js';
 import { Relay } from '../src/core/relay.js';
 import { MemoryStore } from './memory-store.mjs';
-
-const until = async (check, what, ms = 6000) => {
-  const end = Date.now() + ms;
-  for (;;) { const v = await check(); if (v) return v; if (Date.now() > end) assert.fail(`Zeitüberschreitung: ${what}`); await new Promise(r => setTimeout(r, 15)); }
-};
-const pause = ms => new Promise(r => setTimeout(r, ms));
-const all = [];
-after(() => all.forEach(m => m.stop())); // auch nach Fehlschlägen: offene Verbindungen hielten den Testlauf am Leben
-async function user(server, name, { store = new MemoryStore(), nsec, relays = [server.relay], ...defaults } = {}) {
-  const m = await new Messenger({ store, defaults: { relays, blossom: [server.http], ...defaults } }).start();
-  if (nsec) await m.importAccount(nsec); else if (!m.me) await m.createAccount(name);
-  m.mem = store; all.push(m);
-  await until(() => m.relays()[0].connected, `${name} verbunden`);
-  return m;
-}
-const link = async (m, label = '') => channel.decodeInvite(m.inviteCode(await m.newInvite(label)));
-/** b nimmt eine Einladung von a an, a bestätigt */
-async function connect(a, b) {
-  await b.join(await link(a)); const toB = b.me.pubkey, toA = a.me.pubkey;
-  await until(() => a.contact(toB), 'Anfrage'); await a.acceptConversation(toB);
-  await until(() => !b.conversation(toA).waiting, 'angenommen');
-}
-async function pair(server) {
-  const [a, b] = await Promise.all([user(server, 'Anna'), user(server, 'Ben')]);
-  await connect(a, b);
-  return [a, b, b.me.pubkey, a.me.pubkey]; // a schreibt an toB, b sieht das Gespräch fromA
-}
-const texts = async (m, conv) => (await m.messages(conv)).map(x => x.deleted ? '†' : x.text);
-const got = (m, id, cond = () => true) => until(() => { const x = m.message(id); return x && cond(x) && x; }, `Nachricht ${id.slice(0, 6)}`);
-const secretOf = (m, conv) => hexToBytes(m.contact(conv)?.keys[0].k ?? m.rows.groups.get(conv).key);
-const wrapsTo = (s, K) => [...s.events.values()].filter(e => e.kind === 1059 && e.tags[0][1] === channel.address(K));
-/** Am Messenger vorbei in einen Kanal schreiben, wie es eine bösartige App könnte */
-async function inject(server, m, K, ...events) {
-  const relay = new Relay(server.relay), sk = nostr.decodeSecret(m.me.nsec);
-  for (const e of events) assert.ok((await relay.publish(channel.seal(e.sig ? e : nostr.signEvent(e, sk), K))).ok);
-  relay.close();
-}
+import { connect, got, inject, link, pair, pause, secretOf, texts, until, user, wrapsTo } from './helpers.mjs';
 
 describe('Messenger', { concurrency: true }, () => {
   let s;
   before(async () => { s = await startServer({ port: 0 }); });
-  after(async () => { all.forEach(m => m.stop()); await s.close(); });
+  after(() => s.close());
 
   test('Text mit Stil, Thread und Link kommt an; auf dem Relay steht nichts über die Personen', async () => {
     const own = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(own);
@@ -192,11 +156,11 @@ describe('Messenger', { concurrency: true }, () => {
     const m = await c.send(toB, { text: 'direkt' }); await got(b, m.id); assert.deepEqual(await texts(b, toC), ['direkt']); assert.equal(a.message(m.id), null); assert.ok(fromA);
   });
 
-  test('Blockieren: nichts kommt an, auch nicht nachträglich; Entsperren verbindet wieder', async () => {
+  test('Blockieren: nichts kommt an; Entsperren verbindet wieder und holt nach', async () => {
     const [a, b, toB, fromA] = await pair(s); const m1 = await b.send(fromA, { text: 'vorher' }); await got(a, m1.id);
     await a.block(toB); assert.equal(a.conversations().length, 0); await pause(1100); const bad = await b.send(fromA, { text: 'Hallo?' }); await got(b, bad.id, x => x.status === 'sent');
-    await b.join(await link(a)); await pause(1100); await a.unblock(toB); const ok = await b.send(fromA, { text: 'nachher' }); await got(a, ok.id);
-    assert.deepEqual(await texts(a, toB), ['vorher', 'nachher']);
+    await b.join(await link(a)); await pause(400); assert.equal(a.message(bad.id), null); assert.deepEqual(a.conversations(), []);
+    await a.unblock(toB); const ok = await b.send(fromA, { text: 'nachher' }); await got(a, ok.id); await got(a, bad.id); assert.deepEqual(await texts(a, toB), ['vorher', 'Hallo?', 'nachher']);
   });
 
   test('Neues Gerät: Name, Kontakte, Gruppen, Einladungen und Verlauf kommen von selbst', async () => {

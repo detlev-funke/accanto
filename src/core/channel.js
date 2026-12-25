@@ -50,16 +50,10 @@ export function decodeInvite(text) {
 }
 
 const pairKey = (secret, shared, guest, host) => hmac(sha256, hexToBytes(secret), concatBytes(shared, hexToBytes(guest), hexToBytes(host)));
-// Aus dem Konto abgeleitet: Alle eigenen Geräte kommen auf denselben Schlüssel.
-const guestKey = (sk, secret) => deriveKey(sk, `accanto/gast:${secret}`);
-
-/** Eingeladener: Geheimnis des Paares. Steht sofort fest, der andere muss dafür nicht online sein. */
-export function joinKey(sk, { pubkey, secret }) {
-  const guest = guestKey(sk, secret);
-  return pairKey(secret, sharedSecret(guest, pubkey), getPublicKey(guest), pubkey);
-}
+/** Eingeladener (guest: Wegwerfschlüssel für dieses eine Mal): Geheimnis des Paares. Steht sofort fest, der andere muss dafür nicht online sein. */
+export const joinKey = (guest, { pubkey, secret }) => pairKey(secret, sharedSecret(guest, pubkey), getPublicKey(guest), pubkey);
 /** Eingeladener: erste Nachricht an die Adresse der Einladung. */
-export const sealHello = (event, sk, invite) => envelope(event, joinKey(sk, invite), address(hexToBytes(invite.secret)), guestKey(sk, invite.secret));
+export const sealHello = (event, guest, invite) => envelope(event, joinKey(guest, invite), address(hexToBytes(invite.secret)), guest);
 /** Einladender: liefert Geheimnis und Vorstellung. */
 export function openHello(wrap, sk, secret) {
   const K = pairKey(secret, sharedSecret(sk, wrap.pubkey), wrap.pubkey, getPublicKey(sk));

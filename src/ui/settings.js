@@ -34,7 +34,7 @@ export function render(root, _params, ctx) {
       toggle('emoticons', 'Emoticons umwandeln', 'Macht aus :) beim Schreiben ein Emoji.'))),
     section('Bildqualität beim Senden', h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, 'Beim Verschicken kannst du sie für jedes Bild ändern.')),
     section('App installieren', boxes.install),
-    section('Relays', h('p', { class: 'muted small' }, 'Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie.'), boxes.relays, adder('relays', 'wss://…', 'Relay hinzufügen')),
+    section('Relays', h('p', { class: 'muted small' }, 'Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie. Entfernst du ein Relay, liest Accanto dort noch 30 Tage mit, damit nichts verloren geht.'), boxes.relays, adder('relays', 'wss://…', 'Relay hinzufügen')),
     section('Datei-Server', h('p', { class: 'muted small' }, 'Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.'), boxes.blossom, adder('blossom', 'https://…', 'Datei-Server hinzufügen')),
     boxes.blocked,
     h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, 'Abmelden')))));

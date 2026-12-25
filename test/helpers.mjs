@@ -1,0 +1,47 @@
+// Gemeinsames für die Ende-zu-Ende-Tests: mehrere Nutzer an echten lokalen Relays
+import { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../dev/server.mjs';
+import * as channel from '../src/core/channel.js';
+import { hexToBytes } from '../src/core/bytes.js';
+import { Messenger } from '../src/core/messenger.js';
+import * as nostr from '../src/core/nostr.js';
+import { Relay } from '../src/core/relay.js';
+import { MemoryStore } from './memory-store.mjs';
+
+export const until = async (check, what, ms = 6000) => {
+  const end = Date.now() + ms;
+  for (;;) { const v = await check(); if (v) return v; if (Date.now() > end) assert.fail(`Zeitüberschreitung: ${what}`); await new Promise(r => setTimeout(r, 15)); }
+};
+export const pause = ms => new Promise(r => setTimeout(r, ms));
+const all = [];
+after(() => all.forEach(m => m.stop())); // auch nach Fehlschlägen: offene Verbindungen hielten den Testlauf am Leben
+export async function user(server, name, { store = new MemoryStore(), nsec, relays = [server.relay], ...defaults } = {}) {
+  const m = await new Messenger({ store, defaults: { relays, blossom: [server.http], ...defaults } }).start();
+  if (nsec) await m.importAccount(nsec); else if (!m.me) await m.createAccount(name);
+  m.mem = store; all.push(m);
+  await until(() => m.relays()[0].connected, `${name} verbunden`);
+  return m;
+}
+export const link = async (m, label = '') => channel.decodeInvite(m.inviteCode(await m.newInvite(label)));
+/** b nimmt eine Einladung von a an, a bestätigt */
+export async function connect(a, b) {
+  await b.join(await link(a)); const toB = b.me.pubkey, toA = a.me.pubkey;
+  await until(() => a.contact(toB), 'Anfrage'); await a.acceptConversation(toB);
+  await until(() => !b.conversation(toA).waiting, 'angenommen');
+}
+export async function pair(server) {
+  const [a, b] = await Promise.all([user(server, 'Anna'), user(server, 'Ben')]);
+  await connect(a, b);
+  return [a, b, b.me.pubkey, a.me.pubkey]; // a schreibt an toB, b sieht das Gespräch fromA
+}
+export const texts = async (m, conv) => (await m.messages(conv)).map(x => x.deleted ? '†' : x.text);
+export const got = (m, id, cond = () => true) => until(() => { const x = m.message(id); return x && cond(x) && x; }, `Nachricht ${id.slice(0, 6)}`);
+export const secretOf = (m, conv) => hexToBytes(m.contact(conv)?.keys[0].k ?? m.rows.groups.get(conv).key);
+export const wrapsTo = (s, K) => [...s.events.values()].filter(e => e.kind === 1059 && e.tags[0][1] === channel.address(K));
+/** Am Messenger vorbei in einen Kanal schreiben, wie es eine bösartige App könnte */
+export async function inject(server, m, K, ...events) {
+  const relay = new Relay(server.relay), sk = nostr.decodeSecret(m.me.nsec);
+  for (const e of events) assert.ok((await relay.publish(channel.seal(e.sig ? e : nostr.signEvent(e, sk), K))).ok);
+  relay.close();
+}

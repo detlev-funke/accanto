@@ -18,10 +18,9 @@ export function render(root, { pubkey }, ctx) {
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast('Name gespeichert'); }) },
         h('span', {}, 'Name bei dir'), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },
-        !status && (m.asked(pubkey) ? h('p', { class: 'row muted' }, icon('check'), 'Deine Anfrage ist unterwegs')
-          : h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(`${name} bekommt deine Anfrage`); }) }, icon('plus'), h('span', { class: 'grow' }, 'Als Kontakt anfragen'))),
+        !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(`${name} bekommt deine Anfrage`); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? ['Noch einmal anfragen', h('span', { class: 'block muted small' }, 'Deine Anfrage ist unterwegs')] : 'Als Kontakt anfragen'))),
         status === 'blocked'
-          ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, 'Nicht mehr blockieren'))
+          ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, 'Nicht mehr blockieren', h('span', { class: 'block muted small' }, 'Auch Nachrichten aus der Zwischenzeit können dann erscheinen')))
           : h('button', { class: 'row danger', onclick: guard(async () => {
             if (await confirmSheet({ title: `${name} blockieren?`, text: 'Neue Nachrichten von dieser Person kommen nicht mehr an, auch nicht in gemeinsamen Gruppen. Sie erfährt davon nichts.', ok: 'Blockieren', danger: true })) { await m.block(pubkey); go('', { replace: true }); }
           }) }, icon('block'), h('span', { class: 'grow' }, 'Blockieren')),
