@@ -43,7 +43,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #getting = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -110,7 +110,7 @@ export class Messenger extends EventTarget {
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear();
+    this.stopped = true; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -1042,27 +1042,27 @@ export class Messenger extends EventTarget {
     if (ids.length) this.near.sendTo(link, { t: 'have' }, concatBytes(...ids));
     for (const c of [l.conv, ...[...this.rows.groups.keys()].filter(g => this.#reaches(g, l.conv))]) if (this.#owed(c).some(list => list.length)) this.#receiptSoon(c);
   }
-  #nearLost(link) { this.#lanes.delete(link); this.#missed.delete(link); for (const [key, fn] of [...this.#fetches]) if (key.startsWith(`${link} `)) fn(null); }
-  /** Bitten einer Gegenstelle nacheinander erledigen und nur begrenzt viele annehmen, sonst könnte sie die App lahmlegen. */
-  #lane(link, job) {
-    const lane = this.#lanes.get(link) ?? { busy: Promise.resolve(), waiting: 0, sent: new Map() };
-    this.#lanes.set(link, lane);
+  #nearLost(link) { this.#lanes.delete(`${link} post`); this.#lanes.delete(`${link} datei`); this.#getting.delete(link); this.#missed.delete(link); for (const [key, fn] of [...this.#fetches]) if (key.startsWith(`${link} `)) fn(null); }
+  /** Bitten einer Gegenstelle nacheinander erledigen und nur begrenzt viele annehmen, sonst könnte sie die App lahmlegen. Dateien (kind) halten den Abgleich nicht auf. */
+  #lane(link, kind, job) {
+    const key = `${link} ${kind}`, lane = this.#lanes.get(key) ?? { busy: Promise.resolve(), waiting: 0, sent: new Map() };
+    this.#lanes.set(key, lane);
     if (lane.waiting >= LANE) return false;
     lane.waiting++;
-    lane.busy = lane.busy.then(() => this.#lanes.get(link) === lane && job(lane)).catch(e => console.warn('Funk', e.message)).finally(() => { lane.waiting--; });
+    lane.busy = lane.busy.then(() => this.#lanes.get(key) === lane && job(lane)).catch(e => console.warn('Funk', e.message)).finally(() => { lane.waiting--; });
     return true;
   }
   async #onNear(peer, head, body, link) {
     const prefixes = () => Array.from({ length: Math.min(NEAR_MAX, Math.floor(body.length / PREFIX)) }, (_, i) => bytesToHex(body.subarray(i * PREFIX, (i + 1) * PREFIX)));
     if (head.t === 'w') {
       if (head.e?.kind === LIVE) this.#receiveLive(head.e); else if (this.#receive(head.e)) this.#missed.add(link);
-    } else if (head.t === 'again') this.#lane(link, () => this.#nearOffer(link));
-    else if (head.t === 'have') this.#lane(link, async () => {
+    } else if (head.t === 'again') this.#lane(link, 'post', () => this.#nearOffer(link));
+    else if (head.t === 'have') this.#lane(link, 'post', async () => {
       await this.#queue;
       const known = new Set([this.recent, this.msgs, this.ops].flatMap(map => [...map.keys()].map(id => id.slice(0, PREFIX * 2)))), missing = prefixes().filter(p => !known.has(p));
       if (missing.length) await this.near?.sendTo(link, { t: 'want' }, concatBytes(...missing.map(hexToBytes)));
     });
-    else if (head.t === 'want') this.#lane(link, async lane => {
+    else if (head.t === 'want') this.#lane(link, 'post', async lane => {
       const want = new Set(prefixes());
       for (const r of [...this.recent.values()]) {
         const l = this.near?.peers().find(x => x.link === link), times = lane.sent.get(r.id) ?? 0;
@@ -1074,7 +1074,7 @@ export class Messenger extends EventTarget {
     });
     else if (head.t === 'get' && isHex64(head.x)) {
       const none = () => this.near?.sendTo(link, { t: 'none', x: head.x });
-      if (!this.#lane(link, async () => {
+      if (!this.#lane(link, 'datei', async () => {
         const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
         if (!n) return none();
         for (let i = 0; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
@@ -1129,7 +1129,14 @@ export class Messenger extends EventTarget {
     for (const { link } of this.near.peers().filter(l => l.conv === from)) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { last = e; }
     throw last;
   }
+  /** Eine Datei nach der anderen: Die Frist beginnt erst, wenn sie dran ist. */
   #nearGet(x, link) {
+    const turn = (this.#getting.get(link) ?? Promise.resolve()).then(() => this.#nearGetNow(x, link));
+    this.#getting.set(link, turn.catch(() => {}));
+    return turn;
+  }
+  #nearGetNow(x, link) {
+    if (!this.near?.peers().some(l => l.link === link)) return Promise.reject(new Error(NOT_NEAR));
     return new Promise((resolve, reject) => {
       const key = `${link} ${x}`, parts = [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = 0, timer;
       const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, new Error(torn)), 30_000); timer.unref?.(); };

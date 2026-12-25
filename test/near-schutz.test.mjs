@@ -41,6 +41,11 @@ describe('Nichts geht verloren', { concurrency: 4 }, () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(); await offline(s, a, b); const m = await a.send(toB, { text: 'vorher' }); await radioOn(air, a, b); await got(b, m.id); await until(async () => (await texts(b, fromA)).includes('vorher'), 'da'); await got(a, m.id, x => x.status === 'sent'); finish(air, a, b);
   });
 
+  test('Vierzig Bilder auf einmal, dazwischen Nachrichten', async () => {
+    const s = await server(), [a, b, toB] = await pair(s), air = new Air(); await radioOn(air, a, b); await together(a, b); await offline(s, a, b); const pics = []; for (let i = 0; i < 40; i++) pics.push(await a.sendFile(toB, { bytes: Uint8Array.of(i, 1, 2, 3), mime: 'image/png' })); await got(b, pics.at(-1).id);
+    const all = Promise.all(pics.map(async p => (await b.fetchFile(await got(b, p.id)))[0])), m = await a.send(toB, { text: 'zwischendurch' }); await got(b, m.id); assert.deepEqual(await all, pics.map((_, i) => i)); const more = pics.slice(0, 3).map(p => b.fetchFile(b.message(p.id))); air.setDown(true); const t = Date.now(); assert.ok((await Promise.allSettled(more)).every(r => r.status === 'rejected')); assert.ok(Date.now() - t < 5000); finish(air, a, b);
+  });
+
   test('Für alle gelöscht, während sie noch unterwegs ist', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(); await radioOn(air, a, b); await together(a, b); await offline(s, a, b); air.delay = 500; const m = await a.send(toB, { text: 'ups' }); await pause(100); await a.remove(m.id, { everyone: true });
     await got(b, m.id, x => x.deleted); assert.deepEqual((await texts(b, fromA)).filter(t => t === 'ups'), []); finish(air, a, b);
@@ -59,12 +64,17 @@ describe('Nichts geht verloren', { concurrency: 4 }, () => {
 
 describe('Fremde und Bösartige', { concurrency: 4 }, () => {
   test('Ständig neue Kennungen lösen kein ständiges Anwählen aus', async () => {
-    const air = new Air({ every: 1e6 }), a = rogue(air, 'a'); await a.start(); for (let i = 0; i < 100; i++) { a.radio.onevent({ t: 'seen', id: `f${id().slice(1)}` }); await pause(5); } assert.ok(a.radio.dials <= 20, `${a.radio.dials}`);
+    const air = new Air({ every: 1e6 }), a = rogue(air, 'a'); await a.start(); for (let i = 0; i < 100; i++) { a.radio.onevent({ t: 'seen', id: `f${id().slice(1)}` }); await pause(5); } assert.ok(a.radio.dials <= 22, `${a.radio.dials}`);
     const t = performance.now(); for (let i = 0; i < 20_000; i++) a.radio.onevent({ t: 'seen', id: id() }); assert.ok(performance.now() - t < 1500); a.stop(); air.close();
   });
 
   test('Trennt ein Kontakt immer wieder, werden die Pausen länger', async () => {
     const air = new Air(), K = randomBytes(32), a = rogue(air, 'a', 'b', K), b = rogue(air, 'b', 'a', K, { onpeer(c, on) { if (on) setTimeout(() => { for (const l of b.peers()) b.renew(l.link); }, 5); } }); b.radio.connect = async () => { throw new Error('wählt nie selbst'); }; await a.start(); a.id = a.radio.id = '000000000001'; await b.start(); await pause(6000); assert.ok(a.radio.dials >= 1 && a.radio.dials <= 5, `${a.radio.dials}`); a.stop(); b.stop(); air.close();
+  });
+
+  test('Ein Störer mit Daueranrufen sperrt Kontakte nicht aus', async () => {
+    const air = new Air(), K = randomBytes(32), a = rogue(air, 'a', 'b', K), b = rogue(air, 'b', 'a', K), m = air.radio(); m.onevent = e => { if (e.t === 'link' && !e.out) m.close(e.link); }; await m.start(id()); await a.start(); const t = setInterval(() => { m.id = id(); m.connect(a.id).then(l => m.close(l), () => {}); }, 40);
+    await pause(4000); await b.start(); await until(() => a.has('b') && b.has('a'), 'trotzdem gefunden', 45_000); clearInterval(t); for (const n of [a, b, m]) n.stop(); air.close();
   });
 
   test('Die Zahl der Marken verrät nicht, wie viele Kontakte es sind', async () => {
@@ -75,6 +85,13 @@ describe('Fremde und Bösartige', { concurrency: 4 }, () => {
   test('Koppeln: Codes durchprobieren wird nach wenigen Versuchen beendet und gemeldet', async () => {
     const air = new Air(), a = rogue(air, 'a'), many = Array.from({ length: 24 }, (_, i) => rogue(air, `m${i}`)); let most = 0; a.onpair = () => { most = Math.max(most, a.found().length); }; await a.start(); a.pair({ name: 'Anna' }); assert.equal(a.crowded, false);
     for (const m of many) { await m.start(); m.pair({ name: 'M' }); } await until(() => a.crowded, 'gemeldet', 8000); assert.ok(most <= 20, `${most}`); for (const n of [a, ...many]) n.stop(); air.close();
+  });
+
+  test('Koppeln: Eine zweite Verbindung zum selben Gegenüber nimmt die Bestätigung nicht zurück', async () => {
+    for (let i = 0; i < 10; i++) {
+      const air = new Air(), a = rogue(air, 'a'), b = rogue(air, 'b'); await a.start(); await b.start(); a.pair({ name: 'Anna' }); b.pair({ name: 'Ben' }); const [x] = await until(() => a.found().length && b.found().length && a.found(), 'gefunden'); await a.confirm(x.link, { pubkey: 'a', name: 'Anna' });
+      const [from, to] = i % 2 ? [a, b] : [b, a]; from.radio.onevent({ t: 'link', link: await from.radio.connect(to.id), id: to.id, out: true }); await pause(200); assert.deepEqual(a.found().map(f => [f.link, f.mine]), [[x.link, true]]); assert.equal(b.found()[0].code, x.code); assert.ok(b.found()[0].theirs); a.stop(); b.stop(); air.close();
+    }
   });
 
   test('Koppeln: Ein Fremder mit geliehener Kennung und Vorstellung verdrängt niemanden', async () => {

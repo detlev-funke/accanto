@@ -14,7 +14,7 @@ import { bytesToHex, bytesToUtf8, concatBytes, hexToBytes, randomBytes, utf8ToBy
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
-const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, STEADY = 60_000, MAX_REVEALS = 20;
+const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const label = utf8ToBytes('accanto/funk1');
 const digest = (...parts) => sha256(concatBytes(label, ...parts));
 
@@ -132,7 +132,11 @@ export class Near {
   #within(times, limit) {
     const now = Date.now();
     while (times.length && now - times[0] > 60_000) times.shift();
-    return times.length < limit && !!times.push(now);
+    if (times.length < limit) return !!times.push(now);
+    // Aufgebraucht: ab und zu trotzdem, sonst könnte ein Störer die Kontakte ganz aussperren
+    if (now - (times.extra ?? 0) < EXTRA || Math.random() > .3) return false;
+    times.extra = now;
+    return true;
   }
   #opened({ link, id, out }) {
     if (this.#links.has(link)) return;
@@ -183,7 +187,7 @@ export class Near {
     l.known = true; clearTimeout(l.timer);
     for (const { conv, keys } of this.contacts()) for (const K of keys) if (!l.conv && theirs.has(bytesToHex(l.session.tag(K, !l.out, conv)))) Object.assign(l, { conv, K });
     if (l.conv) {
-      l.since = Date.now();
+      l.since = Date.now(); (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
       this.#send(l, { t: 'hi', id: this.id, dev: this.dev });
       return this.onpeer(l.conv, true, l.link);
     }
@@ -194,7 +198,7 @@ export class Near {
   }
   /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. */
   #single(l, same) {
-    const agreed = x => x.pair?.mine || x.pair?.theirs ? 0 : 1, all = [...this.#links.values()].filter(x => x.known && same(x)).sort((a, b) => agreed(a) - agreed(b) || bytesToHex(a.session.id) < bytesToHex(b.session.id) ? -1 : 1);
+    const agreed = x => x.pair?.mine || x.pair?.theirs ? 0 : 1, all = [...this.#links.values()].filter(x => x.known && same(x)).sort((a, b) => agreed(a) - agreed(b) || (bytesToHex(a.session.id) < bytesToHex(b.session.id) ? -1 : 1));
     if (all.length < 2) return;
     for (const x of all.slice(1)) { x.double = true; this.#close(x); }
     if (l.conv) this.onpeer(l.conv, true, all[0].link); // was in der anderen steckte, noch einmal abgleichen
