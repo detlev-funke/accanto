@@ -261,6 +261,9 @@ function seats(people, size, gap = 5) {
   return spots.size < people.length && gap ? seats(people, size, 0) : spots; // notfalls enger zusammenrücken
 }
 
+/** Jemand hat ein Herz gegeben, sich danach aber nicht zu erkennen gegeben. */
+export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person wollte dein Herz, hat sich aber nicht vorgestellt. Deinen Namen kennt sie jetzt vielleicht.'), 9000); });
+
 // --- Ein Funke ---
 let openSpark = null;
 function sparkSheet(ctx, id) {

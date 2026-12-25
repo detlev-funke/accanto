@@ -56,7 +56,8 @@ export class Compare {
  */
 export class Secretly {
   #k = scalar(); #yes; #point; #expected;
-  constructor(yes, about) { this.#yes = yes; this.#point = yes ? hash(about) : anyPoint(); }
+  /** Rechnet in jedem Fall beides, sonst verriete die Dauer das Ja. */
+  constructor(yes, about) { const real = hash(about), any = anyPoint(); this.#yes = yes; this.#point = yes ? real : any; }
   first() { return mul(this.#point, this.#k); }
   second(bytes) { const [p] = split(bytes, 1); this.#expected = bytesToHex(mul(p, this.#k)); return concatBytes(hexBytes(this.#expected), this.first()); }
   third(bytes) { const [mine, theirs] = split(bytes, 2), both = mul(theirs, this.#k); return { bytes: both, both: this.#yes && bytesToHex(both) === bytesToHex(mine.toBytes()) }; }

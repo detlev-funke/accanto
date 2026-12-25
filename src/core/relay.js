@@ -97,7 +97,7 @@ export class Relay {
 
   /** Liefert {ok, reason}, wirft nie. */
   async publish(event) {
-    try { await this.connect(); } catch (e) { return { ok: false, reason: e.message }; }
+    if (!this.connected) try { await this.connect(); } catch (e) { return { ok: false, reason: e.message }; } // sonst sofort: Beim Abmelden ist gleich danach Schluss
     return this.#request(['EVENT', event], event);
   }
   /** filter: einer oder mehrere. Bleibt bei persistenten Relays über Neuverbindungen bestehen. Liefert Abmeldefunktion. */

@@ -26,6 +26,7 @@ export function watchFinding({ m, platform: { place } }) {
       .catch(() => { blocked = true; changed(); });
   };
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'find' || type === 'account') check(); });
+  addEventListener('pagehide', () => m.finding().forEach(conv => m.stopFind(conv))); // die anderen sollen nicht auf jemanden warten, der weg ist
 }
 
 /** Zeile für Liste, Zitat und Benachrichtigung */
@@ -58,13 +59,15 @@ export function render(root, { id }, ctx) {
   function invite(box) {
     const open = m.openFind(id), who = conv.group ? t('Nur wer in der Gruppe auch mitmacht, sieht dich, und du siehst nur sie.') : t('{name} sieht dich nur, solange ihr beide mitmacht.', { name: conv.name });
     const start = minutes => guard(async () => { const asked = place.askCompass(); await m.startFind(id, minutes); await asked; });
+    const blocked = conv.group && conv.peers.some(p => m.contact(p)?.status === 'blocked');
     const left = open && Math.max(1, Math.ceil((open.until - Date.now() / 1000) / 60));
     box.append(page(h('div', { class: 'stack' }, h('div', { class: 'find-sign' }, icon('find')), h('h2', {}, t('Wo steckt ihr?')), h('p', {}, t('Ihr seht Richtung und Entfernung zueinander, zum Beispiel auf einem Festival.')),
       h('ul', { class: 'fire-points' }, point('users', t('Nur gegenseitig'), who), point('clock', t('Nur auf Zeit'), t('Danach endet es von selbst. Aufhören geht jederzeit.')),
-        point('key', t('Niemand liest mit'), t('Dein Standort ist verschlüsselt und wird nirgends gespeichert. Eine Landkarte gibt es nicht, denn ihr Anbieter wüsste sonst, wo du bist.'))))),
+        point('key', t('Niemand liest mit'), t('Dein Standort ist verschlüsselt und wird nirgends gespeichert. Eine Landkarte gibt es nicht, denn ihr Anbieter wüsste sonst, wo du bist.'))),
+      blocked && h('p', { class: 'small muted' }, t('In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du mitmachst, aber nicht, wo du bist.')))),
     h('div', { class: 'footer stack' }, open && h('button', { class: 'btn primary wide', onclick: start(left) }, t('Mitmachen bis {time}', { time: fmtTime(open.until) })),
-      !open && h('p', { class: 'muted small center' }, t('Standort teilen für')),
-      !open && h('div', { class: 'find-times' }, TIMES.map(([minutes, label]) => h('button', { class: 'btn primary', onclick: start(minutes) }, t(label))))));
+      h('p', { class: 'muted small center' }, open ? t('oder nur für') : t('Standort teilen für')),
+      h('div', { class: 'find-times' }, TIMES.map(([minutes, label]) => h('button', { class: `btn ${open ? '' : 'primary'}`, onclick: start(minutes) }, t(label))))));
     return () => {};
   }
 }
@@ -90,12 +93,13 @@ function sharing(box, { m }, id) {
       el.classList.toggle('stale', !p.here); put(el, at(p.bearing, p.distance / reach));
     }
     const where = p => {
+      if (p.left) return t('macht nicht mehr mit');
       if (p.heat > .7) return t('gleich neben dir');
       if (p.distance === null) return p.heat !== null ? t('in Funkweite') : view.me ? t('noch kein Standort') : t('Warte auf deinen Standort');
       if (p.distance < Math.max(NEAR, (p.acc + view.me.acc) / 2)) return t('ganz in der Nähe');
       return t('etwa {distance} {direction}', { distance: metres(rough(p.distance)), direction: t(heading === null ? COMPASS[eighth(p.bearing)] : AROUND[eighth(p.bearing - heading)]) });
     };
-    const old = p => p.at && Date.now() / 1000 - p.at > 60 ? t('Stand {time}', { time: fmtTime(p.at) }) : !p.here ? t('meldet sich gerade nicht') : '';
+    const old = p => p.left ? '' : p.at && Date.now() / 1000 - p.at > 60 ? t('Stand {time}', { time: fmtTime(p.at) }) : !p.here ? t('meldet sich gerade nicht') : '';
     const lines = people.map(p => [p.id, m.displayName(p.id), where(p), old(p)]), now = JSON.stringify(lines);
     if (now !== listed) {
       listed = now;
@@ -104,7 +108,7 @@ function sharing(box, { m }, id) {
     }
     const text = blocked === 'off' ? t('Dein Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Geräts ein, dann geht es von selbst weiter.')
       : blocked ? t('Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts, sonst können dich die anderen nicht finden.')
-      : !people.length ? t('Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.')
+      : !people.some(p => !p.left) ? t('Warte, bis jemand mitmacht. Bis dahin erfährt niemand, wo du bist.')
       : !view.me ? t('Dein Standort wird gesucht …') : view.me.acc > 100 ? t('Dein Standort ist gerade ungenau. Draußen wird es besser.') : heading === null && placed.length ? t('Oben ist Norden.') : '';
     if (note.textContent !== text) note.textContent = text;
     note.classList.toggle('danger', !!blocked);

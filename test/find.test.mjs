@@ -13,14 +13,14 @@ const placed = (m, conv, id) => m.find(conv).people.find(p => p.id === id && p.l
 
 test('Entfernung und Richtung', () => {
   assert.ok(Math.abs(distance(berlin, near) - 100) < 1); assert.equal(Math.round(bearing(berlin, near)), 0); assert.equal(Math.round(bearing({ lat: 0, lon: 179.999 }, { lat: 0, lon: -179.999 })), 90); assert.ok(distance({ lat: 0, lon: 179.999 }, { lat: 0, lon: -179.999 }) < 300);
-  assert.equal(cleanUntil(NaN, 5), 5); assert.equal(cleanUntil(1e12, 5), 5 + 12 * 3600);
+  assert.equal(cleanUntil(NaN, 5, 5), 1); assert.equal(cleanUntil(1e12, 5, 9), 5 + 12 * 3600); assert.equal(cleanUntil(1e12, 9e9, 5), 1); assert.equal(cleanUntil(700, 100, 5), 700);
 });
 
 describe('Finden', { concurrency: 4 }, () => {
   test('Beide machen mit und sehen sich; Aufhören löscht den Ort sofort; nichts davon liegt auf dem Relay', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s); await a.startFind(toB, 60); a.setPlace(berlin); const [m] = await a.messages(toB); assert.equal(m.type, 'find'); const x = await got(b, m.id); assert.equal(x.until, m.until); assert.ok(x.unread); b.setPlace(near); assert.deepEqual(b.find(fromA), { on: false, until: 0, me: null, people: [] });
     await b.startFind(fromA, 60); assert.equal((await b.messages(fromA)).length, 1, 'keine zweite Einladung'); b.setPlace(near); await until(() => placed(b, fromA, fromA), 'Ben sieht Anna'); b.setPlace(near); await pause(50); const before = s.events.size; await until(() => a.find(toB).people.length, 'Anna sieht, dass Ben dabei ist');
-    a.stopFind(toB); await until(() => !b.find(fromA).people.length, 'Anna ist weg'); assert.equal(a.find(toB).on, false); assert.equal(s.events.size, before); assert.ok(![...s.events.values()].some(e => e.kind === 21059)); await done(s, a, b);
+    a.stopFind(toB); await until(() => b.find(fromA).people[0].left, 'Anna ist weg'); assert.equal(b.find(fromA).people[0].lat, null); assert.equal(a.find(toB).on, false); assert.equal(s.events.size, before); assert.ok(![...s.events.values()].some(e => e.kind === 21059)); await done(s, a, b);
   });
 
   test('Gruppe: Wer nicht mitmacht, bekommt keinen Ort, auch nicht mit veränderter App; Blockierte auch nicht', async () => {
@@ -31,7 +31,7 @@ describe('Finden', { concurrency: 4 }, () => {
 
   test('Nur über Funk, dazu die Wärme; ohne Ort bleibt man trotzdem sichtbar; mit der Zeit ist Schluss', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(); air.rssi = -55; for (const m of [a, b]) { await m.setSettings({ near: true }); await m.useRadio(air.radio()); } await until(() => a.near.has(toB) && b.near.has(fromA), 'Funk'); await s.close();
-    await a.startFind(toB, 0.12); await b.startFind(fromA, 60); await until(() => a.find(toB).people[0]?.here && b.find(fromA).people[0]?.here, 'dabei'); assert.equal(a.find(toB).people[0].lat, null); await until(() => a.find(toB).people[0]?.heat > .5, 'Wärme'); await until(() => !a.find(toB).on, 'Zeit um', 15_000); await until(() => !b.find(fromA).people.length, 'weg'); a.stop(); b.stop(); air.close();
+    await a.startFind(toB, 0.12); await b.startFind(fromA, 60); await until(() => a.find(toB).people[0]?.here && b.find(fromA).people[0]?.here, 'dabei'); assert.equal(a.find(toB).people[0].lat, null); await until(() => a.find(toB).people[0]?.heat > .5, 'Wärme'); await until(() => !a.find(toB).on, 'Zeit um', 15_000); await until(() => b.find(fromA).people[0].left, 'weg'); a.stop(); b.stop(); air.close();
   });
 
   test('Fremdes und Kaputtes schadet nicht; mit sich selbst geht es nicht', async () => {

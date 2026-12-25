@@ -8,6 +8,9 @@ Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüssel
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich verschlüsselt ab).
 
+**Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte.
+**Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
+
 **In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und das Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als namenloser Funke.
 Ihr seht nur, wie viele Interessen ihr teilt, und lernt euch erst kennen, wenn beide ein Herz geben.
 
@@ -41,7 +44,7 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 `android/` ist eine dünne Hülle in reinem Java ohne Fremdpakete. Sie zeigt dieselben Dateien und bringt Bluetooth, Galerie und Benachrichtigungen dazu.
 Bauen, Funkformat und Prüfliste für echte Handys: [android/README.md](android/README.md).
 
-Eine iPhone-Hülle ginge genauso: `src/core` kennt weder DOM noch Browser, die Brücke zur Hülle steckt in `src/platform/native.js`. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+`ios/` ist dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft, siehe [ios/README.md](ios/README.md). `src/core` kennt weder DOM noch Browser, die Brücke zu den Hüllen steckt in `src/platform/native.js`. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
 ## Fremde Bestandteile (eingecheckt)
 

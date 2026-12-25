@@ -431,11 +431,13 @@ export class Messenger extends EventTarget {
   renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
   /** Vergessen: Geheimnis und Verlauf weg. Die Person erreicht mich nicht mehr und erfährt nichts davon. */
   async removeContact(pubkey) {
+    this.stopFind(pubkey); // solange die anderen mich noch hören
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
     return this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null }, { dead });
   }
   async block(pubkey) {
+    this.stopFind(pubkey);
     const status = this.contact(pubkey)?.status;
     if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null });
     await this.#closeInvites(pubkey);
@@ -523,6 +525,7 @@ export class Messenger extends EventTarget {
   }
   /** Bei Kontakten nur der Verlauf auf diesem Gerät; eine Gruppe wird verlassen, auf allen eigenen Geräten. */
   async deleteConversation(id) {
+    this.stopFind(id);
     if (this.#group(id)) return void await this.#change('groups', id, { status: 'gone', key: '', members: [], name: '' });
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
     this.#emit('conversations');
@@ -757,10 +760,12 @@ export class Messenger extends EventTarget {
   /** Teilt meinen Ort für minutes mit allen, die auch mitmachen. Lädt ein, wenn hier noch keine Einladung läuft. */
   async startFind(conv, minutes) {
     if (!this.canFind(conv)) throw new Error('Finden könnt ihr euch mit Kontakten und in Gruppen bis 20 Leuten');
-    const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now);
+    const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now, now);
+    const sk = this.#sk, keys = new Map(), key = pubkey => keys.get(pubkey) ?? keys.set(pubkey, nostr.conversationKey(sk, pubkey)).get(pubkey);
     this.#finder ??= new Finder({
       me: this.me.pubkey, onchange: conv => this.#emit('find', { conv }),
-      seal: (pubkey, text) => nostr.encrypt44(text, nostr.conversationKey(this.#sk, pubkey)), open: (pubkey, text) => nostr.decrypt44(text, nostr.conversationKey(this.#sk, pubkey)),
+      seal: (pubkey, text) => nostr.encrypt44(text, key(pubkey)), open: (pubkey, text) => nostr.decrypt44(text, key(pubkey)), noise: text => nostr.encrypt44(text, randomBytes(32)),
+      slots: conv => this.#channel(conv)?.peers.length ?? 0,
       send: (conv, x) => this.#sendLive(conv, PLACE, JSON.stringify(x)),
       allowed: conv => !this.#small(conv) ? [] : (this.#group(conv)?.members.map(m => m.pubkey) ?? [conv]).filter(p => p !== this.me.pubkey && this.contact(p)?.status !== 'blocked'),
       heat: pubkey => { const all = (this.near?.peers() ?? []).filter(l => l.conv === pubkey).map(l => warmth(this.near.signal(l.id))).filter(x => x !== null); return all.length ? Math.max(...all) : null; },
@@ -815,7 +820,7 @@ export class Messenger extends EventTarget {
     if (this.msgs.has(r.id)) return void await this.#addVia('messages', this.msgs.get(r.id), via);
     const game = r.kind === GAME ? printable(parse(r.content).game).slice(0, 20) : undefined;
     if (game === '') return;
-    const until = r.kind === FIND ? cleanUntil(Number(parse(r.content).until), r.created_at) : undefined;
+    const until = r.kind === FIND ? cleanUntil(Number(parse(r.content).until), r.created_at, nostr.now()) : undefined;
     const text = r.kind === TEXT ? r.content : '', file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : 'text', game, until,
@@ -1217,7 +1222,7 @@ export class Messenger extends EventTarget {
     this.#fire = new Fire({
       near: this.near, profile: () => this.settings,
       people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); },
-      onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}),
+      onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
       onmatch: (spark, link, out) => { this.#matches.set(link, { spark, out }); this.near?.sendTo(link, { t: 'karte', ...this.#myCard(link) }); },
     });
     this.near.gather(this.#fire);

@@ -93,7 +93,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startAutoSave(ctx); game.watchGames(ctx.m); find.watchFinding(ctx);
+  startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();

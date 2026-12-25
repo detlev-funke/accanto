@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { startServer } from '../dev/server.mjs';
 import { Compare, Secretly } from '../src/core/psi.js';
 import { randomBytes } from '../src/core/bytes.js';
+import { Fire } from '../src/core/fire.js';
+import { generateKey, getPublicKey } from '../src/core/nostr.js';
 import { Air } from './radio.mjs';
 import { got, pair, pause, until, user } from './helpers.mjs';
 
@@ -60,6 +62,28 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   test('Eine Karte mit fremdem Schlüssel zählt nicht', async () => {
     const s = await server(), [air, a, b] = await seated(), c = await user(s, 'Clara'), send = b.near.sendTo.bind(b.near); b.near.sendTo = (link, head, body) => send(link, head.t === 'karte' ? { ...head, pubkey: c.me.pubkey } : head, body);
     await hearts(a, b); assert.equal(a.contacts().length, 0); assert.equal(a.contact(c.me.pubkey), undefined); await s.close(); finish(air, a, b, c);
+  });
+
+  test('Karte nehmen und auflegen: höchstens dreimal, dann ist das Herz zurück und ich erfahre es', async () => {
+    const [air, a, b] = await seated(), send = b.near.sendTo.bind(b.near), on = b.near.onmessage; let cards = 0, refused = 0; a.addEventListener('change', e => { if (e.detail.type === 'refused') refused++; });
+    b.near.sendTo = (l, head, body) => head.t === 'karte' ? Promise.resolve(true) : send(l, head, body); b.near.onmessage = (c, head, body, link) => { if (!c && head.t === 'karte') { cards++; b.near.rest(link, true); return Promise.resolve(); } return on(c, head, body, link); };
+    a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true); await meetings(60, [a, b], () => refused); await meetings(6, [a, b]); assert.equal(refused, 1); assert.ok(cards >= 1 && cards <= 3, `${cards} Karten`); assert.equal(sparks(a)[0].heart, false); assert.equal(a.contacts().length, 0); finish(air, a, b);
+  });
+
+  test('Nach Entfernen und Blockieren sitze ich unter neuem Schlüssel am Feuer; andere Funken bleiben', async () => {
+    for (const way of ['removeContact', 'block']) {
+      const s = await server(), [a, b, c] = await Promise.all([user(s, 'Anna'), user(s, 'Ben'), user(s, 'Clara')]), air = new Air(); await s.close(); for (const m of [a, b, c]) await atFire(air, m, { likes: ['jazz'] }); await until(() => sparks(a).length === 2 && sparks(b).length === 2 && sparks(c).length === 2, 'Funken');
+      const before = a.near.fire.me, radio = a.near.id, ids = sparks(a).map(x => x.id); for (const x of ids) a.giveHeart(x, true); b.giveHeart(sparks(b)[0].id, true); b.giveHeart(sparks(b)[1].id, true); await meetings(20, [a, b, c], () => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey)); assert.ok(a.isContact(b.me.pubkey));
+      const [clara] = sparks(a).map(x => x.id); assert.ok(clara); await a[way](b.me.pubkey); assert.notEqual(a.near.fire.me, before); assert.notEqual(a.near.id, radio); await meetings(8, [a, b, c]); assert.ok(sparks(a).some(x => x.id === clara), 'Clara bleibt derselbe Funke'); assert.equal(sparks(c).length, 2); finish(air, a, b, c);
+    }
+  });
+
+  test('Ständig neu vergleichen geht nicht: je Feuer dreimal in der Minute, insgesamt vierzigmal', async () => {
+    const compared = [], rested = [], near = { id: '0'.repeat(12), proven: () => true, prove: () => '', called: () => false, peers: () => [], signal: () => undefined, rest: l => rested.push(l), sendTo: async (l, head) => { if (head.t === 'offen') compared.push(l); return true; } };
+    const fire = new Fire({ near, profile: () => ({}), people: () => [], onchange() {}, onend() {} }), key = () => getPublicKey(generateKey());
+    const same = key(), ask = async (link, p) => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p, s: '' }); await until(() => compared.includes(link) || rested.includes(link), 'Antwort'); fire.lost(link); };
+    for (let i = 0; i < 6; i++) await ask(`gleich${i}`, same); assert.equal(compared.length, 3); assert.equal(rested.length, 3);
+    for (let i = 0; i < 45; i++) await ask(`neu${i}`, key()); assert.equal(compared.length, 40); assert.equal(rested.length, 11); fire.stop();
   });
 
   test('Entfernt oder blockiert: Das alte Herz holt niemanden zurück, es bleibt keine Einladung offen', async () => {

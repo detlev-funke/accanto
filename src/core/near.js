@@ -170,7 +170,7 @@ export class Near {
     if (this.id > id && !this.#pairing && now - x.first < ESCALATE) return;
     if (!this.#within(this.#dialed, DIALS_PER_MINUTE)) return; // ein Gerät mit ständig neuer Kennung soll keinen Akku kosten
     x.busy = true; this.#dials++;
-    const turn = this.id, done = ok => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (!ok) { x.tries++; x.next = Date.now() + Math.min(3000 * 2 ** x.tries, 60_000); } };
+    const turn = this.id, done = ok => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (!ok) { x.tries++; x.next = Date.now() + Math.min(1500 * 2 ** x.tries, 60_000); } };
     this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, () => { if (this.on && turn) done(false); });
   }
   #within(times, limit) {
@@ -197,7 +197,7 @@ export class Near {
     this.#links.delete(l.link); clearTimeout(l.timer);
     const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
-    if (l.id && (l.rested || l.spark) && l.spark !== 'kontakt') { const x = this.#ids.get(l.id), next = now + (l.soon ?? RHYTHM); if (x) Object.assign(x, { stranger: false, resting: true, tries: 0, first: next, next }); }
+    if (l.id && (l.rested || l.spark) && l.spark !== 'kontakt') { const x = this.#ids.get(l.id), next = now + (l.soon ?? RHYTHM * Math.max(1, (this.fire?.size ?? 0) / 10)); if (x) Object.assign(x, { stranger: false, resting: true, tries: 0, first: next, next }); }
     else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; x.first = now; x.next = now + Math.min(l.conv && !l.spark ? 500 * 2 ** flaps : 3000 * 2 ** x.tries, 60_000); } }
     if (l.conv && !l.spark) this.onpeer(l.conv, false, l.link);
     this.fire?.lost(l.link);
@@ -214,7 +214,7 @@ export class Near {
     }
     const { head, body } = s.open(data);
     if (!l.known) { if (head.t !== 'probe') throw new Error('Reihenfolge'); return this.#recognize(l, body); }
-    if (head.t === 'hi' && l.conv) { if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id; l.dev = String(head.dev).slice(0, 16); return this.#single(l, x => x.conv === l.conv && x.dev === l.dev); }
+    if (head.t === 'hi' && l.conv) { if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id; l.dev = String(head.dev).slice(0, 16); return this.#single(l, x => x.conv === l.conv && (l.spark ? x.spark : x.dev === l.dev)); }
     if (l.spark) return this.#atFire(l, head, body);
     if (l.conv) return this.onmessage(l.conv, head, body, l.link);
     return this.#stranger(l, head, body);
@@ -237,7 +237,8 @@ export class Near {
       else if (spark && l.conv && !l.spark) this.fire?.done(conv, l.conv); // der Funke ist jemand, den ich inzwischen kenne
     }
     if (l.conv) {
-      l.since = Date.now(); (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
+      l.since = Date.now(); if (l.out || !l.spark) (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
+      if (l.spark) { this.#single(l, x => x.conv === l.conv && x.spark); if (!this.#links.has(l.link)) return; } // ein Funke, ein Platz
       this.#send(l, { t: 'hi', id: this.id, dev: this.#devFor(l) });
       return l.spark ? this.fire?.meet({ link: l.link, out: l.out, conv: l.conv }) : this.onpeer(l.conv, true, l.link);
     }
