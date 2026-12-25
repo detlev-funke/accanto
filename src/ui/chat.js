@@ -94,8 +94,12 @@ export function render(root, { id, tag, msgId }, ctx) {
     const top = scroller.getBoundingClientRect().top;
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
   }
+  /** Am Lagerfeuer kennengelernt: womit man anfangen könnte */
+  const sparkHint = spark => spark && [h('p', {}, 'Ihr habt euch am Lagerfeuer gefunden.', spark.warm?.length > 0 && ` Das mögt ihr beide: ${spark.warm.join(', ')}.`),
+    spark.cold?.length > 0 && h('p', {}, `${conv.name} brennt für ${spark.cold.join(', ')}. Da wolltest du dich doch herausfordern lassen.`)];
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, 'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.')]
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.'),
+        sparkHint(m.contact(conv.id)?.spark),
         conv.waiting && h('p', {}, `${conv.name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.`)]);
 
   let size = '';

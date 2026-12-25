@@ -68,5 +68,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
+- [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, zwei Herzen verbinden binnen einer Minute
+- [ ] Lagerfeuer mit drei und mehr Handys: alle sehen sich, Akku nach einer Stunde vergleichen, Bild ruckelt nicht
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen

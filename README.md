@@ -8,6 +8,9 @@ Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüssel
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich verschlüsselt ab).
 
+**In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und das Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als namenloser Funke.
+Ihr seht nur, wie viele Interessen ihr teilt, und lernt euch erst kennen, wenn beide ein Herz geben.
+
 **Unsichtbar:** Dein Schlüssel und dein Name stehen auf keinem Server. Jedes Kontaktpaar und jede Gruppe hat eine eigene geheime Adresse.
 Schreiben kann dir nur, wer eine Einladung (QR-Code oder Link) von dir hat, und jede Einladung lässt sich einzeln zurückziehen.
 Der Preis: Mit anderen Nostr-Apps geht es nicht zusammen.

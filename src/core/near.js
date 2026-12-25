@@ -15,6 +15,7 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
+const RHYTHM = 30_000, HELD = 25_000;
 const label = utf8ToBytes('accanto/funk1');
 const digest = (...parts) => sha256(concatBytes(label, ...parts));
 
@@ -59,15 +60,19 @@ class Session {
 
 export class Near {
   #links = new Map(); #ids = new Map(); #timers = new Set(); #flaps = new Map(); #known = ''; #dials = 0; #dialed = []; #called = []; #pairing = null;
-  /** me: mein Konto; contacts() → [{ conv: Konto, keys: [K] }]; onpeer(conv, da, link) je Gerät des Kontakts; onmessage(conv | null, head, body, link); onpair() bei Änderungen in der Umgebungssuche. */
-  constructor({ radio, me, contacts, onpeer, onmessage, onpair }) { Object.assign(this, { radio, me, contacts, onpeer, onmessage, onpair }); this.on = false; this.dev = bytesToHex(randomBytes(8)); }
+  /**
+   * Zeilen aus contacts() dürfen außerdem haben: me/them (statt der Konten in den Marken), send: false (nur erkennen, nicht selbst melden),
+   * still (erkennen, aber wie Fremde behandeln und nicht ans Feuer lassen), spark ('funke' am Lagerfeuer, 'kontakt' = schon Kontakt, aber die andere Seite weiß es vielleicht noch nicht: bald wieder versuchen). fire: Fire oder null.
+   * me: mein Konto; contacts() → [{ conv: Konto, keys: [K] }]; onpeer(conv, da, link) je Gerät des Kontakts; onmessage(conv | null, head, body, link); onpair() bei Änderungen in der Umgebungssuche; onagreed(link, card, out), wenn beide den Code bestätigt haben.
+   */
+  constructor({ radio, me, contacts, onpeer, onmessage, onpair, onagreed }) { Object.assign(this, { radio, me, contacts, onpeer, onmessage, onpair, onagreed }); this.on = false; this.fire = null; this.dev = bytesToHex(randomBytes(8)); }
 
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); return t; }
   async start() {
     if (this.on) return;
     this.on = true; this.id = bytesToHex(randomBytes(6)); this.#known = this.#fingerprint();
     this.radio.onevent = e => { try { this.#event(e); } catch (err) { console.error('Funk', err); } };
-    this.#later(() => this.#rotate(), ROTATE);
+    this.turning = this.#later(() => this.#rotate(), ROTATE);
     try { await this.radio.start(this.id); } catch (e) { this.stop(); throw e; }
   }
   stop() {
@@ -81,44 +86,69 @@ export class Near {
   }
   #rotate() {
     if (!this.on) return;
+    clearTimeout(this.turning);
     this.id = bytesToHex(randomBytes(6));
     this.#again(); // sonst merkte ein Sender mit fester Kennung, wer ihn schon kennt
     Promise.resolve(this.radio.rotate(this.id)).catch(e => console.warn('Funk', e.message));
-    for (const l of this.#links.values()) if (l.conv || l.pair) this.#send(l, { t: 'hi', id: this.id, dev: l.conv && this.dev }); // wer mich kennt, muss nicht neu wählen
-    this.#later(() => this.#rotate(), ROTATE);
+    for (const l of this.#links.values()) if (l.conv || l.pair) this.#send(l, { t: 'hi', id: this.id, dev: l.conv && this.#devFor(l) }); // wer mich kennt, muss nicht neu wählen
+    this.turning = this.#later(() => this.#rotate(), ROTATE);
   }
 
   // --- Wer ist da? ---
-  peers() { return [...this.#links.values()].filter(l => l.conv).map(({ link, conv, K }) => ({ link, conv, K })); }
+  peers() { return [...this.#links.values()].filter(l => l.conv && !l.spark).map(({ link, conv, K, id }) => ({ link, conv, K, id })); }
   has(conv) { return this.peers().some(l => l.conv === conv); }
   /** true, sobald es drüben angekommen ist. */
   async sendTo(link, head, body) { const l = this.#links.get(link); return !!l && this.#send(l, head, body); }
-  #fingerprint() { return this.contacts().map(c => [c.conv, ...c.keys.map(bytesToHex)].join()).sort().join(' '); }
+  // --- Für das Lagerfeuer ---
+  /** Neu angezündet oder erloschen: Wer schon als fremd abgehakt war, könnte jetzt jemand sein. */
+  gather(fire) {
+    this.fire = fire;
+    for (const l of [...this.#links.values()]) if (l.spark || (l.stranger && !l.pair)) this.#close(l);
+    this.#rotate(); // auch die anderen haben mich vielleicht schon abgehakt
+  }
+  prove(link, sk) { const l = this.#links.get(link); return l && bytesToHex(schnorr.sign(l.session.proof(l.out), sk)); }
+  proven(link, p, s) { const l = this.#links.get(link); return !!l && typeof s === 'string' && /^[0-9a-f]{128}$/.test(s) && schnorr.verify(hexToBytes(s), l.session.proof(!l.out), hexToBytes(p)); }
+  /** Die Gegenseite nennt ihre Funkkennung, damit ich ihr Signal zuordnen kann. */
+  called(link, id) { const l = this.#links.get(link); if (!l || !/^[0-9a-f]{12}$/.test(id)) return false; l.id = id; return true; }
+  idOf(link) { return this.#links.get(link)?.id; }
+  signal(id) { return this.#ids.get(id); }
+  /** Das Treffen ist vorbei, das nächste kommt im festen Takt. */
+  rest(link, close) { const l = this.#links.get(link); if (!l) return; if (l.pair) return; l.rested = true; if (close) this.#close(l); }
+  /** Nächstes Treffen schon nach ms statt im festen Takt */
+  soon(link, ms) { const l = this.#links.get(link); if (l) l.soon = ms; }
+  /** Für Tests: Takt und Kennungswechsel sofort */
+  hurry() { for (const x of this.#ids.values()) x.first = x.next = 0; this.#dialed.length = 0; }
+  turn() { this.#rotate(); }
+  #devFor(l) { return l.spark ? 'funke' : this.dev; }
+
+  #fingerprint() { return this.contacts().filter(c => !c.spark).map(c => [c.conv, c.still, ...c.keys.map(bytesToHex)].join()).sort().join(' '); }
   /** Nach jeder Änderung an den Kontakten: Wer keiner mehr ist, fliegt raus; Fremde könnten jetzt welche sein. */
   refresh() {
     if (!this.on) return;
     const now = this.#fingerprint();
     if (now === this.#known) return;
     this.#known = now;
-    const valid = new Set(this.contacts().flatMap(c => c.keys.map(K => c.conv + bytesToHex(K))));
+    const valid = new Set(this.contacts().filter(c => !c.still).flatMap(c => c.keys.map(K => c.conv + bytesToHex(K))));
     for (const l of [...this.#links.values()]) if (l.conv && !valid.has(l.conv + bytesToHex(l.K))) this.#close(l);
     this.#again();
   }
-  #again() { for (const [id, x] of this.#ids) if (x.stranger) this.#ids.delete(id); }
+  #again() { for (const [id, x] of this.#ids) if (x.stranger || x.resting) this.#ids.delete(id); }
 
   // --- Verbinden ---
   #event(e) {
     if (!this.on) return;
-    if (e.t === 'seen') return this.#seen(e.id);
+    if (e.t === 'seen') return this.#seen(e.id, e.rssi);
     if (e.t === 'link') return this.#opened(e);
     const link = this.#links.get(e.link);
     if (!link) return;
     if (e.t === 'closed') return this.#gone(link);
     if (e.t === 'data') try { this.#data(link, e.data); } catch (err) { console.warn('Funk: Verbindung verworfen', err.message); this.#close(link); }
   }
-  #seen(id) {
+  #seen(id, rssi) {
     if (id === this.id) return;
     const now = Date.now(), x = this.#ids.get(id) ?? { first: now, tries: 0, next: 0 };
+    x.at = now;
+    if (Number.isFinite(rssi)) x.rssi = x.rssi === undefined ? rssi : x.rssi * .7 + rssi * .3; // geglättet: Funk schwankt stark
     this.#ids.delete(id); this.#ids.set(id, x); // zuletzt Gesehene stehen hinten
     if (this.#ids.size > MAX_IDS) this.#ids.delete(this.#ids.keys().next().value);
     if (x.busy || x.stranger || x.next > now || this.#dials >= MAX_DIALS || [...this.#links.values()].some(l => l.id === id)) return;
@@ -151,10 +181,12 @@ export class Near {
   #close(l) { if (!this.#links.has(l.link)) return; Promise.resolve(this.radio.close(l.link)).catch(() => {}); this.#gone(l); }
   #gone(l) {
     this.#links.delete(l.link); clearTimeout(l.timer);
-    const now = Date.now(), flaps = l.conv && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
-    if (l.conv && !l.double) this.#flaps.set(l.conv, flaps);
-    if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv) x.tries++; x.first = now; x.next = now + Math.min(l.conv ? 500 * 2 ** flaps : 3000 * 2 ** x.tries, 60_000); } }
-    if (l.conv) this.onpeer(l.conv, false, l.link);
+    const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
+    if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
+    if (l.id && (l.rested || l.spark) && l.spark !== 'kontakt') { const x = this.#ids.get(l.id), next = now + (l.soon ?? RHYTHM); if (x) Object.assign(x, { stranger: false, resting: true, tries: 0, first: next, next }); }
+    else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; x.first = now; x.next = now + Math.min(l.conv && !l.spark ? 500 * 2 ** flaps : 3000 * 2 ** x.tries, 60_000); } }
+    if (l.conv && !l.spark) this.onpeer(l.conv, false, l.link);
+    this.fire?.lost(l.link);
     if (l.pair) { this.#ids.delete(l.id); this.onpair(); }
   }
 
@@ -169,11 +201,12 @@ export class Near {
     const { head, body } = s.open(data);
     if (!l.known) { if (head.t !== 'probe') throw new Error('Reihenfolge'); return this.#recognize(l, body); }
     if (head.t === 'hi' && l.conv) { if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id; l.dev = String(head.dev).slice(0, 16); return this.#single(l, x => x.conv === l.conv && x.dev === l.dev); }
+    if (l.spark) return this.#atFire(l, head, body);
     if (l.conv) return this.onmessage(l.conv, head, body, l.link);
     return this.#stranger(l, head, body);
   }
   #probe(l) {
-    const tags = this.contacts().flatMap(c => c.keys.map(K => l.session.tag(K, l.out, this.me)));
+    const tags = this.contacts().filter(c => c.send !== false).flatMap(c => c.keys.map(K => l.session.tag(K, l.out, c.me ?? this.me)));
     let slots = SLOTS;
     while (slots < tags.length) slots *= 2;
     while (tags.length < slots) tags.push(randomBytes(TAG));
@@ -185,30 +218,34 @@ export class Near {
     if (!body.length || body.length % TAG || body.length > TAG * SLOTS * 64) throw new Error('Marken');
     const theirs = new Set(Array.from({ length: body.length / TAG }, (_, i) => bytesToHex(body.subarray(i * TAG, (i + 1) * TAG))));
     l.known = true; clearTimeout(l.timer);
-    for (const { conv, keys } of this.contacts()) for (const K of keys) if (!l.conv && theirs.has(bytesToHex(l.session.tag(K, !l.out, conv)))) Object.assign(l, { conv, K });
+    for (const { conv, keys, them, spark, still } of this.contacts()) for (const K of spark && this.#pairing ? [] : keys) if (!l.conv && !l.still && theirs.has(bytesToHex(l.session.tag(K, !l.out, them ?? conv)))) Object.assign(l, still ? { still } : { conv, K, spark });
     if (l.conv) {
       l.since = Date.now(); (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
-      this.#send(l, { t: 'hi', id: this.id, dev: this.dev });
-      return this.onpeer(l.conv, true, l.link);
+      this.#send(l, { t: 'hi', id: this.id, dev: this.#devFor(l) });
+      return l.spark ? this.fire?.meet({ link: l.link, out: l.out, conv: l.conv }) : this.onpeer(l.conv, true, l.link);
     }
     l.stranger = true;
     if (l.id && this.#ids.has(l.id)) this.#ids.get(l.id).stranger = true;
     if (this.#pairing) this.#offer(l);
-    this.#later(() => { if (!l.pair?.code) this.#close(l); }, this.#pairing ? OFFER : STRANGER);
+    const fire = !l.still && !this.#pairing && this.fire; // während der Suche nach Kontakten ruht das Feuer
+    if (fire) fire.meet({ link: l.link, out: l.out });
+    // Wer nicht am Feuer sitzt, legt nach zwei Sekunden selbst auf
+    this.#later(() => { if (!l.pair?.code && !l.fire) this.#close(l); }, this.#pairing || fire ? OFFER : STRANGER);
+    if (fire) this.#later(() => { if (!l.pair?.code) this.#close(l); }, HELD);
   }
   /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. */
   #single(l, same) {
     const agreed = x => x.pair?.mine || x.pair?.theirs ? 0 : 1, all = [...this.#links.values()].filter(x => x.known && same(x)).sort((a, b) => agreed(a) - agreed(b) || (bytesToHex(a.session.id) < bytesToHex(b.session.id) ? -1 : 1));
     if (all.length < 2) return;
     for (const x of all.slice(1)) { x.double = true; this.#close(x); }
-    if (l.conv) this.onpeer(l.conv, true, all[0].link); // was in der anderen steckte, noch einmal abgleichen
+    if (l.conv && !l.spark) this.onpeer(l.conv, true, all[0].link); // was in der anderen steckte, noch einmal abgleichen
   }
 
   // --- Neue Kontakte in der Nähe: Beide haben die Suche offen und vergleichen den Code auf beiden Bildschirmen ---
   // In den Code geht von beiden Seiten eine Zufallszahl ein, auf die sie sich vorher festlegen. Jedes Aufdecken zählt: Wer dazwischensteht, hat je Suche nur wenige Versuche.
   pair(card) {
     this.#pairing = card && { ...card, sk: generateKey(), reveals: 0 }; this.crowded = false;
-    for (const l of [...this.#links.values()]) if (l.stranger) this.#close(l);
+    for (const l of [...this.#links.values()]) if (l.stranger || l.spark) this.#close(l);
     this.#again();
     this.onpair();
   }
@@ -220,7 +257,14 @@ export class Near {
   /** [{ link, name, code, mine: Ich habe bestätigt, theirs: die andere Seite }] */
   found() { return [...this.#links.values()].filter(l => l.pair?.code).map(l => ({ link: l.link, name: l.pair.name, code: l.pair.code, mine: !!l.pair.mine, theirs: !!l.pair.theirs })); }
   async confirm(link, card) { const l = this.#links.get(link); if (!l?.pair?.code || l.pair.mine) return; l.pair.mine = true; this.onpair(); const sent = this.#send(l, { t: 'ok', ...card }); this.#agreed(l); await sent; }
+  #atFire(l, head, body) {
+    if (!this.fire || l.still) return;
+    l.fire = true;
+    this.fire.message(l.link, head, body).then(mine => { if (!mine && l.spark) return this.onmessage(null, head, body, l.link); })
+      .catch(e => { console.warn('Feuer: Verbindung verworfen', e.message); this.#close(l); });
+  }
   #stranger(l, head, body) {
+    if (['feuer', 'offen', 'antwort'].includes(head.t)) return this.#atFire(l, head, body);
     if (!this.#pairing || !l.nonce) return;
     const hex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
     if (head.t === 'pair' && !l.pair) {
@@ -243,7 +287,7 @@ export class Near {
     if (head.t === 'ok' && !l.pair.theirs) { l.pair.theirs = head; this.onpair(); return this.#agreed(l); }
     if (l.pair.mine && l.pair.theirs) this.onmessage(null, head, body, l.link);
   }
-  #agreed(l) { if (l.pair?.mine && l.pair.theirs && !l.pair.done && this.#links.has(l.link)) { l.pair.done = true; this.onmessage(null, { t: 'agreed', card: l.pair.theirs, out: l.out }, null, l.link); } }
+  #agreed(l) { if (l.pair?.mine && l.pair.theirs && !l.pair.done && this.#links.has(l.link)) { l.pair.done = true; this.onagreed(l.link, l.pair.theirs, l.out); } }
   /** Aus Fremden sind Kontakte geworden: neu verbinden, dann erkennen sie sich. */
   renew(link) { const l = this.#links.get(link); if (!l) return; const { id } = l; this.#close(l); this.#ids.delete(id); }
 }

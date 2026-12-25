@@ -1,0 +1,94 @@
+// Lagerfeuer: geheimer Vergleich, Funken, Herzen
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../dev/server.mjs';
+import { Compare, Secretly } from '../src/core/psi.js';
+import { randomBytes } from '../src/core/bytes.js';
+import { Air } from './radio.mjs';
+import { got, pair, pause, until, user } from './helpers.mjs';
+
+const items = (...ids) => ids.map(id => ({ id, text: id }));
+const server = () => startServer({ port: 0 });
+const atFire = async (air, m, { likes = [], doubts = [], languages = [] } = {}) => { await m.setSettings({ interests: items(...likes), doubts: items(...doubts), languages }); await m.useRadio(air.radio()); await m.lightFire(); };
+const sparks = m => m.fire().people.filter(p => !p.contact);
+const finish = (air, ...users) => { users.forEach(m => m.stop()); air.close(); };
+const contain = (big, text) => Buffer.from(big).includes(Buffer.from(text));
+
+describe('Geheimer Vergleich', { concurrency: 4 }, () => {
+  test('Jede Seite erfährt genau die eigenen Treffer; alles ist immer gleich lang', async () => {
+    const a = new Compare('A', 'B', ['jazz', 'schach', 'wandern'], ['jazz', 'schach', 'wandern', 'oper']), b = new Compare('B', 'A', ['oper', 'schach'], ['oper', 'schach', 'jazz']), [x, y] = await Promise.all([a.open(), b.open()]), [ya, xb] = [await a.answer(y), await b.answer(x)];
+    assert.deepEqual((await a.result(xb)).sort(), ['oper', 'schach']); assert.deepEqual((await b.result(ya)).sort(), ['jazz', 'schach']);
+    const empty = new Compare('C', 'A', [], []); assert.equal((await empty.open()).length, x.length); assert.equal((await empty.answer(x)).length, xb.length); assert.deepEqual(await empty.result(await a.answer(await empty.open())), []); await assert.rejects(a.answer(randomBytes(x.length))); await assert.rejects(a.answer(x.subarray(1)));
+  });
+
+  test('Gespiegelt ergibt die eigene Liste keinen Treffer', async () => { const a = new Compare('A', 'M', ['jazz'], ['jazz']), x = await a.open(); assert.deepEqual(await a.result(await a.answer(x)), []); });
+
+  test('Geheimes Ja: nur bei zweimal Ja erfährt es jemand', () => {
+    for (const [p, q] of [[1, 1], [1, 0], [0, 1], [0, 0]]) { const a = new Secretly(!!p, 'k'), b = new Secretly(!!q, 'k'), { bytes, both } = a.third(b.second(a.first())); assert.equal(!!both, !!(p && q)); assert.equal(!!b.done(bytes), !!(p && q)); }
+  });
+});
+
+describe('Am Feuer', { concurrency: 6 }, () => {
+  test('Zwei Fremde sehen, wie viel sie teilen; zwei Herzen machen sie zu Kontakten, ganz ohne Netz', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(), found = []; await s.close(); air.rssi = -60;
+    for (const m of [a, b]) m.addEventListener('change', e => { if (e.detail.type === 'sparked') found.push([m.me.name, e.detail]); });
+    await atFire(air, a, { likes: ['jazz', 'schach'], doubts: ['oper'], languages: ['de', 'en'] }); await atFire(air, b, { likes: ['schach', 'oper'], languages: ['de'] });
+    await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.deepEqual([x.warm, x.cold, x.languages, x.name, x.heart], [1, 1, ['de'], null, false]); assert.deepEqual([y.warm, y.cold], [1, 0]); await until(() => sparks(a)[0].heat > .5, 'Wärme'); assert.equal(a.conversations().length + b.conversations().length, 0);
+    a.giveHeart(x.id, true); a.near.hurry(); b.near.hurry(); await pause(700); assert.equal(found.length, 0); assert.equal(sparks(b)[0].heart, false); b.giveHeart(y.id, true); for (let i = 0; i < 8 && found.length < 2; i++) { a.near.hurry(); b.near.hurry(); await pause(400); }
+    await until(() => found.length === 2, 'gefunkt'); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].warm, ['schach']); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].cold, ['oper']); assert.equal(a.displayName(b.me.pubkey), 'Ben'); assert.equal(b.displayName(a.me.pubkey), 'Anna');
+    const m = await a.send(b.me.pubkey, { text: 'Hallo du' }); await got(b, m.id); await until(() => a.fire().people.some(p => p.contact && p.name === 'Ben') && !sparks(a).length, 'sitzt mit Namen da'); assert.ok(!air.frames.some(f => contain(f, 'schach') || contain(f, 'Anna'))); finish(air, a, b);
+  });
+
+  test('Nach dem Wechsel der Kennung bleibt es derselbe Funke; geänderte Interessen zählen neu; Ausblenden und Löschen', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await atFire(air, a); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.equal(x.warm, 0);
+    await a.setSettings({ interests: items('jazz') }); a.near.turn(); b.near.turn(); for (let i = 0; i < 8 && !(sparks(a)[0]?.warm && sparks(b)[0]?.warm); i++) { a.near.hurry(); b.near.hurry(); await pause(400); } assert.deepEqual([sparks(a).map(p => [p.id, p.warm]), sparks(b).map(p => [p.id, p.warm])], [[[x.id, 1]], [[y.id, 1]]]);
+    a.hideSpark(x.id); assert.equal(sparks(a).length, 0); assert.equal(sparks(b).length, 1); b.giveHeart(y.id, true); a.near.hurry(); b.near.hurry(); await pause(600); assert.equal(sparks(a).length, 0); assert.equal(b.contacts().length, 0);
+    await a.leaveFire(); assert.deepEqual(a.fire(), { on: false, until: 0, people: [] }); assert.equal(a.near, null); assert.equal(a.settings.near, false); await s.close(); finish(air, a, b);
+  });
+
+  const seated = async () => { const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); await atFire(air, a, { likes: ['jazz'] }); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); return [air, a, b]; };
+  const meetings = async (n, users, done = () => false) => { for (let i = 0; i < n && !done(); i++) { users.forEach(m => m.near?.hurry()); await pause(400); } };
+  const hearts = async (a, b) => { a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true); await meetings(12, [a, b], () => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey)); };
+  const invitesOf = m => [...m.rows.invites.values()].filter(i => i.status === 'open').length;
+
+  test('Ohne Herz kommt niemand an Konto oder Kontakt, egal was er schickt', async () => {
+    const [air, a, b] = await seated(), seen = [], fire = b.near.fire, meet = fire.meet.bind(fire), message = b.near.onmessage;
+    fire.meet = l => { meet(l); if (!l.conv) return; const card = { pubkey: b.me.pubkey, name: 'x', s: b.near.prove(l.link, Uint8Array.from(Buffer.from(b.me.pubkey, 'hex'))) }; for (const t of ['agreed', 'karte', 'ok', 'invite', 'w']) b.near.sendTo(l.link, { t, ...card, card, out: true, code: b.inviteCode('0'.repeat(64)) }); };
+    b.near.onmessage = (c, head, ...rest) => { if (!c) seen.push(head.t); return message(c, head, ...rest); }; await meetings(5, [a, b]); assert.deepEqual(seen, []); assert.equal(a.contacts().length, 0); assert.equal(invitesOf(a), 0); finish(air, a, b);
+  });
+
+  test('Eine Karte mit fremdem Schlüssel zählt nicht', async () => {
+    const [air, a, b] = await seated(), c = await user(await server(), 'Clara'), send = b.near.sendTo.bind(b.near); b.near.sendTo = (link, head, body) => send(link, head.t === 'karte' ? { ...head, pubkey: c.me.pubkey } : head, body);
+    await hearts(a, b); assert.equal(a.contacts().length, 0); assert.equal(a.contact(c.me.pubkey), undefined); finish(air, a, b, c);
+  });
+
+  test('Entfernt oder blockiert: Das alte Herz holt niemanden zurück, es bleibt keine Einladung offen', async () => {
+    for (const way of ['removeContact', 'block']) { const [air, a, b] = await seated(); await hearts(a, b); await until(() => a.near.has(b.me.pubkey), 'verbunden'); assert.equal(invitesOf(a) + invitesOf(b), 0); await a[way](b.me.pubkey); await meetings(6, [a, b]); assert.equal(a.isContact(b.me.pubkey), false, way); assert.ok(!sparks(a).some(p => p.heart)); if (way === 'block') { assert.equal(sparks(a).length, 0); assert.equal(b.near.has(a.me.pubkey), false); } finish(air, a, b); }
+  });
+
+  test('Bricht die andere Seite immer wieder ab, sammeln sich keine Einladungen', async () => {
+    const [air, a, b] = await seated(), message = b.near.onmessage; let cut = 0; b.near.onmessage = (c, head, body, link) => !c && head.t === 'invite' ? (cut++, b.near.rest(link, true), Promise.resolve()) : message(c, head, body, link); const other = a.near.onmessage; a.near.onmessage = (c, head, body, link) => !c && head.t === 'invite' ? (cut++, a.near.rest(link, true), Promise.resolve()) : other(c, head, body, link);
+    await hearts(a, b); assert.ok(cut > 1, `${cut} Abrisse`); assert.ok(invitesOf(a) <= 1 && invitesOf(b) <= 1); a.near.onmessage = other; b.near.onmessage = message; await meetings(12, [a, b], () => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey)); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'heilt'); await pause(200); assert.equal(invitesOf(a) + invitesOf(b), 0); finish(air, a, b);
+  });
+
+  test('Umgebungssuche mit Code geht auch am Feuer, vor und nach dem ersten Funken', async () => {
+    for (const both of [true, false]) {
+      const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); await atFire(air, a); if (both) { await atFire(air, b); await until(() => sparks(a).length && sparks(b).length, 'Funken'); } else { await b.setSettings({ near: true }); await b.useRadio(air.radio()); }
+      await a.searchNearby(true); await b.searchNearby(true); await until(() => a.nearby()[0] && a.nearby()[0].code === b.nearby()[0]?.code, 'derselbe Code'); const { code, link } = a.nearby()[0]; await pause(2500); assert.equal(a.nearby()[0]?.code, code); assert.equal(b.nearby()[0]?.code, code); await a.confirmNearby(link); await b.confirmNearby(b.nearby()[0].link); await until(() => a.isContact(b.me.pubkey) && b.isContact(a.me.pubkey), 'Kontakt'); finish(air, a, b);
+    }
+  });
+
+  test('Ohne eigenes Feuer sieht mich niemand; eigene Geräte und Blockierte sitzen nicht mit am Feuer', async () => {
+    const s = await server(), [a, b, toB] = await pair(s), a2 = await user(s, 'Anna', { nsec: a.me.nsec }), c = await user(s, 'Cem'), air = new Air(); await until(() => a2.isContact(toB), 'abgeglichen'); await a2.block(toB); await until(() => a.contact(toB).status === 'blocked', 'blockiert');
+    await atFire(air, a); await atFire(air, a2); await atFire(air, b); await c.setSettings({ near: true }); await c.useRadio(air.radio()); await pause(3500); for (const m of [a, a2, b, c]) assert.deepEqual(m.fire().people, []); assert.equal(a.near.has(toB), false); await s.close(); finish(air, a, a2, b, c);
+  });
+
+  test('Wer sein Feuer später anzündet, wird trotzdem gleich gesehen', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await b.setSettings({ near: true }); await b.useRadio(air.radio()); await atFire(air, a); await pause(3000); assert.equal(sparks(a).length, 0);
+    await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken', 8000); await b.leaveFire(); assert.ok(b.near, 'Funk für Kontakte bleibt an'); await s.close(); finish(air, a, b);
+  });
+
+  test('Viele am Feuer: alle finden sich, Verbindungen bleiben nicht stehen', async () => {
+    const s = await server(), all = await Promise.all(['A', 'B', 'C', 'D', 'E'].map(n => user(s, n))), air = new Air(); for (const m of all) await atFire(air, m, { likes: ['jazz'] }); await until(() => all.every(m => sparks(m).length === 4 && sparks(m).every(p => p.warm === 1)), 'alle da', 25_000); await pause(1000); assert.ok(all.every(m => !m.radio.ends.size)); const before = air.links; await pause(2000); assert.equal(air.links, before); await s.close(); finish(air, ...all);
+  });
+});

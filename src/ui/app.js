@@ -7,10 +7,12 @@ import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
+import * as fire from './fire.js';
 import * as game from './game.js';
 import * as group from './group.js';
 import * as home from './home.js';
 import * as info from './info.js';
+import * as interests from './interests.js';
 import * as media from './media.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
@@ -28,6 +30,8 @@ const ROUTES = [
   [/^group$/, group, []],
   [/^game\/(\w+)$/, game, ['id']],
   [/^search$/, search, []],
+  [/^fire$/, fire, []],
+  [/^interests$/, interests, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
 ];
@@ -104,6 +108,11 @@ async function startNative(native) {
   });
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
+  m.addEventListener('change', ({ detail: e }) => {
+    if (e.type !== 'sparked') return;
+    if (native.visible && !document.hidden) return fire.celebrate(ctx, e);
+    native.notify(e.conv, 'Es hat gefunkt', `${m.displayName(e.conv)} hat dir auch ein Herz gegeben.`, `chat/${e.conv}`).catch(() => {});
+  });
   await native.ready();
   await m.useRadio(native.radio);
   if (m.settings.background) await native.background(true);

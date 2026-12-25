@@ -3,6 +3,7 @@
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
+import { Fire } from './fire.js';
 import { Near } from './near.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
@@ -34,6 +35,7 @@ const tagValue = (tags, name) => tags.find(t => t[0] === name)?.[1];
 const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';
 const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
+const cleanInterests = (list, max) => { const seen = new Set(); return list.map(x => ({ id: printable(x.id).slice(0, 60), text: printable(x.text).slice(0, 40) })).filter(x => x.id && x.text && !seen.has(x.id) && seen.add(x.id)).slice(0, max); };
 const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
 const cleanRelays = list => uniq((Array.isArray(list) ? list : []).flatMap(u => { try { const url = normalizeRelayUrl(u); return url.length <= MAX_URL ? [url] : []; } catch { return []; } })).slice(0, MAX_RELAYS);
@@ -43,7 +45,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #getting = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #getting = new Map(); #fire = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -110,7 +112,7 @@ export class Messenger extends EventTarget {
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
+    this.stopped = true; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -121,7 +123,7 @@ export class Messenger extends EventTarget {
   /** Kontakte und Gruppen erfahren den neuen Namen verschlüsselt, sonst niemand. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, interests, doubts, languages, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('Diese Relay-Adresse ist zu lang');
@@ -137,6 +139,9 @@ export class Messenger extends EventTarget {
     // Was andere über mich erfahren, gilt für alle meine Geräte.
     if (receipts !== undefined) mine.receipts = !!receipts;
     if (typing !== undefined) mine.typing = !!typing;
+    if (interests) mine.interests = cleanInterests(interests, 24);
+    if (doubts) mine.doubts = cleanInterests(doubts, 8);
+    if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
     this.#emit('settings');
     if ('near' in local) await this.#nearSwitch();
@@ -154,6 +159,7 @@ export class Messenger extends EventTarget {
     this.me.name = cleanName(row.name);
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing;
+    for (const f of ['interests', 'doubts', 'languages']) { if (JSON.stringify(this.settings[f] ?? []) !== JSON.stringify(row[f] ?? [])) this.#fire?.update(); this.settings[f] = row[f] ?? []; }
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
     if ([...this.settings.relays, ...this.former].join() !== before && this.relayMap.size) this.#connect();
   }
@@ -182,6 +188,7 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const known = alive(this.rows[table].get(row.id));
     this.rows[table].set(row.id, row);
+    if (table === 'contacts' && (!alive(row) || row.status === 'blocked') && this.#fire) this.#fire.forget(row.id);
     // Auf dem anderen Gerät entfernt und gleich neu verbunden: Der alte Verlauf muss auch hier weg.
     if (alive(row) && known?.keys?.some(k => row.dead?.includes(k.id))) await this.#forget();
     await this.store.put(table, row);
@@ -348,6 +355,8 @@ export class Messenger extends EventTarget {
   newInvite(label) { return this.#invite({ label: cleanName(label) }); }
   /** Wer schon verbunden ist, bleibt es; über diesen Link kommt niemand mehr dazu. */
   revokeInvite(id) { return this.#change('invites', id, { status: 'gone' }); }
+  /** Persönliche Einladungen an diese Person gelten nicht mehr. */
+  async #closeInvites(pubkey) { for (const i of [...this.rows.invites.values()]) if (alive(i) && i.for === pubkey) await this.revokeInvite(i.id); }
   inviteCode(id) {
     const { relays } = this.settings, usual = relays.join() === this.defaults.relays.join();
     return channel.encodeInvite({ pubkey: this.me.pubkey, secret: id, relays: usual ? [] : relays.slice(0, MAX_RELAYS) });
@@ -378,7 +387,7 @@ export class Messenger extends EventTarget {
     else await this.#change('contacts', from, { status: invite.for ? 'contact' : 'request', invite: inviteId }, { ts: invite.for ? Math.max(ts, invite.created) : ts, key });
     if (!this.contact(from)?.met) await this.#change('contacts', from, { met: true });
     await this.#onIntro(event, { conv: from }, row && !alive(row));
-    if (invite.for) await this.revokeInvite(inviteId);
+    if (invite.for) await this.#closeInvites(from);
     if (this.isContact(from)) await this.#introduce(from); // bestätigt der Gegenseite das neue Geheimnis
   }
 
@@ -416,13 +425,15 @@ export class Messenger extends EventTarget {
   displayName(pubkey) { return pubkey === this.me?.pubkey ? this.me.name || 'Ich' : this.contact(pubkey)?.name || this.theirName(pubkey) || 'Ohne Namen'; }
   renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
   /** Vergessen: Geheimnis und Verlauf weg. Die Person erreicht mich nicht mehr und erfährt nichts davon. */
-  removeContact(pubkey) {
+  async removeContact(pubkey) {
+    await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
     return this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null }, { dead });
   }
   async block(pubkey) {
     const status = this.contact(pubkey)?.status;
     if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null });
+    await this.#closeInvites(pubkey);
   }
   /** Danach kommt auch an, was die Person inzwischen geschrieben hat, soweit es noch auf den Servern liegt. */
   async unblock(pubkey) {
@@ -685,7 +696,7 @@ export class Messenger extends EventTarget {
       if (msg.mine || ((quiet ? msg.noted : (msg.told ?? 0) >= level) && !(level === 2 && msg.unread))) return false;
       if (still) msg.quiet = true;
       if (quiet) msg.noted = true; else msg.told = Math.max(msg.told ?? 0, level);
-      if (level === 2) msg.unread = false;
+      if (level === 2) { msg.unread = false; if (msg.game) this.#turn(msg); } // die Einladung zu lesen heißt nicht, den neuesten Zug gesehen zu haben
       return true;
     }
     if (!msg.mine || (msg.got?.[from] ?? 0) >= level) return false;
@@ -988,15 +999,20 @@ export class Messenger extends EventTarget {
   /** Funkgerät der nativen Hülle; im Browser gibt es keins. */
   async useRadio(radio) { this.radio = radio; await this.#nearSwitch(); }
   async #nearSwitch() {
-    const want = !!(this.radio && this.settings.near && this.me && !this.stopped);
+    const want = !!(this.radio && (this.settings.near || this.burning) && this.me && !this.stopped);
     if (!want) { this.near?.stop(); this.near = null; this.#emit('near'); this.#emit('conversations'); return; }
     if (this.near) return;
     const near = this.near = new Near({
       radio: this.radio, me: this.me.pubkey,
-      contacts: () => [...this.rows.contacts.values()].filter(c => c.status === 'contact' && c.keys?.length).map(c => ({ conv: c.id, keys: c.keys.map(k => hexToBytes(k.k)) })),
+      contacts: () => [
+        ...[...this.rows.contacts.values()].filter(c => ['contact', 'blocked'].includes(c.status) && c.keys?.length).map(c => ({ conv: c.id, keys: c.keys.map(k => hexToBytes(k.k)), ...(c.status === 'blocked' && { send: false, still: true }) })),
+        { conv: 'selbst', keys: [nostr.deriveKey(this.#sk, 'accanto/selbst')], me: 'selbst', them: 'selbst', still: true }, // meine anderen Geräte
+        ...(this.#fire?.rows() ?? []),
+      ],
       onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); },
       onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body, link) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
       onpair: () => this.#emit('nearby'),
+      onagreed: (link, card, out) => this.#onAgreed(link, card, out).catch(e => console.warn('Funk', e.message)),
     });
     // Was noch auf ein Relay wartet, darf auch über Funk raus
     for (const { conv, event, hello, via } of [...this.outbox.values()]) if (!hello) await this.#remember(event, conv, via, true);
@@ -1151,21 +1167,53 @@ export class Messenger extends EventTarget {
     });
   }
 
+  // --- Lagerfeuer (fire.js) ---
+  /** { on, until, people: [{ id, contact, name, heat, warm, cold, languages, heart }] } */
+  fire() { return this.#fire?.view() ?? { on: false, until: 0, people: [] }; }
+  async lightFire() {
+    if (this.#fire) return this.feedFire();
+    if (!this.radio) throw new Error('Das Lagerfeuer gibt es nur in der Android-App');
+    this.burning = true;
+    try { await this.#nearSwitch(); } catch (e) { this.burning = false; throw e; }
+    if (this.#fire || !this.near) return;
+    this.#fire = new Fire({
+      near: this.near, profile: () => this.settings,
+      people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); },
+      onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}),
+      onmatch: (spark, link, out) => { this.#matches.set(link, { spark, out }); this.near?.sendTo(link, { t: 'karte', ...this.#myCard(link) }); },
+    });
+    this.near.gather(this.#fire);
+    this.#emit('fire');
+  }
+  feedFire() { this.#fire?.feed(); }
+  async leaveFire() { const fire = this.#fire; this.#fire = null; this.burning = false; this.#matches.clear(); fire?.stop(); this.near?.gather(null); this.#emit('fire'); await this.#nearSwitch(); }
+  giveHeart(id, on) { this.#fire?.heart(id, on); }
+  hideSpark(id) { this.#fire?.hide(id); }
+
   // Neue Kontakte: Beide suchen, vergleichen den Code und bestätigen. Dann reist eine persönliche Einladung über die verschlüsselte Verbindung.
   searchNearby(on) { this.#agreed.clear(); this.near?.pair(on ? { name: this.me.name } : null); }
   nearby() { return this.near?.found() ?? []; }
   /** Zu viele Versuche in dieser Suche: vielleicht nur Gedränge, vielleicht probiert jemand Codes durch. */
   get crowded() { return !!this.near?.crowded; }
-  confirmNearby(link) { return this.near?.confirm(link, { pubkey: this.me.pubkey, name: this.me.name }); }
+  confirmNearby(link) { return this.near?.confirm(link, this.#myCard(link)); }
+  /** Mit dem Konto über diese Verbindung unterschrieben, sonst könnte sich jemand als ein anderer ausgeben. */
+  #myCard(link) { return { pubkey: this.me.pubkey, name: this.me.name, s: this.near.prove(link, this.#sk) }; }
+  /** Beide wollen sich kennen, am Code oder am Feuer. Wer angewählt hat, lädt den anderen ein. */
+  async #onAgreed(link, { pubkey, name, s }, out, match) {
+    if (!isHex64(pubkey) || !nostr.isPoint(pubkey) || pubkey === this.me.pubkey || !this.near?.proven(link, pubkey, s)) return;
+    if (match && this.contact(pubkey)?.status === 'blocked') { this.#fire?.hide(match.spark.id); return this.near.rest(link, true); }
+    this.#agreed.set(link, { pubkey, name: cleanName(name), out, match });
+    if (!out) return;
+    const id = this.asked(pubkey)?.id ?? await this.#invite({ for: pubkey });
+    this.routes = this.#findRoutes();
+    this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
+  }
   async #onPairing(head, link) {
-    if (head.t === 'agreed') {
-      const { pubkey, name } = head.card;
-      if (!isHex64(pubkey) || !nostr.isPoint(pubkey) || pubkey === this.me.pubkey) return;
-      this.#agreed.set(link, { pubkey, name: cleanName(name), out: head.out });
-      if (!head.out) return;
-      const id = await this.#invite({ for: pubkey });
-      this.routes = this.#findRoutes();
-      return void this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
+    if (head.t === 'karte') { // Lagerfeuer: Beide haben ein Herz gegeben
+      const match = this.#matches.get(link);
+      if (!match || match.card) return;
+      match.card = head;
+      return this.#onAgreed(link, head, match.out, match);
     }
     const peer = this.#agreed.get(link);
     if (!peer) return;
@@ -1176,14 +1224,21 @@ export class Messenger extends EventTarget {
       await this.join({ ...invite, name: peer.name });
       const { event, hello } = this.outbox.get(`hallo:${invite.secret}`) ?? {};
       if (hello) await this.near?.sendTo(link, { t: 'w', e: channel.sealHello(event, hexToBytes(hello.guest), invite) });
-      this.#emit('paired', { conv: peer.pubkey });
+      await this.#paired(peer);
     } else if (head.t === 'w' && peer.out && !peer.joined) {
       peer.joined = true;
       this.#receive(head.e); await this.#queue;
       if (!this.isContact(peer.pubkey)) return;
       this.near?.refresh(); this.near?.renew(link);
-      this.#emit('paired', { conv: peer.pubkey });
+      await this.#paired(peer);
     }
+  }
+  async #paired({ pubkey, match }) {
+    await this.#closeInvites(pubkey); // vielleicht hatte ich in einem früheren Anlauf eingeladen
+    if (!match) return this.#emit('paired', { conv: pubkey });
+    const [warm, cold] = [match.spark.warm, match.spark.cold].map(list => list.map(x => x.text));
+    if (this.contact(pubkey)) await this.#change('contacts', pubkey, { spark: { at: nostr.now(), warm, cold } });
+    if (this.#fire?.done(match.spark.id, pubkey)) this.#emit('sparked', { conv: pubkey, warm, cold });
   }
 
   // --- Dateien, Suche, Übersichten ---

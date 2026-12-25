@@ -1,0 +1,73 @@
+/* Lagerfeuer und Interessen (src/ui/fire.js, src/ui/interests.js). Am Feuer ist immer Nacht, auch im hellen Farbschema. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fire-title { font-size: 1.5rem; text-wrap: balance; }
+
+/* Karte auf dem Startbildschirm */
+.fire-card { color-scheme: dark; display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 4px 16px 12px; padding: 8px 12px 8px 10px; border-radius: var(--radius); color: #f8ecee; text-decoration: none; background: radial-gradient(circle at 32px 50%, rgb(150 50 84 / .55), transparent 150px), linear-gradient(100deg, #2e1530, #1a0f22); }
+.fire-card .grow { flex: 1; min-width: 0; } .fire-card .small { color: #d5bfd0; } .fire-card > .icon { color: #d5bfd0; width: 20px; height: 20px; }
+.fire-card-sign { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: #dc92c4; } .fire-card-sign .icon { width: 32px; height: 32px; }
+.fire-card.lit { background: radial-gradient(circle at 32px 60%, rgb(240 140 60 / .6), rgb(160 50 70 / .4) 60px, transparent 190px), linear-gradient(100deg, #351630, #1c0f22); }
+.fire-card.lit .fire-card-sign { color: #ffd27a; } .fire-card.lit .sign-flame { fill: #ee7a2e; }
+
+/* Nacht, Feuerschein und Holz; --scale kommt aus fire.js, .56 und 268 wie dort FIRE_Y und BASE */
+.fire-screen { color-scheme: dark; display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--ink); background: #0c0814; }
+.fire-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.fire-stage > canvas:first-child, .fire-hero > canvas:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fire-canvas { position: absolute; left: 50%; top: calc(56% - 268px * var(--scale, 1)); width: calc(220px * var(--scale, 1)); height: calc(330px * var(--scale, 1)); transform: translateX(-50%); pointer-events: none; }
+.fire-light { position: absolute; left: 50%; top: 56%; width: calc(620px * var(--scale, 1)); height: calc(560px * var(--scale, 1)); transform: translate(-50%, -52%); pointer-events: none; opacity: .85; will-change: opacity;
+  background: radial-gradient(closest-side, rgb(250 160 80 / .42), rgb(214 84 60 / .25) 34%, rgb(140 44 90 / .12) 66%, transparent); }
+.fire-me { position: absolute; left: 50%; top: calc(56% + 58px * var(--scale, 1)); transform: translateX(-50%); padding: 1px 10px; border-radius: 11px; font-size: .8rem; font-weight: 700; color: #ffe2b0; background: rgb(20 9 20 / .75); }
+.fire-alone { position: absolute; left: 50%; bottom: 14px; width: min(100% - 40px, 340px); transform: translateX(-50%); text-align: center; font-size: .9rem; color: #dccbd8; text-wrap: balance; } .fire-alone strong { color: #fff0e2; font-size: 1rem; }
+.fire-more { position: absolute; right: 12px; bottom: 10px; min-height: 44px; border-radius: 22px; background: #2e1b30; }
+.fire-trouble { margin: 0 16px 8px; padding: 10px 14px; border-radius: 12px; background: var(--thread-soft); color: var(--thread); }
+.fire-foot { display: grid; gap: 10px; padding: 12px 16px calc(14px + var(--safe-b)); background: #0b070c; } .fire-foot > * { width: 100%; max-width: 480px; margin-inline: auto; }
+.fire-foot .btn { flex: 1 1 130px; padding: 0 12px; } .fire-foot .btn.primary { background: #f3bd58; color: #2b0f23; }
+.fire-left { text-align: center; font-size: .9rem; color: #dccbd8; }
+
+/* Funken: kleine Flammen, nach oben spitz */
+.spark { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; will-change: transform; animation: spark-in .9s ease-out; transition: opacity .6s; touch-action: manipulation; }
+.spark.gone { opacity: 0; pointer-events: none; } @keyframes spark-in { from { opacity: 0; } }
+.spark:focus-visible { outline: 3px solid #fff0c8; outline-offset: 0; }
+.spark-flame { display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50% 6% 50% 50%; transform: rotate(-45deg); color: #2b0f23;
+  background: radial-gradient(circle at 42% 58%, #fff3cf 8%, #ffd57f 42%, #f3a04a 72%, #e0643a); box-shadow: 0 0 calc(var(--size) * .5) rgb(255 170 80 / var(--glow)), 0 0 calc(var(--size) * 1.3) rgb(240 120 60 / calc(var(--glow) * .55)); }
+.spark-flame > span { transform: rotate(45deg); font: 700 calc(var(--size) * .27 + 6px)/1 var(--display); }
+.spark-flame.faint { background: radial-gradient(circle at 42% 58%, #f0a36a 6%, #c9603f 50%, #93384a); }
+.spark-flame.daring { box-shadow: 0 0 0 3px #2a1026, 0 0 0 5px #e58fcb, 0 0 calc(var(--size) * .9) rgb(229 143 203 / .75); }
+.spark-flame.faint.daring { background: radial-gradient(circle at 42% 58%, #ffd9f2 6%, #dc7fbb 50%, #a23f83); }
+.spark-heart { position: absolute; left: calc(50% + var(--size) * .5 - 11px); top: calc(50% + var(--size) * .5 - 12px); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2a1026; }
+.sign-heart { fill: currentColor; stroke-width: 0; } .spark-heart .icon { width: 17px; height: 17px; color: #ff9fc9; }
+.spark.known { align-content: space-between; border-radius: 16px; } .spark .avatar { width: 44px; height: 44px; font-size: 1rem; box-shadow: 0 0 0 2px #f3bd58, 0 0 22px rgb(243 160 80 / .55); }
+.spark-name { max-width: 100%; padding: 1px 8px; border-radius: 10px; font-size: .8rem; font-weight: 600; color: #fff0e2; background: rgb(20 9 20 / .78); }
+
+/* Blätter am Feuer */
+dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20121f); }
+.spark-big { display: grid; place-items: center; height: 98px; } .spark-big .spark-flame { --grow: 1.7; width: calc(var(--size) * var(--grow)); height: calc(var(--size) * var(--grow)); }
+.spark-warmth { text-align: center; font: 700 1.3rem/1.2 var(--display); color: #ffd99a; }
+.spark-facts, .fire-points, .picked { list-style: none; margin: 0; padding: 0; } .spark-facts { display: grid; gap: 10px; } .spark-facts li { display: flex; align-items: center; gap: 12px; } .spark-facts .icon { color: #ffc46b; } .spark-facts .daring .icon { color: #e58fcb; }
+.fire-sheet .heart-btn { min-height: 60px; font-size: 1.1rem; background: #ffc3de; color: #4a0f33; } .heart-btn .icon { width: 28px; height: 28px; }
+.fire-sheet .heart-btn[aria-pressed=true] { background: #54203f; color: #ffc3de; box-shadow: inset 0 0 0 2px #ff9fc9; } .heart-btn[aria-pressed=true] .icon { animation: heart .45s ease-out; } @keyframes heart { 40% { transform: scale(1.5); } }
+.fire-row-sign { display: grid; place-items: center; width: 52px; height: 52px; flex: none; }
+
+/* Es hat gefunkt: Zwei Flammen finden zusammen */
+.fire-joy { position: relative; text-align: center; } .fire-joy > .btn { position: sticky; bottom: 0; } .fire-joy > .icon-btn { position: absolute; right: -8px; top: -8px; z-index: 1; } .fire-joy .tags { justify-content: center; } .fire-joy .tags .chip { min-height: 36px; background: #4a2341; border-color: transparent; } .fire-joy .fire-title { font-size: 2rem; color: #ffd99a; } .fire-joy h3 { margin-top: 4px; }
+.joy-art { position: relative; height: 176px; margin-top: -12px; overflow: hidden; background: radial-gradient(closest-side, rgb(250 160 80 / .32), rgb(180 60 90 / .16) 60%, transparent); }
+.joy-art .spark-flame { --size: 78px; --glow: .8; position: absolute; top: 54px; } .joy-art .one { left: calc(50% - 69px); animation: joy-left 1s cubic-bezier(.3, 1.4, .5, 1); } .joy-art .two { right: calc(50% - 69px); mix-blend-mode: screen; background: radial-gradient(circle at 42% 58%, #ffe3f3 6%, #ee8fc8 48%, #b1408a); animation: joy-right 1s cubic-bezier(.3, 1.4, .5, 1); }
+.joy-art i { position: absolute; left: calc(50% - 3px); top: 90px; width: 6px; height: 6px; border-radius: 50%; background: #ffd27a; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)); animation: joy-burst 1.1s ease-out calc(.35s + var(--d)) backwards; } .joy-art i:nth-child(3n) { background: #ff9fc9; width: 8px; height: 8px; } .joy-art i:nth-child(4n) { width: 4px; height: 4px; }
+@keyframes joy-left { from { transform: translateX(-130px) rotate(-70deg); opacity: 0; } } @keyframes joy-right { from { transform: translateX(130px) rotate(-20deg); opacity: 0; } }
+@keyframes joy-burst { from { transform: rotate(var(--a)) translateY(0) scale(2.4); opacity: 0; } }
+
+/* Vor dem Anzünden */
+.fire-hero { --scale: .8; position: relative; height: clamp(200px, 34dvh, 280px); overflow: hidden; border-radius: 24px; background: #0c0814; } .fire-hero .fire-light { opacity: .45; }
+.fire-hero > .fire-canvas { top: calc(68% - 268px * var(--scale)); } .fire-hero .fire-light { top: 72%; } .fire-sample { position: absolute; left: var(--x); top: var(--y); }
+.fire-points { display: grid; gap: 16px; } .fire-points li { display: flex; gap: 14px; } .fire-points .icon { color: var(--brand); margin-top: 1px; }
+.fire-first { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius); background: var(--thread-soft); color: var(--thread); } .fire-first .btn { margin-top: 4px; }
+.fire-screen ~ .footer, .footer .center { text-align: center; } .footer .center { padding-top: 8px; }
+
+/* Meine Interessen */
+.secret-note { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--brand-soft); font-size: .9rem; } .secret-note .icon { color: var(--brand); }
+.picker-head { display: flex; align-items: baseline; gap: 12px; } .picker-head h2 { flex: 1; } .picker-head .small { flex: none; } .picker .tags .icon, .picked .icon { width: 18px; height: 18px; flex: none; }
+.picked { display: flex; flex-wrap: wrap; gap: 8px; } .picked li, .picked .chip { min-width: 0; max-width: 100%; } .picked .chip { min-height: 44px; border-radius: 22px; background: var(--brand-soft); color: var(--brand); border-color: transparent; font-weight: 600; } .picked .icon { opacity: .7; }
+.picker .tags .chip .icon { color: var(--brand); }
+.browse-sheet .sheet-head { position: sticky; top: -20px; z-index: 1; margin: -20px -20px 0; padding: 14px 16px 8px 20px; background: var(--raised); } .browse-sheet h2 .small { margin-top: 3px; font: .85rem var(--body); letter-spacing: 0; }
+.topic + .topic { border-top: 1px solid var(--line); } .topic summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 600; list-style: none; } .topic summary::-webkit-details-marker { display: none; } .topic summary .grow { flex: 1; }
+.topic summary > .icon { color: var(--muted); transition: transform .15s; } .topic[open] summary > .icon { transform: rotate(180deg); } .topic .tags { padding: 2px 0 16px; }

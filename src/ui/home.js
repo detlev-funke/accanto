@@ -1,5 +1,6 @@
 // Startbildschirm und linke Spalte: Gespräche, darunter Kontakte ohne Nachrichten.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
+import { homeCard } from './fire.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -11,13 +12,14 @@ export function render(root, _params, ctx) {
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), 'Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.');
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, 'Galerie wieder freigeben'), icon('down'));
   notices.append(offline, gallery);
+  const fire = ctx.platform.native && homeCard(ctx);
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
       iconBtn('search', 'Suchen', () => { resetSearch(); go('search'); }), iconBtn('settings', 'Einstellungen', () => go('settings'))),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': 'Übersichten' }, [['image', 'Bilder', 'image'], ['link', 'Links', 'link'], ['file', 'Dateien', 'file'], ['audio', 'Audio', 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
-      notices, list),
+      fire?.el, notices, list),
     h('button', { class: 'fab', 'aria-label': 'Neu', title: 'Neu', onclick: () => menuSheet([
       { icon: 'user', label: 'Einladen oder hinzufügen', run: () => go('add') }, { icon: 'users', label: 'Neue Gruppe', run: () => go('group') }]) }, icon('plus')));
 
@@ -66,5 +68,5 @@ export function render(root, _params, ctx) {
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();
-  return () => { offs.forEach(off => off()); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
+  return () => { offs.forEach(off => off()); fire?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

@@ -53,6 +53,10 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 Darüber laufen dieselben Umschläge wie über Relays. Beim Wiedersehen nennen beide die Anfänge ihrer eigenen Ereignisse der letzten sieben Tage (`have`), der andere fordert Fehlendes an (`want`); kannte er eine Gruppe noch nicht, bittet er danach noch einmal darum (`again`). Je Gerät des Kontakts gibt es eine Verbindung, Bitten werden nacheinander und nur begrenzt erfüllt. Die Relays bekommen alles trotzdem, sobald Netz da ist. Dateien liegen dafür bis zu drei Tage verschlüsselt auf dem Gerät und werden mit `get`/`part` übertragen; ohne Netz verschickte landen später auf dem Datei-Server.
 Neue Kontakte: Beide haben die Suche offen, vergleichen einen sechsstelligen Code und bestätigen. In ihn fließen Zufallszahlen beider Seiten ein, auf die sie sich vorher festlegen; nach 20 aufgedeckten Codes ist die Suche zu Ende, damit niemand dazwischen Codes durchprobieren kann. Erst dann nennen sie ihre Schlüssel, und eine persönliche Einladung (`for`) reist über die Verbindung.
 
+**Am Lagerfeuer** (`fire.js`, `psi.js`, nur solange beide es angezündet haben, höchstens zwei Stunden ohne Nachlegen): Jedes Feuer hat einen eigenen Wegwerfschlüssel. Treffen sich zwei Fremde, unterschreiben beide damit die Verbindung (`feuer`) und vergleichen dann geheim ihre Interessen und Sprachen (`offen`, `antwort`): Ich zeige `s·H(x)` für alles, was ich mag, und frage `r·H(q)`; die andere Seite antwortet `s'·r·H(q)`, ich rechne `r` heraus und suche `s'·H(q)` in ihrer Liste. In H steckt der Feuerschlüssel dessen, dem die Liste gehört, damit niemand Listen spiegeln oder durchreichen kann. Beide Listen haben immer 32 und 40 Einträge (Rest Zufall), alle Geheimzahlen gelten für ein Treffen. Die Oberfläche zeigt nur die Zahl der Treffer.
+Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, bis eines der Feuer aus ist. Alle 30 Sekunden treffen sie sich kurz und vergleichen geheim, ob beide ein Herz gegeben haben (`herz`, `herz2`, `herz3`: `a·P`, `b·a·P` mit `b·Q`, `a·b·Q`; P und Q sind nur bei einem Herz derselbe Punkt, sonst Zufall). Der Takt ist fest, damit er nicht verrät, wer gerade getippt hat. Erst bei zwei Herzen nennen sie ihre Konten (`karte`, mit dem Kontoschlüssel über diese Verbindung unterschrieben, ebenso nach dem Codevergleich), und eine persönliche Einladung reist über die Verbindung. Kontakte und Blockierte werden vorher an ihren Marken erkannt und nie zu Funken. Wer als Kontakt entfernt wird, verliert auch das alte Herz. Während der Suche mit Code ruht das Feuer.
+Grenzen: Eine veränderte App kann bei jedem Treffen 40 Begriffe abfragen und mit ständig neuen Schlüsseln nach und nach raten, was jemand mag. Sie kann auch allen ein Herz geben und nach der Antwort abbrechen; dann weiß sie von deinem Herz, du aber nicht von ihrem. Und ein Kontakt mit veränderter App kann seine eigene Marke weglassen, dich an deiner erkennen und so als namenloser Funke neben dir sitzen; dann weiß er, wessen Zahlen er sieht. Alle drei Lücken lassen sich mit diesem Verfahren nicht ganz schließen.
+
 **Spiele** (`play.js`, `src/games`): Die Einladung ist eine Nachricht (1017), wer eingeladen wird, beginnt. Jeder Zug (1018) nennt Partie (`e`) und vorigen Zug (`prev`), jedes Gerät spielt die Partie daraus selbst nach und verwirft Unerlaubtes. Gibt es zwei Züge auf dieselbe Stellung, gilt der, auf den geantwortet wurde. Schiffe versenken: Beide legen sich per Hash auf ihre Flotte fest und decken am Ende auf.
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
 
@@ -86,7 +90,9 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
 `m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
 `m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
-`m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`.
+`m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`;
+`m.fire()` → `{on, until, people: [{id, contact, name, heat /*0…1 oder null*/, warm, cold, languages, heart}]}`, `m.feedFire()`, `m.giveHeart(id, an)`, `m.hideSpark(id)`;
+`m.settings.interests`, `m.settings.doubts` → `[{id, text}]`, `m.settings.languages` → `['de']` (gleichen sich zwischen den eigenen Geräten ab).
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
 `newInvite(label)` → id, `revokeInvite(id)`, `join(decodeInvite(link), name?)` → pubkey, `askMember(pubkey)` (aus einer gemeinsamen Gruppe),
@@ -98,10 +104,10 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `edit(id, {text, style})`, `remove(id, {everyone})`, `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
 `search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
-`setSaved(id, name)`.
+`setSaved(id, name)`, `lightFire()`, `leaveFire()`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
-`message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
+`message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `fire`, `sparked` (`{conv, warm: [Text], cold: [Text]}`, zwei Herzen), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.
