@@ -1,0 +1,72 @@
+# Android-Hülle
+
+Dünne App in reinem Java, ohne Gradle, androidx und fremde Pakete. Sie zeigt die Web-App aus dem APK in einer WebView und gibt ihr
+Bluetooth, Galerie, Benachrichtigungen und Hintergrundbetrieb. Ab Android 10. Verschlüsselt wird allein im JS-Kern, die Hülle sieht nur Geheimtext und protokolliert keine Inhalte.
+
+## Bauen und installieren
+
+Nötig: JDK 17 oder neuer, Android-SDK mit `build-tools` und `platforms/android-35`.
+
+```sh
+ANDROID_HOME=~/Android/Sdk android/build.sh     # → ~/.cache/accanto/accanto.apk (Debug, Wegwerfschlüssel daneben)
+adb install -r ~/.cache/accanto/accanto.apk
+android/test.sh                                 # Verbindungslogik, ohne Gerät
+```
+
+`ACCANTO_OUT` = andere Ausgabedatei. Für eine Veröffentlichung `ACCANTO_KEYSTORE` und `ACCANTO_KEYSTORE_PASS` setzen. Den Schlüssel gut aufheben: Mit einem anderen
+lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl der Commits. Ins APK kommen genau die `FILES` aus `sw.js`.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `org/accanto/link/` | Verbindungslogik ohne Android: `Link` (Rahmen, Bestätigung, Wiederholung, Lebenszeichen), `Seen`, `Budget`, `PacketStream` |
+| `Shell` | Einmal je Prozess: WebView, Brücke, Funk. Überlebt das Fenster, solange der Dienst läuft |
+| `MainActivity` | Fenster, Ränder, Tastatur, Antworten auf Rückfragen |
+| `Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
+| `Pages`, `Assets`, `Requests` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
+| `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
+| `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
+| `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
+
+Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
+`notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
+
+## Funkformat
+
+**Werbung** (verbindbar, klassisch, 27 von 31 Byte): Flags 3 + Service-Daten 2 + 16 + 6. UUID `0eeb99de-80d8-4787-9bca-eb828c5dd721`, Inhalt die 6-Byte-Kennung. Kein Name, keine Scan-Antwort.
+Eine UUID-Liste passt nicht mehr daneben, deshalb filtert die Suche auf die Service-Daten. Jede neue Kennung ist eine neue Werbung mit neuer zufälliger Geräteadresse; die alte endet, sobald die neue läuft.
+
+**GATT:** ein Dienst (dieselbe UUID) mit einem Kanal `b503b529-0113-4355-9fa6-e4dfa9f5a186`: Schreiben hin, Benachrichtigen zurück, MTU bis 517.
+
+**Pakete** (erstes Byte = Art, Zahlen mit dem höchsten Byte zuerst):
+
+| Art | Inhalt |
+|---|---|
+| 1 HELLO | Fassung (1), Zufall (8), eigener L2CAP-Kanal (2, 0 = keiner). Der Anwählende beginnt, der andere antwortet |
+| 2 DATA | Stelle im Strom (4), Daten |
+| 3 ACK / 4 NAK | lückenlos empfangen bis (4); NAK: ab dort noch einmal |
+| 5 PING / 6 PONG | Lebenszeichen nach 8 s Stille, nach 25 s gilt die Verbindung als tot |
+| 7 WANT | „Ich habe viel zu senden, wähl bitte meinen L2CAP-Kanal an“ |
+| 8 BYE | aufgelegt |
+| 9 JOIN | erstes Paket auf L2CAP: Zufall aus dem HELLO der Gegenseite |
+
+Der Strom ist eine Folge von Rahmen `[Länge:4][Daten]`, 1 Byte bis 256 KiB. Höchstens 8 KiB (L2CAP: 64 KiB) sind unbestätigt unterwegs. Weil jedes Paket seine Stelle nennt, schaden Verlust, Dopplung und
+der Wechsel des Weges mitten im Rahmen nicht. Ab 8 KiB Rückstand kommt L2CAP dazu (Pakete dort als `[Länge:2][Paket]`); fällt es aus, geht es über GATT weiter.
+Grenzen: 6 Verbindungen, davon 4 eingehende; je Verbindung 4 MiB Warteschlange und 1000 Rahmen je Sekunde.
+
+Wählen sich zwei gleichzeitig an, entstehen zwei Verbindungen. Welche bleibt, entscheidet der JS-Kern, denn nur er weiß, wer dahintersteckt.
+
+## Nur auf echten Geräten prüfbar
+
+Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zwei Handys verschiedener Hersteller, eines davon mit Android 10 oder 11:
+
+- [ ] Start, Hell/Dunkel umschalten, Drehen: Gespräch bleibt stehen, nichts liegt unter Leisten oder Tastatur
+- [ ] Zurück schließt Blatt, Bild und Gespräch, zuletzt geht die App in den Hintergrund
+- [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
+- [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
+- [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
+- [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
+- [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
+- [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
+- [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen

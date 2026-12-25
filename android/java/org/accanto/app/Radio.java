@@ -1,0 +1,423 @@
+package org.accanto.app;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothServerSocket;
+import android.bluetooth.BluetoothSocket;
+import android.bluetooth.le.AdvertiseCallback;
+import android.bluetooth.le.AdvertiseData;
+import android.bluetooth.le.AdvertiseSettings;
+import android.bluetooth.le.BluetoothLeAdvertiser;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanRecord;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.ParcelUuid;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.util.Log;
+import java.security.SecureRandom;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.accanto.link.Budget;
+import org.accanto.link.Link;
+import org.accanto.link.Seen;
+
+/**
+ * Bluetooth-Funk: werben, suchen, anwählen, annehmen. Alles läuft auf einem eigenen Thread, Rückrufe des Systems werden dorthin
+ * umgeleitet. {@link #converge} stellt immer wieder den gewünschten Zustand her, egal was dazwischenkam.
+ */
+@SuppressLint("MissingPermission") // geprüft in state(); entzogene Rechte fängt guard() ab
+final class Radio {
+  static final UUID SERVICE = UUID.fromString("0eeb99de-80d8-4787-9bca-eb828c5dd721"), CHANNEL = UUID.fromString("b503b529-0113-4355-9fa6-e4dfa9f5a186"),
+      CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
+  static final String TAG = "AccantoFunk";
+  private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
+  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, CONVERGE_EVERY = 10_000;
+
+  interface Events {
+    void radio(String state);
+    void seen(String id, int rssi);
+    void link(int link, String id, boolean out);
+    void data(int link, byte[] data);
+    void closed(int link);
+  }
+  interface Result<T> { void ok(T value); void fail(String code, String message); }
+  interface Task { void run() throws Exception; }
+
+  final Context context;
+  final Handler h;
+  final SecureRandom random = new SecureRandom();
+  private final Events events;
+  private final BluetoothAdapter adapter;
+  private final PowerManager.WakeLock wake;
+  private final Seen<BluetoothDevice> seen = new Seen<>();
+  private final Budget scans = new Budget(4, 30_000);
+
+  private volatile String id; // gesetzt = Funk gewünscht
+  private String told;
+  private boolean visible;
+  private Host host;
+  private Pipe.Listener pipes;
+  private final List<Ad> ads = new ArrayList<>(); // letzte = gewünschte
+  private Scan scan;
+  private long scanPause, quietUntil;
+  final List<Conn> conns = new ArrayList<>();
+  private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
+  private int nextLink = 1;
+
+  Radio(Context context, Events events) {
+    this.context = context; this.events = events;
+    HandlerThread t = new HandlerThread("funk"); t.start();
+    h = new Handler(t.getLooper());
+    BluetoothManager m = context.getSystemService(BluetoothManager.class);
+    adapter = m == null || !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) ? null : m.getAdapter();
+    wake = context.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accanto:funk");
+    wake.setReferenceCounted(false);
+    IntentFilter f = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+    if (Build.VERSION.SDK_INT < 31) f.addAction(LocationManager.MODE_CHANGED_ACTION);
+    context.registerReceiver(new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) { guard(() -> { if (!on()) down("Bluetooth ist aus."); converge(); }); }
+    }, f, null, h);
+  }
+
+  long now() { return SystemClock.uptimeMillis(); } // steht im Tiefschlaf still: Schlafen ist keine Funkstille
+  void post(Task t) { h.post(() -> guard(t)); }
+  void later(long ms, Task t) { h.postDelayed(() -> guard(t), ms); }
+
+  /** Entzogene Rechte und abgeschaltetes Bluetooth werfen aus fast jedem Aufruf. */
+  void guard(Task t) {
+    try { t.run(); } catch (Exception e) {
+      Log.w(TAG, "Funkaufruf abgelehnt: " + e.getClass().getSimpleName());
+      if (!ready()) down("Der Funk ist nicht mehr erlaubt oder aus.");
+      report();
+    }
+  }
+
+  // ---- Zustand ----
+
+  static String[] permissions() {
+    return Build.VERSION.SDK_INT >= 31 ? new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT}
+        : new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
+  }
+  private boolean permitted() {
+    for (String p : permissions()) if (context.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
+    return true;
+  }
+  /** Bis Android 11 liefert die Suche nur bei eingeschaltetem Standort etwas. */
+  boolean located() { return Build.VERSION.SDK_INT >= 31 || context.getSystemService(LocationManager.class).isLocationEnabled(); }
+  boolean bluetoothOn() { return adapter != null && adapter.isEnabled(); }
+  private boolean on() { return bluetoothOn() && located(); }
+  private boolean ready() { return adapter != null && permitted() && on(); }
+  String state() { return adapter == null ? "unsupported" : !permitted() ? "denied" : !on() ? "off" : id == null ? "ready" : "running"; }
+  void report() { String s = state(); if (!s.equals(told)) { told = s; events.radio(s); } }
+
+  void stayAwake() { wake.acquire(10_000); }
+
+  // ---- Aufrufe von außen (beliebiger Thread) ----
+
+  void start(String newId, Result<String> r) { post(() -> { id = newId; r.ok(state()); converge(); }); }
+  void rotate(String newId, Result<String> r) {
+    post(() -> { if (id == null) { r.fail("stopped", "Der Funk läuft nicht."); return; } id = newId; r.ok(state()); converge(); });
+  }
+  void stop(Runnable done) { post(() -> { id = null; down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
+  void visible(boolean on) { post(() -> { visible = on; if (id != null) later(3_000, this::converge); }); }
+  void refresh() { post(this::converge); }
+
+  void connect(String target, Result<Integer> r) {
+    post(() -> {
+      if (id == null || !ready()) { r.fail("stopped", "Der Funk läuft nicht."); return; }
+      for (Conn c : conns) if (target.equals(c.id) && c.announced) { r.ok(c.number); return; }
+      for (Dial d : dials) if (target.equals(d.id)) { d.results.add(r); return; }
+      if (seen.device(target, now()) == null) { r.fail("unseen", "Das Gerät ist gerade nicht in der Nähe."); return; }
+      if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "Es sind schon zu viele Verbindungen offen."); return; }
+      stayAwake();
+      Dial d = new Dial(target); d.results.add(r); dials.add(d);
+      later(DIAL_TIME, () -> d.fail("timeout", "Das Gerät antwortet nicht."));
+      if (dials.size() == 1) d.attempt();
+    });
+  }
+  void send(int link, byte[] data, Result<Object> r) {
+    post(() -> {
+      Conn c = find(link);
+      if (c == null) { r.fail("closed", "Die Verbindung ist zu."); return; }
+      stayAwake();
+      c.link.send(data, e -> { if (e == null) r.ok(null); else r.fail(c.link.isClosed() ? "closed" : "refused", e); });
+    });
+  }
+  void close(int link, Runnable done) { post(() -> { Conn c = find(link); if (c != null) c.link.close("Die Verbindung wurde beendet.", true); done.run(); }); }
+
+  private Conn find(int number) { for (Conn c : conns) if (c.announced && c.number == number) return c; return null; }
+
+  // ---- Soll-Zustand herstellen ----
+
+  private final Runnable converging = () -> guard(this::converge);
+
+  private void converge() {
+    h.removeCallbacks(converging);
+    report();
+    if (id == null) return;
+    h.postDelayed(converging, CONVERGE_EVERY);
+    if (!ready()) { down("Der Funk ist aus."); return; }
+    if (now() < quietUntil) { h.removeCallbacks(converging); h.postDelayed(converging, quietUntil - now()); return; }
+    if (host == null || host.failed()) { if (host != null) host.close(); host = new Host(this, context); }
+    if (pipes == null || pipes.dead) pipes = Pipe.listen(this, adapter);
+    if (host.ready) advertise();
+    scan();
+  }
+  void hostReady() { converge(); }
+
+  private void down(String reason) {
+    h.removeCallbacks(converging);
+    for (Ad a : new ArrayList<>(ads)) a.stop();
+    if (scan != null) { scan.stop(); scan = null; }
+    for (Dial d : new ArrayList<>(dials)) d.fail("stopped", reason);
+    boolean polite = ready();
+    for (Conn c : new ArrayList<>(conns)) c.link.close(reason, polite);
+    seen.clear();
+    Host old = host; Pipe.Listener oldPipes = pipes;
+    host = null; pipes = null;
+    if (oldPipes != null) oldPipes.close();
+    if (old == null) return;
+    if (polite) { quietUntil = now() + FAREWELL + 150; later(FAREWELL + 100, old::close); } else old.close();
+  }
+
+  // ---- Werben ----
+
+  private void advertise() {
+    Ad last = ads.isEmpty() ? null : ads.get(ads.size() - 1);
+    if (last != null && last.id.equals(id) && (last.live || now() - last.since < CONVERGE_EVERY)) return;
+    if (last != null && !last.live) last.stop(); // hängengeblieben oder schon überholt
+    new Ad(id).start();
+  }
+
+  /** Jede Werbung hat ihren eigenen Rückruf und damit eine eigene zufällige Geräteadresse. Die alte endet erst, wenn die neue läuft. */
+  private final class Ad extends AdvertiseCallback {
+    final String id; final long since = now();
+    boolean live;
+    Ad(String id) { this.id = id; }
+
+    void start() {
+      BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
+      if (a == null) return;
+      ads.add(this);
+      // 3 (Flags) + 2 + 16 (UUID) + 6 (Kennung) = 27 von 31 Byte; Kennung als Service-Daten, kein Name, keine Scan-Antwort
+      a.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+              .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(),
+          new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(new ParcelUuid(SERVICE), Hex.decode(id)).build(), this);
+    }
+    void stop() {
+      ads.remove(this);
+      BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
+      if (a != null) try { a.stopAdvertising(this); } catch (RuntimeException e) { Log.w(TAG, "Werbung ließ sich nicht beenden"); }
+    }
+    @Override public void onStartSuccess(AdvertiseSettings s) {
+      post(() -> {
+        if (!ads.contains(this)) { stop(); return; }
+        live = true;
+        for (Ad a : new ArrayList<>(ads.subList(0, ads.indexOf(this)))) a.stop();
+      });
+    }
+    @Override public void onStartFailure(int code) {
+      post(() -> {
+        Log.w(TAG, "Werbung abgelehnt: " + code);
+        boolean wanted = ads.contains(this), others = ads.size() > 1;
+        stop();
+        if (!wanted || !others) return; // converge versucht es in 10 s wieder
+        for (Ad a : new ArrayList<>(ads)) a.stop(); // kein Platz für zwei: alte weg, dann neu
+        later(200, Radio.this::converge);
+      });
+    }
+  }
+
+  // ---- Suchen ----
+
+  private void scan() {
+    int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
+    long now = now();
+    if (scan != null && scan.mode == mode && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
+    long wait = Math.max(scans.delay(now), scanPause - now);
+    if (wait > 0) { h.removeCallbacks(converging); h.postDelayed(converging, Math.min(wait, CONVERGE_EVERY)); return; }
+    BluetoothLeScanner s = adapter.getBluetoothLeScanner();
+    if (s == null) return;
+    if (scan != null) scan.stop();
+    scans.take(now);
+    Scan next = new Scan(mode);
+    scan = next;
+    try {
+      // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
+      s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build()),
+          new ScanSettings.Builder().setScanMode(mode).build(), next);
+    } catch (RuntimeException e) { scan = null; throw e; }
+  }
+
+  private final class Scan extends ScanCallback {
+    final int mode; final long since = now();
+    Scan(int mode) { this.mode = mode; }
+    void stop() {
+      BluetoothLeScanner s = adapter.getBluetoothLeScanner();
+      if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Log.w(TAG, "Suche ließ sich nicht beenden"); }
+    }
+    @Override public void onScanResult(int type, ScanResult r) {
+      ScanRecord record = r.getScanRecord();
+      byte[] data = record == null ? null : record.getServiceData(new ParcelUuid(SERVICE));
+      if (data == null || data.length != ID_LENGTH) return;
+      post(() -> { String who = Hex.encode(data); if (scan == this && !who.equals(id) && seen.hit(who, r.getDevice(), now())) events.seen(who, r.getRssi()); });
+    }
+    @Override public void onScanFailed(int code) {
+      post(() -> {
+        Log.w(TAG, "Suche abgelehnt: " + code);
+        if (scan != this || code == SCAN_FAILED_ALREADY_STARTED) return;
+        scan = null;
+        scanPause = now() + (code == 6 ? 30_000 : 10_000); // 6 = zu oft gestartet
+      });
+    }
+  }
+
+  // ---- Anwählen ----
+
+  /** Ein Anwahlversuch mit Wiederholungen. Nur einer zur Zeit: Android verträgt keine gleichzeitigen Verbindungsaufbauten. */
+  final class Dial {
+    final String id; final long until = now() + DIAL_TIME;
+    final List<Result<Integer>> results = new ArrayList<>();
+    private Central central;
+    private Conn conn;
+    private int tries;
+    private boolean over;
+    Dial(String id) { this.id = id; }
+
+    void attempt() {
+      if (over) return;
+      BluetoothDevice d = seen.device(id, now()); // vielleicht inzwischen unter neuer Adresse gesehen
+      if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
+      tries++;
+      central = new Central(Radio.this, d, this);
+      central.open();
+    }
+    /** GATT steht: begrüßen. */
+    void connected() {
+      if (over) return;
+      conn = new Conn(true, id, central);
+      conn.dial = this; conn.central = central; central.link = conn.link;
+      conns.add(conn);
+      conn.link.start();
+    }
+    void up() { over = true; dials.remove(this); for (Result<Integer> r : results) r.ok(conn.number); next(); }
+    /** Fehler 133 & Co. sind bei Android alltäglich: mit neuem Client und etwas Zufall (falls beide einander anwählen) noch einmal. */
+    void lost(int status) {
+      if (over) return;
+      Log.i(TAG, "Anwahl " + tries + " gescheitert: " + status);
+      central = null; conn = null;
+      if (tries < 4 && until - now() > 2_500) later(300 + random.nextInt(900), this::attempt); else fail("failed", "Das Gerät ist nicht erreichbar (" + status + ").");
+    }
+    void fail(String code, String message) {
+      if (over) return;
+      over = true;
+      boolean first = dials.peek() == this;
+      dials.remove(this);
+      if (conn != null) conn.link.close(message, true); else if (central != null) central.close(true);
+      for (Result<Integer> r : results) r.fail(code, message);
+      if (first) next();
+    }
+    private void next() { Dial d = dials.peek(); if (d != null) later(100, d::attempt); }
+  }
+
+  // ---- Verbindungen ----
+
+  static final long FAREWELL = 400; // so lange bleibt der Weg nach dem Auflegen offen, damit der Abschied ankommt
+
+  int psm() { return pipes == null ? 0 : pipes.psm; }
+
+  /** Neue Begrüßung auf einem unbenutzten eingehenden Weg. */
+  Conn accept(Host.Peer peer) {
+    int in = 0; for (Conn c : conns) if (!c.link.out) in++;
+    if (id == null || in >= MAX_IN || conns.size() >= MAX_LINKS) return null;
+    Conn c = new Conn(false, null, peer);
+    c.peer = peer; peer.link = c.link; conns.add(c);
+    return c;
+  }
+  boolean dialled(String address) {
+    for (Conn c : conns) if (c.central != null && c.central.address().equals(address)) return true;
+    for (Dial d : dials) if (d.central != null && d.central.address().equals(address)) return true;
+    return false;
+  }
+  /** Schneller Weg wurde angenommen: Der Ausweis sagt, zu welcher Verbindung er gehört. */
+  void joined(Pipe pipe, byte[] first) {
+    for (Conn c : conns) if (!c.link.out && !c.link.isFast() && c.link.joinedBy(first)) { c.adopt(pipe); return; }
+    pipe.close();
+  }
+
+  private final Runnable ticking = () -> guard(this::tick);
+  private void tick() {
+    h.removeCallbacks(ticking);
+    for (Conn c : new ArrayList<>(conns)) c.link.tick();
+    if (!conns.isEmpty()) h.postDelayed(ticking, 1000);
+  }
+
+  final class Conn implements Link.Owner {
+    final int number = nextLink++;
+    final String id;
+    final Link link;
+    boolean announced;
+    Dial dial;
+    Central central;
+    Host.Peer peer;
+    private Pipe pipe;
+    private int pipeTries;
+
+    Conn(boolean out, String id, org.accanto.link.Transport base) {
+      this.id = id;
+      byte[] nonce = new byte[8]; random.nextBytes(nonce);
+      link = new Link(out, nonce, psm(), base, this, Radio.this::now);
+      h.removeCallbacks(ticking); h.postDelayed(ticking, 1000);
+    }
+
+    void adopt(Pipe p) { pipe = p; p.link = link; link.attachFast(p); }
+
+    @Override public void up() {
+      announced = true;
+      stayAwake();
+      events.link(number, id, link.out);
+      if (dial != null) dial.up();
+    }
+    @Override public void frame(byte[] data) { stayAwake(); events.data(number, data); }
+    @Override public void load(boolean heavy) {
+      if (central == null) return;
+      central.hurry(heavy);
+      if (!heavy || pipe != null || pipeTries >= 2 || link.peerPsm() == 0) return;
+      pipeTries++;
+      pipe = Pipe.dial(Radio.this, central.device, link.peerPsm(), link.join(), p -> { if (link.isClosed()) p.close(); else adopt(p); });
+    }
+    void pipeGone(Pipe p) { if (pipe == p) pipe = null; }
+    @Override public void closed(String reason) {
+      Log.i(TAG, "Verbindung " + number + " zu: " + reason);
+      conns.remove(this);
+      if (peer != null) peer.conn = null;
+      later(FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
+      if (announced) events.closed(number);
+      else if (dial != null) dial.lost(-1);
+    }
+  }
+
+  /** Meldet das Ende eines Weges an seine Verbindung. */
+  void gone(Pipe p) { for (Conn c : conns) c.pipeGone(p); }
+
+  static void shut(BluetoothSocket s) { try { s.close(); } catch (Exception ignored) { } }
+  static void shut(BluetoothServerSocket s) { try { s.close(); } catch (Exception ignored) { } }
+}

@@ -28,15 +28,17 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 | Thema | Stand |
 |---|---|
 | Empfangene Bilder in die Galerie | Chrome/Edge (Android, Desktop): automatisch in einen einmal gewählten Ordner. iPhone und Firefox: einzeln über „Sichern“ – Browser dürfen dort nicht selbst in die Fotos schreiben. |
-| Bluetooth | Kommt mit der nativen App: Browser können Bluetooth-Geräte nur suchen, nicht selbst gefunden werden. |
+| Bluetooth | Nur in der Android-App: Browser können Bluetooth-Geräte nur suchen, nicht selbst gefunden werden. |
 | Mehrere Geräte | Verlauf kommt nur so weit zurück, wie die Server ihn aufheben. Was auf einem Gerät gelesen ist, gilt auf allen. |
-| Benachrichtigungen | Nur solange die App offen ist (Zähler). Push bei geschlossener App bräuchte einen eigenen Server oder die native App. |
+| Benachrichtigungen | Nur solange die App offen ist (Zähler). Die Android-App meldet Nachrichten auch im Hintergrund. |
 | Löschen/Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
 
-## Weg zur nativen App
+## Android-App
 
-`src/core` kennt weder DOM noch Browser, alles Gerätenahe steckt in `src/platform`. Eine native Hülle (Android WebView, iOS WKWebView)
-liefert dieselben Dateien aus und ersetzt nur einzelne Module dieses Ordners – ohne Framework. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+`android/` ist eine dünne Hülle in reinem Java ohne Fremdpakete. Sie zeigt dieselben Dateien und bringt Bluetooth, Galerie und Benachrichtigungen dazu.
+Bauen, Funkformat und Prüfliste für echte Handys: [android/README.md](android/README.md).
+
+Eine iPhone-Hülle ginge genauso: `src/core` kennt weder DOM noch Browser, die Brücke zur Hülle steckt in `src/platform/native.js`. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
 ## Fremde Bestandteile (eingecheckt)
 

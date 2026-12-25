@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="paper">#f5f3f7</color>
+  <color name="brand">#7a2e63</color>
+  <bool name="light">true</bool>
+  <style name="App" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+    <item name="android:windowBackground">@color/paper</item>
+    <item name="android:colorAccent">@color/brand</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:enforceNavigationBarContrast">false</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+  </style>
+</resources>

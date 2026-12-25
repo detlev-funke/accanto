@@ -1,0 +1,151 @@
+package org.accanto.app;
+
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import android.util.Log;
+import android.webkit.JavascriptInterface;
+import java.util.ArrayDeque;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js */
+final class Bridge implements Radio.Events {
+  private static final int MAX_WAITING = 200;
+
+  static final class Fail extends Exception {
+    final String code;
+    Fail(String code, String message) { super(message); this.code = code; }
+  }
+  /** Antwort auf einen Aufruf; gehört zu genau einer geladenen Seite. */
+  private final class Reply implements Radio.Result<Object> {
+    private final String id; private final int from = page.get();
+    Reply(String id) { this.id = id; }
+    @Override public void ok(Object value) { send(json("t", "result", "id", id, "ok", true, "value", value == null ? JSONObject.NULL : value)); }
+    @Override public void fail(String code, String message) { send(json("t", "result", "id", id, "ok", false, "error", message, "code", code)); }
+    private void send(JSONObject o) { String s = o.toString(); main.post(() -> { if (from == page.get()) shell.script(s); }); }
+  }
+
+  private final Shell shell;
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final ExecutorService files = Executors.newSingleThreadExecutor();
+  private final ArrayDeque<String> waiting = new ArrayDeque<>();
+  private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
+  private boolean ready;
+
+  Bridge(Shell shell) { this.shell = shell; }
+
+  static JSONObject json(Object... pairs) {
+    JSONObject o = new JSONObject();
+    try { for (int i = 0; i < pairs.length; i += 2) o.put((String) pairs[i], pairs[i + 1]); } catch (JSONException e) { throw new IllegalArgumentException(e); }
+    return o;
+  }
+
+  // ---- Ereignisse ----
+
+  /** @param keep bis zum ready der Seite aufheben? */
+  private void emit(JSONObject o, boolean keep) {
+    String s = o.toString();
+    main.post(() -> {
+      if (ready) { shell.script(s); return; }
+      if (!keep) return;
+      if (waiting.size() >= MAX_WAITING) waiting.poll();
+      waiting.add(s);
+    });
+  }
+  void open(String path) { emit(json("t", "open", "path", path), true); }
+  void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
+  @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
+  // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
+  @Override public void seen(String id, int rssi) { emit(json("t", "seen", "id", id, "rssi", rssi), false); }
+  @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), false); }
+  @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), false); }
+  @Override public void closed(int link) { emit(json("t", "closed", "link", link), false); }
+
+  /** Die Seite wird (neu) geladen; beliebiger Thread. */
+  void newPage() { page.incrementAndGet(); main.post(this::forget); }
+  private void forget() { shell.loading(); if (ready) { ready = false; shell.radio.stop(null); } }
+
+  private void ready(Reply r) {
+    if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
+    shell.radio.post(() -> {
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state()));
+      main.post(() -> {
+        if (r.from != page.get()) return;
+        ready = true;
+        while (!waiting.isEmpty()) shell.script(waiting.poll());
+        visible(shell.isVisible());
+      });
+    });
+  }
+
+  // ---- Aufrufe ----
+
+  @JavascriptInterface
+  public void call(String id, String method, String args) { // läuft auf einem Thread der WebView
+    Reply r = new Reply(id);
+    try { run(String.valueOf(method), args == null || args.isEmpty() ? new JSONObject() : new JSONObject(args), r); }
+    catch (Fail e) { r.fail(e.code, e.getMessage()); }
+    catch (JSONException | IllegalArgumentException e) { r.fail("args", "Der Aufruf " + method + " ist fehlerhaft."); }
+  }
+
+  private void run(String method, JSONObject a, Reply r) throws JSONException, Fail {
+    Radio radio = shell.radio;
+    switch (method) {
+      case "ready": main.post(() -> ready(r)); break;
+      case "radio.permit": ui(r, () -> shell.permitRadio(r)); break;
+      case "radio.start": radio.start(radioId(a), as("radio", r)); break;
+      case "radio.rotate": radio.rotate(radioId(a), as("radio", r)); break;
+      case "radio.stop": radio.stop(() -> r.ok(null)); break;
+      case "radio.connect": radio.connect(radioId(a), as("link", r)); break;
+      case "radio.send": radio.send(a.getInt("link"), data(a), r); break;
+      case "radio.close": radio.close(a.getInt("link"), () -> r.ok(null)); break;
+      case "gallery.save": {
+        String name = a.optString("name"), mime = a.optString("mime");
+        byte[] d = data(a);
+        file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d))); break;
+      }
+      case "gallery.read": { String uri = a.getString("uri"); file(r, () -> Gallery.read(shell.app, uri)); break; }
+      case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
+      case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
+      case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
+      case "notify": {
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path)))); break;
+      }
+      case "notify.clear": { String tag = a.optString("tag"); ui(r, () -> { Notes.clear(shell.app, tag); r.ok(null); }); break; }
+      case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { BackgroundService.set(shell.app, on); r.ok(null); }); break; }
+      default: throw new Fail("unknown", "Unbekannter Aufruf: " + method);
+    }
+  }
+
+  /** Verpackt das Ergebnis als {key: …}. */
+  private static <T> Radio.Result<T> as(String key, Reply r) {
+    return new Radio.Result<>() {
+      @Override public void ok(T value) { r.ok(json(key, value)); }
+      @Override public void fail(String code, String message) { r.fail(code, message); }
+    };
+  }
+  private static String radioId(JSONObject a) throws JSONException, Fail {
+    String id = a.getString("id").toLowerCase(Locale.ROOT);
+    if (!id.matches("[0-9a-f]{12}")) throw new Fail("args", "Die Kennung muss aus 12 Hex-Zeichen bestehen.");
+    return id;
+  }
+  private static byte[] data(JSONObject a) throws JSONException { return Base64.decode(a.getString("data"), Base64.DEFAULT); }
+
+  interface Work { void run() throws Exception; }
+  interface Value { Object get() throws Exception; }
+  private void ui(Reply r, Work w) { main.post(() -> attempt(r, w)); }
+  private void file(Reply r, Value v) { files.execute(() -> attempt(r, () -> r.ok(v.get()))); }
+  private static void attempt(Reply r, Work w) {
+    try { w.run(); } catch (Fail e) { r.fail(e.code, e.getMessage()); } catch (Exception | OutOfMemoryError e) {
+      Log.w("Accanto", "Aufruf gescheitert: " + e.getClass().getSimpleName());
+      r.fail("failed", "Das hat nicht geklappt.");
+    }
+  }
+}

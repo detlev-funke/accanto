@@ -1,0 +1,266 @@
+package org.accanto.link;
+
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.function.LongSupplier;
+
+/**
+ * Eine Verbindung: macht aus verlierbaren Paketen einen geordneten, bestätigten Strom von Rahmen.
+ * Kennt kein Android und keine Threads – alle Aufrufe kommen vom selben Thread.
+ *
+ * Der Strom besteht aus Rahmen [Länge:4][Daten]. DATA-Pakete tragen ihre Stelle im Strom, deshalb sind Verlust, Dopplung,
+ * Vertauschung, Kürzung und der Wechsel des Weges mitten im Rahmen harmlos: Der Empfänger bestätigt, bis wohin
+ * er lückenlos hat, der Sender setzt dort neu an.
+ */
+public final class Link {
+  public static final int MAX_FRAME = 256 * 1024, MAX_WAITING = 4 * 1024 * 1024, MAX_FRAMES = 256;
+  public static final int MIN_PACKET = 20;
+  public static final byte HELLO = 1, DATA = 2, ACK = 3, NAK = 4, PING = 5, PONG = 6, WANT = 7, BYE = 8, JOIN = 9;
+  static final int VERSION = 1, DATA_HEAD = 5, HEAVY = 8 * 1024, FRAMES_PER_SECOND = 1000;
+  static final int WINDOW = 8 * 1024, FAST_WINDOW = 64 * 1024; // unbestätigt unterwegs; der Empfänger bestätigt je Viertel
+  static final long PING_AFTER = 8_000, DEAD_AFTER = 25_000, STUCK_AFTER = 10_000, HELLO_EVERY = 2_000, RESEND = 5_000, RESEND_MAX = 20_000;
+
+  public interface Owner {
+    void up();
+    void frame(byte[] data);
+    /** Genau einmal, auch wenn {@link #up} nie kam. */
+    void closed(String reason);
+    /** Viel zu senden (true) bzw. alles bestätigt (false). */
+    void load(boolean heavy);
+  }
+  public interface Done { /** @param error null = vollständig angekommen */ void done(String error); }
+
+  private static final class Out {
+    final byte[] data; final long start, end; final Done done;
+    Out(byte[] data, long start, Done done) { this.data = data; this.start = start; end = start + 4 + data.length; this.done = done; }
+    byte at(long pos) { int i = (int) (pos - start); return i < 4 ? (byte) (data.length >>> (24 - 8 * i)) : data[i - 4]; }
+  }
+
+  public final boolean out;
+  private final Owner owner;
+  private final LongSupplier clock;
+  private final byte[] hello;
+  private byte[] peerHello;
+  private Transport base, fast;
+  private boolean up, closed, pumping, bye, heavy;
+
+  // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle
+  private final ArrayDeque<Out> queue = new ArrayDeque<>();
+  private long una, next, sent, end, progressAt, resend = RESEND;
+  // Empfangen
+  private final byte[] head = new byte[4];
+  private int headLen, need = -1, have, unacked, frames;
+  private byte[] body;
+  private long got, nakFor = -1, nakAt, frameSecond;
+
+  private long heardAt, pingAt, helloAt;
+  private boolean helloDue, ackDue, nakDue, pingDue, pongDue, wantDue;
+
+  /** @param nonce 8 zufällige Byte @param psm L2CAP-Kanal, auf dem wir annehmen, 0 = keiner */
+  public Link(boolean out, byte[] nonce, int psm, Transport base, Owner owner, LongSupplier clock) {
+    if (nonce.length != 8) throw new IllegalArgumentException("Nonce braucht 8 Byte");
+    this.out = out; this.base = base; this.owner = owner; this.clock = clock;
+    hello = new byte[12];
+    hello[0] = HELLO; hello[1] = VERSION; System.arraycopy(nonce, 0, hello, 2, 8); hello[10] = (byte) (psm >>> 8); hello[11] = (byte) psm;
+    heardAt = helloAt = clock.getAsLong();
+    helloDue = out;
+  }
+
+  /** Beginnt die Begrüßung (nur auf der anwählenden Seite nötig). */
+  public void start() { pump(); }
+
+  public boolean isUp() { return up; }
+  public boolean isClosed() { return closed; }
+  public boolean isFast() { return fast != null; }
+  public boolean idle() { return queue.isEmpty(); }
+  public int peerPsm() { return peerHello == null ? 0 : (peerHello[10] & 255) << 8 | peerHello[11] & 255; }
+
+  /** Erstes Paket auf dem schnellen Weg: weist nach, zu welcher Verbindung er gehört. */
+  public byte[] join() { byte[] p = Arrays.copyOf(peerHello, 9); p[0] = JOIN; System.arraycopy(peerHello, 2, p, 1, 8); return p; }
+  public boolean joinedBy(byte[] p) { return up && p.length == 9 && p[0] == JOIN && Arrays.equals(Arrays.copyOfRange(p, 1, 9), Arrays.copyOfRange(hello, 2, 10)); }
+  /** Dieselbe Begrüßung noch einmal? Sonst hat die Gegenseite neu begonnen. */
+  public boolean greetedBy(byte[] p) { return peerHello == null || Arrays.equals(Arrays.copyOf(p, 12), peerHello); }
+
+  // ---- Senden ----
+
+  public void send(byte[] data, Done done) {
+    if (closed) { done.done("Die Verbindung ist zu."); return; }
+    if (data.length == 0 || data.length > MAX_FRAME) { done.done("Der Rahmen ist leer oder zu groß."); return; }
+    if (queue.size() >= MAX_FRAMES || end - una + data.length > MAX_WAITING) { done.done("Es warten zu viele Rahmen."); return; }
+    Out o = new Out(data, end, done);
+    queue.add(o); end = o.end;
+    if (!heavy && end - una >= HEAVY) { heavy = true; if (!out && fast == null) wantDue = true; owner.load(true); }
+    pump();
+  }
+
+  /** Der Weg ist für das nächste Paket frei. */
+  public void sent(Transport t) { t.free = true; pump(); }
+
+  private Transport active() { return fast != null ? fast : base; }
+
+  private void pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      for (;;) {
+        Transport t = active();
+        if (t == null || !t.free) return;
+        byte[] p = packet(t);
+        if (p == null) return;
+        t.free = false; t.since = clock.getAsLong();
+        t.send(p);
+      }
+    } finally { pumping = false; }
+  }
+
+  private byte[] packet(Transport t) {
+    if (bye) { bye = false; return new byte[]{BYE}; }
+    if (closed) return null;
+    if (helloDue) { helloDue = false; helloAt = clock.getAsLong(); return hello; }
+    if (!up) return null;
+    if (nakDue || ackDue) { byte type = nakDue ? NAK : ACK; nakDue = ackDue = false; unacked = 0; return numbered(type, got, 0); }
+    if (pongDue) { pongDue = false; return new byte[]{PONG}; }
+    if (pingDue) { pingDue = false; return new byte[]{PING}; }
+    if (wantDue) { wantDue = false; return new byte[]{WANT}; }
+    int n = (int) Math.min(Math.min(end, una + (t.fast() ? FAST_WINDOW : WINDOW)) - next, Math.max(t.max(), MIN_PACKET) - DATA_HEAD);
+    if (n <= 0) return null;
+    if (next == una) progressAt = clock.getAsLong();
+    byte[] p = numbered(DATA, next, n);
+    int i = DATA_HEAD;
+    for (Out o : queue) {
+      while (i < p.length && next >= o.start && next < o.end) {
+        if (next < o.start + 4) { p[i++] = o.at(next++); continue; }
+        int from = (int) (next - o.start - 4), len = Math.min(p.length - i, o.data.length - from);
+        System.arraycopy(o.data, from, p, i, len);
+        i += len; next += len;
+      }
+      if (i == p.length) break;
+    }
+    sent = Math.max(sent, next);
+    return p;
+  }
+
+  private static byte[] numbered(byte type, long pos, int extra) {
+    byte[] p = new byte[DATA_HEAD + extra];
+    p[0] = type;
+    for (int i = 0; i < 4; i++) p[1 + i] = (byte) (pos >>> (24 - 8 * i));
+    return p;
+  }
+
+  /** Volle Stelle aus ihren unteren 32 Bit, gerechnet von einer nahen bekannten Stelle. */
+  private static long near(long base, byte[] p) {
+    int low = (p[1] & 255) << 24 | (p[2] & 255) << 16 | (p[3] & 255) << 8 | p[4] & 255;
+    return base + (low - (int) base);
+  }
+
+  // ---- Empfangen ----
+
+  public void receive(Transport t, byte[] p) {
+    if (closed || p == null || p.length == 0) return;
+    long now = heardAt = clock.getAsLong();
+    switch (p[0]) {
+      case HELLO: greet(p); break;
+      case BYE: close("Die Gegenseite hat aufgelegt.", false); return;
+      case PING: pongDue = true; break;
+      case WANT: if (up && out) owner.load(true); break;
+      case DATA: if (up && p.length > DATA_HEAD) data(t, p, now); break;
+      case ACK: case NAK: if (up && p.length >= DATA_HEAD) acked(near(una, p), p[0] == NAK, now); break;
+      default: // PONG zählt nur als Lebenszeichen, Unbekanntes stammt von neueren Fassungen
+    }
+    if (!closed) pump();
+  }
+
+  private void greet(byte[] p) {
+    if (p.length < 12 || p[1] < 1) { close("Die Gegenseite spricht eine andere Fassung.", true); return; }
+    if (!greetedBy(p)) { close("Die Gegenseite hat neu begonnen.", false); return; }
+    if (!out) helloDue = true;
+    if (up) return;
+    peerHello = Arrays.copyOf(p, 12);
+    up = true;
+    if (!out) pump(); // erst zurückgrüßen, dann Daten
+    owner.up();
+  }
+
+  private void data(Transport t, byte[] p, long now) {
+    long pos = near(got, p);
+    long skip = got - pos;
+    int len = p.length - DATA_HEAD;
+    if (pos > got) { // Lücke: einmal melden, erst nach einer Weile wieder
+      if (nakFor != got || now - nakAt > 1500) { nakFor = got; nakAt = now; nakDue = true; }
+      return;
+    }
+    if (skip >= len) { ackDue = true; return; } // schon da: Unsere Bestätigung ging wohl verloren
+    unacked += len - (int) skip;
+    got += len - skip;
+    if (unacked >= (t.fast() ? FAST_WINDOW : WINDOW) / 4) ackDue = true;
+    feed(p, DATA_HEAD + (int) skip, now);
+  }
+
+  private void feed(byte[] p, int i, long now) {
+    while (i < p.length && !closed) {
+      if (need < 0) {
+        head[headLen++] = p[i++];
+        if (headLen < 4) continue;
+        headLen = 0;
+        need = (head[0] & 255) << 24 | (head[1] & 255) << 16 | (head[2] & 255) << 8 | head[3] & 255;
+        if (need < 1 || need > MAX_FRAME) { close("Die Gegenseite schickt ungültige Rahmen.", true); return; }
+        have = 0; body = new byte[Math.min(need, 4096)];
+        continue;
+      }
+      int n = Math.min(p.length - i, need - have);
+      // Speicher wächst nur mit dem, was wirklich ankommt
+      if (have + n > body.length) body = Arrays.copyOf(body, Math.min(need, Math.max(have + n, body.length * 2)));
+      System.arraycopy(p, i, body, have, n);
+      i += n; have += n;
+      if (have < need) continue;
+      byte[] whole = body;
+      body = null; need = -1; ackDue = true;
+      if (now - frameSecond >= 1000) { frameSecond = now; frames = 0; }
+      if (++frames > FRAMES_PER_SECOND) { close("Die Gegenseite schickt zu viele Rahmen.", true); return; }
+      owner.frame(whole);
+    }
+  }
+
+  private void acked(long pos, boolean gap, long now) {
+    if (pos < una || pos > sent) return; // veraltet oder erfunden
+    if (pos > una) { una = pos; progressAt = now; resend = RESEND; next = Math.max(next, una); }
+    if (gap) next = una;
+    while (!queue.isEmpty() && queue.peek().end <= una) queue.poll().done.done(null);
+    if (heavy && queue.isEmpty() && !closed) { heavy = false; owner.load(false); }
+  }
+
+  // ---- Wege und Zeit ----
+
+  /** Schneller Weg steht: ab jetzt darüber senden. */
+  public void attachFast(Transport t) { if (closed) return; fast = t; pump(); }
+
+  /** Ein Weg ist weg. Der schnelle ist ersetzbar, der Grundweg nicht. */
+  public void detach(Transport t) {
+    if (closed) return;
+    if (t == fast) { fast = null; next = una; pump(); } else if (t == base) close("Die Verbindung ist abgerissen.", false);
+  }
+
+  /** Etwa jede Sekunde aufrufen. */
+  public void tick() {
+    if (closed) return;
+    long now = clock.getAsLong();
+    if (now - heardAt > DEAD_AFTER) { close("Die Gegenseite antwortet nicht mehr.", true); return; }
+    Transport t = active();
+    if (t != null && !t.free && now - t.since > STUCK_AFTER) { detach(t); return; }
+    if (!up) { if (out && now - helloAt >= HELLO_EVERY) helloDue = true; }
+    else {
+      if (now - heardAt >= PING_AFTER && now - pingAt >= PING_AFTER / 2) { pingAt = now; pingDue = true; }
+      if (next > una && now - progressAt > resend) { next = una; progressAt = now; resend = Math.min(resend * 2, RESEND_MAX); }
+    }
+    pump();
+  }
+
+  /** @param polite Gegenseite noch Bescheid sagen; der Weg bleibt dafür einen Moment offen */
+  public void close(String reason, boolean polite) {
+    if (closed) return;
+    closed = true; body = null;
+    while (!queue.isEmpty()) queue.poll().done.done(reason);
+    if (polite) { bye = true; pump(); }
+    owner.closed(reason);
+  }
+}

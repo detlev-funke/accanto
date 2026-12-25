@@ -1,0 +1,58 @@
+package org.accanto.app;
+
+import android.Manifest;
+import android.content.ClipData;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.ConsoleMessage;
+import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Was die Seite vom Gerät will: Dateien auswählen, Mikrofon, Kamera. */
+final class Requests extends WebChromeClient {
+  private final Shell shell;
+  Requests(Shell shell) { this.shell = shell; }
+
+  @Override public boolean onConsoleMessage(ConsoleMessage m) { return !shell.debug(); } // nichts aus Gesprächen ins Systemprotokoll
+
+  @Override public void onPermissionRequest(PermissionRequest r) {
+    List<String> resources = new ArrayList<>(), rights = new ArrayList<>();
+    for (String x : r.getResources()) {
+      String right = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x) ? Manifest.permission.RECORD_AUDIO : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x) ? Manifest.permission.CAMERA : null;
+      if (right != null) { resources.add(x); rights.add(right); }
+    }
+    if (!Assets.ours(r.getOrigin()) || resources.isEmpty()) { r.deny(); return; }
+    shell.ask(rights.toArray(new String[0]), ok -> { if (ok) r.grant(resources.toArray(new String[0])); else r.deny(); });
+  }
+
+  @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams p) {
+    Set<String> types = new LinkedHashSet<>();
+    for (String group : p.getAcceptTypes()) for (String t : group.split(",")) {
+      t = t.trim().toLowerCase(Locale.ROOT);
+      if (t.startsWith(".")) t = MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1));
+      if (t != null && t.contains("/")) types.add(t);
+    }
+    Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.size() == 1 ? types.iterator().next() : "*/*")
+        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+    if (types.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+    shell.launch(i, data -> done.onReceiveValue(picked(data)));
+    return true;
+  }
+  private static Uri[] picked(Intent data) {
+    if (data == null) return null;
+    Set<Uri> all = new LinkedHashSet<>();
+    ClipData clip = data.getClipData();
+    if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) all.add(clip.getItemAt(i).getUri());
+    if (data.getData() != null) all.add(data.getData());
+    all.removeIf(u -> u == null || !"content".equals(u.getScheme())); // file:// könnte auf unsere eigenen Daten zeigen
+    return all.isEmpty() ? null : all.toArray(new Uri[0]);
+  }
+}

@@ -27,7 +27,12 @@ function createRadio() {
     start(id) { wanted = id; return go(); },
     rotate(id) { wanted = id; return call('radio.rotate', { id }).catch(go); },
     stop() { wanted = null; return call('radio.stop'); },
-    async permit() { radio.state = (await call('radio.permit')).radio; radio.onstate?.(); return ['ready', 'running'].includes(radio.state); },
+    async permit() {
+      const { radio: state, blocked } = await call('radio.permit');
+      radio.state = state; radio.onstate?.();
+      if (blocked) await call('settings'); // Android fragt nicht noch einmal, dort lässt es sich erlauben
+      return ['ready', 'running'].includes(radio.state);
+    },
     connect: async id => (await call('radio.connect', { id })).link,
     send: (link, data) => call('radio.send', { link, data: toBase64(data) }),
     close: link => call('radio.close', { link }),
