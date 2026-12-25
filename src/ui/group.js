@@ -1,6 +1,6 @@
 // Neue Gruppe: Kontakte auswählen, benennen, loslegen.
 import { normalize } from '../core/text.js';
-import { avatar, h, icon, toast } from './dom.js';
+import { avatar, h, icon } from './dom.js';
 import { guard, page, topBar } from './parts.js';
 
 export function render(root, _params, ctx) {
@@ -18,16 +18,14 @@ export function render(root, _params, ctx) {
   const none = h('p', { class: 'muted', hidden: true }, 'Niemand mit diesem Namen.');
   const create = h('button', { class: 'btn primary wide', disabled: true });
   const update = () => { create.disabled = chosen.size < 2; create.textContent = chosen.size < 2 ? 'Wähle mindestens zwei Kontakte' : `Gruppe mit ${chosen.size} Kontakten erstellen`; };
-  const rows = contacts.map(({ pubkey }) => {
+  const rows = contacts.map(({ id: pubkey }) => {
     const label = m.displayName(pubkey);
     const box = h('input', { type: 'checkbox', onchange: () => { box.checked ? chosen.add(pubkey) : chosen.delete(pubkey); update(); } });
     return [h('label', { class: 'row pick' }, avatar(pubkey, label), h('span', { class: 'grow ellipsis' }, label), box, h('span', { class: 'tick' }, icon('check'))), normalize(label)];
   });
   update();
   root.append(topBar(ctx, 'Neue Gruppe'), h('form', { class: 'with-footer', onsubmit: guard(async () => {
-    const same = m.conversations().find(c => c.group && c.peers.length === chosen.size && c.peers.every(p => chosen.has(p)));
-    if (same) toast('Mit genau diesen Leuten gibt es schon eine Gruppe');
-    go(`chat/${same?.id ?? await m.openConversation([...chosen], name.value)}`, { replace: true });
+    go(`chat/${await m.createGroup([...chosen], name.value)}`, { replace: true });
   }) },
   page(h('label', { class: 'field' }, h('span', {}, 'Name der Gruppe'), name),
     contacts.length > 7 && search, h('div', { class: 'rows' }, rows.map(r => r[0])), none),

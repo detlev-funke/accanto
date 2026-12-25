@@ -21,7 +21,7 @@ export class Relay {
       ws.onopen = () => {
         clearTimeout(timer);
         this.connecting = null; this.retryDelay = 1000; this.challenge = this.authed = null;
-        for (const [id, sub] of this.subs) this.#send(['REQ', id, sub.filter]);
+        for (const [id, sub] of this.subs) this.#send(['REQ', id, ...sub.filters]);
         resolve(); this.onstate?.(this);
       };
       ws.onmessage = e => { try { this.#receive(JSON.parse(e.data)); } catch (err) { console.warn(this.url, err); } };
@@ -71,7 +71,7 @@ export class Relay {
       if (!rest[0] && /^auth-required/.test(rest[1]) && !p.retried) { p.retried = true; this.#auth().then(ok => ok ? this.#send(['EVENT', p.event]) : p.done({ ok: false, reason: rest[1] })); }
       else p.done({ ok: rest[0] === true, reason: rest[1] ?? '' });
     } else if (type === 'CLOSED' && sub) {
-      if (/^auth-required/.test(rest[0]) && !sub.retried) { sub.retried = true; this.#auth().then(ok => ok ? this.#send(['REQ', id, sub.filter]) : this.#end(id, rest[0])); }
+      if (/^auth-required/.test(rest[0]) && !sub.retried) { sub.retried = true; this.#auth().then(ok => ok ? this.#send(['REQ', id, ...sub.filters]) : this.#end(id, rest[0])); }
       else this.#end(id, rest[0]);
     } else if (type === 'AUTH') { this.challenge = id; this.onchallenge?.(); }
   }
@@ -100,11 +100,11 @@ export class Relay {
     try { await this.connect(); } catch (e) { return { ok: false, reason: e.message }; }
     return this.#request(['EVENT', event], event);
   }
-  /** Bleibt bei persistenten Relays über Neuverbindungen bestehen. Liefert Abmeldefunktion. */
+  /** filter: einer oder mehrere. Bleibt bei persistenten Relays über Neuverbindungen bestehen. Liefert Abmeldefunktion. */
   subscribe(filter, handlers) {
-    const id = `a${++this.count}`;
-    this.subs.set(id, { filter, ...handlers });
-    this.#send(['REQ', id, filter]);
+    const id = `a${++this.count}`, filters = [filter].flat();
+    this.subs.set(id, { filters, ...handlers });
+    this.#send(['REQ', id, ...filters]);
     return () => { if (this.subs.delete(id)) this.#send(['CLOSE', id]); };
   }
   /** Einmalige Abfrage; wirft, wenn das Relay ms lang schweigt. onevent bekommt jedes Event sofort. */

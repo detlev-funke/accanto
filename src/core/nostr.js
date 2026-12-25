@@ -1,4 +1,4 @@
-// Nostr-Grundlagen: Events (NIP-01), Schlüssel (NIP-19), Verschlüsselung (NIP-44 v2), Gift Wrap (NIP-59).
+// Nostr-Grundlagen: Events (NIP-01), geheimer Schlüssel (NIP-19), Verschlüsselung (NIP-44 v2).
 import { schnorr, secp256k1 } from '../../vendor/noble/curves/secp256k1.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { hmac } from '../../vendor/noble/hashes/hmac.js';
@@ -64,7 +64,6 @@ function bech32Decode(str) {
   if (data.includes(-1) || data.length < 6 || polymod([...expandHrp(hrp), ...data]) !== 1) throw new Error('Ungültiger Schlüssel – bitte prüfe auf Tippfehler');
   return { hrp, bytes: Uint8Array.from(regroup(data.slice(0, -6), 5, 8, false)) };
 }
-export const npubEncode = hex => bech32Encode('npub', hexToBytes(hex));
 export const nsecEncode = sk => bech32Encode('nsec', sk);
 
 export function decodeSecret(str) {
@@ -78,28 +77,11 @@ export function decodeSecret(str) {
   return sk;
 }
 
-const isPoint = hex => { try { secp256k1.Point.fromHex('02' + hex); return true; } catch { return false; } };
-
-/** npub, nprofile, nostr:-Link, Accanto-Link oder Hex → Pubkey (Hex) */
-export function decodePubkey(str) {
-  const s = str.trim();
-  let hex = s.toLowerCase();
-  if (!isHex64(hex)) {
-    if (/nsec1/i.test(s)) throw new Error('Achtung, das ist ein geheimer Schlüssel! Gib ihn niemandem weiter.');
-    const match = s.match(/(npub1|nprofile1)[a-z0-9]+/i);
-    if (!match) throw new Error('Kein Nostr-Schlüssel erkannt (npub…)');
-    const { hrp, bytes } = bech32Decode(match[0]);
-    let key = hrp === 'npub' ? bytes : null;
-    for (let i = 0; !key && i + 2 <= bytes.length; i += 2 + bytes[i + 1]) if (bytes[i] === 0) key = bytes.subarray(i + 2, i + 2 + bytes[i + 1]);
-    if (key?.length !== 32) throw new Error('Ungültiger Schlüssel');
-    hex = bytesToHex(key);
-  }
-  if (!isPoint(hex)) throw new Error('Ungültiger Schlüssel');
-  return hex;
-}
+export const isPoint = hex => { try { secp256k1.Point.fromHex('02' + hex); return true; } catch { return false; } };
 
 // --- NIP-44 v2 ---
-export const conversationKey = (sk, pubkey) => extract(sha256, secp256k1.getSharedSecret(sk, hexToBytes('02' + pubkey)).subarray(1, 33), utf8ToBytes('nip44-v2'));
+export const sharedSecret = (sk, pubkey) => secp256k1.getSharedSecret(sk, hexToBytes('02' + pubkey)).subarray(1, 33);
+export const conversationKey = (sk, pubkey) => extract(sha256, sharedSecret(sk, pubkey), utf8ToBytes('nip44-v2'));
 function messageKeys(key, nonce) {
   const k = expand(sha256, key, nonce, 76);
   return { chachaKey: k.subarray(0, 32), chachaNonce: k.subarray(32, 44), hmacKey: k.subarray(44, 76) };
@@ -133,26 +115,6 @@ export function decrypt44(payload, key) {
   return bytesToUtf8(padded.subarray(2, 2 + len));
 }
 
-// --- NIP-59 ---
 const TWO_DAYS = 2 * 86400;
-// NIP-59: Zeitstempel bis zu zwei Tage in die Vergangenheit streuen, damit Relays keine Gespräche zuordnen können.
-const fuzzyPast = () => now() - (new DataView(randomBytes(4).buffer).getUint32(0) % TWO_DAYS);
-
-/** Unsignierte Nachricht („Rumor“) */
-export function createRumor({ kind, content = '', tags = [], created_at = now() }, pubkey) {
-  const rumor = { kind, content, tags, created_at, pubkey };
-  return { id: eventId(rumor), ...rumor };
-}
-export function wrapRumor(rumor, sk, recipient) {
-  const seal = signEvent({ kind: 13, content: encrypt44(JSON.stringify(rumor), conversationKey(sk, recipient)), created_at: fuzzyPast() }, sk);
-  const once = generateKey();
-  return signEvent({ kind: 1059, content: encrypt44(JSON.stringify(seal), conversationKey(once, recipient)), tags: [['p', recipient]], created_at: fuzzyPast() }, once);
-}
-/** Entpackt und prüft; wirft bei Fälschung. Der Absender steht erst durch die Signatur des Siegels fest. */
-export function unwrapRumor(wrap, sk) {
-  const seal = JSON.parse(decrypt44(wrap.content, conversationKey(sk, wrap.pubkey)));
-  if (seal.kind !== 13 || !verifyEvent(seal)) throw new Error('Siegel ungültig');
-  const rumor = JSON.parse(decrypt44(seal.content, conversationKey(sk, seal.pubkey)));
-  if (!wellFormed(rumor) || rumor.pubkey !== seal.pubkey) throw new Error('Absender stimmt nicht');
-  return { ...rumor, id: eventId(rumor) };
-}
+/** Zeitstempel für Umschläge: bis zu zwei Tage in die Vergangenheit gestreut, damit Relays keine Gespräche zuordnen können. */
+export const fuzzyPast = () => now() - (new DataView(randomBytes(4).buffer).getUint32(0) % TWO_DAYS);

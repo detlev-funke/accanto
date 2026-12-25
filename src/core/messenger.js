@@ -1,22 +1,26 @@
-// Messenger-Logik: Konto, Kontakte, Gespräche, Nachrichten, Zustellung. Kein DOM.
+// Messenger-Logik: Konto, Kontakte, Gruppen, Nachrichten, Zustellung, Abgleich eigener Geräte. Kein DOM.
 // Alle Nachrichten liegen im Arbeitsspeicher (nur Text und Links, nie Dateien); der Store hält sie dauerhaft.
-import { sha256 } from '../../vendor/noble/hashes/sha2.js';
-import { bytesToHex, isHex64, utf8ToBytes } from './bytes.js';
+import { bytesToHex, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import * as blossom from './blossom.js';
+import * as channel from './channel.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
+import * as rows from './rows.js';
 import { cleanStyle, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './text.js';
 
-const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, WRAP = 1059, PROFILE = 0, INBOX = 10050;
+const { WRAP } = channel, VAULT = 30078;
+// Nur innerhalb verschlüsselter Umschläge; die letzten fünf sind Accanto-eigen.
+const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014;
 export const DEFAULTS = {
-  // Diese Relays nehmen Gift Wraps an und diese Server verschlüsselte Dateien (viele große Server lehnen sie ab).
+  // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  lookup: ['wss://purplepag.es'], // nur Profile und Posteingangslisten
   plainStyles: false, emoticons: true, imageQuality: 'hd', styleTweaks: {},
 };
-const DAY = 86400, WRAP_WINDOW = 3 * DAY, PROFILE_TTL = DAY, LOOKUP_PATIENCE = 3600, MAX_MEMBERS = 100, MAX_HELD = 500;
+const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
+const SHARED = ['contacts', 'groups', 'invites', 'self']; // gleichen sich zwischen den eigenen Geräten ab
+const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
 const uniq = a => [...new Set(a)];
 const tagValues = (tags, name) => tags.filter(t => t[0] === name && t[1]).map(t => t[1]);
@@ -26,12 +30,13 @@ const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
 const cleanFileName = s => printable(s).replace(/[/\\]/g, '_').slice(-120);
 const num = (s, max) => { const n = Number(s); return n > 0 && n <= max ? n : null; };
-const isCode = s => typeof s === 'string' && /^[0-9a-f]{16}$/.test(s);
-/** Beleg, dass der Absender den Code kennt; an ihn gebunden, damit andere Gruppenmitglieder ihn nicht weiterverwenden können. */
-const inviteProof = (code, sender) => bytesToHex(sha256(utf8ToBytes(`${code}:${sender}`))).slice(0, 16);
+const cleanRelays = list => uniq((Array.isArray(list) ? list : []).flatMap(u => { try { return [normalizeRelayUrl(u)]; } catch { return []; } })).slice(0, MAX_RELAYS);
+const parse = text => { try { const x = JSON.parse(text); return x && typeof x === 'object' ? x : {}; } catch { return {}; } };
+const chunks = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n));
+const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #profileJobs = new Map(); #timers = new Set(); #retryDelay = 5000; #announceAgain = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -41,16 +46,16 @@ export class Messenger extends EventTarget {
   }
   #reset() {
     this.settings = { ...this.defaults };
-    this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map();
-    this.convs = new Map(); this.contactMap = new Map(); this.profiles = new Map(); this.outbox = new Map(); this.seen = new Set();
-    this.relayMap = new Map(); this.held = new Map(); this.me = null;
+    this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
+    this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
+    this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
   // --- Start und Konto ---
   async start() {
-    const load = async (table, key, map) => { for (const row of await this.store.getAll(table)) map.set(row[key], row); };
-    await Promise.all([load('messages', 'id', this.msgs), load('ops', 'id', this.ops), load('convs', 'id', this.convs), load('contacts', 'pubkey', this.contactMap), load('profiles', 'pubkey', this.profiles), load('outbox', 'id', this.outbox)]);
+    const load = async (table, map) => { for (const row of await this.store.getAll(table)) map.set(row.id, row); };
+    await Promise.all([load('messages', this.msgs), load('ops', this.ops), load('outbox', this.outbox), ...SHARED.map(t => load(t, this.rows[t]))]);
     for (const m of this.msgs.values()) this.#list(m.conv).push(m);
     for (const list of this.byConv.values()) list.sort((a, b) => a.ts - b.ts);
     for (const op of this.ops.values()) this.#indexOp(op);
@@ -58,261 +63,408 @@ export class Messenger extends EventTarget {
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
     const account = await this.#kv('account');
-    if (account) { this.#setAccount(account); await this.#dropUninvited(); this.#connect(); }
+    if (account) { this.#setAccount(account); this.#applySelf(); this.#connect(); }
     return this;
   }
   async #kv(k) { return (await this.store.get('kv', k))?.v; }
   #setKv(k, v) { return this.store.put('kv', { k, v }); }
-  #setAccount({ sk, name, since, fresh = false }) {
-    this.#sk = sk; this.loginTs = since; this.fresh = fresh;
-    const pubkey = nostr.getPublicKey(sk);
-    this.me = { pubkey, npub: nostr.npubEncode(pubkey), nsec: nostr.nsecEncode(sk), name, code: bytesToHex(nostr.deriveKey(sk, 'einladung')).slice(0, 16) };
+  #setAccount({ sk, since }) {
+    this.#sk = sk; this.loginTs = since;
+    this.#vault = this.#vaultOf(sk);
+    this.me = { pubkey: nostr.getPublicKey(sk), nsec: nostr.nsecEncode(sk), name: '' };
   }
-  #saveAccount() { return this.#setKv('account', { sk: this.#sk, name: this.me.name, since: this.loginTs, fresh: this.fresh }); }
+  async #enter(sk) { const account = { sk, since: nostr.now() }; this.#setAccount(account); await this.#setKv('account', account); }
 
   async createAccount(name) {
-    this.#setAccount({ sk: nostr.generateKey(), name: cleanName(name), since: nostr.now() });
-    this.fresh = true; // neues Konto: Es kann noch kein Profil geben, das man überschreiben würde
-    await this.#saveAccount(); await this.#todo({ profile: true, inbox: true });
+    await this.#enter(nostr.generateKey());
+    await this.#change('self', ME, { name: cleanName(name) });
     this.#connect(); this.#emit('account');
   }
-  /** Bestehenden Schlüssel übernehmen: Name und Posteingangs-Relays kommen aus dem Netz, falls vorhanden. */
+  /** Vorhandenes Konto: Name und Relays kommen aus der verschlüsselten Ablage, Kontakte und Gruppen folgen nach dem Verbinden. */
   async importAccount(nsec) {
-    const sk = nostr.decodeSecret(nsec), pubkey = nostr.getPublicKey(sk);
-    this.#setAccount({ sk, name: '', since: nostr.now() });
-    let profile;
-    try { profile = await this.#fetchProfile(pubkey); } catch { /* offline: später */ }
-    this.me.name = profile?.name || '';
-    if (profile?.relays?.length) await this.#storeSettings({ relays: profile.relays });
-    await this.#saveAccount(); if (!profile?.relays?.length) await this.#todo({ inbox: 'prüfen' });
+    const sk = nostr.decodeSecret(nsec), vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
+    this.stopped = false;
+    const answers = await Promise.allSettled(this.defaults.relays.map(url => this.#relay(url).query(filter, 5000)));
+    if (answers.every(a => a.status === 'rejected')) throw new Error('Gerade ist kein Server erreichbar. Versuch es gleich noch einmal.');
+    const found = answers.flatMap(a => a.value ?? []).flatMap(e => vault.open(e) ?? []).filter(x => x.table === 'self').map(x => x.row);
+    await this.#enter(sk);
+    if (found.length) await this.#keep('self', found.reduce(rows.merge));
     this.#connect(); this.#emit('account');
   }
-  async logout() { this.stop(); await this.store.clear(); this.#sk = null; this.#reset(); this.#emit('account'); }
+  async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
+    this.stopped = true;
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
-    this.#timers.clear(); this.stopped = true;
+    this.#timers.clear();
   }
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); }
 
-  async setName(name) {
-    this.me.name = cleanName(name);
-    await this.#saveAccount(); await this.#todo({ profile: true });
-    this.#emit('account'); this.#announce();
-  }
-  async #storeSettings(patch) { Object.assign(this.settings, patch); const { lookup, ...own } = this.settings; await this.#setKv('settings', own); this.#emit('settings'); }
+  /** Kontakte und Gruppen erfahren den neuen Namen verschlüsselt, sonst niemand. */
+  async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
   async setSettings(patch) {
-    const next = { ...patch };
-    if (patch.relays) { next.relays = uniq(patch.relays.map(normalizeRelayUrl)); if (!next.relays.length) throw new Error('Mindestens ein Relay wird gebraucht'); }
-    if (patch.blossom) next.blossom = uniq(patch.blossom.map(s => {
+    const { relays, blossom: servers, ...local } = patch, mine = {};
+    if (relays) { mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht'); }
+    if (servers) mine.blossom = uniq(servers.map(s => {
       const url = blossom.safeUrl(/^https?:/.test(s.trim()) ? s.trim() : `https://${s.trim()}`);
       if (!url) throw new Error('Datei-Server müssen mit https:// beginnen');
       return url.replace(/\/$/, '');
     }));
-    await this.#storeSettings(next);
-    if (patch.relays && this.me) { await this.#todo({ inbox: true }); this.#connect(); this.#announce(); }
+    Object.assign(this.settings, local);
+    await this.#setKv('settings', { ...(await this.#kv('settings')), ...local });
+    if (relays || servers) await this.#change('self', ME, mine);
+    this.#emit('settings');
+    if (relays && this.me) await this.#introduceAll();
+  }
+  #applySelf() {
+    const row = this.rows.self.get(ME) ?? {}, before = this.settings.relays;
+    this.me.name = cleanName(row.name);
+    this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
+    if (this.settings.relays.join() !== before.join() && this.relayMap.size) this.#connect();
+  }
+
+  // --- Abgleich der eigenen Geräte: verschlüsselte Ablage unter einem eigenen Schlüssel, ein Eintrag je Zeile ---
+  #vaultOf(sk) {
+    const key = nostr.deriveKey(sk, 'accanto/ablage'), pubkey = nostr.getPublicKey(key), secret = nostr.deriveKey(key, 'inhalt');
+    const tag = (table, id) => bytesToHex(nostr.deriveKey(key, `${table}:${id}`));
+    return {
+      pubkey, tag,
+      seal: (table, row) => nostr.signEvent({ kind: VAULT, tags: [['d', tag(table, row.id)]], content: nostr.encrypt44(JSON.stringify({ table, row: rows.shared(row) }), secret), created_at: row.v }, key),
+      open: e => {
+        if (e?.pubkey !== pubkey || e.kind !== VAULT || !nostr.verifyEvent(e)) return null;
+        try { const { table, row } = JSON.parse(nostr.decrypt44(e.content, secret)); return SHARED.includes(table) && tagValue(e.tags, 'd') === tag(table, row.id) ? { table, row } : null; } catch { return null; }
+      },
+    };
+  }
+  /** Ändert eine geteilte Zeile hier und auf den anderen eigenen Geräten. Optionen wie rows.patch. */
+  async #change(table, id, fields, options) {
+    const old = this.rows[table].get(id) ?? rows.blank(id), row = rows.patch(old, fields, nostr.now(), options);
+    if (row === old) return row;
+    await this.#keep(table, row);
+    this.#publishRow(table, row);
+    return row;
+  }
+  async #keep(table, row) {
+    const known = alive(this.rows[table].get(row.id));
+    this.rows[table].set(row.id, row);
+    await this.store.put(table, row);
+    if (table === 'self') { this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
+    if (known && !alive(row) && table !== 'invites') await this.#forget(row.id);
+    this.#emit(table); this.#emit('conversations');
+    this.#reroute();
+  }
+  #publishRow(table, row, relays = [...this.relayMap.values()].filter(r => r.connected && r.rowsLoaded)) {
+    const event = this.#vault.seal(table, row);
+    for (const relay of relays) relay.publish(event).then(({ ok }) => { if (!ok && relay.connected) this.#later(() => this.#live(relay) && this.#syncRows(relay), RETRY_ROWS); });
+    // Ein neues Gerät kennt nur die üblichen Relays: Dort muss stehen, wo der Rest liegt.
+    if (table === 'self') for (const url of this.defaults.relays) if (!this.settings.relays.includes(url)) this.#relay(url).publish(event);
+  }
+  #receiveRow(event, relay) {
+    this.#queue = this.#queue.then(async () => {
+      const item = !this.stopped && this.#vault.open(event);
+      if (!item) return;
+      const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote;
+      if (!local || !rows.same(row, local) || row.v !== local.v) await this.#keep(table, { ...local, ...row });
+      if (row.v !== remote.v) this.#publishRow(table, row, rows.same(row, local) ? [relay] : undefined);
+    }).catch(e => console.error('Abgleich', e));
+  }
+  /** Holt die Ablage dieses Relays und ergänzt, was dort fehlt. Vorher wird dort nichts geschrieben: Es könnte Ungesehenes ersetzen. */
+  #syncRows(relay) {
+    relay.stopRows?.();
+    const filter = { kinds: [VAULT], authors: [this.#vault.pubkey] }, present = new Map();
+    let oldest;
+    relay.rowsLoaded = false;
+    const onevent = e => { oldest = Math.min(oldest ?? Infinity, e.created_at); const d = tagValue(e.tags, 'd'); present.set(d, Math.max(present.get(d) ?? 0, e.created_at)); this.#receiveRow(e, relay); };
+    const stop = relay.stopRows = relay.subscribe(filter, {
+      onevent, onclosed: () => this.#again(relay),
+      oneose: async () => {
+        try {
+          await this.#page(relay, filter, oldest, onevent, () => relay.stopRows === stop);
+          await this.#queue;
+          if (relay.stopRows !== stop || this.stopped) return;
+          relay.rowsLoaded = true;
+          for (const table of SHARED) for (const row of this.rows[table].values()) if ((present.get(this.#vault.tag(table, row.id)) ?? 0) < row.v) this.#publishRow(table, row, [relay]);
+        } catch { /* beim nächsten Verbinden */ }
+      },
+    });
   }
 
   // --- Relays ---
   relays() { return this.settings.relays.map(url => ({ url, connected: !!this.relayMap.get(url)?.connected })); }
+  #live(relay) { return !this.stopped && relay.connected && this.relayMap.get(relay.url) === relay; }
   #connect() {
     this.stopped = false;
+    this.routes = this.#findRoutes();
     for (const [url, relay] of this.relayMap) if (!this.settings.relays.includes(url)) { relay.close(); this.relayMap.delete(url); }
     for (const url of this.settings.relays) {
       if (this.relayMap.has(url)) continue;
-      const relay = new Relay(url, { persistent: true, signAuth: (u, c) => this.#signAuth(u, c, this.#sk), onstate: r => { this.#emit('relays'); if (r.connected) this.#onRelayOpen(r); } });
+      const relay = new Relay(url, { persistent: true, signAuth: this.#authOnce(), onstate: r => { this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
       this.relayMap.set(url, relay);
       relay.connect().catch(() => {});
     }
   }
-  #signAuth(url, challenge, sk) { return nostr.signEvent({ kind: 22242, tags: [['relay', url], ['challenge', challenge]] }, sk); }
+  /** Verlangt ein Relay eine Anmeldung, bekommt es einen Wegwerfschlüssel, nie das Konto. */
+  #authOnce() { const once = nostr.generateKey(); return (url, challenge) => nostr.signEvent({ kind: 22242, tags: [['relay', url], ['challenge', challenge]] }, once); }
+  #onRelayOpen(relay) { relay.resubscribe = 5000; this.#syncRows(relay); this.#sync(relay); this.#retryDelay = 5000; this.retry(); }
+  /** Das Relay hat ein Abo beendet, obwohl die Verbindung steht: mit wachsender Pause neu anmelden. */
+  #again(relay) {
+    this.#later(() => { if (this.#live(relay)) { this.#syncRows(relay); this.#sync(relay); } }, relay.resubscribe);
+    relay.resubscribe = Math.min(relay.resubscribe * 2, 300_000);
+  }
+  /** Seitenweise nach hinten blättern, ab until. */
+  async #page(relay, filter, until, onevent, going) {
+    const ids = new Set();
+    while (until !== undefined && going() && !this.stopped) {
+      const page = (await relay.query({ ...filter, until, limit: 500 }, 15_000, onevent)).filter(e => !ids.has(e.id));
+      if (!page.length) break;
+      for (const e of page) ids.add(e.id);
+      const next = Math.min(...page.map(e => e.created_at));
+      until = next < until ? next : until - 1;
+    }
+  }
 
-  #onRelayOpen(relay) { relay.resubscribe = 5000; this.#sync(relay); this.#announce(); this.#retryDelay = 5000; this.retry(); }
+  /** Adresse → Kanal: alles, worauf dieses Konto hört. Wer blockiert oder vergessen ist, steht nicht mehr drin. */
+  #findRoutes() {
+    const routes = new Map(), add = (secret, route) => routes.set(channel.address(secret), { secret, ...route });
+    add(this.#notesKey(), { conv: this.me.pubkey });
+    for (const c of this.rows.contacts.values()) if (['contact', 'request'].includes(c.status)) for (const { k } of c.keys ?? []) add(hexToBytes(k), { conv: c.id });
+    for (const g of this.rows.groups.values()) if (alive(g)) add(hexToBytes(g.key), { conv: g.id, group: true });
+    for (const i of this.rows.invites.values()) if (alive(i)) add(hexToBytes(i.id), { invite: i.id });
+    return routes;
+  }
+  #notesKey() { return nostr.deriveKey(this.#sk, 'accanto/notizen'); }
+  #reroute() {
+    if (this.#rerouting || this.stopped) return;
+    this.#rerouting = true;
+    this.#later(() => {
+      this.#rerouting = false;
+      const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
+      this.routes = routes;
+      if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
+    }, 30);
+  }
 
-  /** Neues live empfangen und Verpasstes seitenweise nachladen. */
+  /** Neues live empfangen und Verpasstes nachladen; für neue Adressen von Anfang an. */
   async #sync(relay) {
-    relay.stopSync?.();
-    const key = `sync:${relay.url}`, started = nostr.now(), last = await this.#kv(key);
-    const since = last ? last - WRAP_WINDOW : undefined; // Gift Wraps sind bis zu 2 Tage rückdatiert
-    const base = { kinds: [WRAP], '#p': [this.me.pubkey] };
-    let oldest = Infinity;
-    relay.stopSync = relay.subscribe(since ? { ...base, since } : base, {
-      onevent: e => { oldest = Math.min(oldest, e.created_at); this.#receive(e); },
-      // Das Relay hat das Abo beendet, obwohl die Verbindung steht: mit wachsender Pause neu anmelden.
-      onclosed: () => {
-        this.#later(() => relay.connected && this.relayMap.get(relay.url) === relay && this.#sync(relay), relay.resubscribe);
-        relay.resubscribe = Math.min(relay.resubscribe * 2, 300_000);
-      },
+    relay.stopSync?.(); relay.stopSync = null;
+    const turn = relay.turn = {}, going = () => relay.turn === turn, key = `sync:${relay.url}`, started = nostr.now();
+    const { at = 0, known = [] } = (await this.#kv(key)) ?? {}, before = new Set(known), all = [...this.routes.keys()];
+    if (!going() || !this.#live(relay)) return;
+    const filters = [
+      ...chunks(all.filter(a => before.has(a)), ADDRESSES_PER_FILTER).map(p => ({ kinds: [WRAP], '#p': p, since: at - WRAP_WINDOW })), // Umschläge sind bis zu 2 Tage rückdatiert
+      ...chunks(all.filter(a => !before.has(a)), ADDRESSES_PER_FILTER).map(p => ({ kinds: [WRAP], '#p': p })),
+    ];
+    const part = new Map(filters.flatMap((f, i) => f['#p'].map(a => [a, i]))), oldest = [], receive = e => this.#receive(e);
+    relay.stopSync = relay.subscribe(filters, {
+      onevent: e => { const i = part.get(tagValue(e.tags, 'p')); oldest[i] = Math.min(oldest[i] ?? Infinity, e.created_at); receive(e); },
+      onclosed: () => going() && this.#again(relay),
       oneose: async () => {
-        if (relay.synced === relay.ws) return;
-        relay.synced = relay.ws;
         try {
-          const ids = new Set();
-          while (oldest < Infinity && !this.stopped) {
-            const page = (await relay.query({ ...base, ...(since && { since }), until: oldest, limit: 500 }, 15_000, e => this.#receive(e))).filter(e => !ids.has(e.id));
-            if (!page.length) break;
-            for (const e of page) ids.add(e.id);
-            const next = Math.min(...page.map(e => e.created_at));
-            oldest = next < oldest ? next : oldest - 1;
-          }
+          for (const [i, f] of filters.entries()) await this.#page(relay, f, oldest[i], receive, going);
           await this.#queue;
-          if (!this.stopped) await this.#setKv(key, started);
-        } catch { relay.synced = null; /* nächster Verbindungsaufbau holt es nach */ }
+          if (going() && !this.stopped) await this.#setKv(key, { at: started, known: all });
+        } catch { /* nächster Verbindungsaufbau holt es nach */ }
       },
     });
   }
   /** Nach dem Aufwachen des Geräts oder „online“. */
   async wake() { if (this.me) { await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
-  async #todo(patch) { this.#announceAgain = true; await this.#setKv('announce', { ...(await this.#kv('announce')), ...patch }); }
-  /** Profil und Posteingangsliste veröffentlichen, sobald es geht. Ändert sich währenddessen etwas, gleich noch einmal. */
-  async #announce() {
-    if (this.announcing) return;
-    this.announcing = true;
-    try {
-      do {
-        this.#announceAgain = false;
-        const todo = { ...(await this.#kv('announce')) };
-        if (!todo.profile && !todo.inbox) return;
-        await this.#publishSelf(todo);
-        if (!this.#announceAgain) await this.#setKv('announce', todo);
-      } while (this.#announceAgain && !this.stopped);
-    } catch (e) { console.warn('Profil noch nicht veröffentlicht:', e.message); } finally { this.announcing = false; }
-  }
-  async #publishSelf(todo) {
-    const publish = async template => {
-      const event = nostr.signEvent({ ...template, created_at: this.lastSelf = Math.max(nostr.now(), (this.lastSelf ?? 0) + 1, template.created_at ?? 0) }, this.#sk);
-      return (await Promise.all(uniq([...this.settings.relays, ...this.defaults.lookup]).map(url => this.#relay(url).publish(event)))).some(r => r.ok);
-    };
-    // Bei übernommenen Konten nie etwas überschreiben, das wir nur gerade nicht abrufen konnten.
-    const known = this.fresh ? {} : await this.#fetchProfile(this.me.pubkey);
-    const sure = this.fresh || known.complete;
-    if (todo.inbox === 'prüfen' && known.relays?.length) { await this.#storeSettings({ relays: known.relays }); this.#connect(); todo.inbox = false; }
-    if (todo.inbox && (sure || todo.inbox !== 'prüfen') && await publish({ kind: INBOX, tags: this.settings.relays.map(r => ['relay', r]) })) todo.inbox = false;
-    // Felder anderer Apps (Bild, Beschreibung …) bleiben erhalten.
-    if (todo.profile && (sure || known.raw) && await publish({ kind: PROFILE, content: JSON.stringify({ ...known.raw, name: this.me.name, display_name: this.me.name }), created_at: (known.createdAt ?? 0) + 1 })) {
-      todo.profile = false;
-      if (this.fresh) { this.fresh = false; await this.#saveAccount(); }
-    }
-  }
-
-  /** Eigene Relays bleiben verbunden; fremde nur kurz und mit Wegwerfschlüssel, falls sie eine Anmeldung verlangen. */
+  /** Eigene Relays bleiben verbunden; fremde nur kurz. */
   #relay(url) {
     const own = this.relayMap.get(url);
     if (own) return own;
     let r = this.#foreign.get(url);
     if (!r) {
-      const once = nostr.generateKey();
-      this.#foreign.set(url, r = new Relay(url, { signAuth: (u, c) => this.#signAuth(u, c, once) }));
+      this.#foreign.set(url, r = new Relay(url, { signAuth: this.#authOnce() }));
       const reap = () => { if (Date.now() - r.lastUsed > 30_000) { r.close(); this.#foreign.delete(url); } else this.#later(reap, 30_000); };
       this.#later(reap, 30_000);
     }
     return r;
   }
-
-  // --- Profile ---
-  #fetchProfile(pubkey) {
-    if (!this.#profileJobs.has(pubkey)) this.#profileJobs.set(pubkey, this.#loadProfile(pubkey).finally(() => this.#profileJobs.delete(pubkey)));
-    return this.#profileJobs.get(pubkey);
-  }
-  async #loadProfile(pubkey) {
-    const urls = uniq([...this.defaults.lookup, ...this.settings.relays]);
-    const answers = await Promise.allSettled(urls.map(url => this.#relay(url).query({ kinds: [PROFILE, INBOX], authors: [pubkey] }, 5000)));
-    if (answers.every(a => a.status === 'rejected')) throw new Error('Kein Relay erreichbar');
-    const newest = {};
-    for (const e of answers.flatMap(a => a.value ?? [])) if (e.pubkey === pubkey && (!newest[e.kind] || e.created_at > newest[e.kind].created_at) && nostr.verifyEvent(e)) newest[e.kind] = e;
-    const old = this.profiles.get(pubkey), complete = answers.every(a => a.status === 'fulfilled');
-    // Nur wenn alle geantwortet haben, wissen wir, dass es etwas nicht gibt.
-    const profile = { ...old, pubkey, complete, fetched: complete ? nostr.now() : old?.fetched ?? 0 };
-    if (newest[PROFILE]) try {
-      const raw = JSON.parse(newest[PROFILE].content);
-      if (raw && typeof raw === 'object') Object.assign(profile, { raw, name: cleanName(raw.display_name) || cleanName(raw.name), createdAt: newest[PROFILE].created_at });
-    } catch { /* kaputtes Profil */ }
-    if (newest[INBOX]) profile.relays = uniq(tagValues(newest[INBOX].tags, 'relay').flatMap(u => { try { return [normalizeRelayUrl(u)]; } catch { return []; } })).slice(0, 6);
-    this.profiles.set(pubkey, profile);
-    await this.store.put('profiles', profile);
-    if (profile.name !== old?.name) this.#emit('profile', { pubkey });
-    return profile;
-  }
-  #freshProfile(pubkey) {
-    const p = this.profiles.get(pubkey);
-    return p && nostr.now() - p.fetched < PROFILE_TTL ? Promise.resolve(p) : this.#fetchProfile(pubkey).catch(() => p);
-  }
-  /** Posteingangs-Relays; wirft, solange unklar ist, ob es eine Liste gibt – sonst ginge die Nachricht ins Leere. */
-  async #inboxOf(pubkey, since) {
+  #relaysOf(pubkey, conv) {
     if (pubkey === this.me.pubkey) return this.settings.relays;
-    const job = this.#freshProfile(pubkey), known = this.profiles.get(pubkey);
-    if (known?.relays?.length) return known.relays; // Aktualisierung läuft im Hintergrund
-    const p = await job;
-    if (p?.relays?.length) return p.relays;
-    if (p?.fetched || nostr.now() - since > LOOKUP_PATIENCE) return this.settings.relays;
-    throw new Error('Posteingang des Empfängers gerade nicht abrufbar');
+    const group = this.#group(conv);
+    const found = [group?._intro?.[pubkey]?.relays, this.contact(pubkey)?.relays, group?.members.find(m => m.pubkey === pubkey)?.relays].find(r => r?.length);
+    return found ?? this.defaults.relays;
   }
-  displayName(pubkey) {
-    if (pubkey === this.me?.pubkey) return this.me.name || 'Ich';
-    return this.contactMap.get(pubkey)?.name || this.profiles.get(pubkey)?.name || `${nostr.npubEncode(pubkey).slice(0, 12)}…`;
+
+  // --- Einladungen ---
+  /** Offene Einladungen, neueste zuerst. joined: wie viele darüber gekommen sind. */
+  invites() {
+    return [...this.rows.invites.values()].filter(i => alive(i) && !i.for).sort((a, b) => b.created - a.created)
+      .map(i => ({ ...i, joined: [...this.rows.contacts.values()].filter(c => alive(c) && c.invite === i.id).length }));
+  }
+  async #invite(fields) { const id = channel.newSecret(); await this.#change('invites', id, { status: 'open', created: nostr.now(), ...fields }); return id; }
+  newInvite(label) { return this.#invite({ label: cleanName(label) }); }
+  /** Wer schon verbunden ist, bleibt es; über diesen Link kommt niemand mehr dazu. */
+  revokeInvite(id) { return this.#change('invites', id, { status: 'gone' }); }
+  inviteCode(id) {
+    const { relays } = this.settings, usual = relays.join() === this.defaults.relays.join();
+    return channel.encodeInvite({ pubkey: this.me.pubkey, secret: id, relays: usual ? [] : relays.slice(0, MAX_RELAYS) });
+  }
+  /** Einladung annehmen (invite aus decodeInvite). Schreiben geht sofort, auch wenn der andere offline ist. */
+  async join({ pubkey, secret, relays, name: theirs }, name) {
+    if (pubkey === this.me.pubkey) throw new Error('Das ist deine eigene Einladung');
+    const row = this.rows.contacts.get(pubkey), own = cleanName(name), ts = Math.max(nostr.now(), (row?.cut ?? 0) + 1);
+    if (!alive(row)) await this.#change('contacts', pubkey, { theirs: cleanName(theirs), relays: cleanRelays(relays), met: false }, { ts: row ? undefined : AUTO });
+    await this.#change('contacts', pubkey, { status: 'contact', ...(own && { name: own }) }, { key: { k: bytesToHex(channel.joinKey(this.#sk, { pubkey, secret })), ts } });
+    await this.#hello(pubkey, secret);
+    return pubkey;
+  }
+  async #hello(pubkey, secret) {
+    const event = this.#sign({ kind: INTRO, content: this.#card(), tags: [['p', pubkey]], created_at: nostr.now() });
+    await this.#enqueue({ id: `hallo:${secret}`, conv: pubkey, event, hello: secret, remaining: [pubkey] });
+  }
+  /** Jemand hat meine Einladung benutzt. */
+  async #onHello(K, event, inviteId) {
+    const invite = alive(this.rows.invites.get(inviteId)), from = event.pubkey, ts = Math.min(event.created_at, nostr.now()), row = this.rows.contacts.get(from);
+    if (!invite || event.kind !== INTRO || from === this.me.pubkey || tagValue(event.tags, 'p') !== this.me.pubkey) return;
+    if ((invite.for && invite.for !== from) || ts <= (row?.cut ?? 0)) return;
+    const wanted = invite.for || row?.status === 'contact' || row?.offer; // schon bekannt oder von mir selbst gefragt
+    const key = { k: bytesToHex(K), ts };
+    // Blockiert: nur das neue Geheimnis merken, sonst redeten wir nach dem Entsperren aneinander vorbei. Gehört wird darauf nicht.
+    if (row?.status === 'blocked') return void await this.#change('contacts', from, {}, { key });
+    // Ein bloßer Vorschlag bleibt „request“ mit ältestem Zeitstempel: Was ich auf einem anderen Gerät schon entschieden habe, gilt.
+    if (row?.status !== 'contact') await this.#change('contacts', from, { status: wanted ? 'contact' : 'request', invite: inviteId }, { ts: row || wanted ? undefined : AUTO, key });
+    else await this.#change('contacts', from, {}, { key });
+    await this.#change('contacts', from, { met: true });
+    await this.#onIntro(event, { conv: from }, row && !alive(row));
+    if (invite.for) await this.revokeInvite(inviteId);
+    if (wanted) await this.#introduce(from);
+  }
+
+  // --- Vorstellen: Name und Relays, nur innerhalb eines Kanals ---
+  // Zwei Vorstellungen in derselben Sekunde: Die spätere muss gewinnen.
+  #introTime() { return this.lastIntro = Math.max(nostr.now(), (this.lastIntro ?? 0) + 1); }
+  #card() { return JSON.stringify({ name: this.me.name, relays: this.settings.relays.slice(0, MAX_RELAYS) }); }
+  async #introduce(conv, created_at = this.#introTime()) {
+    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === INTRO) await this.#drop(id); // überholt
+    await this.#dispatch(conv, { kind: INTRO, content: this.#card(), created_at });
+  }
+  async #introduceAll() {
+    const created_at = this.#introTime();
+    for (const id of [...this.contacts().map(c => c.id), ...[...this.rows.groups.values()].filter(alive).map(g => g.id)]) await this.#introduce(id, created_at);
+  }
+  async #onIntro({ pubkey, content, created_at }, { conv, group }, force) {
+    const { name, relays } = parse(content), card = { name: cleanName(name), relays: cleanRelays(relays) }, ts = Math.min(created_at, nostr.now());
+    if (!group) return void await this.#change('contacts', conv, { theirs: card.name, relays: card.relays }, { ts: force ? undefined : ts });
+    const row = this.#group(conv);
+    if ((row._intro?.[pubkey]?.ts ?? 0) < ts) await this.#keep('groups', { ...row, _intro: { ...row._intro, [pubkey]: { ...card, ts } } });
   }
 
   // --- Kontakte ---
-  contacts() { return [...this.contactMap.values()].filter(c => c.status === 'contact').sort((a, b) => this.displayName(a.pubkey).localeCompare(this.displayName(b.pubkey), 'de')); }
-  blocked() { return [...this.contactMap.values()].filter(c => c.status === 'blocked'); }
-  contact(pubkey) { return this.contactMap.get(pubkey); }
-  isContact(pubkey) { return this.contactMap.get(pubkey)?.status === 'contact'; }
-  async #putContact(pubkey, patch) {
-    const c = { pubkey, name: '', ...this.contactMap.get(pubkey), ...patch };
-    this.contactMap.set(pubkey, c); await this.store.put('contacts', c);
-    this.#emit('contacts'); this.#emit('conversations'); this.#release();
+  contacts() { return [...this.rows.contacts.values()].filter(c => c.status === 'contact').sort((a, b) => this.displayName(a.id).localeCompare(this.displayName(b.id), 'de')); }
+  blocked() { return [...this.rows.contacts.values()].filter(c => c.status === 'blocked'); }
+  contact(pubkey) { return alive(this.rows.contacts.get(pubkey)); }
+  isContact(pubkey) { return this.contact(pubkey)?.status === 'contact'; }
+  /** So nennt sich die Person selbst. */
+  theirName(pubkey) {
+    const own = this.contact(pubkey)?.theirs;
+    if (own) return own;
+    for (const g of this.rows.groups.values()) { const name = alive(g) && (g._intro?.[pubkey]?.name || g.members.find(m => m.pubkey === pubkey)?.name); if (name) return name; }
+    return '';
   }
-  /** code: Einladungscode aus dem Link oder QR-Code dieser Person */
-  async addContact(input, name, code) {
-    const pubkey = nostr.decodePubkey(input);
-    if (pubkey === this.me.pubkey) throw new Error('Das ist dein eigener Schlüssel');
-    await this.#putContact(pubkey, { status: 'contact', ...(cleanName(name) && { name: cleanName(name) }), ...(isCode(code) && { code }) });
-    this.#freshProfile(pubkey);
-    return pubkey;
-  }
-  renameContact(pubkey, name) { return this.#putContact(pubkey, { name: cleanName(name) }); }
-  async removeContact(pubkey) { this.contactMap.delete(pubkey); await this.store.delete('contacts', pubkey); this.#emit('contacts'); this.#emit('conversations'); }
-  block(pubkey) { return this.#putContact(pubkey, { status: 'blocked' }); }
-  unblock(pubkey) { return this.contact(pubkey)?.name ? this.#putContact(pubkey, { status: 'contact' }) : this.removeContact(pubkey); }
+  displayName(pubkey) { return pubkey === this.me?.pubkey ? this.me.name || 'Ich' : this.contact(pubkey)?.name || this.theirName(pubkey) || 'Ohne Namen'; }
+  renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
+  /** Vergessen: Geheimnis und Verlauf weg. Die Person erreicht mich nicht mehr und erfährt nichts davon. */
+  removeContact(pubkey) { return this.#change('contacts', pubkey, { status: 'gone', cut: nostr.now(), name: '', theirs: '', relays: [], offer: null }); }
+  block(pubkey) { return this.#change('contacts', pubkey, { status: 'blocked' }); }
+  unblock(pubkey) { return this.contact(pubkey)?.keys?.length ? this.#change('contacts', pubkey, { status: 'contact', after: nostr.now() }) : this.removeContact(pubkey); }
 
-  // --- Gespräche ---
-  #convId(peers) { return peers.length === 1 ? peers[0] : bytesToHex(sha256(utf8ToBytes([...peers, this.me.pubkey].sort().join()))); }
-  /** Teilnehmer ohne mich; ein Gespräch mit mir selbst sind Notizen. */
-  #peers(pubkeys) { const others = uniq(pubkeys).filter(p => p !== this.me.pubkey).sort(); return others.length ? others : [this.me.pubkey]; }
+  /** Jemanden aus einer Gruppe als Kontakt anfragen: eine Einladung, die nur diese Person öffnen kann. */
+  async askMember(pubkey) {
+    const gid = [...this.rows.groups.values()].find(g => alive(g) && g.members.some(m => m.pubkey === pubkey))?.id;
+    const secret = this.asked(pubkey)?.id ?? await this.#invite({ for: pubkey });
+    await this.#dispatch(gid, { kind: OFFER, content: nostr.encrypt44(this.inviteCode(secret), nostr.conversationKey(this.#sk, pubkey)), tags: [['to', pubkey]] });
+  }
+  asked(pubkey) { return [...this.rows.invites.values()].find(i => alive(i) && i.for === pubkey); }
+  async #onOffer({ pubkey: from, content, tags, created_at }) {
+    if (tagValue(tags, 'to') !== this.me.pubkey) return;
+    let invite;
+    try { invite = channel.decodeInvite(nostr.decrypt44(content, nostr.conversationKey(this.#sk, from))); } catch { return; }
+    const row = this.rows.contacts.get(from), key = { k: bytesToHex(channel.joinKey(this.#sk, invite)), ts: Math.min(created_at, nostr.now()) };
+    if (invite.pubkey !== from || key.ts <= (row?.cut ?? 0) || row?.keys?.some(x => x.k === key.k)) return;
+    if (row?.status === 'contact') { await this.#change('contacts', from, {}, { key }); return this.#hello(from, invite.secret); }
+    await this.#change('contacts', from, { status: 'request', theirs: this.theirName(from), relays: cleanRelays(invite.relays), offer: invite.secret }, { ts: row ? key.ts : AUTO, key });
+  }
+
+  // --- Gespräche: id = Kontoschlüssel des Kontakts, Gruppen-id oder der eigene Schlüssel (Notizen) ---
+  #group(id) { return alive(this.rows.groups.get(id)); }
+  groupCreator(id) { return this.#group(id)?.creator; }
   #list(conv) { if (!this.byConv.has(conv)) this.byConv.set(conv, []); return this.byConv.get(conv); }
-  async #putConv(conv) { this.convs.set(conv.id, conv); await this.store.put('convs', conv); this.#emit('conversations'); this.#release(); }
-  #describe({ id, peers, subject, accepted, invited }) {
-    const list = this.#list(id).filter(m => !m.gone), group = peers.length > 1;
-    const name = subject || (peers[0] === this.me.pubkey ? 'Notizen an mich' : peers.map(p => this.displayName(p)).join(', '));
-    const known = accepted || peers[0] === this.me.pubkey || list.some(m => m.mine || (group && this.isContact(m.from))) || (!group && this.isContact(peers[0]));
-    return { id, peers, group, name, last: list.at(-1) ?? null, ts: list.at(-1)?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length, accepted: !!known, invited: !!invited };
+  /** Geheimnis und Mitglieder (ohne mich); null, wenn es das Gespräch nicht mehr gibt. */
+  #channel(conv) {
+    if (conv === this.me.pubkey) return { K: this.#notesKey(), peers: [], bind: ['p', conv] };
+    const group = this.#group(conv), key = this.contact(conv)?.keys?.[0]?.k;
+    if (group) return { K: hexToBytes(group.key), peers: group.members.map(m => m.pubkey).filter(p => p !== this.me.pubkey), bind: ['g', conv] };
+    return key ? { K: hexToBytes(key), peers: [conv], bind: ['p', conv] } : null;
   }
   conversation(id) {
-    const conv = this.convs.get(id) ?? (isHex64(id) && (this.contactMap.has(id) || id === this.me.pubkey) ? { id, peers: [id] } : null);
-    return conv && this.#describe(conv);
+    const group = this.#group(id), contact = this.contact(id);
+    if (id !== this.me.pubkey && !group && !contact) return null;
+    const list = this.#list(id).filter(m => !m.gone), last = list.at(-1) ?? null;
+    return {
+      id, group: !!group, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
+      last, ts: last?.ts ?? 0, unread: list.filter(m => m.unread && !m.deleted).length,
+      accepted: group ? !!group.accepted || this.isContact(group.creator) : contact?.status !== 'request',
+      waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen
+    };
   }
   conversations() {
-    const direct = this.contacts().filter(c => !this.convs.has(c.pubkey)).map(c => ({ id: c.pubkey, peers: [c.pubkey] }));
-    return [...this.convs.values(), ...direct].map(c => this.#describe(c))
-      .filter(c => (c.last || c.group || this.isContact(c.id)) && !(!c.group && this.contact(c.id)?.status === 'blocked'))
-      .sort((a, b) => b.ts - a.ts || a.name.localeCompare(b.name, 'de'));
+    const ids = [...this.rows.contacts.values()].filter(c => ['contact', 'request'].includes(c.status)).concat([...this.rows.groups.values()].filter(alive)).map(r => r.id);
+    if (this.#list(this.me.pubkey).some(m => !m.gone)) ids.push(this.me.pubkey);
+    return ids.map(id => this.conversation(id)).sort((a, b) => b.ts - a.ts || a.name.localeCompare(b.name, 'de'));
   }
-  async openConversation(pubkeys, name) {
-    const peers = this.#peers(pubkeys), id = this.#convId(peers);
+  async acceptConversation(id) {
+    if (this.#group(id)) return void await this.#change('groups', id, { accepted: true });
+    const { offer } = await this.#change('contacts', id, { status: 'contact' });
+    if (offer) await this.#hello(id, offer); else await this.#introduce(id);
+  }
+  /** Bei Kontakten nur der Verlauf auf diesem Gerät; eine Gruppe wird verlassen, auf allen eigenen Geräten. */
+  async deleteConversation(id) {
+    if (this.#group(id)) return void await this.#change('groups', id, { status: 'gone', key: '', members: [], name: '' });
+    for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
+    this.#emit('conversations');
+  }
+  async #forget(conv) {
+    for (const [table, map] of [['messages', this.msgs], ['ops', this.ops], ['outbox', this.outbox]]) for (const [id, x] of map) if (x.conv === conv) { map.delete(id); await this.store.delete(table, id); }
+    this.byConv.delete(conv);
+    for (const [target, set] of this.opTargets) { for (const op of set) if (op.conv === conv) set.delete(op); if (!set.size) this.opTargets.delete(target); }
+  }
+
+  // --- Gruppen: ein gemeinsames Geheimnis, das der Ersteller jedem Mitglied im jeweiligen Paar-Kanal gibt ---
+  async createGroup(pubkeys, name) {
+    const peers = uniq(pubkeys).filter(p => this.isContact(p));
+    if (peers.length < 2) throw new Error('Eine Gruppe braucht mindestens zwei Kontakte');
     if (peers.length >= MAX_MEMBERS) throw new Error(`Höchstens ${MAX_MEMBERS} Mitglieder`);
-    if (!this.convs.has(id)) await this.#putConv({ id, peers, accepted: true });
-    if (peers.length > 1 && cleanName(name)) await this.renameGroup(id, name);
+    const nonce = channel.newSecret(), id = channel.groupId(this.me.pubkey, nonce), usual = this.defaults.relays.join();
+    // Nur wie sich die Leute selbst nennen: Mein eigener Name für sie geht niemanden etwas an.
+    const members = [this.me.pubkey, ...peers].map(pubkey => {
+      const relays = this.#relaysOf(pubkey);
+      return { pubkey, name: pubkey === this.me.pubkey ? this.me.name : this.theirName(pubkey), ...(relays.join() !== usual && { relays }) };
+    });
+    const group = { nonce, key: bytesToHex(randomBytes(32)), name: cleanName(name) || members.map(m => m.name).filter(Boolean).join(', ').slice(0, 60), members };
+    await this.#change('groups', id, { ...group, creator: this.me.pubkey, status: 'open', accepted: true, created: nostr.now() });
+    for (const p of peers) await this.#dispatch(p, { kind: GROUP, content: JSON.stringify(group) });
     return id;
   }
-  /** Der neue Name geht mit der nächsten Nachricht an alle (NIP-17 „subject“). */
-  renameGroup(id, name) { return this.#putConv({ ...this.convs.get(id), subject: cleanName(name), subjectTs: nostr.now() }); }
-  acceptConversation(id) { return this.#putConv({ ...this.convs.get(id), accepted: true }); }
-  async deleteConversation(id) {
-    for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
-    this.convs.delete(id); await this.store.delete('convs', id); this.#emit('conversations');
+  async #onGroup({ pubkey: creator, content, created_at }) {
+    const { nonce, key, name, members } = parse(content);
+    if (!/^[0-9a-f]{32}$/.test(nonce) || !isHex64(key) || !Array.isArray(members) || members.length > MAX_MEMBERS) return;
+    const id = channel.groupId(creator, nonce), all = members.filter(m => isHex64(m?.pubkey) && nostr.isPoint(m.pubkey)), keys = all.map(m => m.pubkey);
+    if (this.rows.groups.has(id) || new Set(keys).size !== members.length || !keys.includes(creator) || !keys.includes(this.me.pubkey)) return;
+    const clean = all.map(m => { const relays = cleanRelays(m.relays); return { pubkey: m.pubkey, name: cleanName(m.name), ...(relays.length && { relays }) }; });
+    await this.#change('groups', id, { nonce, key, name: cleanName(name), members: clean, creator, status: 'open', created: created_at, ...(this.isContact(creator) && { accepted: true }) }, { ts: created_at });
   }
+  async renameGroup(id, name) {
+    const title = cleanName(name);
+    if (!title) throw new Error('Die Gruppe braucht einen Namen');
+    const event = await this.#dispatch(id, { kind: TITLE, content: title, created_at: Math.max(nostr.now(), (this.#group(id)?.at.name ?? 0) + 1) });
+    await this.#change('groups', id, { name: title }, { ts: event.created_at });
+  }
+
   /** tag: nur Nachrichten dieses Threads */
   async markRead(id, tag) {
     const unread = this.#list(id).filter(m => m.unread && (!tag || m.tags.includes(tag)));
@@ -325,62 +477,41 @@ export class Messenger extends EventTarget {
   // --- Empfangen ---
   #receive(wrap) {
     if (this.seen.has(wrap?.id) || !nostr.hasValidId(wrap)) return;
+    const route = this.routes.get(tagValue(wrap.tags, 'p'));
+    if (!route) return;
     this.seen.add(wrap.id);
     this.#queue = this.#queue.then(async () => {
       if (this.stopped) return;
-      let rumor;
-      try { rumor = nostr.unwrapRumor(wrap, this.#sk); } catch { /* nicht für uns oder gefälscht */ }
-      if (rumor && !this.#welcome(rumor)) return void this.#hold(wrap, rumor);
-      if (rumor) await this.#apply(rumor);
+      let K, event;
+      try { ({ K, event } = route.invite ? channel.openHello(wrap, this.#sk, route.invite) : { event: channel.open(wrap, route.secret) }); } catch { /* Müll oder gefälscht */ }
+      if (event) await (route.invite ? this.#onHello(K, event, route.invite) : this.#apply(event, route));
       await this.store.put('seen', { id: wrap.id, ts: wrap.created_at });
       await new Promise(r => setTimeout(r)); // Oberfläche zwischendurch zeichnen lassen
     }).catch(e => { this.seen.delete(wrap.id); console.error('Empfang', e); });
   }
-
-  // Wer weder Kontakt ist noch meinen Einladungscode mitschickt, kommt nicht durch: nicht gespeichert, nicht angezeigt.
-  // Weil Relays in beliebiger Reihenfolge liefern (etwa auf einem neuen Gerät), warten solche Umschläge kurz im Arbeitsspeicher,
-  // falls gleich noch der Beleg kommt, dass wir uns kennen. Mit dem Schließen der App sind sie weg.
-  #welcome(r) {
-    const peers = this.#peers(this.#members(r)), conv = this.convs.get(this.#convId(peers));
-    if (r.pubkey === this.me.pubkey || this.contact(r.pubkey)) return true; // Blockierte sortiert #apply aus
-    if (this.#invited(r)) return true;
-    if (conv && (conv.invited || this.#describe(conv).accepted)) return true;
-    return ![TEXT, FILE].includes(r.kind) && tagValues(r.tags, 'e').some(id => this.convs.get(this.msgs.get(id)?.conv)?.peers.includes(r.pubkey));
-  }
-  /** Die erste veröffentlichte Fassung schickte den Code selbst mit. */
-  #invited(r) { return tagValues(r.tags, 'invite').some(t => t === inviteProof(this.me.code, r.pubkey) || t === this.me.code); }
-  #hold(wrap, rumor) {
-    this.held.set(wrap.id, { wrap, rumor });
-    if (this.held.size > MAX_HELD) this.held.delete(this.held.keys().next().value);
-  }
-  /** Nach neuem Kontakt oder Gespräch: Was dazu gewartet hat, darf jetzt hinein. */
-  #release() {
-    if (!this.held.size) return;
-    this.#queue = this.#queue.then(async () => {
-      for (const [id, { wrap, rumor }] of this.held) {
-        if (this.stopped || !this.#welcome(rumor)) continue;
-        this.held.delete(id); await this.#apply(rumor);
-        await this.store.put('seen', { id, ts: wrap.created_at });
-      }
-    }).catch(e => console.error('Empfang', e));
-  }
-  /** Räumt Gespräche weg, die frühere Fassungen von Uneingeladenen gespeichert haben. */
-  async #dropUninvited() {
-    for (const c of [...this.convs.values()]) if (!c.invited && !this.#describe(c).accepted && !(c.peers.length === 1 && this.contact(c.id))) await this.deleteConversation(c.id);
+  /** event ist mit dem Konto des Absenders signiert. Hier zählt, ob er in diesem Kanal sprechen darf und ob es für diesen Kanal gedacht war. */
+  async #apply(event, { conv, group }) {
+    const { pubkey: from, kind, tags } = event, mine = from === this.me.pubkey;
+    if (group) {
+      if (tagValue(tags, 'g') !== conv || !this.#group(conv)?.members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked') return;
+    } else {
+      const contact = this.contact(conv);
+      if ((!mine && from !== conv) || tagValue(tags, 'p') !== (mine ? conv : this.me.pubkey) || (conv !== this.me.pubkey && !contact)) return;
+      if (!mine && event.created_at < (contact.after ?? 0)) return;
+      if (!mine && !contact.met) await this.#change('contacts', conv, { met: true });
+    }
+    if (kind === TEXT || kind === FILE) return void await this.#addMessage(event, conv, mine);
+    if ([DELETE, REACTION, EDIT].includes(kind)) return this.#addOp(event, conv);
+    if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
+    if (mine) return; // den Rest gleicht die Ablage ab
+    if (kind === INTRO) return this.#onIntro(event, { conv, group });
+    if (kind === GROUP && !group) return this.#onGroup(event);
+    if (kind === OFFER && group) return this.#onOffer(event);
   }
 
-  #members(r) { return uniq([r.pubkey, ...tagValues(r.tags, 'p').filter(isHex64)]); }
-  async #apply(rumor) {
-    const members = this.#members(rumor), mine = rumor.pubkey === this.me.pubkey;
-    if (members.length > MAX_MEMBERS || (!mine && !members.includes(this.me.pubkey)) || this.contact(rumor.pubkey)?.status === 'blocked') return;
-    if (rumor.kind === TEXT || rumor.kind === FILE) return this.#addMessage(rumor, this.#peers(members), mine);
-    if ([DELETE, REACTION, EDIT].includes(rumor.kind)) return this.#addOp(rumor);
-  }
-
-  async #addMessage(r, peers, mine, status = null) {
+  async #addMessage(r, conv, mine, status = null) {
     if (this.msgs.has(r.id)) return;
-    const conv = this.#convId(peers), text = r.kind === FILE ? '' : r.content;
-    const file = r.kind === FILE ? parseFile(r) : null;
+    const text = r.kind === FILE ? '' : r.content, file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : 'text', type: file ? fileType(file.mime) : 'text',
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags),
@@ -390,27 +521,20 @@ export class Messenger extends EventTarget {
     const list = this.#list(conv); let i = list.length;
     while (i && list[i - 1].ts > msg.ts) i--;
     list.splice(i, 0, msg);
-    this.#fold(msg, peers);
+    this.#fold(msg);
     await this.store.put('messages', msg);
-
-    const old = this.convs.get(conv), subject = peers.length > 1 && cleanName(tagValue(r.tags, 'subject'));
-    const invited = !mine && this.#invited(r);
-    const next = { ...(old ?? { id: conv, peers }), ...(invited && { invited }) };
-    if (subject && r.created_at > (next.subjectTs ?? 0)) await this.#putConv({ ...next, subject, subjectTs: r.created_at });
-    else if (!old || (invited && !old.invited)) await this.#putConv(next);
-    if (!mine) this.#freshProfile(r.pubkey);
-    this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations'); this.#release();
+    this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
     return msg;
   }
 
   // Bearbeitungen, Löschungen und Reaktionen können vor dem Original eintreffen: erst speichern, dann falten.
   #indexOp(op) { for (const t of op.targets) { if (!this.opTargets.has(t)) this.opTargets.set(t, new Set()); this.opTargets.get(t).add(op); } }
   #opsFor(id) { return [...(this.opTargets.get(id) ?? [])]; }
-  async #addOp(r) {
+  async #addOp(r, conv) {
     if (this.ops.has(r.id)) return;
     const targets = tagValues(r.tags, 'e').filter(isHex64);
     if (!targets.length) return;
-    const op = { id: r.id, kind: r.kind, from: r.pubkey, ts: r.created_at, targets: r.kind === DELETE ? targets : targets.slice(-1), content: r.kind === DELETE ? '' : r.content };
+    const op = { id: r.id, conv, kind: r.kind, from: r.pubkey, ts: r.created_at, targets: r.kind === DELETE ? targets : targets.slice(-1), content: r.kind === DELETE ? '' : r.content };
     if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r) });
     this.ops.set(op.id, op); this.#indexOp(op);
     await this.store.put('ops', op);
@@ -429,8 +553,8 @@ export class Messenger extends EventTarget {
     }
     if (affected.size) this.#emit('conversations');
   }
-  #fold(msg, peers = this.convs.get(msg.conv)?.peers ?? [msg.from]) {
-    const ops = this.#opsFor(msg.id), members = [this.me.pubkey, ...peers];
+  #fold(msg) {
+    const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
       Object.assign(msg, { deleted: true, text: '', file: null, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
       return;
@@ -439,42 +563,50 @@ export class Messenger extends EventTarget {
     const edit = ops.filter(o => o.kind === EDIT && o.from === msg.from && msg.kind === 'text').sort(byTime).at(-1);
     if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, links: extractLinks(edit.content), editedAt: edit.ts });
     msg.reactions = {};
-    for (const o of ops.filter(o => o.kind === REACTION && members.includes(o.from)).sort(byTime)) {
+    for (const o of ops.filter(o => o.kind === REACTION).sort(byTime)) {
       if (this.#opsFor(o.id).some(d => d.kind === DELETE && d.from === o.from)) continue;
       msg.reactions[o.from] = { '+': '👍', '': '👍', '-': '👎' }[o.content] ?? [...new Intl.Segmenter().segment(o.content)].slice(0, 2).map(s => s.segment).join('').slice(0, 24);
     }
   }
 
   // --- Senden ---
-  async #dispatch(rumor, peers) {
-    if (utf8ToBytes(JSON.stringify(rumor)).length > 40_000) throw new Error('Die Nachricht ist zu lang');
-    const entry = { id: rumor.id, rumor, remaining: uniq([...peers, this.me.pubkey]) };
-    this.outbox.set(entry.id, entry); await this.store.put('outbox', entry);
-    this.#deliver(entry);
+  #sign(template) { return nostr.signEvent(template, this.#sk); }
+  /** Signiert, bindet an das Gespräch und stellt zu. */
+  async #dispatch(conv, { tags = [], ...template }, onsigned) {
+    const target = this.#channel(conv);
+    if (!target) throw new Error('Gespräch nicht gefunden');
+    const event = this.#sign({ ...template, tags: [target.bind, ...tags] });
+    if (utf8ToBytes(JSON.stringify(event)).length > 40_000) throw new Error(template.kind === GROUP ? 'Die Gruppe ist zu groß' : 'Die Nachricht ist zu lang');
+    await onsigned?.(event);
+    await this.#enqueue({ id: event.id, conv, event, remaining: uniq([...target.peers, this.me.pubkey]) });
+    return event;
   }
+  async #enqueue(entry) { this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); this.#deliver(entry); }
+  async #drop(id) { this.outbox.delete(id); await this.store.delete('outbox', id); }
+  /** Ein Umschlag für alle; erledigt ist, wen mindestens eines seiner Relays erreicht. */
   async #deliver(entry) {
     if (this.#delivering.has(entry.id)) return;
+    const target = this.#channel(entry.conv);
+    if (!target) return this.#drop(entry.id);
     this.#delivering.add(entry.id);
     try {
-      await Promise.all([...entry.remaining].map(async pubkey => {
-        let urls;
-        try { urls = await this.#inboxOf(pubkey, entry.rumor.created_at); } catch (e) { console.warn('Zustellung', e.message); return; }
-        const wrap = nostr.wrapRumor(entry.rumor, this.#sk, pubkey);
-        if (pubkey === this.me.pubkey) this.seen.add(wrap.id);
-        const jobs = urls.map(url => this.#relay(url).publish(wrap).then(r => { if (!r.ok) throw new Error(`${url}: ${r.reason}`); }));
-        try { await Promise.any(jobs); } catch (e) { console.warn('Zustellung', e.errors?.map(x => x.message).join('; ')); return; }
+      const wrap = entry.hello ? channel.sealHello(entry.event, this.#sk, { pubkey: entry.conv, secret: entry.hello }) : channel.seal(entry.event, target.K);
+      if (!entry.hello) this.seen.add(wrap.id);
+      const want = new Map(entry.remaining.map(p => [p, this.#relaysOf(p, entry.conv)]));
+      const jobs = new Map(uniq([...want.values()].flat()).map(url => [url, this.#relay(url).publish(wrap).then(r => { if (!r.ok) throw new Error(`${url}: ${r.reason}`); })]));
+      await Promise.all([...want].map(async ([pubkey, urls]) => {
+        try { await Promise.any(urls.map(url => jobs.get(url))); } catch (e) { console.warn('Zustellung', e.errors?.map(x => x.message).join('; ')); return; }
         entry.remaining = entry.remaining.filter(p => p !== pubkey);
         if (this.outbox.has(entry.id)) await this.store.put('outbox', entry);
       }));
     } finally { this.#delivering.delete(entry.id); }
     if (this.stopped || !this.outbox.has(entry.id)) return;
-    const note = tagValues(entry.rumor.tags, 'p').every(p => p === this.me.pubkey);
-    const open = entry.remaining.some(p => note || p !== this.me.pubkey), msg = this.msgs.get(entry.id);
+    const open = entry.remaining.some(p => !target.peers.length || p !== this.me.pubkey), msg = this.msgs.get(entry.id);
     if (msg && !msg.gone) {
       const online = [...this.relayMap.values()].some(r => r.connected);
       await this.#setStatus(msg, open ? (online ? 'failed' : 'pending') : 'sent');
     }
-    if (!entry.remaining.length) { this.outbox.delete(entry.id); await this.store.delete('outbox', entry.id); } else if (!this.retryPlanned) {
+    if (!entry.remaining.length) await this.#drop(entry.id); else if (!this.retryPlanned) {
       this.retryPlanned = true;
       this.#later(() => { this.retryPlanned = false; this.retry(); }, this.#retryDelay);
       this.#retryDelay = Math.min(this.#retryDelay * 2, 300_000);
@@ -489,26 +621,13 @@ export class Messenger extends EventTarget {
 
   // Zeitstempel haben nur Sekunden und Uhren gehen verschieden: Neues steht trotzdem immer hinter dem, was man schon sieht.
   #nextTs(conv) { const last = this.#list(conv).at(-1); return Math.max(nostr.now(), last ? last.ts + 1 : 0); }
-  #convOrThrow(id) {
-    const conv = this.convs.get(id) ?? (this.conversation(id) && { id, peers: [id] });
-    if (!conv) throw new Error('Gespräch nicht gefunden');
-    return conv;
-  }
-  async #post(convId, { kind, content, tags, replyTo, thread }) {
-    const conv = this.#convOrThrow(convId);
-    const all = [...conv.peers.map(p => ['p', p]), ...tags];
+  async #post(conv, { kind, content, tags, replyTo, thread }) {
+    const all = [...tags];
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
     for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : [])])) all.push(['t', t]);
-    for (const p of conv.peers) { // bis zur ersten Antwort: So erkennt mich der andere als eingeladen
-      const code = this.contact(p)?.code;
-      if (code && !this.#list(convId).some(m => m.from === p)) all.push(['invite', inviteProof(code, this.me.pubkey)]);
-    }
-    if (conv.peers.length > 1 && conv.subject) all.push(['subject', conv.subject]);
-    const rumor = nostr.createRumor({ kind, content, tags: all, created_at: this.#nextTs(convId) }, this.me.pubkey);
-    if (utf8ToBytes(JSON.stringify(rumor)).length > 40_000) throw new Error('Die Nachricht ist zu lang');
-    const msg = await this.#addMessage(rumor, conv.peers, true, 'pending');
-    await this.markRead(convId, thread && cleanTag(thread));
-    await this.#dispatch(rumor, conv.peers);
+    let msg;
+    await this.#dispatch(conv, { kind, content, tags: all, created_at: this.#nextTs(conv) }, async event => { msg = await this.#addMessage(event, conv, true, 'pending'); });
+    await this.markRead(conv, thread && cleanTag(thread));
     return msg;
   }
   send(convId, { text, style, replyTo, thread }) {
@@ -517,7 +636,7 @@ export class Messenger extends EventTarget {
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread }, onProgress) {
-    this.#convOrThrow(convId);
+    if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
     const enc = await blossom.encryptFile(bytes);
     const { url, hash } = await blossom.upload(this.settings.blossom, enc.data, this.#signFor, onProgress);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
@@ -530,11 +649,8 @@ export class Messenger extends EventTarget {
 
   /** Bearbeiten, Löschen und Reagieren gehen als eigene Nachricht an alle Mitglieder. */
   async #sendOp(msg, kind, content, tags) {
-    const { peers } = this.#convOrThrow(msg.conv);
     const lastOp = Math.max(0, ...this.#opsFor(msg.id).filter(o => o.from === this.me.pubkey).map(o => o.ts));
-    const rumor = nostr.createRumor({ kind, content, tags: [...peers.map(p => ['p', p]), ...tags], created_at: Math.max(nostr.now(), lastOp + 1) }, this.me.pubkey);
-    await this.#addOp(rumor);
-    await this.#dispatch(rumor, peers);
+    await this.#dispatch(msg.conv, { kind, content, tags, created_at: Math.max(nostr.now(), lastOp + 1) }, event => this.#addOp(event, msg.conv));
   }
   async edit(id, { text, style }) {
     const msg = this.message(id);
@@ -557,7 +673,7 @@ export class Messenger extends EventTarget {
       if (!msg.mine) throw new Error('Nur eigene Nachrichten lassen sich für alle löschen');
       const { file } = msg, waiting = this.outbox.get(id);
       // Auch die Kopie an die eigenen anderen Geräte zählt.
-      const reached = !waiting || [...this.#convOrThrow(msg.conv).peers, this.me.pubkey].some(p => !waiting.remaining.includes(p));
+      const reached = !waiting || [...(this.#channel(msg.conv)?.peers ?? []), this.me.pubkey].some(p => !waiting.remaining.includes(p));
       if (file?.x) blossom.removeBlob(file.url, file.x, this.#signFor(file.x)).catch(() => {});
       await this.#cancel(id);
       if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14']]);
@@ -571,7 +687,7 @@ export class Messenger extends EventTarget {
   }
   /** Wartende Zustellung abbrechen, samt noch wartenden Bearbeitungen und Reaktionen dazu. */
   async #cancel(id) {
-    for (const [key, { rumor }] of this.outbox) if (key === id || ([EDIT, REACTION].includes(rumor.kind) && tagValues(rumor.tags, 'e').includes(id))) { this.outbox.delete(key); await this.store.delete('outbox', key); }
+    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) await this.#drop(key);
   }
 
   // --- Dateien, Suche, Übersichten ---
@@ -584,7 +700,7 @@ export class Messenger extends EventTarget {
     if (!terms.length) return { conversations: [], messages: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
     const messages = this.#visible(conv).filter(m => hit(`${m.text} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
-    const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.profiles.get(p)?.name ?? ''}`).join(' ')}`));
+    const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     return { conversations, messages };
   }
   async media({ conv, type }) { return this.#visible(conv).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }

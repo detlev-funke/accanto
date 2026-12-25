@@ -95,7 +95,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   }
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, 'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.')]
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? 'Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.' : 'Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.'),
-        !notes && !conv.group && !m.contact(id)?.code && h('p', {}, `${conv.name} sieht deine Nachrichten erst, wenn ihr euch gegenseitig hinzugefügt habt. Schick dafür deinen Link.`), !notes && !conv.group && !m.contact(id)?.code && h('a', { class: 'btn', href: '#/add' }, icon('share'), 'Meinen Link zeigen')]);
+        conv.waiting && h('p', {}, `${conv.name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.`)]);
 
   let size = '';
   const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;
@@ -185,10 +185,10 @@ export function render(root, { id, tag, msgId }, ctx) {
     foot.replaceChildren(requestBar());
   }
   function requestBar() {
-    const who = everything.find(x => !x.mine)?.from ?? conv.peers[0], name = m.displayName(who);
-    const accept = async () => { if (!conv.group) await m.addContact(who); await m.acceptConversation(id); };
+    const who = conv.group ? m.groupCreator(id) : id, name = m.displayName(who);
+    const accept = () => m.acceptConversation(id);
     const block = async () => {
-      if (!await confirmSheet({ title: `${name} blockieren?`, text: conv.group ? 'Du bekommst nichts mehr von dieser Person, und die Gruppe verschwindet von diesem Gerät.' : 'Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.', ok: 'Blockieren', danger: true })) return;
+      if (!await confirmSheet({ title: `${name} blockieren?`, text: conv.group ? 'Du bekommst nichts mehr von dieser Person und verlässt die Gruppe.' : 'Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.', ok: 'Blockieren', danger: true })) return;
       await m.block(who); if (conv.group) await m.deleteConversation(id);
       ctx.go('', { replace: true });
     };
@@ -206,7 +206,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (msg.deleted || msg.gone) { stopAudio(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
-    } else if (['conversations', 'contacts', 'profile'].includes(type)) {
+    } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
       if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben

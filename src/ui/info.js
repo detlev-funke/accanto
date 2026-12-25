@@ -29,20 +29,21 @@ export function render(root, { id }, ctx) {
       conv.group && section('Mitglieder', h('div', { class: 'rows' },
         h('div', { class: 'row' }, avatar(m.me.pubkey, m.displayName(m.me.pubkey), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(m.me.pubkey)), h('span', { class: 'muted small' }, 'Du')),
         conv.peers.map(p => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${p}` }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p))),
-          !m.contact(p) && h('button', { class: 'btn small', onclick: guard(async () => { await m.addContact(p); toast(`${m.displayName(p)} ist jetzt dein Kontakt`); }) }, 'Hinzufügen'))))),
+          !m.contact(p) && (m.asked(p) ? h('span', { class: 'muted small asked' }, 'Angefragt') : h('button', { class: 'btn small', onclick: guard(async () => { await m.askMember(p); draw(); toast(`${m.displayName(p)} bekommt deine Anfrage`); }) }, 'Anfragen')))))),
       h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: guard(async () => {
-        if (!await confirmSheet({ title: 'Chat bei dir löschen?', text: 'Der Verlauf verschwindet nur auf diesem Gerät. Bei den anderen bleibt alles, wie es ist.', ok: 'Löschen', danger: true })) return;
+        if (!await confirmSheet(conv.group ? { title: 'Gruppe verlassen?', text: 'Der Verlauf verschwindet auf allen deinen Geräten, und du bekommst nichts mehr aus der Gruppe. Zurück kommst du nur über eine neue Gruppe.', ok: 'Verlassen', danger: true }
+          : { title: 'Chat bei dir löschen?', text: 'Der Verlauf verschwindet nur auf diesem Gerät. Bei den anderen bleibt alles, wie es ist.', ok: 'Löschen', danger: true })) return;
         await m.deleteConversation(id); go('', { replace: true });
-      }) }, icon('trash'), h('span', { class: 'grow' }, 'Chat bei mir löschen')))));
+      }) }, icon('trash'), h('span', { class: 'grow' }, conv.group ? 'Gruppe verlassen' : 'Chat bei mir löschen')))));
   }
   function rename(conv) {
     const field = h('input', { class: 'input', maxLength: 60, required: true, autocomplete: 'off', value: conv.name, 'aria-label': 'Name der Gruppe' });
     const save = h('button', { class: 'btn', disabled: true }, 'Speichern');
     field.addEventListener('input', () => { save.disabled = !field.value.trim() || field.value.trim() === conv.name; });
-    return h('form', { class: 'field', onsubmit: guard(async () => { await m.renameGroup(id, field.value); draw(); toast('Gespeichert. Die anderen sehen den Namen mit deiner nächsten Nachricht.'); }) },
+    return h('form', { class: 'field', onsubmit: guard(async () => { await m.renameGroup(id, field.value); draw(); toast('Name gespeichert'); }) },
       h('span', {}, 'Name der Gruppe'), h('div', { class: 'inline' }, field, save));
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['conversations', 'contacts', 'profile'], () => { if (!typing()) draw(); }, 200);
+  return live(ctx, ['conversations', 'contacts'], () => { if (!typing()) draw(); }, 200);
 }

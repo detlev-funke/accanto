@@ -30,30 +30,10 @@ test('Base64 stimmt mit Buffer überein', () => {
   }
 });
 
-test('NIP-19: Referenzwerte und Fehler', () => {
-  const hex = '7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e', npub = 'npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg';
-  assert.equal(n.npubEncode(hex), npub);
-  for (const s of [npub, npub.toUpperCase(), hex, `nostr:${npub}`, `https://x.example/#/add/${npub}?n=Ute`]) assert.equal(n.decodePubkey(s), hex);
-  assert.equal(n.decodePubkey('nprofile1qqsrhuxx8l9ex335q7he0f09aej04zpazpl0ne2cgukyawd24mayt8gpp4mhxue69uhhytnc9e3k7mgpz4mhxue69uhkg6nzv9ejuumpv34kytnrdaksjlyr9p'), '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d');
-  const sk = hexToBytes('67dea2ed018072d675f5415ecfaed7d2597555e202d85b3d65ea4e58d2d92ffa');
-  assert.equal(n.nsecEncode(sk), 'nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5');
-  assert.deepEqual(n.decodeSecret(n.nsecEncode(sk)), sk);
-  assert.throws(() => n.decodePubkey(npub.replace('elf', 'elg')));
-  assert.throws(() => n.decodePubkey(n.nsecEncode(sk)), /geheimer/);
-  assert.throws(() => n.decodeSecret(npub));
-});
-
-test('Gift Wrap: Empfänger liest, Dritte nicht, falscher Absender fliegt auf', () => {
-  const [a, b, c] = [n.generateKey(), n.generateKey(), n.generateKey()];
-  const B = n.getPublicKey(b), rumor = n.createRumor({ kind: 14, content: 'Hallo 👋', tags: [['p', B]] }, n.getPublicKey(a));
-  const wrap = n.wrapRumor(rumor, a, B);
-  assert.ok(n.verifyEvent(wrap));
-  assert.deepEqual(n.unwrapRumor(wrap, b), rumor);
-  assert.throws(() => n.unwrapRumor(wrap, c));
-  assert.ok(wrap.pubkey !== rumor.pubkey && wrap.created_at <= n.now());
-  // C behauptet, die Nachricht sei von A
-  assert.throws(() => n.unwrapRumor(n.wrapRumor(rumor, c, B), b), /Absender/);
-  assert.equal(n.verifyEvent({ ...wrap, content: 'x' }), false);
+test('Geheimer Schlüssel (NIP-19): Referenzwert und Fehler', () => {
+  const sk = hexToBytes('67dea2ed018072d675f5415ecfaed7d2597555e202d85b3d65ea4e58d2d92ffa'), nsec = 'nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5';
+  assert.equal(n.nsecEncode(sk), nsec); assert.deepEqual(n.decodeSecret(nsec), sk);
+  for (const bad of [nsec.replace('vl0', 'vl2'), 'npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg', 'Unsinn', '0'.repeat(64)]) assert.throws(() => n.decodeSecret(bad));
 });
 
 test('Relay-Adressen', () => {

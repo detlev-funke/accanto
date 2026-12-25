@@ -1,6 +1,6 @@
 // Einstellungen: Name, Schlüssel, Galerie, Darstellung, Server, Blockierte, Installation, Abmelden.
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
-import { galleryChanged, guard, live, page, section, shortNpub, topBar, unlockGallery } from './parts.js';
+import { galleryChanged, guard, live, page, section, topBar, unlockGallery } from './parts.js';
 
 // Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
 let installPrompt = null, onInstallable = () => {};
@@ -24,11 +24,9 @@ export function render(root, _params, ctx) {
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(e.message)) }), h('span', { class: 'tick' }, icon('check'))));
 
   root.append(topBar(ctx, 'Einstellungen'), page(
-    section('Mein Name', h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast('Name gespeichert'); }) }, name, save)),
-    section('Mein Schlüssel', h('p', { class: 'muted small' }, 'Der öffentliche Schlüssel ist deine Adresse, den kannst du jedem geben. Der geheime Schlüssel ist dein Konto: Ohne ihn kommst du auf einem neuen Gerät nicht mehr hinein, und niemand kann ihn ersetzen.'),
+    section('Mein Name', h('p', { class: 'muted small' }, 'Nur deine Kontakte und Gruppen sehen ihn.'), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast('Name gespeichert'); }) }, name, save)),
+    section('Mein Schlüssel', h('p', { class: 'muted small' }, 'Der geheime Schlüssel ist dein Konto. Mit ihm meldest du dich auf weiteren Geräten an, Kontakte und Gruppen kommen dann von selbst. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.'),
       h('div', { class: 'rows' },
-        h('button', { class: 'row', onclick: () => copyText(m.me.npub, 'Öffentlicher Schlüssel kopiert') }, icon('copy'), h('span', { class: 'grow' }, 'Öffentlichen Schlüssel kopieren', h('span', { class: 'block muted small mono ellipsis' }, shortNpub(m.me.pubkey)))),
-        h('a', { class: 'row', href: '#/add' }, icon('qr'), h('span', { class: 'grow' }, 'Meinen QR-Code zeigen')),
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, 'Geheimen Schlüssel sichern')))),
     section('Galerie', boxes.gallery),
     section('Darstellung', h('div', { class: 'rows' },
@@ -36,7 +34,7 @@ export function render(root, _params, ctx) {
       toggle('emoticons', 'Emoticons umwandeln', 'Macht aus :) beim Schreiben ein Emoji.'))),
     section('Bildqualität beim Senden', h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, 'Beim Verschicken kannst du sie für jedes Bild ändern.')),
     section('App installieren', boxes.install),
-    section('Relays', h('p', { class: 'muted small' }, 'Über diese Server laufen deine Nachrichten, verschlüsselt und ohne sichtbaren Absender.'), boxes.relays, adder('relays', 'wss://…', 'Relay hinzufügen')),
+    section('Relays', h('p', { class: 'muted small' }, 'Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie.'), boxes.relays, adder('relays', 'wss://…', 'Relay hinzufügen')),
     section('Datei-Server', h('p', { class: 'muted small' }, 'Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.'), boxes.blossom, adder('blossom', 'https://…', 'Datei-Server hinzufügen')),
     boxes.blocked,
     h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, 'Abmelden')))));
@@ -59,8 +57,8 @@ export function render(root, _params, ctx) {
   function drawBlocked() {
     const list = m.blocked();
     boxes.blocked.hidden = !list.length;
-    boxes.blocked.replaceChildren(section('Blockiert', h('div', { class: 'rows' }, list.map(c => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${c.pubkey}` }, h('span', { class: 'grow ellipsis' }, m.displayName(c.pubkey))),
-      h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.pubkey)) }, 'Entsperren'))))));
+    boxes.blocked.replaceChildren(section('Blockiert', h('div', { class: 'rows' }, list.map(c => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${c.id}` }, h('span', { class: 'grow ellipsis' }, m.displayName(c.id))),
+      h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.id)) }, 'Entsperren'))))));
   }
 
   async function drawGallery() {
@@ -101,7 +99,7 @@ async function showSecret(m) {
 function logout(ctx) {
   const { m } = ctx;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', {}, 'Kontakte und Verlauf werden von diesem Gerät gelöscht. Ohne deinen geheimen Schlüssel ist das Konto danach für immer verloren.'),
+    h('p', {}, 'Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern liegen. Ohne deinen geheimen Schlüssel ist das Konto danach für immer verloren.'),
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); showSecret(m); } }, icon('key'), 'Erst Schlüssel sichern'),
     h('button', { class: 'btn danger wide', onclick: async () => {
       s.close();

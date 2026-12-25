@@ -1,54 +1,55 @@
-// Mein Code zeigen und Kontakte hinzufügen: scannen, Bluetooth, einfügen oder über einen Link.
-import { decodePubkey, npubEncode } from '../core/nostr.js';
-import { avatar, copyText, h, icon, sheet, toast } from './dom.js';
-import { guard, page, section, shortNpub, topBar } from './parts.js';
+// Einladen (Code zeigen, Link teilen, zurückziehen) und Einladungen annehmen (scannen, einfügen, über den Link).
+import { decodeInvite } from '../core/channel.js';
+import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from './dom.js';
+import { guard, live, page, plural, section, topBar } from './parts.js';
 
-/** Der Einladungscode weist den anderen aus: Ohne ihn landet seine erste Nachricht bei den Unbekannten. */
-const cardPath = (npub, name, code) => `add/${npub}?n=${encodeURIComponent(name || '')}${code ? `&c=${code}` : ''}`;
-export const contactLink = (npub, name, code) => `${location.origin}${location.pathname}#/${cardPath(npub, name, code)}`;
+const cardPath = (code, name) => `add/${code}?n=${encodeURIComponent(name || '')}`;
+export const inviteLink = (m, id) => `${location.origin}${location.pathname}#/${cardPath(m.inviteCode(id), m.me.name)}`;
 
-/** Liest App-Links, npub, nprofile und nostr:-Links; Namen im Link sind nur ein Vorschlag. */
-function readCard(text) {
-  let name = '';
-  try { name = decodeURIComponent(text.match(/[?&]n=([^&\s]+)/)?.[1] ?? ''); } catch { /* kaputter Name */ }
-  return { pubkey: decodePubkey(text), name, code: text.match(/[?&]c=([0-9a-f]{16})\b/)?.[1] };
-}
-
-export function render(root, params, ctx) { return params.npub ? confirm(root, params, ctx) : overview(root, ctx); }
+export function render(root, { code }, ctx) { return code ? confirm(root, ctx) : overview(root, ctx); }
 
 function overview(root, ctx) {
-  const { m, platform, go } = ctx, link = contactLink(m.me.npub, m.me.name, m.me.code);
-  const check = (pubkey, name, code) => go(cardPath(npubEncode(pubkey), name, code));
-
-  const scan = h('button', { class: 'btn primary', hidden: true, onclick: () => scanSheet(platform, text => { const c = readCard(text); check(c.pubkey, c.name, c.code); }) }, icon('qr'), 'Code scannen');
+  const { m, platform, go } = ctx;
+  const check = text => { const invite = decodeInvite(text); go(cardPath(invite.code, invite.name)); };
+  const scan = h('button', { class: 'btn primary wide', hidden: true, onclick: () => scanSheet(platform, check) }, icon('qr'), 'Code scannen');
   platform.canScan().then(ok => { scan.hidden = !ok; });
-  const bt = h('button', { class: 'btn', disabled: true, onclick: guard(async () => {
-    const card = await platform.bluetooth.exchange({ pubkey: m.me.pubkey, name: m.me.name });
-    if (card) check(card.pubkey, card.name);
-  }) }, icon('bluetooth'), 'Über Bluetooth');
-  platform.bluetooth.available().then(ok => { bt.disabled = !ok; });
+  const link = h('input', { class: 'input', required: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': 'Einladungslink' });
+  const mine = h('div'), others = h('div');
+  let shown = null;
 
-  const key = h('input', { class: 'input', required: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'npub1… oder Link' });
-  const name = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', placeholder: 'Leer lassen für den Profilnamen' });
-  key.addEventListener('input', () => { try { name.value ||= readCard(key.value).name; } catch { /* noch unvollständig */ } });
-
-  root.append(topBar(ctx, 'Kontakt hinzufügen'), page(
-    section('Mein Code',
-      h('div', { class: 'my-code' }, h('div', { class: 'qr' }, platform.qrSvg(link)),
-        h('div', { class: 'stack' }, h('strong', { class: 'code-name' }, m.me.name || 'Ich'), h('p', { class: 'muted small' }, 'Lass ihn mit der Kamera scannen oder schick deinen Link. Nur wer ihn hat, kann dir schreiben. Poste ihn also nicht öffentlich.'),
+  async function draw() {
+    if (!m.invites().length) await m.newInvite('');
+    const list = m.invites(), current = list.find(i => i.id === shown) ?? list[0], url = inviteLink(m, current.id);
+    shown = current.id;
+    mine.replaceChildren(section(current.label ? `Einladung „${current.label}“` : 'Meine Einladung',
+      h('div', { class: 'my-code' }, h('div', { class: 'qr' }, platform.qrSvg(url)),
+        h('div', { class: 'stack' }, h('strong', { class: 'code-name' }, m.me.name || 'Ich'), h('p', { class: 'muted small' }, 'Lass den Code scannen oder schick den Link. Nur wer ihn hat, kann dich anschreiben, und du bestätigst jede Person.'),
           h('div', { class: 'actions' },
-            navigator.share && h('button', { class: 'btn', onclick: () => navigator.share({ title: 'Accanto', text: `Schreib mir auf Accanto${m.me.name ? ` – ${m.me.name}` : ''}`, url: link }).catch(e => { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }) }, icon('share'), 'Teilen'),
-            h('button', { class: 'btn', onclick: () => copyText(link, 'Link kopiert') }, icon('copy'), 'Link kopieren'))))),
-    section('Jemanden hinzufügen',
-      h('div', { class: 'actions' }, scan, bt),
-      h('p', { class: 'muted small' }, 'Bluetooth findet nur Geräte mit der nativen Accanto-App, die es noch nicht gibt. Zwei Browser können sich darüber nicht finden – nehmt so lange den Code oder den Link.'),
-      h('form', { class: 'stack', onsubmit: guard(async () => {
-        const id = await m.addContact(key.value, name.value, readCard(key.value).code);
-        go(`chat/${id}`, { replace: true });
-      }) },
-      h('label', { class: 'field' }, h('span', {}, 'Nostr-Schlüssel oder Link'), key),
-      h('label', { class: 'field' }, h('span', {}, 'Name'), name),
-      h('button', { class: 'btn wide' }, 'Hinzufügen und schreiben')))));
+            navigator.share && h('button', { class: 'btn', onclick: () => navigator.share({ title: 'Accanto', text: `Schreib mir auf Accanto${m.me.name ? ` – ${m.me.name}` : ''}`, url }).catch(e => { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt'); }) }, icon('share'), 'Teilen'),
+            h('button', { class: 'btn', onclick: () => copyText(url, 'Link kopiert') }, icon('copy'), 'Link kopieren'))))));
+    others.replaceChildren(section('Offene Einladungen', h('p', { class: 'muted small' }, 'Zieh eine Einladung zurück, wenn der Link in falsche Hände geraten ist. Wer schon verbunden ist, bleibt es.'),
+      h('div', { class: 'rows' }, list.map(i => h('div', { class: 'member' },
+        h('button', { class: 'row', 'aria-pressed': String(i.id === shown), onclick: () => { shown = i.id; draw(); root.querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' }); } }, icon('qr'),
+          h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, i.label || 'Ohne Namen'), h('span', { class: 'block muted small' }, `${fmtDay(i.created)} · ${i.joined ? plural(i.joined, 'Person', 'Personen') : 'noch niemand'}`))),
+        h('button', { class: 'btn small', onclick: guard(async () => {
+          if (await confirmSheet({ title: 'Einladung zurückziehen?', text: 'Über diesen Link kann dich dann niemand mehr anschreiben. Wer schon verbunden ist, bleibt es.', ok: 'Zurückziehen', danger: true })) await m.revokeInvite(i.id);
+        }) }, 'Zurückziehen'))),
+      h('button', { class: 'row', onclick: () => labelSheet(async label => { shown = await m.newInvite(label); await draw(); root.querySelector('.scroll').scrollTo({ top: 0 }); }) }, icon('plus'), h('span', { class: 'grow' }, 'Neue Einladung')))));
+  }
+
+  root.append(topBar(ctx, 'Einladen und hinzufügen'), page(mine,
+    section('Du hast eine Einladung bekommen?', h('div', { class: 'stack' }, scan,
+      h('form', { class: 'inline', onsubmit: guard(() => check(link.value)) }, link, h('button', { class: 'btn' }, 'Weiter')))),
+    others));
+  draw().catch(e => toast(e.message));
+  return live(ctx, ['invites', 'contacts'], () => draw().catch(e => toast(e.message)));
+}
+
+function labelSheet(create) {
+  const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', placeholder: 'Zum Beispiel Stammtisch' });
+  const s = sheet(h('form', { class: 'stack', onsubmit: guard(async () => { await create(field.value); s.close(); }) },
+    h('p', { class: 'muted' }, 'Mit einem eigenen Link je Anlass kannst du ihn später einzeln zurückziehen. Den Namen siehst nur du.'),
+    h('label', { class: 'field' }, h('span', {}, 'Wofür ist sie?'), field), h('button', { class: 'btn primary wide' }, 'Einladung erstellen')), { title: 'Neue Einladung' });
 }
 
 function scanSheet(platform, found) {
@@ -66,23 +67,21 @@ function scanSheet(platform, found) {
   })();
 }
 
-/** Schlüssel und Name aus Link, Scan oder Bluetooth sind unsigniert: erst zeigen, dann hinzufügen. */
-function confirm(root, { npub, name = '', code }, ctx) {
+/** Der Name im Link ist nicht bestätigt: erst zeigen, dann annehmen. */
+function confirm(root, ctx) {
   const { m, go } = ctx;
-  const say = (title, text, ...actions) => root.append(topBar(ctx, 'Kontakt hinzufügen'), page(h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), actions)));
-  let pubkey;
-  try { pubkey = decodePubkey(npub); } catch (e) { return void say('Dieser Code passt nicht', e.message, h('a', { class: 'btn', href: '#/add' }, 'Anders hinzufügen')); }
-  if (pubkey === m.me.pubkey) return void say('Das bist du selbst', 'Schick den Link jemand anderem, damit er dich hinzufügen kann.', h('a', { class: 'btn', href: '#/add' }, 'Meinen Code zeigen'));
-  const toChat = () => go(`chat/${pubkey}`, { replace: true });
-  if (m.isContact(pubkey)) return void say(`${m.displayName(pubkey)} ist schon dabei`, 'Ihr könnt euch direkt schreiben.', h('button', { class: 'btn primary', onclick: toChat }, 'Nachricht schreiben'));
-
-  const known = m.profiles.get(pubkey)?.name, shown = name.trim() || known || 'Diesen Kontakt';
-  const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: name.trim() || known || '', placeholder: 'Leer lassen für den Profilnamen' });
-  root.append(topBar(ctx, 'Kontakt hinzufügen'), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.addContact(pubkey, field.value, code); toChat(); }) },
-    avatar(pubkey, name.trim() || known || '?'), h('h2', {}, `${shown} hinzufügen?`),
-    h('p', { class: 'muted mono small' }, shortNpub(pubkey)),
-    m.contact(pubkey)?.status === 'blocked' && h('p', { class: 'danger small' }, 'Du hast diese Person blockiert. Hinzufügen hebt das auf.'),
-    h('label', { class: 'field' }, h('span', {}, 'Name bei dir'), field),
-    h('button', { class: 'btn primary wide' }, 'Hinzufügen und schreiben'),
-    h('p', { class: 'muted small' }, 'Der Name kommt aus dem Code und ist nicht bestätigt. Nimm nur Codes an, die du direkt von der Person hast.'))));
+  const say = (title, text, ...actions) => root.append(topBar(ctx, 'Einladung'), page(h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), actions)));
+  let invite;
+  try { invite = decodeInvite(location.hash); } catch (e) { return void say('Diese Einladung passt nicht', e.message, h('a', { class: 'btn', href: '#/add' }, 'Anders hinzufügen')); }
+  const { pubkey } = invite, name = invite.name.trim().slice(0, 60), status = m.contact(pubkey)?.status;
+  if (pubkey === m.me.pubkey) return void say('Das ist deine eigene Einladung', 'Schick den Link jemand anderem. Wer ihn öffnet, kann dir schreiben.', h('a', { class: 'btn', href: '#/add' }, 'Meine Einladung zeigen'));
+  const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: m.contact(pubkey)?.name ?? '', placeholder: name || 'Name' });
+  root.append(topBar(ctx, 'Einladung'), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.join(invite, field.value); go(`chat/${pubkey}`, { replace: true }); }) },
+    avatar(pubkey, name || '?'), h('h2', {}, status === 'contact' ? `${m.displayName(pubkey)} ist schon dabei` : `Einladung von ${name || 'jemandem'} annehmen?`),
+    status === 'blocked' && h('p', { class: 'danger small' }, 'Du hast diese Person blockiert. Annehmen hebt das auf.'),
+    status === 'contact' && h('p', { class: 'muted small' }, 'Ihr könnt euch schon schreiben. Hat die Person dich entfernt oder neu angefangen, verbindet euch diese Einladung wieder.'),
+    h('label', { class: 'field' }, h('span', {}, 'Name bei dir (freiwillig)'), field),
+    h('button', { class: 'btn primary wide' }, status === 'contact' ? 'Neu verbinden' : 'Annehmen und schreiben'),
+    status === 'contact' && h('button', { type: 'button', class: 'btn wide', onclick: () => go(`chat/${pubkey}`, { replace: true }) }, 'Nur zum Chat'),
+    h('p', { class: 'muted small' }, 'Die Person erfährt dabei deinen Namen. Nimm nur Einladungen an, die du direkt von ihr hast.'))));
 }

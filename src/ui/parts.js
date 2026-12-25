@@ -1,5 +1,4 @@
 // Gemeinsame Bausteine der Bildschirme außerhalb des Chats.
-import { npubEncode } from '../core/nostr.js';
 import { h, iconBtn, toast } from './dom.js';
 
 /** Zwei Formen dicht beieinander; dieselben Pfade stehen in icons/icon.svg. */
@@ -20,7 +19,6 @@ export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('bac
 export const page = (...children) => h('div', { class: 'scroll' }, h('div', { class: 'page' }, children));
 export const section = (title, ...children) => h('section', {}, title && h('h2', {}, title), children);
 
-export const shortNpub = pubkey => { const s = npubEncode(pubkey); return `${s.slice(0, 12)}…${s.slice(-6)}`; };
 export const plural = (n, one, many) => `${n.toLocaleString('de')} ${n === 1 ? one : many}`;
 
 /** Für Schaltflächen: Fehler als Hinweis zeigen, währenddessen nicht doppelt auslösen. */

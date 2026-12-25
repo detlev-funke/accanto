@@ -17,13 +17,13 @@ import * as settings from './settings.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
 // Lokaler Entwicklungsserver bringt eigenes Relay und eigenen Datei-Server mit.
-const local = location.hostname === 'localhost' ? { relays: [`ws://${location.host}/relay`], blossom: [location.origin], lookup: [] } : {};
+const local = location.hostname === 'localhost' ? { relays: [`ws://${location.host}/relay`], blossom: [location.origin] } : {};
 
 const ROUTES = [
   [/^chat\/(\w+)(?:\/t\/([^/]+)|\/m\/(\w+))?$/, chat, ['id', 'tag', 'msgId']],
   [/^info\/(\w+)$/, info, ['id']],
   [/^contact\/(\w+)$/, contact, ['pubkey']],
-  [/^add(?:\/([^/?]+)(?:\?n=([^&]*))?(?:[?&]c=(\w+))?)?$/, add, ['npub', 'name', 'code']],
+  [/^add(?:\/([\w-]+)(?:\?.*)?)?$/, add, ['code']],
   [/^group$/, group, []],
   [/^search$/, search, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],

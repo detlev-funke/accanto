@@ -8,27 +8,35 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 | Ordner | Inhalt | Regel |
 |---|---|---|
 | `src/core/` | Protokoll, Krypto, Messenger-Logik | Kein DOM, kein `window`, läuft auch in Node (Tests) |
-| `src/platform/` | Speicher, Galerie, Mikrofon, Bluetooth, Bilder, QR | Einzige Stelle mit Geräte-APIs; wird für native Apps ausgetauscht |
+| `src/platform/` | Speicher, Galerie, Mikrofon, Bilder, QR | Einzige Stelle mit Geräte-APIs; wird für native Apps ausgetauscht |
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
 
 UI-Texte deutsch (du-Form), Bezeichner englisch, Kommentare deutsch und sparsam. ES-Module, relative Pfade
 (die App muss auch unter einem Unterpfad wie `/accanto/` laufen). CSP verbietet Inline-Skripte und
 Inline-`style`-Attribute in HTML-Strings; Styles per Klasse oder `el.style.setProperty`. Nie `innerHTML` mit fremden Daten.
 
-## Nostr
+## Protokoll
 
-| Zweck | Umsetzung |
+**Goldene Regel: Nichts Dauerhaftes geht offen nach außen.** Nostr-Relays sind nur Briefkästen. Kontoschlüssel und Name stehen nie lesbar darauf,
+es gibt kein öffentliches Profil und keine Posteingangsliste. Andere Nostr-Apps können deshalb nicht mitreden.
+
+| Begriff | Umsetzung |
 |---|---|
-| Text | NIP-17 Kind 14, NIP-44-verschlüsselt, NIP-59 Gift Wrap (Kind 1059), auch als Kopie an sich selbst |
-| Dateien, Bilder, Sprache | NIP-17 Kind 15; Datei AES-256-GCM-verschlüsselt auf Blossom (BUD-01/02), hochgeladen mit einem je Datei abgeleiteten Schlüssel |
-| Antwort | `["e", <id>, "", "reply"]` |
-| Reaktion | Kind 7 im Gift Wrap |
-| Bearbeiten | Kind 1010 im Gift Wrap, `e` = Original (Accanto-eigen, kein NIP-17-Standard) |
-| Löschen für alle | Kind 5 im Gift Wrap, `e` = Original |
-| Gruppen | NIP-17 mit mehreren `p`-Tags, Name über `subject` |
-| Threads | `t`-Tags in der Nachricht |
-| Stil | `["style", id, "size=120", "ink=rot", "paper=pergament"]` – andere Clients ignorieren es |
-| Profil / Posteingang | Kind 0 / Kind 10050 |
+| Konto | secp256k1-Schlüssel, bleibt auf den eigenen Geräten. Alle weiteren Schlüssel sind daraus abgeleitet (HMAC) oder zufällig. Den öffentlichen Teil kennen nur Kontakte, Gruppenmitglieder und wer eine Einladung hat |
+| Kanal (`channel.js`) | Geheimnis K je Paar und je Gruppe. Daraus Adresse (`p`-Tag) und Inhaltsschlüssel (NIP-44 v2) |
+| Umschlag | Kind 1059 von einem Wegwerfschlüssel an die Kanaladresse, Zeit bis zu 2 Tage rückdatiert. Darin ein mit dem Konto signiertes Event. **Einer je Nachricht**, auch in Gruppen; die eigenen Geräte lesen denselben |
+| Bindung | Das innere Event trägt `["p", Empfänger]` bzw. `["g", Gruppe]`, sonst ließe es sich in einen anderen Kanal verpflanzen |
+| Einladung | Link `#/add/<code>?n=Name`; Code = Version, Kontoschlüssel des Einladenden, 16 Byte Geheimnis, Relays falls unüblich. Beliebig viele, einzeln zurückziehbar |
+| Annehmen | Gast leitet je Einladung einen Schlüssel ab. `K = HMAC(Geheimnis, ECDH(Gast, Kontoschlüssel) ‖ beide öffentlichen Teile)`. Steht sofort fest, Schreiben geht, auch wenn der andere offline ist. Kommt dort als Anfrage an. Ein Link mit fremdem Kontoschlüssel nützt seinem Bastler nichts, denn K braucht dessen geheimen Teil |
+| Gruppe | Zufälliges K, vom Ersteller jedem Mitglied im Paar-Kanal gegeben (Kind 1012). `id = SHA-256(Ersteller, Zufall)`, niemand kann sie kapern. Mitglieder stehen fest |
+| Ablage (`rows.js`) | Kontakte, Gruppen, Einladungen, eigenes Profil: je Zeile ein Kind 30078 unter einem abgeleiteten Schlüssel, `d` = HMAC, Inhalt NIP-44. Zeitstempel je Feld, das jüngere gewinnt; Geheimnisse sammeln sich, bis `cut` sie verwirft. Jedes Relay wird beim Verbinden gelesen, dann ergänzt |
+
+Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays),
+1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar).
+Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
+
+**Was trotzdem sichtbar bleibt:** Ein Relay sieht IP-Adressen und welche Adressen dieselbe Verbindung abfragt, also dass zwei Verbindungen denselben Kanal lesen, nicht wer dahintersteht.
+Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Relays liegt (keine Vorwärtsgeheimhaltung). Wer alle eigenen Relays auf einmal wechselt, verpasst, was Kontakte noch an die alten schicken.
 
 ## Messenger (src/core/messenger.js) – Schnittstelle für die UI
 
@@ -44,20 +52,22 @@ Inline-`style`-Attribute in HTML-Strings; Styles per Klasse oder `el.style.setPr
   links: ['https://…'], reactions: { <pubkey>: '❤️' },
   editedAt: ts | null, deleted: bool, status: 'pending' | 'sent' | 'failed' | null }
 
-// Conversation (id = pubkey bei 1:1, Hash bei Gruppen)
-{ id, peers: [pubkey], group: bool, name /*fertiger Anzeigename*/, last: Message | null, ts, unread, accepted /*false = Anfrage*/ }
+// Conversation (id = Kontoschlüssel des Kontakts, Gruppen-id oder der eigene Schlüssel für Notizen)
+{ id, peers: [pubkey], group: bool, name /*fertiger Anzeigename*/, last: Message | null, ts, unread, accepted /*false = Anfrage*/, waiting /*hat mich noch nicht angenommen*/ }
 
 // Contact
-{ pubkey, name /*eigener Name*/, status: 'contact' | 'blocked' }
+{ id /*pubkey*/, name /*eigener Name*/, theirs /*nennt sich selbst*/, status: 'contact' | 'request' | 'blocked' }
 ```
 
-Synchron: `m.me` → `{pubkey, npub, nsec, name}` oder `null`; `m.contacts()`; `m.contact(pubkey)`; `m.isContact(pubkey)`;
-`m.displayName(pubkey)`; `m.conversations()` (neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`;
-`m.relays()` → `[{url, connected}]`; `m.settings` → `{relays, blossom, plainStyles, emoticons, imageQuality, styleTweaks}`.
+Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.blocked()`; `m.contact(pubkey)`; `m.isContact(pubkey)`;
+`m.displayName(pubkey)`; `m.theirName(pubkey)`; `m.conversations()` (neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`; `m.groupCreator(id)`;
+`m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
+`m.settings` → `{relays, blossom, plainStyles, emoticons, imageQuality, styleTweaks}`.
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
-`addContact(npubOrHexOrNprofile, name?)` → pubkey, `renameContact(pubkey, name)`, `removeContact(pubkey)`, `block(pubkey)`, `unblock(pubkey)`,
-`acceptConversation(id)`, `openConversation([pubkey, …], name?)` → id, `renameGroup(id, name)`, `deleteConversation(id)` (nur lokal),
+`newInvite(label)` → id, `revokeInvite(id)`, `join(decodeInvite(link), name?)` → pubkey, `askMember(pubkey)` (aus einer gemeinsamen Gruppe),
+`renameContact(pubkey, name)`, `removeContact(pubkey)` (samt Verlauf), `block(pubkey)`, `unblock(pubkey)`, `acceptConversation(id)`,
+`createGroup([pubkey, …], name?)` → id, `renameGroup(id, name)`, `deleteConversation(id)` (Kontakt: Verlauf hier; Gruppe: verlassen),
 `messages(convId)` → Message[] aufsteigend (gelöschte mit `deleted: true`), `message(id)`,
 `send(convId, {text, style, replyTo, thread})`,
 `sendFile(convId, {bytes, mime, name, w, h, duration, waveform, replyTo, thread}, onProgress)` – wirft bei Upload-Fehler,
@@ -67,7 +77,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `setSaved(id, name)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
-`message` (`{message, isNew}`), `conversations`, `contacts`, `profile` (`{pubkey}`), `relays`, `account`, `settings`.
+`message` (`{message, isNew}`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.
@@ -87,8 +97,6 @@ gallery.supported, gallery.state() → 'unsupported'|'none'|'locked'|'ready'
 gallery.choose(), gallery.unlock()   // brauchen Nutzer-Geste
 gallery.save(name, bytes, mime), gallery.read(name) → File | null
 saveManually(name, bytes, mime)      // Teilen-Menü bzw. Download
-// bluetooth.js
-bluetooth.available() → Promise<bool>; bluetooth.exchange({pubkey, name}) → {pubkey, name}
 // qr.js
 qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) → string
 // store.js  – IndexedDB
@@ -99,7 +107,7 @@ qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) �
 `app.js` startet, routet über den Hash und zeigt zwei Spalten (`#list`, `#main`), auf dem Handy eine.
 Jeder Bildschirm exportiert `render(root, params, ctx)` und liefert eine Aufräumfunktion.
 `ctx = { m, platform, go(path), back() }`. Routen: `''`, `chat/:id`, `chat/:id/t/:tag`, `chat/:id/m/:msgId`,
-`info/:id`, `contact/:pubkey`, `add`, `add/:npub`, `group`, `search`, `media/:type`, `media/:type/:convId`, `settings`.
+`info/:id`, `contact/:pubkey`, `add`, `add/:code`, `group`, `search`, `media/:type`, `media/:type/:convId`, `settings`.
 Gemeinsames: `dom.js` (`h`, `icon`, `sheet`, `confirmSheet`, `toast`, `avatar`, Formatierung), `files.js` (`fileUrl(ctx, msg)`, `openFile`), `viewer.js` (`openViewer(ctx, messages, index)`).
 Fertige Bausteine: `richtext.js` (`richText`, `highlight`, `snippet`), `files.js` (`fileUrl`, `primeFile`, `saveFile`, `trusted`, `fileName`, `ctx.saveOpenImages()`),
 `dom.js` zusätzlich `iconBtn`, `menuSheet`, `preview`, `copyText`, `fmtTime/Day/When/Size/Duration`.
@@ -108,7 +116,3 @@ Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://loc
 
 `sw.js` hält immer eine vollständige Fassung der App vor und sucht bei jedem Öffnen im Hintergrund nach einer neuen; sie gilt ab dem
 nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
-
-**Einladungscode:** Link und QR-Code enthalten einen aus dem Schlüssel abgeleiteten Code (`me.code`). Bis zur ersten Antwort geht verschlüsselt
-`["invite", sha256(code:absender)[0..16]]` mit, in Gruppen je Mitglied. Der Beleg gilt nur für diesen Absender. Von Fremden ohne ihn wird nichts gespeichert oder angezeigt; die Umschläge warten nur bis zum Schließen der App im
-Arbeitsspeicher, falls noch der Beleg für die Bekanntschaft nachkommt. Gruppen kommen durch, sobald ein Kontakt darin schreibt.

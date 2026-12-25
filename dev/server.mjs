@@ -27,8 +27,9 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
       if (!verifyEvent(e)) return send('OK', e?.id ?? '', false, 'invalid: Signatur');
       if (control.reject) return send('OK', e.id, false, 'blocked: Test');
       if (e.kind < 20000 || e.kind >= 30000) {
-        if ([0, 3].includes(e.kind) || (e.kind >= 10000 && e.kind < 20000)) for (const old of events.values()) if (old.kind === e.kind && old.pubkey === e.pubkey) {
-          if (old.created_at > e.created_at) return send('OK', e.id, true, 'duplicate: neuer vorhanden');
+        const d = x => x.tags.find(t => t[0] === 'd')?.[1] ?? '', named = e.kind >= 30000 && e.kind < 40000;
+        if (named || [0, 3].includes(e.kind) || (e.kind >= 10000 && e.kind < 20000)) for (const old of events.values()) if (old.kind === e.kind && old.pubkey === e.pubkey && (!named || d(old) === d(e))) {
+          if (old.created_at > e.created_at || (old.created_at === e.created_at && old.id < e.id)) return send('OK', e.id, true, 'duplicate: neuer vorhanden');
           events.delete(old.id);
         }
         events.set(e.id, e);

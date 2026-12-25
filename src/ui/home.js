@@ -19,7 +19,7 @@ export function render(root, _params, ctx) {
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
       notices, list),
     h('button', { class: 'fab', 'aria-label': 'Neu', title: 'Neu', onclick: () => menuSheet([
-      { icon: 'user', label: 'Kontakt hinzufügen', run: () => go('add') }, { icon: 'users', label: 'Neue Gruppe', run: () => go('group') }]) }, icon('plus')));
+      { icon: 'user', label: 'Einladen oder hinzufügen', run: () => go('add') }, { icon: 'users', label: 'Neue Gruppe', run: () => go('group') }]) }, icon('plus')));
 
   let showRequests = false;
   function draw() {
@@ -29,23 +29,23 @@ export function render(root, _params, ctx) {
     if (!requests.length) showRequests = false;
     list.replaceChildren(...[
       requests.length && h('button', { class: 'row requests', 'aria-expanded': String(showRequests), onclick: () => { showRequests = !showRequests; draw(); } },
-        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, 'Mit deinem Link oder QR-Code')), icon('down')),
+        h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'Anfrage', 'Anfragen')), h('span', { class: 'muted small ellipsis block' }, 'Über deine Einladung')), icon('down')),
       showRequests && h('div', { class: 'request-list' }, requests.map(row)),
       chats.map(row),
       quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? 'Noch nichts geschrieben' : 'Kontakte'), quiet.map(row)],
-      !open.length && h('div', { class: 'empty' }, h('p', {}, 'Noch ist es still hier. Hol jemanden dazu: Zeig deinen Code oder scann den eines anderen.'),
-        h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), 'Ersten Kontakt hinzufügen')),
+      !open.length && h('div', { class: 'empty' }, h('p', {}, 'Noch ist es still hier. Lade jemanden ein oder scann den Code, den man dir zeigt.'),
+        h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), 'Jemanden einladen')),
     ].flat(Infinity).filter(Boolean));
     mark();
     if (focused) list.querySelector(`a[href="${focused}"]`)?.focus({ preventScroll: true });
   }
   function row(c) {
-    const { last } = c;
+    const { last } = c, hint = c.group ? 'Gruppe ist bereit' : !c.accepted && 'Möchte dir schreiben';
     const who = last && !last.deleted && (last.mine ? 'Du: ' : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group }),
       h('span', { class: 'grow' },
         h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name), last && h('time', { class: 'small muted' }, fmtWhen(last.ts))),
-        (last || c.group) && h('span', { class: 'line' }, h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last)] : 'Gruppe ist bereit'),
+        (last || hint) && h('span', { class: 'line' }, h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last)] : hint),
           last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', 'Nicht zugestellt')),
           c.unread > 0 && h('span', { class: 'badge', 'aria-label': `${c.unread} ungelesen` }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
@@ -62,7 +62,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); };
 
-  const offs = [live(ctx, ['conversations', 'contacts', 'profile'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
+  const offs = [live(ctx, ['conversations', 'contacts'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();
