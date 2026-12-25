@@ -4,7 +4,7 @@
 // Wer nur zuschaut, bekommt also nichts, auch nicht in einer Gruppe. Orte liegen nur im Arbeitsspeicher und enden mit der App.
 import { bearing, distance, isPlace } from './geo.js';
 
-const TICK = 5000, EAGER = 60_000, STILL = 25_000, MOVING = 8000, HERE = 90_000, FORGET = 10 * 60_000, MOVED = 6, MAX = 12 * 3600;
+const TICK = 2500, EAGER = 60_000, STILL = 20_000, MOVING = 5000, HERE = 90_000, FORGET = 10 * 60_000, MOVED = 6, MAX = 12 * 3600;
 export const cleanUntil = (until, from) => Number.isFinite(until) ? Math.min(Math.max(until, from), from + MAX) : from;
 
 export class Finder {
@@ -64,9 +64,11 @@ export class Finder {
   }
 
   #due(conv) {
-    const room = this.#rooms.get(conv), since = this.#now() - room.sent, moved = this.#fix && (!room.sentFix || distance(this.#fix, room.sentFix) > Math.max(MOVED, this.#fix.acc / 3));
+    const room = this.#rooms.get(conv), now = this.#now(), fix = this.#fix, first = fix && !room.sentFix;
+    const moved = fix && room.sentFix && distance(fix, room.sentFix) > Math.max(MOVED, fix.acc / 3);
     // Am Anfang öfter melden: Vielleicht ist die Verbindung der anderen noch nicht bereit.
-    if (since > (moved ? MOVING : this.#now() - room.began < EAGER ? TICK - 500 : STILL)) this.#say(conv);
+    const pause = first ? 0 : Math.min(moved ? MOVING : STILL, now - room.began < EAGER ? TICK - 500 : STILL);
+    if (now - room.sent >= pause) this.#say(conv);
   }
   #say(conv) {
     const room = this.#rooms.get(conv), now = this.#now(), fix = this.#fix, allowed = this.allowed(conv);
