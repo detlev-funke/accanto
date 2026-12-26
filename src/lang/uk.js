@@ -299,6 +299,18 @@ export default {
   'Verwerfen': 'Відкинути',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Зробити фото',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto не має доступу до камери. Дозволь його в налаштуваннях телефона.',
+  'Mehr zu diesen Bildern': 'Більше про ці фото',
+  'Bilder laden': 'Завантажити фото',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Торкнись фото, щоб відповісти, відреагувати або видалити лише його.',
+  'Alle sichern': 'Зберегти всі',
+  'Alle löschen': 'Видалити всі',
+  'Alle Bilder löschen?': 'Видалити всі фото?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Вони зникнуть лише з цього пристрою. Інші й далі їх бачитимуть.',
+  '{n} Bilder': { one: '{n} фото', few: '{n} фото', many: '{n} фото', other: '{n} фото' },
+  '{n} weitere Bilder': { one: 'Ще {n} фото', few: 'Ще {n} фото', many: 'Ще {n} фото', other: 'Ще {n} фото' },
+  '{n} Bilder gelöscht': { one: 'Видалено {n} фото', few: 'Видалено {n} фото', many: 'Видалено {n} фото', other: 'Видалено {n} фото' },
   'Mehr zu dieser Nachricht': 'Більше про це повідомлення',
   'Zur beantworteten Nachricht': 'До цитованого повідомлення',
   'Im Stil zeigen': 'Показати стиль',

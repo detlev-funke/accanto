@@ -1,5 +1,6 @@
 // Messenger-Logik: Konto, Kontakte, Gruppen, Nachrichten, Zustellung, Abgleich eigener Geräte. Kein DOM.
 // Im Arbeitsspeicher liegen je Gespräch die neuesten Nachrichten (nur Text und Links, nie Dateien); ältere schlafen im Store, siehe „Gedächtnis“.
+import { albumRun, isAlbum } from './album.js';
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import * as backup from './backup.js';
 import * as blossom from './blossom.js';
@@ -817,6 +818,11 @@ export class Messenger extends EventTarget {
   hasOlder(id) { return [...this.ways.values()].some(p => p.conv === id && !p.gone && p.n > 0); }
   /** null auch für eine alte, die gerade schläft; in einem offenen Gespräch (hold, messages) sind alle da */
   message(id) { const m = this.msgs.get(id); return m && !m.gone && !m.asleep ? m : null; }
+  /** Die Bilder, die mit diesem zusammen verschickt wurden, soweit sie wach sind; sonst nur die Nachricht selbst */
+  together(id) {
+    const msg = this.message(id), list = msg?.album ? this.#list(msg.conv) : [];
+    return msg?.album ? albumRun(list, list.lastIndexOf(msg), x => x.gone).filter(x => !x.deleted) : msg ? [msg] : [];
+  }
 
   // --- Empfangen ---
   #receive(wrap) {
@@ -1091,6 +1097,7 @@ export class Messenger extends EventTarget {
     const msg = {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : 'text', game, until,
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags),
+      ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
     this.msgs.set(msg.id, msg);
@@ -1245,10 +1252,11 @@ export class Messenger extends EventTarget {
     return this.#post(convId, { kind: TEXT, content: text, tags: tag ? [tag] : [], replyTo, thread });
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
-  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread }, onProgress) {
+  /** album: gemeinsames Merkmal zusammen verschickter Bilder (album.js); saved: Verweis, falls genau diese Datei schon in der Galerie liegt */
+  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
     const enc = await blossom.encryptFile(bytes);
-    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
+    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
     // Kommt die Datei erst später auf einen Server, steht noch nicht fest, auf welchen.
     if (this.blobs.some(b => b.id === hash && (b.late || b.only))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
@@ -1256,7 +1264,8 @@ export class Messenger extends EventTarget {
     if (w && h) tags.push(['dim', `${w}x${h}`]);
     if (duration) tags.push(['duration', String(duration)]);
     if (waveform?.length) tags.push(['waveform', waveform.join(' ')]);
-    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread }), { saved } = this.blobs.find(b => b.id === hash) ?? {};
+    if (isAlbum(album)) tags.push(['album', album]);
+    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
     if (saved) await this.setSaved(msg.id, saved);
     return msg;
   }
@@ -1447,7 +1456,7 @@ export class Messenger extends EventTarget {
     }
     if (this.me !== me) throw new Error('Abgemeldet');
     if (near) {
-      const saved = image && await this.album?.save(image.bytes, image.mime).catch(e => console.warn('Galerie', e.message));
+      const saved = image && (image.saved ?? await this.album?.save(image.bytes, image.mime).catch(e => console.warn('Galerie', e.message)));
       if (!saved) await this.store.put('blobs', { id: hash, data });
       this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
       await this.#setKv('blobs', this.blobs);

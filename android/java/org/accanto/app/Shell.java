@@ -52,6 +52,7 @@ final class Shell {
     if (debug()) Trail.open(app);
     Trail.note("App", "Prozess startet, Version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
     context = new MutableContextWrapper(app);
+    Camera.tidy(app);
     nap = new Nap(this);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);

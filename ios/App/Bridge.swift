@@ -126,7 +126,7 @@ import WebKit
     case "notify.permit": Task { let p = await Notes.permit(); r.ok(["granted": p.granted, "blocked": p.blocked]) }
     case "notify":
       let tag: String = try a.need("tag")
-      Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"))]) }
+      Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"), still: a.all["still"] as? Bool ?? false)]) }
     case "notify.clear": Notes.clear(a.text("tag")); r.ok()
     case "background": radio.keep = try a.need("on"); r.ok()
     default: throw Fail("unknown", "Unbekannter Aufruf: \(method)")

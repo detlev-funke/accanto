@@ -1,0 +1,92 @@
+// Zusammen verschickte Bilder als eine Kachel. Jedes Bild bleibt eine eigene Nachricht mit eigenen Aktionen, Reaktionen und eigenem Zustellstatus.
+import { sameAlbum } from '../core/album.js';
+import { hue, meta, quote, reached, threadChips } from './bubble.js';
+import { fmtDay, fmtTime, h, icon, iconBtn, sheet } from './dom.js';
+import { fileUrl, onceReachable, saveFiles, trusted } from './files.js';
+import { t, tn } from './lang.js';
+import { thumbnails } from './media.js';
+import { askRemove } from './message-actions.js';
+import { dropUpload, retryUpload } from './uploads.js';
+import { allowLoad } from './viewer.js';
+
+const SHOWN = 4;
+const count = n => tn(n, '{n} Bild', '{n} Bilder');
+
+/** Ende der Reihe, die in list an Stelle i beginnt */
+export function albumEnd(list, i) { let end = i + 1; while (sameAlbum(list[end - 1], list[end])) end++; return end; }
+
+/** Je kleiner, desto weiter weg vom Ziel: gescheitert, unterwegs, gesendet, angekommen, gelesen */
+const stage = (msg, m) => ({ failed: -2, pending: -1 })[msg.status] ?? reached(msg, m).all;
+
+/** run: Nachrichten dieser Kachel, ups: ihre Bilder, die noch hochladen (uploads.js) */
+export function albumBubble(run, ups, view, { first, last }) {
+  const { m } = view, live = run.filter(x => !x.deleted), gone = run.length - live.length, head = run[0], mine = !head || head.mine;
+  const all = [...live, ...ups], shown = all.slice(0, SHOWN), more = all.length > SHOWN ? all.length - SHOWN + 1 : 0, failed = ups.filter(u => u.error);
+  const cells = shown.map((x, i) => {
+    const rest = more && i === SHOWN - 1 ? all.slice(i) : [x], reacts = [...new Set(rest.flatMap(y => Object.values(y.reactions ?? {})))].slice(0, 3);
+    return h('div', { class: 'album-cell', role: 'group', 'aria-label': t('{n} von {max}', { n: i + 1, max: all.length }), 'data-item': x.id },
+      x.node ?? view.mediaNode(x, () => picture(x, view), 'album'),
+      rest.length > 1 && h('span', { class: 'album-more' }, h('span', { 'aria-hidden': 'true' }, `+${more}`), h('span', { class: 'visually-hidden' }, tn(more, '{n} weiteres Bild', '{n} weitere Bilder'))),
+      reacts.length > 0 && h('span', { class: 'album-reacts' }, reacts.join('')));
+  });
+  // Unten zählt, was für alle Bilder gilt. Was hinterherhinkt, trägt sein eigenes Zeichen.
+  const worst = live.reduce((a, b) => stage(b, m) < stage(a, m) ? b : a, live[0]);
+  if (mine && live.length > 1) shown.forEach((x, i) => {
+    if (x.status === 'failed') cells[i].append(h('span', { class: 'album-state failed' }, icon('warn', t('Nicht zugestellt'))));
+    else if (x.status === 'pending' && live.some(y => y.status !== 'pending')) cells[i].append(h('span', { class: 'album-state' }, icon('clock', t('Wird gesendet'))));
+  });
+
+  const answers = live.find(x => x.replyTo), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.displayName(head.from);
+  const box = h('div', { class: `bubble ${mine ? 'own' : 'other'} type-image type-album ${failed.length ? 'upload-failed' : ''}` },
+    view.group && !mine && first && h('button', { type: 'button', class: 'msg-name', vars: hue(head.from), onclick: () => view.ctx.go(`contact/${head.from}`) }, name),
+    threadChips(tags, view),
+    answers && quote(m.message(answers.replyTo), answers, view),
+    cells.length > 0 && h('div', { class: 'album', 'data-n': shown.length }, cells),
+    gone > 0 && h('p', { class: 'msg-gone album-gone' }, icon('trash'), tn(gone, '{n} Bild gelöscht', '{n} Bilder gelöscht')),
+    failed.length > 0 && h('div', { class: 'upload-note' }, h('p', {}, icon('warn'), failed[0].error), h('div', { class: 'upload-actions' },
+      h('button', { type: 'button', class: 'chip', onclick: () => failed.forEach(u => retryUpload(view.ctx, u)) }, icon('retry'), t('Wiederholen')),
+      h('button', { type: 'button', class: 'chip', onclick: () => failed.forEach(dropUpload) }, t('Verwerfen')))),
+    head && (live.length ? meta({ ...worst, ts: run.at(-1).ts, editedAt: null }, view) : h('div', { class: 'meta' }, h('time', {}, fmtTime(head.ts)))));
+
+  if (!head) return h('div', { class: 'msg own first last upload' }, h('div', { class: 'msg-line' }, box));
+  return h('div', { class: `msg ${mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': `+${head.id}`, role: 'article', 'aria-label': `${mine ? t('Du') : name}, ${fmtDay(head.ts)} ${fmtTime(head.ts)}, ${count(all.length)}` },
+    h('span', { class: 'swipe-hint' }, icon('reply')),
+    h('div', { class: 'msg-line' }, box, iconBtn('more', t('Mehr zu diesen Bildern'), () => view.albumActions(run), { class: 'icon-btn msg-more' })));
+}
+
+/** Ein Bild der Kachel: lädt, sobald es in die Nähe des Sichtfelds kommt */
+function picture(msg, view) {
+  const el = h('div', { class: 'album-picture' });
+  let turn = 0;
+  const load = el.load = async () => {
+    const mine = ++turn;
+    el.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Bild wird geladen') }));
+    try {
+      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), src: await fileUrl(view.ctx, msg), draggable: 'false' });
+      await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Das Bild lässt sich nicht anzeigen')); });
+      view.loaded.add(msg.id);
+      el.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('Bild groß ansehen'), onclick: () => view.viewAlbum(msg) }, img));
+    } catch (e) {
+      const text = t(e.message);
+      el.replaceChildren(h('button', { type: 'button', class: 'image-ask', title: text, 'aria-label': `${text}. ${t('Nochmal versuchen')}`, onclick: load }, icon('retry')));
+      if (mine < 10) onceReachable(view.ctx, e, load, () => el.isConnected && mine === turn);
+    }
+  };
+  if (trusted(view.ctx, msg) || view.loaded.has(msg.id)) view.observe(el, load);
+  // Von Fremden: Einmal antippen lädt die ganze Kachel, nicht jedes Bild einzeln.
+  else el.append(h('button', { type: 'button', class: 'image-ask', 'aria-label': t('Bilder laden'), onclick: () => {
+    view.albumOf(msg).forEach(allowLoad);
+    for (const x of el.closest('.album').querySelectorAll('.album-picture')) if (!x.querySelector('img')) x.load?.();
+  } }, icon('image'), h('b', {}, t('Laden'))));
+  return el;
+}
+
+/** Alle Bilder der Kachel, auch die hinter „+n“: antippen für eines, darunter, was für alle gilt */
+export function openAlbumActions(view, run) {
+  const { ctx, m } = view, live = run.filter(x => !x.deleted), tiles = thumbnails(ctx);
+  if (!live.length) return askRemove(m, run);
+  const row = (name, label, act, danger) => h('button', { type: 'button', class: `row ${danger ? 'danger' : ''}`, onclick: () => { s.close(); act(); } }, icon(name), h('span', { class: 'grow' }, label));
+  const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.')),
+    h('div', { class: 'grid album-pick' }, live.map(x => tiles.tile(x, () => { s.close(); view.actions(m.message(x.id) ?? x); }))),
+    h('div', {}, row('download', t('Alle sichern'), () => saveFiles(ctx, live)), row('trash', t('Alle löschen'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
+}

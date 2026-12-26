@@ -82,6 +82,19 @@
 .image { width: var(--w); max-width: 100%; aspect-ratio: var(--ar); border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, currentColor 8%, transparent); }
 .image img { display: block; width: 100%; height: 100%; object-fit: cover; } .image-open { display: block; width: 100%; height: 100%; }
 .image-ask { display: grid; gap: 4px; justify-items: center; align-content: center; width: 100%; height: 100%; padding: 12px; font-size: .82rem; text-align: center; line-height: 1.3; }
+/* Mehrere Bilder in einer Kachel */
+.album { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 320px; max-width: 100%; border-radius: 14px; overflow: hidden; }
+.album[data-n="1"] { grid-template-columns: 1fr; } .album[data-n="2"] .album-cell { aspect-ratio: 4 / 5; } .album[data-n="3"] .album-cell:first-child { grid-row: span 2; aspect-ratio: auto; }
+.album-cell { position: relative; aspect-ratio: 1; min-width: 0; overflow: hidden; background: color-mix(in srgb, currentColor 8%, transparent); }
+.album-picture { position: absolute; inset: 0; display: grid; place-items: center; } .album-picture img { display: block; width: 100%; height: 100%; object-fit: cover; } .album-picture > img { position: absolute; inset: 0; opacity: .75; }
+.album-picture .image-open:focus-visible, .album-picture .image-ask:focus-visible { outline-offset: -4px; }
+.album-picture .progress { position: absolute; inset: auto 8px 8px; margin: 0; background: #0006; } .album-picture .progress::after { background: #fff; }
+.album-more { position: absolute; inset: 0; display: grid; place-items: center; background: #0009; color: #fff; font-size: 1.7rem; font-weight: 600; pointer-events: none; }
+.album-state, .album-reacts { position: absolute; bottom: 5px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: #000a; color: #fff; pointer-events: none; } .album-state { right: 5px; } .album-state .icon { width: 15px; height: 15px; } .album-state.failed { background: var(--danger); color: light-dark(#fff, #200); }
+.album-reacts { left: 5px; padding: 0 6px; font-size: .85rem; white-space: nowrap; }
+.album-cell:has(.album-more) .image-ask > * { visibility: hidden; } /* sonst steht die Zahl auf dem Zeichen */
+.album-gone { margin: 6px 8px 0; } .album-pick { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 42dvh; overflow-y: auto; border-radius: 14px; }
+.type-album .upload-note p { max-width: 320px; } .album-cell.flash { animation: flash-in 1.5s ease-out; } @keyframes flash-in { 0%, 45% { opacity: .35; } 100% { opacity: 1; } }
 .spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 20%, transparent); border-top-color: currentColor; animation: spin .9s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
 

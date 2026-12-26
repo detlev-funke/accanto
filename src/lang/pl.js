@@ -299,6 +299,18 @@ export default {
   'Verwerfen': 'Odrzuć',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Zrób zdjęcie',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto nie ma dostępu do aparatu. Zezwól na to w ustawieniach telefonu.',
+  'Mehr zu diesen Bildern': 'Więcej o tych zdjęciach',
+  'Bilder laden': 'Pobierz zdjęcia',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Dotknij zdjęcia, żeby na nie odpowiedzieć, zareagować albo usunąć tylko to jedno.',
+  'Alle sichern': 'Zapisz wszystkie',
+  'Alle löschen': 'Usuń wszystkie',
+  'Alle Bilder löschen?': 'Usunąć wszystkie zdjęcia?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Znikną tylko z tego urządzenia. Inni nadal będą je widzieć.',
+  '{n} Bilder': { one: '{n} zdjęcie', few: '{n} zdjęcia', many: '{n} zdjęć', other: '{n} zdjęcia' },
+  '{n} weitere Bilder': { one: 'Jeszcze {n} zdjęcie', few: 'Jeszcze {n} zdjęcia', many: 'Jeszcze {n} zdjęć', other: 'Jeszcze {n} zdjęcia' },
+  '{n} Bilder gelöscht': { one: 'Usunięto {n} zdjęcie', few: 'Usunięto {n} zdjęcia', many: 'Usunięto {n} zdjęć', other: 'Usunięto {n} zdjęcia' },
   'Mehr zu dieser Nachricht': 'Więcej o tej wiadomości',
   'Zur beantworteten Nachricht': 'Przejdź do cytowanej wiadomości',
   'Im Stil zeigen': 'Pokaż styl',

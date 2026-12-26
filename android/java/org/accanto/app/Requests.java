@@ -40,11 +40,20 @@ final class Requests extends WebChromeClient {
       if (t.startsWith(".")) t = MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1));
       if (t != null && t.contains("/")) types.add(t);
     }
+    if (p.isCaptureEnabled() && types.stream().allMatch(t -> t.startsWith("image/"))) { photo(done); return true; }
     Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.size() == 1 ? types.iterator().next() : "*/*")
         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
     if (types.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
     shell.launch(i, data -> done.onReceiveValue(picked(data)));
     return true;
+  }
+  /** Weil das Recht im Manifest steht (QR-Codes), verlangt Android es auch für die fremde Kamera-App. */
+  private void photo(ValueCallback<Uri[]> done) {
+    shell.ask(new String[]{Manifest.permission.CAMERA}, ok -> {
+      Uri target = ok ? Camera.target(shell.app) : null;
+      if (target == null) { if (!ok) shell.bridge.noCamera(); done.onReceiveValue(null); return; }
+      shell.launch(Camera.intent(target), data -> done.onReceiveValue(Camera.taken(shell.app, target, data != null) ? new Uri[]{target} : null));
+    });
   }
   private static Uri[] picked(Intent data) {
     if (data == null) return null;

@@ -12,25 +12,27 @@ export const onUploads = fn => { listeners.add(fn); return () => listeners.delet
 export const uploading = () => entries.size > 0;
 export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
 
-/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, prepare() → Daten für sendFile bzw. send } */
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, album, prepare() → Daten für sendFile bzw. send }
+ * album: Bilder mit demselben Merkmal zeigt der Chat in einer Kachel (album.js); node ist dann nur das einzelne Bild darin. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
     const entry = { ...job, conv, key: `up-${crypto.randomUUID()}` };
     entry.url = job.preview && URL.createObjectURL(job.preview);
-    entry.node = node(ctx, entry);
+    entry.node = entry.album ? cell(entry) : node(ctx, entry);
     entries.add(entry);
     run(ctx, entry);
   }
   changed();
 }
 
+export { run as retryUpload, drop as dropUpload };
 function run(ctx, entry) {
   entry.show({ progress: 0 });
   const turn = (queues.get(entry.conv) ?? Promise.resolve()).then(async () => {
     if (!entries.has(entry)) return;
     let prime;
     try {
-      const data = await entry.prepare(), to = { replyTo: entry.replyTo, thread: entry.thread };
+      const data = await entry.prepare(), to = { replyTo: entry.replyTo, thread: entry.thread, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
       // Die echte Nachricht meldet sich, bevor sendFile fertig ist: Bild sofort übernehmen, statt es wieder herunterzuladen.
       prime = ({ detail: { type, isNew, message: msg } }) => {
@@ -51,6 +53,18 @@ function drop(entry) {
   changed();
 }
 
+function cell(entry) {
+  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Hochladen'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), img = h('img', { alt: '', src: entry.url });
+  img.onerror = () => img.replaceWith(icon('image'));
+  const el = h('div', { class: 'album-picture' }, img, bar);
+  entry.show = ({ progress = 0, error }) => {
+    bar.hidden = !!error; bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    el.querySelector('.album-state')?.remove();
+    if (error) el.append(h('span', { class: 'album-state failed' }, icon('warn')));
+    if (entry.error !== error) { entry.error = error; changed(); } // Grund und Knöpfe stehen unter der Kachel
+  };
+  return el;
+}
 function node(ctx, entry) {
   const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Hochladen'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), note = h('div', { class: 'upload-note' });
   const parts = {

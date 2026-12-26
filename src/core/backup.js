@@ -65,7 +65,7 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: na
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
 const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find'), type: one('text', 'image', 'audio', 'file', 'game', 'find'), text: str(60_000) }, {
   game: str(20), until: ts, file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
-  via, unread: bool, quiet: bool, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool,
+  via, unread: bool, quiet: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool,
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
 const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello });

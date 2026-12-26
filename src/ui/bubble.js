@@ -23,7 +23,7 @@ export function summary(msg) {
 /** Wird die Nachricht gerade ohne Stil gezeigt? Einzeln umschaltbar, gegenüber der allgemeinen Einstellung. */
 export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
 
-const hue = pubkey => ({ '--h': parseInt(pubkey.slice(0, 6), 16) % 360 });
+export const hue = pubkey => ({ '--h': parseInt(pubkey.slice(0, 6), 16) % 360 });
 
 export function bubble(msg, view, { first, last }) {
   const { m } = view, name = m.displayName(msg.from);
@@ -37,7 +37,7 @@ export function bubble(msg, view, { first, last }) {
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hue(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
-    threads.length > 0 && h('div', { class: 'msg-threads' }, threads.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Thread {tag} öffnen', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`))),
+    threadChips(threads, view),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     body, cards, meta(msg, view, styled, plain));
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
@@ -54,6 +54,8 @@ export function bubble(msg, view, { first, last }) {
     reactions);
 }
 
+export const threadChips = (tags, view) => tags.length > 0 && h('div', { class: 'msg-threads' }, tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Thread {tag} öffnen', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
+
 function content(msg, view) {
   if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
   if (msg.type === 'game') return gameCard(msg, view);
@@ -61,7 +63,7 @@ function content(msg, view) {
   return view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
 }
 
-function quote(original, msg, view) {
+export function quote(original, msg, view) {
   const known = original && !original.deleted;
   return h('button', { type: 'button', class: 'quote', disabled: !original, vars: original ? hue(original.from) : {}, 'aria-label': original ? t('Zur beantworteten Nachricht') : null, onclick: () => view.jump(msg.replyTo) },
     known && h('b', {}, original.mine ? t('Du') : view.m.displayName(original.from)), summary(original));
@@ -76,7 +78,7 @@ function linkCards(links) {
   });
 }
 
-function meta(msg, view, styled, plain) {
+export function meta(msg, view, styled, plain) {
   const el = h('div', { class: 'meta' },
     // Nicht jeder liest Sütterlin oder Tengwar: der Weg zur Klarschrift steht direkt an der Nachricht.
     styled && isCryptic(msg.style) && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? t('Im Stil zeigen') : t('Klar lesen')),

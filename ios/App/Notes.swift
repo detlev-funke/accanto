@@ -12,10 +12,11 @@ import UserNotifications
     if await center.notificationSettings().authorizationStatus == .denied { return (false, true) }
     return ((try? await center.requestAuthorization(options: [.alert, .sound])) ?? false, false)
   }
-  static func show(_ tag: String, _ title: String, _ text: String, _ path: String) async -> Bool {
+  /// still: Dieselbe Meldung zählt nur weiter, ohne Ton.
+  static func show(_ tag: String, _ title: String, _ text: String, _ path: String, still: Bool) async -> Bool {
     if ![.authorized, .provisional].contains(await center.notificationSettings().authorizationStatus) { return false }
     let c = UNMutableNotificationContent()
-    c.title = title; c.body = text; c.threadIdentifier = tag; c.sound = .default; c.userInfo = ["path": path]
+    c.title = title; c.body = text; c.threadIdentifier = tag; c.sound = still ? nil : .default; c.userInfo = ["path": path]
     return (try? await center.add(UNNotificationRequest(identifier: tag, content: c, trigger: nil))) != nil // gleiches tag ersetzt
   }
   /// Ohne tag: alle.
