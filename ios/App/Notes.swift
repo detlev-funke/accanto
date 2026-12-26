@@ -25,9 +25,9 @@ import UserNotifications
 
 private final class Taps: NSObject, UNUserNotificationCenterDelegate {
   func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-    let path = response.notification.request.content.userInfo["path"] as? String ?? ""
+    let path = response.notification.request.content.userInfo["path"] as? String
     DispatchQueue.main.async {
-      MainActor.assumeIsolated { if !path.isEmpty, path.count < 2000 { Shell.shared.bridge.open(path) } }
+      MainActor.assumeIsolated { if let path, path.count < 2000 { Shell.shared.bridge.open(path) } }
       done()
     }
   }
