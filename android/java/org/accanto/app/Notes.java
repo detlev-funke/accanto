@@ -32,11 +32,12 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  static boolean show(Context c, String tag, String title, String text, String path) {
+  /** still: Steht die Meldung schon da, ändert sich nur ihr Text, ohne Ton. */
+  static boolean show(Context c, String tag, String title, String text, String path, boolean still) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
     m.notify(tag, MESSAGE, builder(c, MESSAGES, tag, path).setContentTitle(title).setContentText(text)
-        .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).build());
+        .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }
   /** Ohne tag: alle Nachrichten; die Dauer-Benachrichtigung des Dienstes bleibt. */

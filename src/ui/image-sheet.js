@@ -2,8 +2,8 @@
 import { fmtSize, h, icon, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
 
-/** onSend(files, encode) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
-export function openImageSheet({ m, platform }, files, onSend) {
+/** onClose läuft, wenn das Blatt ohne Senden zugeht. onSend(files, encode, stufe) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
+export function openImageSheet({ m, platform }, files, onSend, onClose) {
   files = [...files];
   let list = files, quality = platform.QUALITIES.some(q => q.id === m.settings.imageQuality) ? m.settings.imageQuality : 'hd', closed = false;
   const urls = new Map(list.map(f => [f, URL.createObjectURL(f)]));
@@ -37,7 +37,7 @@ export function openImageSheet({ m, platform }, files, onSend) {
     const chosen = quality;
     m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
-    onSend(list, file => encode(file, chosen));
+    onSend(list, file => encode(file, chosen), chosen);
   } });
 
   function show() {
@@ -63,7 +63,7 @@ export function openImageSheet({ m, platform }, files, onSend) {
 
   const s = sheet(h('div', { class: 'stack' }, strip, h('fieldset', { class: 'qualities' }, h('legend', { class: 'muted small' }, list.length > 1 ? t('Qualität für alle Bilder') : t('Qualität')), options.map(o => o.el)), hint, send), {
     title: list.length > 1 ? t('Bilder senden') : t('Bild senden'),
-    onclose: () => { closed = true; urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
+    onclose: () => { closed = true; if (!sent) onClose?.(); urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
   });
   show();
   // Die gewählte Stufe zuerst, damit sie beim Senden meist schon fertig ist.

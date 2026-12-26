@@ -297,6 +297,18 @@ export default {
   'Verwerfen': 'Scarta',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Scatta una foto',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto non può usare la fotocamera. Consentilo nelle impostazioni del telefono.',
+  'Mehr zu diesen Bildern': 'Altro su queste foto',
+  'Bilder laden': 'Carica foto',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Tocca una foto per rispondere, reagire o eliminare solo quella.',
+  'Alle sichern': 'Salva tutte',
+  'Alle löschen': 'Elimina tutte',
+  'Alle Bilder löschen?': 'Eliminare tutte le foto?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Spariscono solo da questo dispositivo. Gli altri continuano a vederle.',
+  '{n} Bilder': { one: '{n} foto', many: '{n} di foto', other: '{n} foto' },
+  '{n} weitere Bilder': { one: 'Un’altra foto', many: 'Altri {n} di foto', other: 'Altre {n} foto' },
+  '{n} Bilder gelöscht': { one: '{n} foto eliminata', many: '{n} di foto eliminate', other: '{n} foto eliminate' },
   'Mehr zu dieser Nachricht': 'Altro su questo messaggio',
   'Zur beantworteten Nachricht': 'Vai al messaggio originale',
   'Im Stil zeigen': 'Mostra lo stile',

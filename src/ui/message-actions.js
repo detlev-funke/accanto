@@ -39,17 +39,19 @@ function pickReaction(react) {
   const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('Reagieren') });
 }
 
-function askRemove(m, msg) {
+/** list: eine Nachricht oder die Bilder einer Kachel */
+export function askRemove(m, list) {
+  const msgs = [list].flat();
   const remove = everyone => async () => {
     s.close();
-    try { await m.remove(msg.id, { everyone }); } catch (e) { toast(t(e.message)); }
+    try { for (const x of msgs) if (!everyone || !x.deleted) await m.remove(x.id, { everyone }); } catch (e) { toast(t(e.message)); }
   };
-  const all = msg.mine && !msg.deleted;
+  const all = msgs[0].mine && msgs.some(x => !x.deleted);
   const s = sheet(h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, all ? t('Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
+    h('p', { class: 'muted' }, all ? t('Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.') : msgs.length > 1 ? t('Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
     all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Für alle löschen')),
     h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, t('Nur bei mir löschen')),
-    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title: t('Nachricht löschen?') });
+    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title: msgs.length > 1 ? t('Alle Bilder löschen?') : t('Nachricht löschen?') });
 }
 
 const SWIPE = 56, HOLD = 450;
@@ -57,19 +59,20 @@ const SWIPE = 56, HOLD = 450;
 export function attachGestures(root, { open, reply }) {
   let press = null, held = false;
   const row = e => e.target.closest?.('.msg[data-id]');
+  const itemOf = (e, el) => e.target.closest('[data-item]')?.dataset.item ?? el.dataset.id; // in einer Kachel zählt das Bild unter dem Finger
   const end = () => {
     if (!press) return;
     clearTimeout(press.timer);
     press.el.classList.remove('swiping'); press.el.style.removeProperty('--dx');
     press = null;
   };
-  const openHeld = el => { end(); held = true; swallowClick(); navigator.vibrate?.(12); open(el.dataset.id); };
+  const openHeld = (el, item) => { end(); held = true; swallowClick(); navigator.vibrate?.(12); open(item); };
 
   root.addEventListener('pointerdown', e => {
     held = false; end();
     const el = row(e);
     if (!el || e.pointerType === 'mouse' || e.target.closest('input')) return;
-    press = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, timer: setTimeout(() => openHeld(el), HOLD) };
+    press = { el, item: itemOf(e, el), id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, timer: setTimeout(() => openHeld(el, press.item), HOLD) };
   });
   root.addEventListener('pointermove', e => {
     if (press?.id !== e.pointerId) return;
@@ -88,10 +91,10 @@ export function attachGestures(root, { open, reply }) {
   });
   root.addEventListener('pointerup', e => {
     if (press?.id !== e.pointerId) return;
-    const { el, dx, swipe } = press;
+    const { el, item, dx, swipe } = press;
     end(); el.classList.remove('ready');
     if (swipe) held = true;
-    if (dx >= SWIPE) { navigator.vibrate?.(12); reply(el.dataset.id); }
+    if (dx >= SWIPE) { navigator.vibrate?.(12); reply(item); }
   });
   root.addEventListener('pointercancel', end);
   root.addEventListener('contextmenu', e => {
@@ -100,7 +103,7 @@ export function attachGestures(root, { open, reply }) {
     // Mit der Maus bleiben Links und markierter Text beim Menü des Browsers.
     if (!el || (e.pointerType === 'mouse' && (e.target.closest('a') || !getSelection().isCollapsed))) return;
     e.preventDefault();
-    e.pointerType === 'touch' ? openHeld(el) : open(el.dataset.id);
+    e.pointerType === 'touch' ? openHeld(el, itemOf(e, el)) : open(itemOf(e, el));
   });
   // Nach dem Wischen soll der Klick darunter nichts auslösen.
   root.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);

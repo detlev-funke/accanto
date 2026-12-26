@@ -51,15 +51,28 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
 export const primeFile = (id, blob) => cache.set(id, Promise.resolve(URL.createObjectURL(blob)));
 
 /** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
-export async function saveFile(ctx, msg) {
-  try {
+export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
+export async function saveFiles(ctx, list) {
+  let inGallery = false;
+  try { for (const msg of list) {
     const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
     if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
       if (!saved) await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime));
-      return toast(t('In der Galerie gesichert'));
+      inGallery = true; continue;
     }
     await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime);
-  } catch (e) { toast(t(e.message)); }
+  } } catch (e) { return toast(t(e.message)); }
+  if (inGallery) toast(t('In der Galerie gesichert'));
+}
+
+/**
+ * Mit der Kamera aufgenommen: Verschickt kommt das Foto, so wie es ist, in die Galerie, sonst bleibt nichts davon. Liefert den Verweis oder null.
+ * Android legt es schon beim Aufnehmen dorthin, überall sonst liegt es bis hierher nur im Speicher.
+ */
+export async function settlePhoto({ platform: { native, gallery } }, file, keep) {
+  if (native?.photo) return native.photo(keep);
+  if (!keep || await gallery.state() !== 'ready') return null;
+  return gallery.save(fileName({ ts: Date.now() / 1000, file: { mime: file.type } }), new Uint8Array(await file.arrayBuffer()), file.type);
 }
 
 /** Bilder von Fremden weder laden noch sichern: das verriete die IP und füllte die Galerie. */

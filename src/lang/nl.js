@@ -297,6 +297,18 @@ export default {
   'Verwerfen': 'Weggooien',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Foto maken',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto mag je camera niet gebruiken. Sta het toe in de instellingen van je telefoon.',
+  'Mehr zu diesen Bildern': 'Meer over deze foto’s',
+  'Bilder laden': 'Foto’s laden',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Tik op een foto om erop te antwoorden, te reageren of alleen die te verwijderen.',
+  'Alle sichern': 'Alles opslaan',
+  'Alle löschen': 'Alles verwijderen',
+  'Alle Bilder löschen?': 'Alle foto’s verwijderen?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Ze verdwijnen alleen van dit apparaat. De anderen zien ze nog steeds.',
+  '{n} Bilder': { one: '{n} foto', other: '{n} foto’s' },
+  '{n} weitere Bilder': { one: 'Nog {n} foto', other: 'Nog {n} foto’s' },
+  '{n} Bilder gelöscht': { one: '{n} foto verwijderd', other: '{n} foto’s verwijderd' },
   'Mehr zu dieser Nachricht': 'Meer over dit bericht',
   'Zur beantworteten Nachricht': 'Naar het beantwoorde bericht',
   'Im Stil zeigen': 'In stijl tonen',

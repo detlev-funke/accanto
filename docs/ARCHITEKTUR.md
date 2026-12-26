@@ -51,6 +51,10 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 
 **Bilder** liegen nur in der Galerie des Handys. Empfangene kommen direkt dorthin, gesendete, sobald jemand in der Nähe sie holen könnte; die App merkt sich den Verweis und verschlüsselt bei Bedarf mit demselben Schlüssel neu (`messenger.album`, `#blobData`). Zum Anzeigen gibt es nur einen Zwischenspeicher im Arbeitsspeicher, und Abrufe vom Dateiserver umgehen den Browser-Cache.
 
+**Kamera** (`composer.js`, `files.js` `settlePhoto`): Ein Dateifeld mit `capture`. In der Android-Hülle öffnet `Requests` dafür die Kamera-App, die über `Camera` direkt nach „Bilder/Accanto“ schreibt; eine Kopie in der App gibt es nie. Abgebrochen oder im Bildblatt verworfen, löscht `photo {keep: false}` den Eintrag wieder. Browser und iPhone halten das Foto nur im Speicher; verschickt, kommt es unverändert in den Galerie-Ordner, falls es einen gibt.
+
+**Kachel** (`core/album.js`, `ui/album.js`): Zusammen verschickte Bilder bleiben einzelne Nachrichten mit gemeinsamem Tag `["album", <16 Hex-Zeichen>]`. Zusammengefasst wird nur beim Anzeigen: direkt aufeinanderfolgende Bilder derselben Person mit demselben Merkmal, höchstens eine Stunde auseinander. Ältere Fassungen übergehen den Tag und zeigen sie einzeln. `m.together(id)` liefert die Reihe für Liste und Benachrichtigung; dort zählt eine Meldung mit (`still`), statt für jedes Bild zu klingeln.
+
 **Nicht einfrieren** (Android): Chromium friert eine unsichtbare Seite nach 60 Sekunden ein, auch mit laufendem Hintergrunddienst. Die WebView meldet ihm deshalb immer „sichtbar“ (`Shell.Page`). Ob jemand hinsieht, sagt die Hülle; `native.js` überschreibt damit `document.hidden` und löst `visibilitychange` aus. `Pulse.java` fragt die Seite jede Minute und lädt sie neu, wenn sie im Hintergrund zweimal nicht antwortet.
 
 **Ablaufprotokoll** (`src/core/trace.js`, `src/ui/trail.js`, `Trail.java`): In Debug-Fassungen schreiben Seite und Hülle in dieselbe Datei, was wann warum geschah: Sichtbarkeit, Einfrieren, Schlafen, Anwahl, Verbindungen, Server, Weg jeder Nachricht und Datei. Nur Kürzel, nie Inhalte, Namen oder Schlüssel (`test/trace.test.mjs`). `node dev/protokoll.mjs` holt es von allen angeschlossenen Handys, gleicht die Uhren ab und mischt es zu einer Zeitleiste. Im Browser: `localStorage.protokoll = '1'`, dann steht es in der Konsole.
@@ -108,7 +112,7 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
 { id, conv, from /*pubkey hex*/, mine, ts /*Sekunden*/, kind: 'text' | 'file',
   text, style: {id, size, ink, paper} | null,
   tags: ['urlaub'],          // Threads, kleingeschrieben, ohne #
-  replyTo: id | null,
+  replyTo: id | null, album /*nur bei zusammen verschickten Bildern*/,
   file: { url, mime, size, name, w, h, duration, waveform /*[0..100]*/, x, key, nonce } | null,
   type: 'text' | 'image' | 'audio' | 'file' | 'game' | 'find', until /*nur find*/,
   saved: 'dateiname.jpg' | null,   // Name im Galerie-Ordner

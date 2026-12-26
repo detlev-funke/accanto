@@ -12,9 +12,9 @@ const HOUR = 3600, FOREVER = 9_999_999_999;
 export function startNotices(ctx, native, up) {
   const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Ohne Text steht nur da, von wem etwas kam. */
-  const tell = (conv, title, text, plain) => {
+  const tell = (conv, title, text, plain, still) => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`).catch(() => {});
+    native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still).catch(() => {});
   };
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
     if (type !== 'message') return;
@@ -22,7 +22,8 @@ export function startNotices(ctx, native, up) {
     const conv = m.conversation(msg.conv);
     if (!msg.unread || msg.gone || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Meldung', () => `für ${cut(msg.id)}${conv.muted ? ', stumm' : ''}`);
-    tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m)}`, t('Neue Nachricht'));
+    const n = m.together(msg.id).length; // mehrere Bilder auf einmal: eine Meldung, die mitzählt, statt für jedes zu klingeln
+    tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1);
   });
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type === 'sparked' && !looking()) { const text = t('{name} hat dir auch zugewunken.', { name: name(e.conv) }); tell(e.conv, t('Ihr habt euch gefunden'), text, text); }

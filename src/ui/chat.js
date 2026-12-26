@@ -1,4 +1,5 @@
 // Chat-Bildschirm: Kopf, Thread-Leiste, Verlauf und Eingabe. Dieselbe Ansicht zeigt den ganzen Chat oder einen Hashtag-Thread.
+import { albumEnd, albumBubble, openAlbumActions } from './album.js';
 import { farText } from './area.js';
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
@@ -16,6 +17,7 @@ import { starters } from './starters.js';
 import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
+import { sameAlbum } from '../core/album.js';
 import { openViewer } from './viewer.js';
 
 const PAGE = 60, GROUP_GAP = 300;
@@ -36,6 +38,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const notes = conv.peers[0] === m.me.pubkey;
 
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null;
+  const tiles = new Map(); // Bild → Schlüssel der Kachel, in der es steckt
   const nodes = new Map(), versions = new Map(), media = new Map();
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
   const ghost = createGhost(ctx, id, tag);
@@ -56,10 +59,13 @@ export function render(root, { id, tag, msgId }, ctx) {
     observe(el, fn) { el.onseen = fn; seen.observe(el); },
     onSight(el, fn) { el.onseen = fn; sight.observe(el); },
     // Medien überleben das Neuzeichnen einer Blase, sonst flackern Bilder und die Wiedergabe bricht ab.
-    mediaNode(msg, build) { const k = `${msg.id} ${trusted(ctx, msg)}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
+    mediaNode(msg, build, kind = '') { const k = `${msg.id} ${trusted(ctx, msg)} ${kind}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
     openTag: other => other === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(other)}`),
     jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Nachricht nicht verfügbar')),
     actions: msg => openActions(view, msg, { reply: x => composer?.reply(x), edit: x => composer?.edit(x), togglePlain: view.togglePlain }),
+    albumOf: msg => { const i = all.findIndex(x => x.id === msg.id); if (i < 0) return [msg]; let from = i; while (sameAlbum(all[from - 1], all[from])) from--; return all.slice(from, albumEnd(all, from)); },
+    viewAlbum: msg => { const images = view.albumOf(msg).filter(x => !x.deleted); openViewer(ctx, images, images.findIndex(x => x.id === msg.id)); },
+    albumActions: run => openAlbumActions(view, run),
     togglePlain(msg) { plain.has(msg.id) ? plain.delete(msg.id) : plain.add(msg.id); touch(msg.id); paint(); },
     viewImage(msg) {
       const images = everything.filter(x => x.type === 'image' && !x.deleted && (trusted(ctx, x) || view.loaded.has(x.id)));
@@ -73,18 +79,23 @@ export function render(root, { id, tag, msgId }, ctx) {
   function paint() {
     const at = anchor ? all.findIndex(x => x.id === anchor.id) : -1, recent = Math.max(0, all.length - PAGE);
     from = at >= 0 ? Math.min(at, recent) : recent; // was vor der ersten gezeigten einsortiert wird (fremde Uhr geht nach), gehört mit ins Bild
+    while (sameAlbum(all[from - 1], all[from])) from--; // keine Kachel durchschneiden
     anchor = all[from] ?? null;
-    const wanted = []; let day = '';
-    for (let i = from; i < all.length; i++) {
-      const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[i + 1];
+    const wanted = [], waiting = new Set(uploadsFor(id, tag)); let day = '';
+    tiles.clear();
+    const take = album => { const list = album ? [...waiting].filter(u => u.album === album) : []; list.forEach(u => waiting.delete(u)); return list; };
+    for (let i = from, end; i < all.length; i = end) {
+      end = albumEnd(all, i);
+      const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
-      const first = !joins(before, msg) || i === from, last = !joins(msg, after);
+      const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), ups = msg.mine && !after ? take(msg.album) : [];
+      if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last })); continue; }
       wanted.push([msg.id, `${first} ${last} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last })]);
     }
-    for (const up of uploadsFor(id, tag)) wanted.push([up.key, '', () => up.node]);
+    for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
     if (!wanted.length) wanted.push(['empty', '', emptyHint]);
 
-    const ref = stick ? null : topVisible(), refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
+    let ref = stick ? null : topVisible(); const refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
     const keys = new Set(wanted.map(w => w[0]));
     for (const [k, { el }] of nodes) if (!keys.has(k)) { el.remove(); nodes.delete(k); }
     let cursor = timeline.firstChild;
@@ -99,9 +110,15 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (cursor === el) cursor = el.nextSibling; else timeline.insertBefore(el, cursor);
     }
     if (stick) settle();
-    else if (nodes.has(ref)) scroller.scrollTop += nodes.get(ref).el.getBoundingClientRect().top - refTop;
+    else if (nodes.has(ref = keyOf(ref))) scroller.scrollTop += nodes.get(ref).el.getBoundingClientRect().top - refTop;
     showDown();
   }
+  function tile(key, run, ups, ends) {
+    for (const x of run) tiles.set(x.id, key);
+    return [key, `${ends.first} ${ends.last} ${epoch} ${run.map(x => `${x.id} ${versions.get(x.id) ?? 0}`)} ${ups.map(u => `${u.key} ${u.error ?? ''}`)}`, () => albumBubble(run, ups, view, ends)];
+  }
+  /** Unter welchem Schlüssel steht eine Nachricht gerade? Sie kann inzwischen in einer Kachel stecken. */
+  const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;
   const joins = (a, b) => a && b && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
   function topVisible() {
     const top = scroller.getBoundingClientRect().top;
@@ -141,9 +158,9 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (i < 0) return toast(t('Nachricht nicht verfügbar'));
     stick = false;
     if (i < from + 5) { anchor = all[Math.max(0, i - 20)]; paint(); }
-    const { el } = nodes.get(mid);
+    const { el } = nodes.get(keyOf(mid)), lit = el.querySelector(`[data-item="${mid}"]`) ?? el;
     el.scrollIntoView({ block: 'center' });
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    lit.classList.remove('flash'); void lit.offsetWidth; lit.classList.add('flash');
     showDown();
   }
 
@@ -220,7 +237,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   }
   function requestBar() {
     const who = conv.group ? m.groupCreator(id) : id, name = m.displayName(who);
-    const accept = () => m.acceptConversation(id);
+    const accept = async () => { await m.acceptConversation(id); ctx.saveOpenImages(); }; // was bis eben von Fremden kam, darf jetzt in die Galerie
     const block = async () => {
       if (!await confirmSheet({ title: t('{name} blockieren?', { name }), text: conv.group ? t('Du bekommst nichts mehr von dieser Person und verlässt die Gruppe.') : t('Du bekommst nichts mehr von dieser Person. Sie erfährt davon nichts.'), ok: t('Blockieren'), danger: true })) return;
       await m.block(who); if (conv.group) await m.deleteConversation(id);
@@ -251,8 +268,8 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
-  const byId = fn => mid => { const msg = m.message(mid); if (msg) fn(msg); };
-  attachGestures(timeline, { open: byId(view.actions), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
+  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg) fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder
+  attachGestures(timeline, { open: byId((msg, all) => all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
   const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };
   root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);

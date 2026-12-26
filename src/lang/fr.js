@@ -297,6 +297,18 @@ export default {
   'Verwerfen': 'Abandonner',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Prendre une photo',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto n’a pas le droit d’utiliser ta caméra. Autorise-la dans les paramètres de ton téléphone.',
+  'Mehr zu diesen Bildern': 'Plus sur ces photos',
+  'Bilder laden': 'Charger les photos',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Touche une photo pour y répondre, y réagir ou ne supprimer que celle-ci.',
+  'Alle sichern': 'Tout enregistrer',
+  'Alle löschen': 'Tout supprimer',
+  'Alle Bilder löschen?': 'Supprimer toutes les photos ?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Elles disparaissent uniquement de cet appareil. Les autres les voient toujours.',
+  '{n} Bilder': { one: '{n} photo', many: '{n} de photos', other: '{n} photos' },
+  '{n} weitere Bilder': { one: '{n} photo de plus', many: '{n} de photos de plus', other: '{n} photos de plus' },
+  '{n} Bilder gelöscht': { one: '{n} photo supprimée', many: '{n} de photos supprimées', other: '{n} photos supprimées' },
   'Mehr zu dieser Nachricht': 'Plus sur ce message',
   'Zur beantworteten Nachricht': 'Aller au message d’origine',
   'Im Stil zeigen': 'Voir le style',

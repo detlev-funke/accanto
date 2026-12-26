@@ -296,6 +296,18 @@ export default {
   'Verwerfen': 'Discard',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Take a photo',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.',
+  'Mehr zu diesen Bildern': 'More about these photos',
+  'Bilder laden': 'Load photos',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Tap a photo to reply, react or delete just that one.',
+  'Alle sichern': 'Save all',
+  'Alle löschen': 'Delete all',
+  'Alle Bilder löschen?': 'Delete all photos?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'They only disappear from this device. Everyone else can still see them.',
+  '{n} Bilder': { one: '{n} photo', other: '{n} photos' },
+  '{n} weitere Bilder': { one: '{n} more photo', other: '{n} more photos' },
+  '{n} Bilder gelöscht': { one: '{n} photo deleted', other: '{n} photos deleted' },
   'Mehr zu dieser Nachricht': 'More about this message',
   'Zur beantworteten Nachricht': 'Go to the original message',
   'Im Stil zeigen': 'Show style',

@@ -70,7 +70,10 @@ export const native = bridge ? {
   /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); },
   share: text => call('share', { text }),
-  notify: (tag, title, text, path) => call('notify', { tag, title, text, path }), clear: tag => call('notify.clear', { tag }),
+  /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
+  photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
+  /** still: Steht die Meldung schon da, ändert sich nur ihr Text. */
+  notify: (tag, title, text, path, still = false) => call('notify', { tag, title, text, path, still }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
   /** Nur auf dem iPhone, dessen WebView keine Codes lesen kann: ein eigenes Bild der Hülle. Liefert den Text oder null bei Abbruch. */
   scan: bridge.qr ? async signal => {

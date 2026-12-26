@@ -299,6 +299,18 @@ export default {
   'Verwerfen': 'Vazgeç',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Fotoğraf çek',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'Accanto’nun kamera izni yok. Telefonunun ayarlarından izin ver.',
+  'Mehr zu diesen Bildern': 'Bu fotoğraflarla ilgili seçenekler',
+  'Bilder laden': 'Fotoğrafları indir',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Yanıtlamak, tepki vermek ya da yalnızca birini silmek için bir fotoğrafa dokun.',
+  'Alle sichern': 'Hepsini kaydet',
+  'Alle löschen': 'Hepsini sil',
+  'Alle Bilder löschen?': 'Tüm fotoğraflar silinsin mi?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Fotoğraflar yalnızca bu cihazdan silinir. Diğerleri görmeye devam eder.',
+  '{n} Bilder': { one: '{n} fotoğraf', other: '{n} fotoğraf' },
+  '{n} weitere Bilder': { one: '{n} fotoğraf daha', other: '{n} fotoğraf daha' },
+  '{n} Bilder gelöscht': { one: '{n} fotoğraf silindi', other: '{n} fotoğraf silindi' },
   'Mehr zu dieser Nachricht': 'Bu mesajla ilgili seçenekler',
   'Zur beantworteten Nachricht': 'Yanıtlanan mesaja git',
   'Im Stil zeigen': 'Stiliyle göster',

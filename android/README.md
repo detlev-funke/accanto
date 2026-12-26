@@ -24,7 +24,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Shell` | Einmal je Prozess: WebView, Brücke, Funk. Überlebt das Fenster, solange der Dienst läuft |
 | `MainActivity` | Fenster, Ränder, Tastatur, Antworten auf Rückfragen |
 | `Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
-| `Pages`, `Assets`, `Requests` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
+| `Pages`, `Assets`, `Requests`, `Camera` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
@@ -83,6 +83,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Zurück schließt Blatt, Bild und Gespräch, zuletzt geht die App in den Hintergrund
 - [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
 - [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
+- [ ] Foto aufnehmen und senden: liegt einmal in „Bilder/Accanto“. In der Kamera abbrechen, das Bildblatt schließen, das Recht ablehnen: Dort bleibt nichts, und die App erklärt das fehlende Recht
 - [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch

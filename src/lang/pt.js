@@ -297,6 +297,18 @@ export default {
   'Verwerfen': 'Descartar',
 
   // --- Nachrichten ---
+  'Foto aufnehmen': 'Tirar foto',
+  'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.': 'O Accanto não pode usar a sua câmera. Permita nas configurações do celular.',
+  'Mehr zu diesen Bildern': 'Mais sobre estas fotos',
+  'Bilder laden': 'Carregar fotos',
+  'Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.': 'Toque em uma foto para responder, reagir ou apagar só essa.',
+  'Alle sichern': 'Salvar todas',
+  'Alle löschen': 'Apagar todas',
+  'Alle Bilder löschen?': 'Apagar todas as fotos?',
+  'Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.': 'Elas somem só deste aparelho. Os outros continuam vendo.',
+  '{n} Bilder': { one: '{n} foto', many: '{n} de fotos', other: '{n} fotos' },
+  '{n} weitere Bilder': { one: 'Mais {n} foto', many: 'Mais {n} de fotos', other: 'Mais {n} fotos' },
+  '{n} Bilder gelöscht': { one: '{n} foto apagada', many: '{n} de fotos apagadas', other: '{n} fotos apagadas' },
   'Mehr zu dieser Nachricht': 'Mais sobre esta mensagem',
   'Zur beantworteten Nachricht': 'Ir para a mensagem original',
   'Im Stil zeigen': 'Mostrar o estilo',

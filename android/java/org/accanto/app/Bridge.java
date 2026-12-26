@@ -63,6 +63,7 @@ final class Bridge implements Radio.Events, Place.Events {
     });
   }
   void open(String path) { emit(json("t", "open", "path", path), true); }
+  void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
@@ -134,12 +135,13 @@ final class Bridge implements Radio.Events, Place.Events {
         file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d))); break;
       }
       case "gallery.read": { String uri = a.getString("uri"); file(r, () -> Gallery.read(shell.app, uri)); break; }
+      case "photo": { boolean keep = a.getBoolean("keep"); file(r, () -> json("uri", Camera.settle(shell.app, keep))); break; }
       case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
-        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");
-        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path)))); break;
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still");
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still)))); break;
       }
       case "notify.clear": { String tag = a.optString("tag"); ui(r, () -> { Notes.clear(shell.app, tag); r.ok(null); }); break; }
       case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { BackgroundService.set(shell.app, on); r.ok(null); }); break; }

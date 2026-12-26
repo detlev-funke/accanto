@@ -1,4 +1,5 @@
 // Eingabe: Text, Stil, Emojis, Anhänge und Sprachnotizen.
+import { newAlbum } from '../core/album.js';
 import { replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
@@ -6,6 +7,7 @@ import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast 
 import { createLiveNote } from './drafts.js';
 import { emojiPanel } from './emoji-picker.js';
 import { pickGame } from './game.js';
+import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { createStyleBar } from './style-bar.js';
@@ -22,7 +24,7 @@ const isImage = f => f.type.startsWith('image/');
 /** on: { sent() } */
 export function createComposer({ ctx, conv, tag, on }) {
   const { m, platform } = ctx, key = `${conv.id}/${tag ?? ''}`;
-  let style = null, replyTo = null, editing = null, parked = null, recorder = null, dead = false;
+  let style = null, replyTo = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Aufbau ---
   const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); } });
@@ -41,10 +43,13 @@ export function createComposer({ ctx, conv, tag, on }) {
   const styleBtn = iconBtn('style', t('Stil dieser Nachricht'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
   const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Bilder auswählen'), onchange: () => picked(images, addFiles) });
+  // Android erreicht die Kamera über die Hülle (Requests.java), sonst öffnet sie der Browser selbst
+  const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Foto aufnehmen'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
+  const cameraBtn = touch.matches && iconBtn('camera', t('Foto aufnehmen'), () => { choosing = true; camera.click(); }, keep);
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
   const recording = h('div', { class: 'recording', hidden: true });
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, emojiBtn, styleBtn), sendBtn);
-  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, row, recording, images, files);
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn), sendBtn);
+  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -128,15 +133,20 @@ export function createComposer({ ctx, conv, tag, on }) {
     enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, replyTo: i ? null : id })));
     on.sent();
   }
-  function addFiles(list) {
+  /** photo: eben mit der Kamera aufgenommen und noch nicht in der Galerie des Nutzers */
+  function addFiles(list, { photo } = {}) {
     stopEditing();
     const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
-    if (pics.length) openImageSheet(ctx, pics, (chosen, encode) => {
-      const jobs = chosen.map(f => ({ kind: 'image', preview: f, prepare: () => encode(f) })), text = outgoing();
+    if (pics.length) choosing = true;
+    if (pics.length) openImageSheet(ctx, pics, (chosen, encode, quality) => {
+      choosing = false;
+      const kept = photo && settlePhoto(ctx, photo, true).catch(e => { toast(t(e.message)); return null; }), album = chosen.length > 1 ? newAlbum() : undefined;
+      const prepare = async f => { const data = await encode(f), saved = quality === 'original' && await kept; return saved ? { ...data, saved } : data; };
+      const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, prepare: () => prepare(f) })), text = outgoing();
       // Getippter Text folgt den Bildern als eigene Nachricht.
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const id = replyTo; restore(null); replyTo = id; }
       submit(jobs);
-    });
+    }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Kamera', e.message)); });
     else if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest));
   }
   function sendFiles(list) {
@@ -171,7 +181,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   }
 
   restore(drafts.get(key));
-  const mine = writing = () => !!(field.value || replyTo || editing || recorder);
+  const mine = writing = () => !!(field.value || replyTo || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
