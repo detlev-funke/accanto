@@ -16,6 +16,15 @@ test('Zahlen auf der Datenschutzseite stimmen mit dem Code überein', () => {
   for (const lat of [0, 40.4, 52.5]) assert.ok(Math.abs(distance(region({ lat, lon: 0 }), region({ lat: lat + .1, lon: 0 })) - 11_100) < 200);
 });
 
+test('Was auf dem Gerät verschlossen ist und wer das Protokoll bekommt', () => {
+  const sealed = read('src/core/sealed.js'), backup = read('src/core/backup.js');
+  assert.match(text, /!native \|\| native\.safe\.failed \?/, 'ohne Schlüsselbund muss der andere Satz erscheinen');
+  assert.match(sealed, /SECRET = \{ contacts: \['keys', '_funk', '_once'\], groups: \['key'\] \}/);
+  assert.equal(backup.match(/\bsk: secret/g).length, 3, 'neuer geheimer Schlüssel in der Datenbank? Dann gehört er auch in sealed.js'); // Konto, _funk, _once
+  const manifest = read('android/AndroidManifest.xml'); assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /<provider android:name="\.LogFile"[^>]*android:exported="false"/);
+  assert.match(read('ios/App/Safe.swift'), /ThisDeviceOnly/);
+});
+
 test('Kein Tracking: Ins Netz gehen nur Relays, Datei-Server und eigene Dateien', () => {
   const net = all.filter(f => /\bfetch\(|new WebSocket|XMLHttpRequest\(|sendBeacon|EventSource|HttpURLConnection|URLSession|SSLSocketFactory/.test(read(f)));
   assert.deepEqual(net.sort(), ['android/java/org/accanto/link/Ear.java', 'src/core/blossom.js', 'src/core/relay.js', 'src/ui/emoji-picker.js']); // Ear hört an denselben Relays mit, emoji-picker lädt src/data

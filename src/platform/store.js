@@ -52,5 +52,6 @@ export class IdbStore {
     return result(this.#table('messages', 'readonly').index('way').getAll(IDBKeyRange.bound(from ? [way, from.ts] : [way], [way, []])));
   }
   marked(mark) { return result(this.#table('messages', 'readonly').index('marks').getAll(mark)); }
-  async clear() { for (const table of Object.keys(TABLES)) await result(this.#table(table, 'readwrite').clear()); }
+  /** Alles auf einmal: Geht die App dabei aus, ist entweder noch alles da oder nichts mehr. */
+  clear() { return new Promise((resolve, reject) => { const tx = this.db.transaction(Object.keys(TABLES), 'readwrite'); tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error); for (const table of Object.keys(TABLES)) tx.objectStore(table).clear(); }); }
 }

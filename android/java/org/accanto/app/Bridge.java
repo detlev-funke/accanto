@@ -36,7 +36,7 @@ final class Bridge implements Radio.Events, Place.Events {
 
   private final Shell shell;
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final ExecutorService files = Executors.newSingleThreadExecutor();
+  private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(); // Schlüssel für sich: Der Start wartet nicht auf ein Bild
   private final ArrayDeque<String> waiting = new ArrayDeque<>();
   private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
   private boolean ready;
@@ -62,6 +62,8 @@ final class Bridge implements Radio.Events, Place.Events {
       waiting.add(s);
     });
   }
+  /** Jemand hat in der Daueranzeige auf „Stopp“ getippt. Schläft die Seite, erfährt sie es beim nächsten ready. */
+  void stopped() { emit(json("t", "background", "on", false), true); }
   void open(String path) { emit(json("t", "open", "path", path), true); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
@@ -85,7 +87,7 @@ final class Bridge implements Radio.Events, Place.Events {
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug()));
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app)));
       main.post(() -> {
         if (r.from != page.get()) return;
         ready = true; hold = false;
@@ -142,7 +144,20 @@ final class Bridge implements Radio.Events, Place.Events {
         ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path)))); break;
       }
       case "notify.clear": { String tag = a.optString("tag"); ui(r, () -> { Notes.clear(shell.app, tag); r.ok(null); }); break; }
-      case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { BackgroundService.set(shell.app, on); r.ok(null); }); break; }
+      case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { Memo.stopped(shell.app, false); BackgroundService.set(shell.app, on); r.ok(null); }); break; }
+      case "words": ui(r, () -> { if (Memo.words(shell.app, a)) { Notes.renamed(shell.app); BackgroundService.renamed(); } r.ok(null); }); break;
+      case "look": {
+        String mode = a.getString("mode");
+        if (!List.of("auto", "light", "dark").contains(mode)) throw new Fail("args", "Unbekannte Ansicht.");
+        ui(r, () -> { shell.look(mode); r.ok(null); }); break;
+      }
+      case "log.share": {
+        if (!shell.debug()) throw new Fail("unknown", "Diese Fassung schreibt kein Protokoll.");
+        files.execute(() -> attempt(r, () -> { Trail.copy(LogFile.file(shell.app)); ui(r, () -> { shell.shareLog(); r.ok(null); }); })); break;
+      }
+      case "safe.seal": { String text = a.getString("text"); keys.execute(() -> attempt(r, () -> r.ok(json("sealed", Safe.seal(text))))); break; }
+      case "safe.open": { String sealed = a.getString("sealed"); keys.execute(() -> attempt(r, () -> r.ok(json("text", Safe.open(sealed))))); break; }
+      case "safe.forget": keys.execute(() -> attempt(r, () -> { Safe.forget(); r.ok(null); })); break;
       default: throw new Fail("unknown", "Unbekannter Aufruf: " + method);
     }
   }

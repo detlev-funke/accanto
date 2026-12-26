@@ -1,4 +1,4 @@
-/* Grundfarben, Typografie und gemeinsame Bausteine. Hell/Dunkel folgt dem System. */
+/* Grundfarben, Typografie und gemeinsame Bausteine. Hell/Dunkel folgt dem System oder der Wahl in den Einstellungen (src/ui/look.js). */
 @font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700-ext.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 
@@ -28,6 +28,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
+:root[data-look=light] { color-scheme: light; } :root[data-look=dark] { color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body { font: 16px/1.4 var(--body); color: var(--ink); background: var(--bg); }

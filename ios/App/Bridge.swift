@@ -99,6 +99,12 @@ import WebKit
     }
   }
 
+  /// Die Keychain kann warten lassen, deshalb nicht auf dem Haupt-Thread, aber der Reihe nach.
+  private static let line = DispatchQueue(label: "accanto.schluessel")
+  private func keys(_ r: Reply, _ work: @escaping @Sendable () throws -> [String: String]) {
+    Self.line.async { let result = Result { try work() }; Task { @MainActor in switch result { case .success(let v): r.ok(v); case .failure(let e): r.fail(e) } } }
+  }
+
   private func run(_ method: String, _ a: Args, _ r: Reply) throws {
     let radio: Radio = shell.radio
     switch method {
@@ -128,6 +134,12 @@ import WebKit
       let tag: String = try a.need("tag")
       Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"))]) }
     case "notify.clear": Notes.clear(a.text("tag")); r.ok()
+    case "look":
+      guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "Unbekannte Ansicht.") }
+      Look.current = look; r.ok()
+    case "safe.seal": let text: String = try a.need("text"); keys(r) { ["sealed": try Safe.seal(text)] }
+    case "safe.open": let sealed: String = try a.need("sealed"); keys(r) { ["text": try Safe.open(sealed)] }
+    case "safe.forget": keys(r) { try Safe.forget(); return [:] }
     case "background": radio.keep = try a.need("on"); r.ok()
     default: throw Fail("unknown", "Unbekannter Aufruf: \(method)")
     }
