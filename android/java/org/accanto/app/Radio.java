@@ -433,6 +433,8 @@ final class Radio {
       conn.link.start();
     }
     void up() { over = true; dials.remove(this); for (Result<Integer> r : results) r.ok(conn.number); next(); }
+    /** Drüben wurde mitten im Aufbau aufgelegt: Platz machen, sonst blockiert die Anwahl bis zur Frist alle anderen. */
+    void refused() { central = null; conn = null; fail("unseen", "Die Gegenseite hat aufgelegt."); }
     /** Fehler 133 & Co. sind bei Android alltäglich: mit neuem Client und etwas Zufall (falls beide einander anwählen) noch einmal. */
     void lost(int status) {
       if (over) return;
@@ -535,7 +537,7 @@ final class Radio {
       rouse();
       if (announced) events.closed(number, link.silent(), link.dismissed());
       if (link.dismissed()) later(250, seen::retell); // near.js wählt erst wieder, wenn danach noch ein Signal kommt
-      else if (dial != null) dial.lost(-1);
+      if (dial != null) if (link.dismissed()) dial.refused(); else dial.lost(-1);
     }
   }
 

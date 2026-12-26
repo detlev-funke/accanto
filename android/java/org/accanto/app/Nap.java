@@ -80,7 +80,7 @@ final class Nap implements Ears.Owner {
     if (now - since >= longest || slowAt > 0 && now >= slowAt || missed && strangers.take(now)) { hold(); wake("Zeit"); return; }
     shell.radio.turn();
     Ears e = ears;
-    if (e != null) new Thread(e::ping, "accanto-ping").start();
+    if (e != null) e.ping();
     schedule();
   }
 }

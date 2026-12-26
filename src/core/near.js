@@ -15,7 +15,7 @@ import { bytesToHex, bytesToUtf8, concatBytes, hexToBytes, randomBytes, utf8ToBy
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 8000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
-const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
+const MAX_DIALS = 2, ALL_DIALS = 4, SILENT = 3000, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const QUICK = 1000, FAREWELL = 200, SOON = 20_000; // nach einem Abschied und am Feuer springt die andere Seite früher ein
 const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
@@ -178,7 +178,7 @@ export class Near {
   }
   #dial(id, x) {
     const now = Date.now();
-    if (x.busy || x.stranger || x.next > now || this.#dials >= MAX_DIALS || x.at < x.quiet) return; // quiet: verabschiedet, erst ein neues Signal zählt
+    if (x.busy || x.stranger || x.next > now || this.#full(now) || x.at < x.quiet) return; // quiet: verabschiedet, erst ein neues Signal zählt
     // Ein Funke kann auch die Kennung eines anderen nennen. Ihm glaube ich erst, wenn ich ihn darunter selbst erreicht habe.
     if ([...this.#links.values()].some(l => l.id === id && (!l.spark || l.dialed === id || x.owner === l.conv))) return;
     // Einer wählt: die kleinere Kennung. Klappt das nicht, irgendwann auch die andere.
@@ -191,15 +191,19 @@ export class Near {
     }
     if (!this.#within(this.#dialed, DIALS_PER_MINUTE)) return; // ein Gerät mit ständig neuer Kennung soll keinen Akku kosten
     x.busy = true; this.#dials++; log('Nähe', () => `wähle ${id.slice(0, 4)}${x.owner ? ` (${who(x.owner)})` : ''}, Versuch ${x.tries + 1}`);
-    const turn = this.id, done = (ok, unseen) => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (unseen) x.next = now + 1000; else if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
+    const turn = this.id, done = (ok, unseen) => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; this.#later(() => this.#next(), 5); if (unseen) x.next = now + 1000; else if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
     this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, e => { log('Nähe', `Anwahl ${id.slice(0, 4)} gescheitert: ${e?.message}`); if (this.on && turn) done(false, e?.code === 'unseen'); });
   }
+  /** Wer schon länger schweigt, belegt keinen Platz: Nach Aus und An ist die alte Kennung tot, und die neue soll nicht auf sie warten. */
+  #full(now) { return this.#dials >= ALL_DIALS || [...this.#ids.values()].filter(x => x.busy && now - x.at < SILENT).length >= MAX_DIALS; }
   /** So lange überlasse ich der kleineren Kennung das Anwählen. Kurz, wenn gerade ein Kontakt gegangen ist (Aus und An: neue Kennung) oder nur wenige am Feuer sitzen. */
   #patience(id, x) {
     if ([...this.#links.values()].some(l => l.radio === id || l.id === id || !l.out && !l.id && !l.radio)) return ESCALATE; // steht vermutlich schon, von drüben angewählt
     const now = Date.now(), back = x.first >= this.#left && now - this.#left < SOON;
     return back || this.fire && [...this.#ids.values()].filter(i => now - i.at < 10_000).length <= 6 ? QUICK : ESCALATE;
   }
+  /** Ein Platz ist frei: Wer eben noch gesendet hat, muss nicht auf sein nächstes Signal warten. */
+  #next() { const now = Date.now(); for (const [id, x] of [...this.#ids].reverse()) if (now - x.at < SILENT && !this.#full(now)) this.#dial(id, x); }
   /** Neu anwählen, sobald die Pause um ist, ohne auf das nächste Signal zu warten */
   #retry(id, x, ms) {
     x.next = Date.now() + ms;
@@ -230,6 +234,7 @@ export class Near {
     this.#links.delete(l.link); clearTimeout(l.timer);
     log('Nähe', () => `Verbindung ${l.link} weg: ${l.conv ? who(l.conv) : 'fremd'}${l.spark ? ', Funke' : ''}, ${l.double ? 'doppelt' : silent ? 'verstummt' : bye ? 'drüben aufgelegt' : 'zu oder abgerissen'}${l.conv && this.has(l.conv) ? ', eine andere steht noch' : ''}`);
     if (bye && l.conv && !l.spark && !l.double && !this.has(l.conv)) { this.#left = Date.now(); const x = this.#ids.get(l.id); if (x) x.quiet = this.#left + FAREWELL; }
+    else if (bye && !l.known && this.#ids.has(l.id)) this.#ids.get(l.id).quiet = Date.now() + FAREWELL; // mitten in der Begrüßung gegangen: auch dann zählt erst ein neues Signal
     if (silent && this.#ids.has(l.id)) this.#ids.get(l.id).first = 0; // drüben merkt es niemand, also wähle ich, egal wer die kleinere Kennung hat
     const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);

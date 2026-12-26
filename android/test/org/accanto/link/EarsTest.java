@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Mithören an einem echten Relay (dev/server.mjs). Aufruf durch test/mithoeren.test.mjs: Zeilen hinein, Zeilen heraus. */
 public final class EarsTest {
   public static void main(String[] args) throws Exception {
+    Ear.forbidden = Thread.currentThread(); // wie der Hauptthread unter Android
     AtomicInteger news = new AtomicInteger();
     Ears ears = new Ears(List.of(args[0].split(",")), List.of(args[1]), args[2], new Ears.Owner() {
       @Override public void ready(int live) { say("bereit " + live); }

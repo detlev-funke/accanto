@@ -70,8 +70,10 @@ final class Shell {
   /** Warum der Prozess zuletzt endete */
   private String lastEnd() {
     if (Build.VERSION.SDK_INT < 30) return "";
-    List<ApplicationExitInfo> l = app.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 1);
-    return l.isEmpty() ? "" : ", zuletzt beendet: Grund " + l.get(0).getReason() + " vor " + (System.currentTimeMillis() - l.get(0).getTimestamp()) / 1000 + " s (" + l.get(0).getDescription() + ")";
+    // Der Darsteller der WebView ist ein eigener Prozess mit eigenem Eintrag; gemeint ist die App selbst
+    for (ApplicationExitInfo x : app.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 10)) if (app.getPackageName().equals(x.getProcessName()))
+      return ", zuletzt beendet: Grund " + x.getReason() + (x.getReason() == ApplicationExitInfo.REASON_CRASH ? " ABSTURZ" : "") + " vor " + (System.currentTimeMillis() - x.getTimestamp()) / 1000 + " s (" + x.getDescription() + ")";
+    return "";
   }
   /** Bildschirm und Tiefschlaf fürs Protokoll */
   private void watchDevice() {

@@ -35,9 +35,11 @@ public final class Ears {
     for (String url : relays) ears.add(new Ear(this, url, filters, slow));
   }
   public void start() { for (Ear e : ears) { Thread t = new Thread(e, "accanto-relay"); t.setDaemon(true); t.start(); } }
-  public void close() { synchronized (this) { closed = true; } for (Ear e : ears) e.close(); }
-  public void again() { for (Ear e : ears) e.again(); }
-  public void ping() { for (Ear e : ears) e.ping(); }
+  /** close, again und ping kehren sofort zurück und dürfen vom Hauptthread kommen. Je Relay ein eigener Thread: Ein hängendes hält die anderen nicht auf. */
+  public void close() { synchronized (this) { closed = true; } for (Ear e : ears) e.end(); work(Ear::close); }
+  public void again() { work(Ear::again); }
+  public void ping() { work(Ear::ping); }
+  private void work(java.util.function.Consumer<Ear> task) { for (Ear e : ears) { Thread t = new Thread(() -> task.accept(e), "accanto-relay-ruf"); t.setDaemon(true); t.start(); } }
   /** Seit ready kam etwas Neues. */
   public synchronized boolean stirred() { return stirred; }
   /** Nicht länger auf stumme Relays warten. */

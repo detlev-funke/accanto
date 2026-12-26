@@ -20,16 +20,31 @@ final class Trail {
   private static final ExecutorService writer = Executors.newSingleThreadExecutor();
   private static volatile File dir;
 
-  static void open(Context c) { dir = c.getFilesDir(); }
+  static void open(Context c) {
+    dir = c.getFilesDir();
+    Thread.UncaughtExceptionHandler usual = Thread.getDefaultUncaughtExceptionHandler();
+    Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try { crash(t, e); } catch (Throwable ignored) { /* der Absturz selbst zählt */ } if (usual != null) usual.uncaughtException(t, e); });
+  }
+  /** Sofort und auf diesem Thread, der Prozess endet gleich. Nur Art und Fundstellen: In der Meldung einer Ausnahme könnten Inhalte stehen. */
+  private static void crash(Thread t, Throwable e) {
+    StringBuilder s = new StringBuilder("ABSTURZ in ").append(t.getName());
+    for (int depth = 0; e != null && depth < 4; e = e.getCause(), depth++) {
+      s.append(depth == 0 ? ": " : " | Ursache: ").append(e.getClass().getName());
+      StackTraceElement[] at = e.getStackTrace();
+      for (int i = 0, own = 0; i < at.length && own < 6; i++) if (i < 3 || at[i].getClassName().startsWith("org.accanto")) { s.append(" < ").append(at[i].getClassName().replaceAll(".*\\.", "")).append('.').append(at[i].getMethodName()).append(':').append(at[i].getLineNumber()); if (i >= 3) own++; }
+    }
+    write(dir, stamp(System.currentTimeMillis()) + " App: " + s + "\n");
+  }
+  private static String stamp(long at) { return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT).format(new Date(at)); }
 
   static void note(String area, String text) {
     Log.i("Accanto" + area, text);
     File d = dir;
     if (d == null) return;
     long at = System.currentTimeMillis();
-    writer.execute(() -> write(d, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT).format(new Date(at)) + " " + area + ": " + text.replace('\n', ' ') + "\n"));
+    writer.execute(() -> write(d, stamp(at) + " " + area + ": " + text.replace('\n', ' ') + "\n"));
   }
-  private static void write(File d, String line) {
+  private static synchronized void write(File d, String line) {
     File f = new File(d, "protokoll.txt");
     if (f.length() > MAX && !f.renameTo(new File(d, "protokoll-alt.txt"))) return;
     try (FileOutputStream o = new FileOutputStream(f, true)) { o.write(line.getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException e) { Log.w("Accanto", "Protokoll: " + e.getClass().getSimpleName()); }

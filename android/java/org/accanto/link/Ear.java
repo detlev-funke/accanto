@@ -58,11 +58,15 @@ final class Ear implements Runnable {
       }
     }
   }
+  static volatile Thread forbidden; // nur für den Test: auf diesem Thread darf nichts ins Netz
+  private static void check() { if (Thread.currentThread() == forbidden) throw new IllegalStateException("Netz auf dem Hauptthread"); }
+  void end() { closed = true; }
+  /** Auch das Schließen schreibt bei TLS noch ins Netz: nie auf dem Hauptthread, Android bricht sonst ab. Aufrufe kommen deshalb über Ears.work */
   void close() { closed = true; shut(); synchronized (this) { notifyAll(); } }
   /** Neues Netz: Die alte Verbindung taugt nichts mehr. */
   void again() { shut(); synchronized (this) { pause = PAUSE / 5; notifyAll(); } }
   void ping() { try { send(9, new byte[0]); } catch (IOException | RuntimeException e) { shut(); } }
-  private void shut() { Socket s; synchronized (this) { s = socket; socket = null; out = null; } if (s != null) try { s.close(); } catch (IOException ignored) { } }
+  private void shut() { check(); Socket s; synchronized (this) { s = socket; socket = null; out = null; } if (s != null) try { s.close(); } catch (IOException | RuntimeException ignored) { } }
 
   private DataInputStream in;
 
@@ -166,6 +170,7 @@ final class Ear implements Runnable {
     return b;
   }
   private synchronized void send(int op, byte[] data) throws IOException {
+    check();
     if (out == null) throw new IOException("zu");
     byte[] mask = new byte[4]; new SecureRandom().nextBytes(mask);
     java.io.ByteArrayOutputStream f = new java.io.ByteArrayOutputStream(data.length + 14);
