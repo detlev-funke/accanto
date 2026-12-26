@@ -1,6 +1,7 @@
 package org.accanto.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Build;
@@ -17,6 +18,7 @@ public final class MainActivity extends Activity {
   private FrameLayout frame;
   private Shell shell;
 
+  @Override protected void attachBaseContext(Context base) { super.attachBaseContext(base); Memo.dress(this, base); }
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     shell = Shell.get(this);

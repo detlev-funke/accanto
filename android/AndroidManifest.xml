@@ -53,6 +53,8 @@
         <data android:scheme="https" android:host="detlev-funke.github.io" android:pathPrefix="/accanto/" />
       </intent-filter>
     </activity>
+    <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
+    <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />
     <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location" />
   </application>
 </manifest>

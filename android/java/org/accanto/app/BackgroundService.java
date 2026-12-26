@@ -12,6 +12,7 @@ import android.util.Log;
 public final class BackgroundService extends Service {
   private static BackgroundService running;
   private static boolean wanted;
+  static final String STOP = "org.accanto.stop";
 
   static boolean isRunning() { return running != null; }
 
@@ -23,9 +24,18 @@ public final class BackgroundService extends Service {
     catch (IllegalStateException e) { throw new Bridge.Fail("background", "Das geht nur, solange die App offen ist."); }
   }
 
+  /** Die Texte der Daueranzeige haben sich geändert. */
+  static void renamed() { if (running != null) Notes.refresh(running); }
+
   @Override public IBinder onBind(Intent i) { return null; }
 
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    if (intent != null && STOP.equals(intent.getAction())) {
+      wanted = false;
+      Shell.get(this).stopped();
+      stop();
+      return START_NOT_STICKY;
+    }
     try {
       // Bis Android 11 braucht die Bluetooth-Suche im Hintergrund zusätzlich den Diensttyp Standort
       int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (Build.VERSION.SDK_INT < 31 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);

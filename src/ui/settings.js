@@ -2,6 +2,7 @@
 import { openBackup } from './backup.js';
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { t } from './lang.js';
+import { lookName, pickLook } from './look.js';
 import { galleryChanged, guard, langName, live, page, pickLang, section, topBar, unlockGallery } from './parts.js';
 
 // Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
@@ -25,6 +26,7 @@ export function render(root, _params, ctx) {
     h('span', { class: 'grow' }, t(q.label), h('span', { class: 'block muted small' }, t(q.hint))),
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(t(e.message))) }), h('span', { class: 'tick' }, icon('check'))));
 
+  const looks = h('span', { class: 'block muted small' }, lookName());
   root.append(topBar(ctx, t('Einstellungen')), page(
     section(t('Mein Name'), h('p', { class: 'muted small' }, t('Nur deine Kontakte und Gruppen sehen ihn.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save)),
     section(t('Dafür brenne ich'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Ansehen und ergänzen'), h('span', { class: 'block muted small' }, t('Was du gern tust und magst. Deine Kontakte können es sehen.'))), icon('next')))),
@@ -41,6 +43,7 @@ export function render(root, _params, ctx) {
     section(t('Galerie'), boxes.gallery),
     section(t('Darstellung'), h('div', { class: 'rows' },
       h('button', { class: 'row', onclick: pickLang }, icon('globe'), h('span', { class: 'grow' }, t('Sprache'), h('span', { class: 'block muted small' }, langName()))),
+      h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Hell oder dunkel'), looks)),
       toggle('plainStyles', t('Alles in klarer Schrift'), t('Zeigt Nachrichten anderer ohne ihre Schriftstile.')),
       toggle('emoticons', t('Emoticons umwandeln'), t('Macht aus :) beim Schreiben ein Emoji.')))),
     section(t('Privatsphäre'), h('div', { class: 'rows' },
@@ -116,8 +119,8 @@ export function render(root, _params, ctx) {
   if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['contacts'], drawBlocked)];
-  return () => { offs.forEach(off => off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
+  const offs = [live(ctx, ['relays', 'settings'], drawServers), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  return () => { offs.forEach(off => off && off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
 }
 
 async function showSecret(m) {

@@ -1,5 +1,5 @@
 // „Über Accanto“ und Datenschutz. Jede Aussage hier ist am Code belegt; Fundstellen stehen in docs/ARCHITEKTUR.md unter „Datenschutzseite“.
-import { h, icon, sheet } from './dom.js';
+import { h, icon, sheet, toast } from './dom.js';
 import { date, t } from './lang.js';
 import { logo, page, section, topBar } from './parts.js';
 
@@ -11,7 +11,15 @@ function version(ctx) {
   return built && built < performance.timeOrigin - 60_000 ? t('Stand: {date}', { date: date(built / 1000, { dateStyle: 'long' }) }) : '';
 }
 
+/** Nur in Fassungen der Hülle, die ein Ablaufprotokoll schreiben. Verschickt wird erst, was jemand im Teilen-Menü auswählt. */
+function shareLog(native) {
+  const go = h('button', { class: 'btn primary wide', onclick: async () => { go.disabled = true; try { await native.shareLog(); s.close(); } catch (e) { toast(t(e.message)); go.disabled = false; } } }, t('Teilen'));
+  const s = sheet(h('div', { class: 'stack' }, h('p', {}, t('Eine Textdatei: wann Accanto sich verbunden, gesendet und geschlafen hat, dazu Handymodell und Android-Version.')),
+    h('p', {}, t('Inhalte, Namen und Schlüssel stehen nicht darin. Du suchst aus, wer sie bekommt.')), go), { title: t('Protokoll teilen') });
+}
+
 export function render(root, _params, ctx) {
+  const { native } = ctx.platform;
   root.append(topBar(ctx, t('Über Accanto')), page(
     h('div', { class: 'stack' }, h('div', { class: 'wordmark about-mark' }, logo(), h('h2', {}, 'Accanto')),
       h('p', {}, t('„Accanto“ ist italienisch und heißt „nebenan“. Die App ist für Menschen, die dir nah sind oder es werden könnten: private Chats, in denen jede Nachricht ihre eigene Schrift haben darf.')),
@@ -20,7 +28,8 @@ export function render(root, _params, ctx) {
     h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next'))),
-    h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).'))));
+    h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).')),
+    native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
 }
 
 export function renderPrivacy(root, _params, ctx) { root.append(topBar(ctx, t('Datenschutz')), page(privacy(ctx.platform))); }
@@ -33,12 +42,14 @@ function privacy({ native }) {
   return [
     part(t('Kurz gesagt'), t('Lesen kannst deine Nachrichten nur du und wem du schreibst. Accanto fragt weder nach Telefonnummer noch nach E-Mail-Adresse, zeigt keine Werbung und wertet nicht aus, was du tust.')),
     part(t('Auf deinem Gerät'),
-      t('Dein Schlüssel, deine Kontakte und dein Verlauf liegen auf diesem Gerät. Accanto verschlüsselt sie dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.'),
+      !native || native.safe.failed ? t('Dein Schlüssel, deine Kontakte und dein Verlauf liegen auf diesem Gerät. Accanto verschlüsselt sie dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.')
+        : t('Dein geheimer Schlüssel und die Schlüssel deiner Chats liegen verschlossen auf diesem Gerät. Öffnen kann sie nur Accanto mithilfe des Schlüsselbunds deines Handys.'),
+      native && !native.safe.failed && t('Kontakte und Verlauf verschlüsselt Accanto dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.'),
       native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
-      native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy.')),
+      native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),
     part(t('Auf den Servern'),
       t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Auch deine Kontakte, Gruppen, To-dos und dein Tagebuch liegen dort, verschlüsselt, damit du sie auf einem neuen Gerät wiederbekommst.'),
       t('Bilder, Aufnahmen und Dateien verschlüsselt dein Gerät, bevor sie auf einen Datei-Server gehen.'),

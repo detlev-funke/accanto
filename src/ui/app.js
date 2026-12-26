@@ -1,4 +1,5 @@
 // Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
+import { Locked, SealedStore } from '../core/sealed.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
@@ -24,6 +25,8 @@ import * as home from './home.js';
 import * as info from './info.js';
 import * as intro from './intro.js';
 import { loadLang, t } from './lang.js';
+import * as locked from './locked.js';
+import { tellLook } from './look.js';
 import * as media from './media.js';
 import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
@@ -100,7 +103,17 @@ async function start() {
     const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !ctx.platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
     if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto ist schon offen')), h('p', {}, t('Schließ das andere Fenster und lade neu.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Neu laden')))); app.dataset.pane = 'main'; return; }
   }
-  ctx.m = await new NamedMessenger({ store: await IdbStore.open(), defaults: local }).start();
+  let store = await IdbStore.open();
+  if (ctx.platform.native) {
+    tellLook(ctx.platform.native);
+    store = new SealedStore(store, ctx.platform.native.safe);
+    try { await store.unlock(); } catch (e) {
+      if (!(e instanceof Locked)) throw e;
+      console.warn('Schlüsselbund', e.cause?.message); app.dataset.pane = 'main';
+      return locked.render(main, store, e);
+    }
+  }
+  ctx.m = await new NamedMessenger({ store, defaults: local }).start();
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
@@ -128,6 +141,10 @@ async function startNative(native) {
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
   startNotices(ctx, native, up);
+  // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
+  const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
+  native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
+  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {
@@ -138,6 +155,7 @@ async function startNative(native) {
   m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
   if ((await up).debug) { startTrail(native.log); watchState(m); }
   await m.useRadio(native.radio);
+  if ((await up).stopped) await stopped();
   if (m.settings.background) await native.background(true);
   watchIdle(ctx);
 }

@@ -45,7 +45,7 @@ import WebKit
     return w
   }
 
-  /// Der Kontoschlüssel liegt in der IndexedDB und soll nicht in Sicherungen landen (wie allowBackup=false bei Android).
+  /// Kontakte und Verlauf liegen in der IndexedDB und sollen nicht in Sicherungen landen (wie allowBackup=false bei Android).
   private func keepOutOfBackup() {
     guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
     var folder = library.appendingPathComponent("WebKit", isDirectory: true), values = URLResourceValues()

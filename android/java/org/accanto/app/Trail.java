@@ -3,6 +3,7 @@ package org.accanto.app;
 import android.content.Context;
 import android.util.Log;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -22,6 +23,7 @@ final class Trail {
 
   static void open(Context c) {
     dir = c.getFilesDir();
+    if (LogFile.file(c).delete()) note("App", "Abschrift vom letzten Teilen entfernt");
     Thread.UncaughtExceptionHandler usual = Thread.getDefaultUncaughtExceptionHandler();
     Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try { crash(t, e); } catch (Throwable ignored) { /* der Absturz selbst zählt */ } if (usual != null) usual.uncaughtException(t, e); });
   }
@@ -43,6 +45,16 @@ final class Trail {
     if (d == null) return;
     long at = System.currentTimeMillis();
     writer.execute(() -> write(d, stamp(at) + " " + area + ": " + text.replace('\n', ' ') + "\n"));
+  }
+  /** Beide Dateien hintereinander, die ältere zuerst: So bekommt der Empfänger einen festen Stand, während hier weitergeschrieben wird. */
+  static synchronized void copy(File to) throws java.io.IOException {
+    try (FileOutputStream out = new FileOutputStream(to)) {
+      byte[] b = new byte[65536];
+      for (String name : new String[]{"protokoll-alt.txt", "protokoll.txt"}) {
+        File f = new File(dir, name);
+        if (f.exists()) try (FileInputStream in = new FileInputStream(f)) { for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n); }
+      }
+    }
   }
   private static synchronized void write(File d, String line) {
     File f = new File(d, "protokoll.txt");

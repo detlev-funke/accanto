@@ -180,6 +180,15 @@ async function* linesOf(stream) {
 /** Nach einem abgebrochenen Einspielen (App ging aus) liegt nur ein Teil da; der muss weg, bevor jemand neu anfängt. */
 export const tidy = async store => { if (await store.get('kv', HALF)) await store.clear(); };
 
+/** Nur der geheime Schlüssel aus einer Sicherung; am Gerät ändert sich nichts. */
+export async function secretOf(bytes, password) {
+  const stream = await open(bytes, password);
+  try {
+    for await (const line of linesOf(stream)) { const parts = JSON.parse(line); if (parts?.[0] === 'account') { const row = checked(...parts); if (row !== BAD) return row.sk; } }
+  } catch { /* unten */ }
+  throw new Error(BROKEN);
+}
+
 /** Spielt eine Sicherung in einen leeren Store. Klappt es nicht ganz, bleibt er leer. */
 export async function unpack(store, bytes, password) {
   const stream = await open(bytes, password), kv = {}, wait = new Map();
@@ -189,7 +198,7 @@ export async function unpack(store, bytes, password) {
     for await (const line of linesOf(stream)) {
       const parts = JSON.parse(line), [table, x] = Array.isArray(parts) ? parts : [], row = checked(table, x);
       if (row === BAD) continue;
-      if (Object.hasOwn(KV, table)) { kv[table] = row; continue; }
+      if (Object.hasOwn(KV, table)) { kv[table] = row; if (table === 'account') store.use?.(row); continue; } // use: sealed.js verschließt die folgenden Zeilen damit
       if (!wait.has(table)) wait.set(table, []);
       if (wait.get(table).push(row) >= BATCH) await flush(table);
     }

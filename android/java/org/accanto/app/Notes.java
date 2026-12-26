@@ -16,14 +16,18 @@ final class Notes {
 
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);
-    if (m.getNotificationChannel(MESSAGES) == null) {
-      NotificationChannel a = new NotificationChannel(MESSAGES, "Nachrichten", NotificationManager.IMPORTANCE_HIGH);
-      NotificationChannel b = new NotificationChannel(BACKGROUND, "Im Hintergrund erreichbar", NotificationManager.IMPORTANCE_LOW);
-      b.setShowBadge(false);
-      m.createNotificationChannel(a); m.createNotificationChannel(b);
-    }
+    if (m.getNotificationChannel(MESSAGES) == null) channels(c, m);
     return m;
   }
+  private static void channels(Context c, NotificationManager m) {
+    NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Nachrichten"), NotificationManager.IMPORTANCE_HIGH);
+    NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Im Hintergrund erreichbar"), NotificationManager.IMPORTANCE_LOW);
+    b.setShowBadge(false);
+    m.createNotificationChannel(a); m.createNotificationChannel(b);
+  }
+  /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
+  static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
+  static void refresh(Context c) { manager(c).notify(SERVICE, background(c)); }
 
   private static Notification.Builder builder(Context c, String channel, String tag, String path) {
     Intent open = new Intent(c, MainActivity.class).setIdentifier(tag).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -45,7 +49,8 @@ final class Notes {
 
   static Notification background(Context c) {
     manager(c);
-    return builder(c, BACKGROUND, "", null).setContentTitle("Accanto ist erreichbar").setContentText("Nachrichten kommen auch im Hintergrund an.")
+    return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
+        .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stopp"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
         .setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
   }
 }

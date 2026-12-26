@@ -68,7 +68,13 @@ export const native = bridge ? {
   staysAwake: !bridge.qr,
   async ready() { const info = await call('ready'); native.radio.state = info.radio; native.version = info.version; native.debug = !!info.debug; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
   /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
-  log: (area, text) => { call('log', { area, text }).catch(() => {}); },
+  log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
+  /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */
+  safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
+  /** auto, light oder dark: Ränder und Leisten der Hülle */
+  look: mode => call('look', { mode }),
+  /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
+  words: words => call('words', words),
   share: text => call('share', { text }),
   /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,

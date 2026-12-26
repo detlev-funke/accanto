@@ -32,7 +32,8 @@ function done({ native }, name, size) {
     h('button', { class: 'btn primary wide', onclick: () => s.close() }, t('Fertig'))), { title: t('Gesichert') });
 }
 
-export function openRestore({ m }) {
+/** restore(bytes, kennwort), text: für locked.js, sonst kommt alles aus der Datei. */
+export function openRestore({ m, restore = (bytes, pass) => m.restore(bytes, pass), text = t('Kontakte, Verlauf und Einstellungen kommen zurück. Bilder und Dateien lädt Accanto nach, solange sie noch auf den Servern liegen.') }) {
   let file = null;
   const pick = h('input', { type: 'file', hidden: true, 'aria-label': t('Sicherungsdatei auswählen'), onchange: () => { file = pick.files[0] ?? file; pick.value = ''; draw(); } });
   const chosen = h('span', { class: 'grow address' }), choose = h('button', { type: 'button', class: 'btn wide', onclick: () => pick.click() }, icon('file'), chosen);
@@ -46,9 +47,9 @@ export function openRestore({ m }) {
       try {
         if (file.size > MAX) throw new Error(t('Das ist keine Sicherung von Accanto.'));
         let bytes; try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { throw new Error(t('Die Datei ließ sich nicht lesen. Wähle sie noch einmal aus.')); }
-        await m.restore(bytes, pass.input.value); // danach zeigt app.js die App und schließt das Blatt
+        await restore(bytes, pass.input.value); // danach zeigt app.js die App und schließt das Blatt
       } catch (err) { console.warn('Sicherung', err.message); error.textContent = t(err.message); busy = false; draw(); }
     },
-  }, h('p', { class: 'muted' }, t('Kontakte, Verlauf und Einstellungen kommen zurück. Bilder und Dateien lädt Accanto nach, solange sie noch auf den Servern liegen.')), choose, pick, pass.el, error, go), { title: t('Aus Sicherung wiederherstellen') });
+  }, h('p', { class: 'muted' }, text), choose, pick, pass.el, error, go), { title: t('Aus Sicherung wiederherstellen') });
   draw();
 }

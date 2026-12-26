@@ -193,6 +193,14 @@ final class Shell {
   void share(String text) throws Bridge.Fail {
     if (!start(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))) throw new Bridge.Fail("failed", "Teilen hat nicht geklappt.");
   }
+  void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Teilen hat nicht geklappt."); }
+  void look(String mode) { Memo.look(app, mode, window); }
+  /** „Stopp“ in der Daueranzeige: Schläft die Seite, hört auch die Hülle auf zuzuhören. Beim nächsten Öffnen startet sie neu. */
+  void stopped() {
+    Trail.note("App", "Hintergrundbetrieb in der Daueranzeige gestoppt");
+    Memo.stopped(app, true);
+    if (web == null) { nap.awake(); radio.stop(null); } else bridge.stopped();
+  }
   void appSettings() { start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null))); }
 
   // ---- Fenster ----
