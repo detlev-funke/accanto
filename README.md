@@ -47,6 +47,11 @@ Bauen, Funkformat und Prüfliste für echte Handys: [android/README.md](android/
 
 `ios/` ist dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft, siehe [ios/README.md](ios/README.md). `src/core` kennt weder DOM noch Browser, die Brücke zu den Hüllen steckt in `src/platform/native.js`. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
 
+## Lizenz
+
+Copyright (C) 2026 The Accanto Authors. Accanto ist freie Software unter der [GNU General Public License, Version 3](LICENSE) (GPL-3.0-only), ohne jede Gewährleistung.
+Wer eine veränderte Fassung weitergibt, muss auch deren Quelltext unter dieser Lizenz weitergeben. Fremde Bestandteile behalten ihre eigenen Lizenzen:
+
 ## Fremde Bestandteile (eingecheckt)
 
 `vendor/noble` – auditierte Kryptografie von Paul Miller, MIT (`dev/vendor.sh` holt sie neu) · Schriften: [fonts/LIZENZEN.md](fonts/LIZENZEN.md) ·
