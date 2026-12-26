@@ -5,6 +5,8 @@ export class MemoryStore {
   async get(t, k) { return structuredClone(this.tables[t].get(k)); }
   async getAll(t) { return [...this.tables[t].values()].map(v => structuredClone(v)); }
   async put(t, v) { this.tables[t].set(v[TABLES[t]], structuredClone(v)); }
+  async part(t, after, n) { return [...this.tables[t].values()].sort((a, b) => a.id < b.id ? -1 : 1).filter(x => after === undefined || x.id > after).slice(0, n).map(v => structuredClone(v)); }
+  async fill(t, rows) { for (const r of rows) await this.put(t, r); }
   async delete(t, k) { this.tables[t].delete(k); }
   #along(way) { return [...this.tables.messages.values()].filter(m => m.way === way).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1)); }
   async ways() { return [...new Set([...this.tables.messages.values()].map(m => m.way))]; }

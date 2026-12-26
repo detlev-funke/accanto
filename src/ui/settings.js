@@ -1,4 +1,5 @@
 // Einstellungen: Name, Schlüssel, Galerie, Darstellung, Sprache, Server, Blockierte, Installation, Abmelden.
+import { openBackup } from './backup.js';
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { t } from './lang.js';
 import { galleryChanged, guard, langName, live, page, pickLang, section, topBar, unlockGallery } from './parts.js';
@@ -30,6 +31,8 @@ export function render(root, _params, ctx) {
     section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Konto. Mit ihm meldest du dich auf weiteren Geräten an, Kontakte und Gruppen kommen dann von selbst. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),
+    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Konto, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
+      h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Alles in eine Datei sichern'))))),
     platform.native && section(t('Bluetooth und Hintergrund'), boxes.native),
     section(t('Galerie'), boxes.gallery),
     section(t('Darstellung'), h('div', { class: 'rows' },

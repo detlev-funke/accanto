@@ -1,0 +1,200 @@
+// Sicherung: alles, was nur auf diesem Gerät liegt, in einer Datei, mit einem Kennwort verschlüsselt.
+// Datei: Kennung, Fassung, gepackt?, Runden, Salz, Kennwortprobe, Nonce (zusammen der Kopf, von AES-GCM mitgeschützt), dann der Inhalt: eine Zeile JSON je Datenbankzeile, [Tabelle, Zeile].
+// Beim Einspielen gilt jede Zeile als fremd: Was nicht hier beschrieben ist, bleibt draußen. Wer der Datenbank ein Feld hinzufügt, trägt es unten ein.
+import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
+import { safeUrl } from './blossom.js';
+import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
+import { marksOf, wayOf } from './rows.js';
+import { cleanStyle } from './styles.js';
+import { extractLinks, isTag } from './text.js';
+
+const { subtle } = globalThis.crypto;
+const MAGIC = utf8ToBytes('accanto-sicherung'), VERSION = 1, ROUNDS = 1_000_000, MIN_ROUNDS = 600_000, MAX_ROUNDS = 10_000_000, SALT = 16, PROBE = 8, NONCE = 12;
+const HEAD = MAGIC.length + 2 + 4 + SALT + PROBE + NONCE, BATCH = 500, MAX_LINE = 1_000_000, MAX_TOTAL = 2_000_000_000;
+export const MIN_PASSWORD = 10;
+const BROKEN = 'Die Datei ist beschädigt oder unvollständig.', HALF = 'halb';
+
+// --- Beschreibung der Zeilen. Jede Prüfung liefert den geprüften Wert oder BAD. ---
+const BAD = Symbol('ungültig');
+const when = ok => x => ok(x) ? x : BAD, like = re => when(x => typeof x === 'string' && re.test(x));
+const str = max => when(x => typeof x === 'string' && x.length <= max), num = (max = 1e11) => when(x => Number.isFinite(x) && x >= 0 && x <= max), one = (...list) => when(x => list.includes(x));
+const bool = when(x => typeof x === 'boolean'), hex = when(isHex64), hex32 = like(/^[0-9a-f]{32}$/), short = like(/^[0-9a-f]{16}$/), ts = num();
+const maybe = f => x => x === null ? null : f(x), or = (a, b) => x => { const y = a(x); return y === BAD ? b(x) : y; };
+const list = (f, max) => x => { if (!Array.isArray(x) || x.length > max) return BAD; const all = x.map(f); return all.includes(BAD) ? BAD : all; };
+const map = (key, f, max) => x => {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return BAD;
+  const all = Object.entries(x).map(([k, v]) => [k, f(v, k)]);
+  return all.length > max || all.some(([k, v]) => !key.test(k) || v === BAD) ? BAD : Object.fromEntries(all);
+};
+/** Unbekanntes und Kaputtes fällt weg; fehlt etwas aus need, die ganze Zeile. base ergänzt, worauf sich die App verlässt. */
+const obj = (need, fields = {}, base = {}) => (x, note) => {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return BAD;
+  const out = structuredClone(base), all = { ...need, ...fields };
+  for (const [k, f] of Object.entries(all)) {
+    const v = Object.hasOwn(x, k) && x[k] !== undefined ? f(x[k]) : BAD;
+    if (v !== BAD) out[k] = v; else if (k in need) return BAD; else if (x[k] !== undefined && typeof note === 'function') note(k);
+  }
+  if (typeof note === 'function') for (const k of Object.keys(x)) if (!(k in all) && x[k] !== undefined) note(k);
+  return out;
+};
+const secret = x => { const sk = x instanceof Uint8Array && x.length === 32 ? x : isHex64(x) ? hexToBytes(x) : BAD; if (sk !== BAD) try { getPublicKey(sk); } catch { return BAD; } return sk; };
+const HEX64 = /^[0-9a-f]{64}$/, name = str(100), relay = like(/^wss?:\/\/\S{1,194}$/), relays = list(relay, 12), code = str(4000);
+const style = x => { const s = cleanStyle(x); return s ?? BAD; }, tags = list(when(x => typeof x === 'string' && isTag(x)), 50), via = list(hex, 64);
+const topic = obj({ id: str(60), text: str(40) }), key = obj({ id: hex, k: hex, ts }, { seen: bool, relays });
+const url = x => safeUrl(x) ?? BAD, b64 = like(/^[\w+/=-]{1,100}$/);
+const file = obj({ url, mime: like(/^[\w.+-]{1,100}\/[\w.+-]{1,100}$/), key: b64, nonce: b64 },
+  { x: maybe(hex), size: maybe(num()), name: maybe(str(120)), w: maybe(num(99999)), h: maybe(num(99999)), fallback: list(url, 4), duration: maybe(num(86400)), waveform: list(num(100), 100) },
+  { x: null, size: null, name: null, w: null, h: null, duration: null, waveform: [] });
+const spark = obj({ at: ts }, { warm: list(str(40), 100), cold: list(str(40), 100) }, { warm: [], cold: [] });
+const event = when(e => { try { return isHex64(e.id) && Number.isInteger(e.kind) && JSON.stringify(e).length <= 60_000 && verifyEvent(e); } catch { return false; } });
+
+/** Zeile, die sich zwischen den eigenen Geräten abgleicht: jedes Feld mit Zeitstempel (rows.js) */
+const row = (id, fields, own = {}) => {
+  const check = obj({ id, v: ts }, { at: x => x, ...fields, ...own });
+  return (x, note) => {
+    const r = check(x, note);
+    if (r !== BAD) r.at = Object.fromEntries(Object.keys(fields).filter(f => f in r && ts(x.at?.[f]) !== BAD).map(f => [f, x.at[f]]));
+    return r;
+  };
+};
+const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
+const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark }, {
+  keys: list(key, 64), dead: list(hex, 100_000),
+  _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
+});
+const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
+const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find'), type: one('text', 'image', 'audio', 'file', 'game', 'find'), text: str(60_000) }, {
+  game: str(20), until: ts, file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
+  via, unread: bool, quiet: bool, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool,
+}, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
+const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
+const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello });
+const tweak = (x, id) => { const s = cleanStyle({ ...x, id }); return s ? { size: s.size, ink: s.ink, paper: s.paper } : BAD; };
+
+const TABLES = {
+  messages(x, note) {
+    const { way, marks, links, ...rest } = x;
+    if (x.gone) { const m = stone(rest, note); return m === BAD ? BAD : { ...m, way: wayOf(m), marks: [] }; }
+    const m = message(rest, note);
+    if (m === BAD) return BAD;
+    const type = m.kind !== 'file' ? m.kind : m.file ? FILE_TYPE.find(([re]) => re.test(m.file.mime))[1] : 'file';
+    if (!m.deleted) m.type = type;
+    // Der Verweis stammt vielleicht von einem anderen Gerät und zeigt hier auf ein fremdes Bild, siehe ui/files.js
+    if (m.saved) m.moved = true;
+    m.links = m.kind === 'text' ? extractLinks(m.text) : [];
+    return { ...m, way: wayOf(m), marks: marksOf(m, Array.isArray(marks) && marks.includes('wach')) };
+  },
+  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool }),
+  contacts: contact,
+  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts }),
+  invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
+  self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), shared: str(64) }),
+  favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
+  likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500) }),
+  outbox: entry,
+};
+const KV = {
+  account: obj({ sk: secret, since: ts }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, imageQuality: one('sd', 'hd', 'full', 'original'), fireMinutes: num(1440), styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
+};
+/**
+ * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
+ * blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
+ */
+const LEFT = { contacts: ['_area', '_region'], settings: ['near', 'background', 'distance'] };
+const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };
+
+// --- Verschlüsseln ---
+const gzip = typeof CompressionStream === 'function';
+async function keyOf(password, salt, rounds) {
+  const base = await subtle.importKey('raw', utf8ToBytes(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const master = new Uint8Array(await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, base, 256));
+  return { probe: deriveKey(master, 'accanto/probe').slice(0, PROBE), key: await subtle.importKey('raw', deriveKey(master, 'accanto/sicherung'), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+}
+const streamOf = lines => new ReadableStream({ async pull(c) { try { const { done, value } = await lines.next(); if (done) c.close(); else c.enqueue(value); } catch (e) { c.error(e); } } });
+const toBytes = async stream => new Uint8Array(await new Response(stream).arrayBuffer());
+const plain = (_, x) => x instanceof Uint8Array ? bytesToHex(x) : x;
+
+async function* linesFrom(store, odd) {
+  const line = (table, x) => `${JSON.stringify([table, x], plain)}\n`;
+  for (const k of Object.keys(KV)) { const v = (await store.get('kv', k))?.v, x = v ? checked(k, v, odd) : BAD; if (x !== BAD) yield utf8ToBytes(line(k, x)); }
+  for (const table of Object.keys(TABLES)) for (let last, rows; (rows = await store.part(table, last, BATCH)).length; last = rows.at(-1).id) {
+    let text = '';
+    for (const r of rows) {
+      const x = checked(table, r, odd);
+      if (x === BAD) { odd.add(table); continue; }
+      const { way, links, ...rest } = x; // ergibt sich beim Einspielen neu
+      text += line(table, table === 'messages' ? rest : x);
+    }
+    if (text) yield utf8ToBytes(text);
+  }
+}
+
+/** Alles in eine Datei. Wirft, wenn das Kennwort zu kurz ist. */
+export async function pack(store, password) {
+  if (password.length < MIN_PASSWORD) throw new Error('Das Kennwort braucht mindestens 10 Zeichen.');
+  await store.settled?.();
+  const salt = randomBytes(SALT), nonce = randomBytes(NONCE), rounds = new Uint8Array(4), odd = new Set();
+  new DataView(rounds.buffer).setUint32(0, ROUNDS);
+  const { key, probe } = await keyOf(password, salt, ROUNDS), head = concatBytes(MAGIC, Uint8Array.of(VERSION, gzip ? 1 : 0), rounds, salt, probe, nonce), rows = streamOf(linesFrom(store, odd));
+  const body = await toBytes(gzip ? rows.pipeThrough(new CompressionStream('gzip')) : rows);
+  if (odd.size) console.warn('Fehlt in der Sicherung (backup.js):', [...odd].join(', '));
+  return concatBytes(head, new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, key, body)));
+}
+
+// --- Einspielen ---
+async function open(bytes, password) {
+  if (bytes.length < MAGIC.length || MAGIC.some((b, i) => bytes[i] !== b)) throw new Error('Das ist keine Sicherung von Accanto.');
+  if (bytes[MAGIC.length] > VERSION) throw new Error('Diese Sicherung stammt aus einer neueren Fassung von Accanto. Aktualisiere die App und versuch es noch einmal.');
+  if (bytes.length < HEAD + 16) throw new Error(BROKEN);
+  let at = MAGIC.length + 1;
+  const cut = n => bytes.slice(at, at += n), [packed] = cut(1), rounds = new DataView(cut(4).buffer).getUint32(0), salt = cut(SALT), probe = cut(PROBE), nonce = cut(NONCE);
+  if (rounds < MIN_ROUNDS || rounds > MAX_ROUNDS || packed > 1) throw new Error(BROKEN);
+  const own = await keyOf(password, salt, rounds);
+  if (own.probe.some((b, i) => b !== probe[i])) throw new Error('Das Kennwort stimmt nicht.');
+  let body;
+  try { body = await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: bytes.subarray(0, HEAD) }, own.key, bytes.subarray(HEAD)); } catch { throw new Error(BROKEN); }
+  const stream = new Response(body).body;
+  if (packed && !gzip) throw new Error('Dieser Browser ist zu alt für die Sicherung.');
+  return packed ? stream.pipeThrough(new DecompressionStream('gzip')) : stream;
+}
+async function* linesOf(stream) {
+  const reader = stream.getReader(), text = new TextDecoder('utf-8', { fatal: true });
+  let rest = '', total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((total += value.length) > MAX_TOTAL) throw new Error(BROKEN);
+    const parts = (rest + text.decode(value, { stream: true })).split('\n');
+    rest = parts.pop();
+    if (rest.length > MAX_LINE) throw new Error(BROKEN);
+    yield* parts;
+  }
+  if (rest) throw new Error(BROKEN);
+}
+
+/** Nach einem abgebrochenen Einspielen (App ging aus) liegt nur ein Teil da; der muss weg, bevor jemand neu anfängt. */
+export const tidy = async store => { if (await store.get('kv', HALF)) await store.clear(); };
+
+/** Spielt eine Sicherung in einen leeren Store. Klappt es nicht ganz, bleibt er leer. */
+export async function unpack(store, bytes, password) {
+  const stream = await open(bytes, password), kv = {}, wait = new Map();
+  const flush = async table => { const rows = wait.get(table); if (rows?.length) { wait.set(table, []); await store.fill(table, rows); } };
+  await store.clear(); await store.put('kv', { k: HALF, v: true });
+  try {
+    for await (const line of linesOf(stream)) {
+      const parts = JSON.parse(line), [table, x] = Array.isArray(parts) ? parts : [], row = checked(table, x);
+      if (row === BAD) continue;
+      if (Object.hasOwn(KV, table)) { kv[table] = row; continue; }
+      if (!wait.has(table)) wait.set(table, []);
+      if (wait.get(table).push(row) >= BATCH) await flush(table);
+    }
+    for (const table of wait.keys()) await flush(table);
+    if (!kv.account) throw new Error(BROKEN);
+    for (const [k, v] of Object.entries(kv)) await store.put('kv', { k, v });
+    await store.delete('kv', HALF);
+  } catch (e) {
+    await store.clear().catch(() => {});
+    throw new Error(e?.name === 'QuotaExceededError' ? 'Auf deinem Gerät ist kein Platz mehr.' : BROKEN, { cause: e });
+  }
+}

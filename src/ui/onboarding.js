@@ -1,4 +1,5 @@
 // Erster Start: neues Konto oder vorhandener Schlüssel. Nach der Anmeldung zeigt app.js die Adresse, mit der man kam.
+import { openRestore } from './backup.js';
 import { h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 import { guard, langName, logo, pickLang } from './parts.js';
@@ -13,6 +14,7 @@ export function render(root, _params, { m }) {
       h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name),
       h('button', { class: 'btn primary wide' }, t('Loslegen'))),
     h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('Ich habe schon ein Accanto-Konto')),
+    h('button', { class: 'btn plain wide', onclick: () => openRestore({ m }) }, t('Aus Sicherung wiederherstellen')),
     h('button', { class: 'btn plain small lang-btn', onclick: pickLang }, icon('globe', t('Sprache')), langName()))));
 }
 
