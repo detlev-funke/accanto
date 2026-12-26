@@ -1,10 +1,12 @@
 // Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
+import { cut, log } from '../core/trace.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
 import { h, preview, toast } from './dom.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
+import { startTrail, watchState } from './trail.js';
 import * as add from './add.js';
 import * as area from './area.js';
 import * as chat from './chat.js';
@@ -102,6 +104,7 @@ async function start() {
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
   ctx.m.calm = document.hidden; updateBadge(); route();
+  if (!ctx.platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); watchState(ctx.m); }
   if (ctx.platform.native) return startNative(ctx.platform.native);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
@@ -118,6 +121,7 @@ async function startNative(native) {
     await up; // vorher ist nicht klar, ob jemand hinsieht
     if (!msg.unread || msg.gone || (native.visible && !document.hidden) || !(isNew || msg.game) || !m.conversation(msg.conv)?.accepted) return;
     const conv = m.conversation(msg.conv), who = m.displayName(msg.from);
+    log('Meldung', () => `für ${cut(msg.id)}`);
     native.notify(msg.conv, conv.name, `${conv.group ? `${who}: ` : ''}${preview(msg, m)}`, `chat/${msg.conv}`).catch(() => {});
   });
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
@@ -133,7 +137,7 @@ async function startNative(native) {
     if (native.visible && !document.hidden) toast(text, 5000); else native.notify(e.conv, name, text, `chat/${e.conv}`).catch(() => {});
   });
   m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
-  await up;
+  if ((await up).debug) { startTrail(native.log); watchState(m); }
   await m.useRadio(native.radio);
   if (m.settings.background) await native.background(true);
   watchIdle(ctx);

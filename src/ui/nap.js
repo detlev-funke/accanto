@@ -1,4 +1,5 @@
 // Im Hintergrund: Ist eine Weile nichts los, geht die ganze Seite schlafen. Die native Hülle hört weiter zu und startet sie neu, sobald etwas kommt.
+import { log } from '../core/trace.js';
 import { playing } from './bubble-media.js';
 import { unsent } from './composer.js';
 import { uploading } from './uploads.js';
@@ -8,17 +9,22 @@ const IDLE = 120_000, JUST_LEFT = 180_000, LOOK = 20_000; // eben erst weggelegt
 const unfinished = () => unsent() || uploading() || playing() || [...document.querySelectorAll('dialog[open] input:not([type=checkbox], [type=radio]), dialog[open] textarea')].some(x => x.value);
 
 export function watchIdle({ m, platform: { native } }) {
-  let since = Date.now(), trying = false;
+  let since = Date.now(), trying = false, told = '';
+  const tell = why => { if (why !== told) { told = why; log('Schlaf', why); } };
   const seen = () => native.visible, awake = () => { since = Date.now(); };
   m.addEventListener('change', ({ detail: { type } }) => { if (type !== 'relays') awake(); });
   native.on('visible', () => { since = Date.now() + JUST_LEFT; });
   setInterval(async () => {
-    if (trying || seen() || !m.settings.background || Date.now() - since < IDLE || unfinished()) return;
+    if (trying) return;
+    const why = seen() ? 'sichtbar' : !m.settings.background ? 'Hintergrund ist aus' : Date.now() - since < IDLE ? 'eben war noch etwas los' : unfinished() ? 'etwas ist angefangen' : m.waking();
+    tell(why ? `bleibt wach: ${why}` : 'will schlafen');
+    if (why) return;
     trying = true;
     try {
       const watch = await m.watch(), online = m.relays().filter(r => r.connected).length;
-      if (!watch || !online) return;
+      if (!watch || !online) return tell(`bleibt wach: ${watch ? 'kein Server verbunden' : m.waking()}`);
       const { live } = await native.listen(watch), before = since;
+      if (live < Math.min(2, online)) tell(`bleibt wach: nur ${live} Server hören mit`);
       // Erst hört die Hülle zu, dann noch einmal nachsehen: So fällt nichts dazwischen
       if (live >= Math.min(2, online) && await m.watch() && since === before && Date.now() - since >= IDLE && !seen() && !unfinished()) await native.sleep(location.hash.replace(/^#\/?/, ''));
     } catch (e) { console.warn('Schlafen', e.message); } finally { trying = false; native.awake(); } // hier kommt nur an, wer wach geblieben ist

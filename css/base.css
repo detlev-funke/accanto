@@ -97,3 +97,6 @@ dialog.sheet .stack { display: grid; gap: 14px; }
   #app #list, #app #main { display: flex !important; }
   #app #list { flex: 0 0 360px; border-right: 1px solid var(--line); }
 }
+
+/* Android hält die Seite im Hintergrund für sichtbar (src/platform/native.js): nichts bewegen, solange niemand hinsieht */
+.unseen *, .unseen *::before, .unseen *::after { animation-play-state: paused !important; }

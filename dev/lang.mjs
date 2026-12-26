@@ -62,7 +62,7 @@ function args(code, from, texts) {
 /** Liefert { keys: Map(Satz → Fundort), plurals: Map(zweiter Satz → { one, at }), problems: [Text] } */
 export function collect() {
   const keys = new Map(), plurals = new Map(), problems = [], add = (key, at) => keys.has(key) || keys.set(key, at);
-  for (const file of files('src/ui/')) {
+  for (const file of files('src/ui/').filter(f => !/\/(trail|nap)\.js$/.test(f))) { // die beiden schreiben nur ins Ablaufprotokoll
     const code = read(file), texts = literals(code), used = new Set(), at = i => `${file}:${code.slice(0, i).split('\n').length}`;
     const single = ({ start, end }) => { const x = texts.find(x => x.start >= start && x.end <= end); return x && code.slice(start, x.start).trim() === '' && code.slice(x.end, end).trim() === '' ? x : null; };
     for (const m of code.matchAll(/(?<![\w.$])(tk|tx|tnx|tn|t|plural)\(/g)) {
@@ -80,7 +80,7 @@ export function collect() {
       }
     }
     // Vergessenes: Texte, die nach deutschen Sätzen aussehen, aber nirgends übersetzt werden
-    if (!file.endsWith('/lang.js')) for (const x of texts) if (!used.has(x) && looksGerman(x.value) && !/console\.\w+\($/.test(code.slice(0, x.start))) problems.push(`${at(x.start)}: nicht übersetzt: „${x.value.slice(0, 60)}“`);
+    if (!file.endsWith('/lang.js')) for (const x of texts) if (!used.has(x) && looksGerman(x.value) && !/(console\.\w+|\blog)\([^\n;]*$/.test(code.slice(0, x.start))) problems.push(`${at(x.start)}: nicht übersetzt: „${x.value.slice(0, 60)}“`);
     for (const m of code.matchAll(/(?<!\bt\()\b(?:e|err|error)\.message\b/g)) if (!/console\.\w+\([^\n;]*$/.test(code.slice(0, m.index))) problems.push(`${at(m.index)}: Fehlertext ohne t(…)`);
   }
   // Fehler aus core, platform und den Spielen. Ein einzelnes Wort gehört zum Protokoll und erscheint nirgends.

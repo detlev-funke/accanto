@@ -13,6 +13,7 @@ import * as rows from './rows.js';
 import { GAMES } from '../games/index.js';
 import { replay, RESIGN } from './play.js';
 import { areasOf } from './interests.js';
+import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { cleanStyle, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './text.js';
@@ -321,7 +322,7 @@ export class Messenger extends EventTarget {
     for (const [url, relay] of this.relayMap) if (!urls.includes(url)) { relay.close(); this.relayMap.delete(url); }
     for (const url of urls) {
       if (this.relayMap.has(url)) continue;
-      const relay = new Relay(url, { persistent: true, calm: () => this.calm, signAuth: this.#authOnce(), onstate: r => { this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
+      const relay = new Relay(url, { persistent: true, calm: () => this.calm, signAuth: this.#authOnce(), onstate: r => { log('Server', () => `${new URL(r.url).host} ${r.connected ? 'verbunden' : 'getrennt'}`); this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
       this.relayMap.set(url, relay);
       relay.connect().catch(() => {});
     }
@@ -398,15 +399,19 @@ export class Messenger extends EventTarget {
       },
     });
   }
+  /** Warum die Seite gerade nicht schlafen darf, sonst '' */
+  waking() {
+    return !this.me || this.stopped ? 'kein Konto' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Zueinander finden' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
+      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.outbox.size && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
+  }
   /**
    * Worauf die native Hülle hören muss, während die Seite schläft: { relays, filters, slow, minutes } – nur Adressen, keine Schlüssel.
    * null, solange hier noch etwas läuft. Alles Empfangene ist dann verarbeitet und gespeichert.
    */
   async watch() {
     await this.#queue; await this.store.settled?.();
+    if (this.waking()) return null;
     const relays = [...this.relayMap.values()];
-    if (!this.me || this.stopped || this.burning || this.finding().length || this.near?.busy() || this.#swapping.size || this.#fetches.size || relays.some(r => r.connected && !r.synced)) return null;
-    if (this.outbox.size && Date.now() - this.#queued < WAITING) return null;
     const all = [...this.routes].filter(([, r]) => !r.near).map(([a]) => a);
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
@@ -811,6 +816,7 @@ export class Messenger extends EventTarget {
   async #take(signed, { conv, group, key }) {
     const event = this.#plain(signed);
     const { pubkey: from, kind, tags } = event, mine = from === this.me.pubkey;
+    log('Post', () => `${cut(event.id)} empfangen von ${mine ? 'mir' : who(from)}, Art ${kind}, Alter ${nostr.now() - event.created_at} s${this.msgs.has(event.id) ? ', schon bekannt' : ''}`);
     if (group) {
       if (tagValue(tags, 'g') !== conv || !this.#group(conv)?.members.some(m => m.pubkey === from) || (this.contact(from)?.status === 'blocked' && kind !== INTRO)) return false;
     } else {
@@ -1146,7 +1152,7 @@ export class Messenger extends EventTarget {
     await this.#enqueue(entry, () => onsigned?.(event, via));
     return event;
   }
-  async #enqueue(entry, shown) { this.#queued = Date.now(); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
+  async #enqueue(entry, shown) { this.#queued = Date.now(); log('Post', () => `${cut(entry.id)} an ${who(entry.conv)}, Art ${entry.hello ? 'Hallo' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'über Bluetooth erreichbar' : 'nicht in der Nähe'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
   async #drop(id) { this.outbox.delete(id); await this.store.delete('outbox', id); }
   /**
    * Ein Umschlag je Weg für alle, an mindestens ein Relay jedes Empfängers. done merkt „Empfänger Weg“, damit Wiederholungen nichts doppelt ablegen.
@@ -1170,7 +1176,7 @@ export class Messenger extends EventTarget {
         };
         await Promise.all(all.filter(p => !has(p, leg)).map(async pubkey => {
           const urls = pubkey !== this.me.pubkey && leg.relays?.length ? leg.relays : this.#relaysOf(pubkey, entry.conv);
-          try { await Promise.any(urls.map(publish)); done.add(`${pubkey} ${leg.id}`); } catch (e) { console.warn('Zustellung', e.errors?.map(x => x.message).join('; ')); }
+          try { await Promise.any(urls.map(publish)); done.add(`${pubkey} ${leg.id}`); log('Post', () => `${cut(entry.id)} liegt auf einem Server für ${pubkey === this.me.pubkey ? 'mich' : who(pubkey)}`); } catch (e) { log('Post', () => `${cut(entry.id)} nimmt kein Server an`); console.warn('Zustellung', e.errors?.map(x => x.message).join('; ')); }
         }));
       }));
     } finally { this.#delivering.delete(entry.id); }
@@ -1337,7 +1343,7 @@ export class Messenger extends EventTarget {
     const there = await this.near?.sendTo(l.link, { t: 'w', e: channel.seal(row.event, this.#nearKey(row.conv, l)) });
     if (!there || !this.nearOnly(row.conv) || !this.outbox.has(row.id)) return;
     await this.#drop(row.id);
-    await this.#msg(row.id); const msg = this.message(row.id); if (msg) await this.#setStatus(msg, 'sent');
+    log('Post', `${cut(row.id)} über Bluetooth angekommen`); await this.#msg(row.id); const msg = this.message(row.id); if (msg) await this.#setStatus(msg, 'sent');
   }
   #nearOffer(link) {
     const l = this.near?.peers().find(x => x.link === link);
@@ -1385,7 +1391,8 @@ export class Messenger extends EventTarget {
       const none = () => this.near?.sendTo(link, { t: 'none', x: head.x });
       if (!this.#lane(link, 'datei', async () => {
         const data = await this.#blobData(head.x), n = data ? Math.ceil(data.length / PART) : 0;
-        if (!n) return none();
+        if (!n) { log('Datei', `${cut(head.x)} verlangt, hier nicht da`); return none(); }
+        log('Datei', `${cut(head.x)} verlangt, sende ${n} Teile ab ${head.from ?? 0}`);
         const from = Number.isInteger(head.from) && head.from > 0 && head.from < n ? head.from : 0;
         for (let i = from; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
       })) none();
@@ -1455,7 +1462,13 @@ export class Messenger extends EventTarget {
   /** Hat der Kontakt mehrere Geräte dabei, liegt die Datei vielleicht nur auf einem. */
   async #nearLoad(file, from) {
     let last = blossom.passing(new Error(NOT_NEAR));
-    for (const { link } of this.near.peers().filter(l => l.conv === from)) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { last = e; }
+    // Abgerissen, aber eine andere Verbindung steht schon (beide hatten gewählt): gleich dort weitermachen, denn neu verbinden wird sich niemand
+    for (let round = 0; round < 4; round++) {
+      let torn = false;
+      for (const { link } of this.near?.peers().filter(l => l.conv === from) ?? []) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { log('Datei', `${cut(file.x)} über Verbindung ${link}: ${e.message}`); if (!torn) last = e; torn ||= !!e.passing; }
+      if (!torn || this.stopped) break;
+      await new Promise(r => setTimeout(r, 150));
+    }
     throw last;
   }
   /** Eine Datei nach der anderen: Die Frist beginnt erst, wenn sie dran ist. */
@@ -1480,6 +1493,7 @@ export class Messenger extends EventTarget {
         parts.push(body); wait();
         if (parts.length === head.n) end(resolve, concatBytes(...parts));
       });
+      log('Datei', `${cut(x)} holen über Verbindung ${link}, ${parts.length} Teile sind schon da`);
       wait(); this.near.sendTo(link, { t: 'get', x, ...(parts.length && { from: parts.length }) });
     });
   }

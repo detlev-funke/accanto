@@ -66,7 +66,9 @@ export const native = bridge ? {
   radio: createRadio(), place: createPlace(), on, visible: true,
   /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.state = info.radio; native.visible = info.visible !== false; on('visible', e => { native.visible = e.on; }); return info; },
+  async ready() { const info = await call('ready'); native.radio.state = info.radio; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
+  /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
+  log: (area, text) => { call('log', { area, text }).catch(() => {}); },
   share: text => call('share', { text }),
   notify: (tag, title, text, path) => call('notify', { tag, title, text, path }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
@@ -77,6 +79,17 @@ export const native = bridge ? {
     try { return (await call('qr.scan')).text; } finally { signal?.removeEventListener('abort', stop); }
   } : null,
 } : null;
+
+/** Android: Die WebView hält die Seite immer für sichtbar, sonst fröre sie im Hintergrund ein (Shell.java). Ob wirklich jemand hinsieht, weiß nur die Hülle. */
+const own = native?.staysAwake;
+if (own) for (const [name, get] of [['hidden', () => !native.visible], ['visibilityState', () => native.visible ? 'visible' : 'hidden']]) Object.defineProperty(document, name, { get, configurable: true });
+function show(on) {
+  if (native.visible === on) return;
+  native.visible = on;
+  if (!own) return;
+  document.documentElement.classList.toggle('unseen', !on);
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 
 /** Empfangene Bilder gehen ohne Umweg in die Galerie des Handys. */
 export const nativeGallery = {

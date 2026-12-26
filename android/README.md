@@ -66,6 +66,8 @@ der Wechsel des Weges mitten im Rahmen nicht. Ab 8 KiB Rückstand kommt L2CAP da
 - Nach jeder angenommenen Verbindung wirbt es unter einer neuen Funkadresse. Eine Anwahl an die alte landet bei Android auf der alten, womöglich toten Verbindung.
 - `cancelConnection` trennt eine angenommene Verbindung nur, wenn der Server sie vorher mit `connect` beansprucht hat.
 
+Alles auf einmal, von allen angeschlossenen Handys in einer Zeitleiste: `node dev/protokoll.mjs 10` (letzte 10 Minuten), `node dev/protokoll.mjs 10 Post Nähe` (nur diese Bereiche), `node dev/protokoll.mjs leeren` vor einem Versuch. Nur Debug-Fassungen.
+
 Protokoll: `adb logcat -s AccantoFunk`, mit einzelnen Paketen nach `adb shell setprop log.tag.AccantoFunk VERBOSE` (Paketarten wie in der Tabelle, `Art/Länge`).
 Grenzen: 6 Verbindungen, davon 4 eingehende; je Verbindung 4 MiB Warteschlange und 1000 Rahmen je Sekunde.
 

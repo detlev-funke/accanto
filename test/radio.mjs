@@ -11,7 +11,7 @@ export class Air {
       onevent: null, id: null, dials: 0,
       async start(id) { radio.id = id; air.radios.add(radio); },
       async rotate(id) { radio.id = id; },
-      async stop() { radio.drop(); radio.id = null; air.radios.delete(radio); },
+      async stop() { radio.drop(true); radio.id = null; air.radios.delete(radio); },
       async connect(id) {
         radio.dials++; await air.wait();
         const peer = [...air.radios].find(r => r.id === id && r !== radio && air.near(radio, r));
@@ -28,8 +28,8 @@ export class Air {
         if (!end.peer.ends.has(end.other)) throw new Error('Getrennt');
         end.peer.onevent?.({ t: 'data', link: end.other, data: copy });
       },
-      async close(link) { const end = ends.get(link); if (!end) return; ends.delete(link); if (end.peer.ends.delete(end.other)) end.peer.onevent?.({ t: 'closed', link: end.other }); },
-      drop() { for (const link of [...ends.keys()]) { radio.close(link); radio.onevent?.({ t: 'closed', link }); } },
+      async close(link, bye = true) { const end = ends.get(link); if (!end) return; ends.delete(link); if (end.peer.ends.delete(end.other)) end.peer.onevent?.({ t: 'closed', link: end.other, bye }); },
+      drop(bye = false) { for (const link of [...ends.keys()]) { radio.close(link, bye); radio.onevent?.({ t: 'closed', link }); } },
       /** Die Senderichtung ist verstummt: Nur dieses Gerät merkt es und legt auf, drüben gehen Rahmen noch eine Weile ins Leere. */
       fade(after = 5000) {
         for (const [link, { peer, other }] of [...ends]) {

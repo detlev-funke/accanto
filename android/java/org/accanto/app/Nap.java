@@ -5,7 +5,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import android.util.Log;
 import java.util.List;
 import org.accanto.link.Budget;
 import org.accanto.link.Ears;
@@ -15,7 +14,6 @@ import org.accanto.link.Ears;
  * Lesen kann diese Klasse nichts, dafür startet sie die Seite neu. Alles auf dem Haupt-Thread, außer den Meldungen der Relays und des Funks.
  */
 final class Nap implements Ears.Owner {
-  private static final String TAG = "AccantoSchlaf";
   private static final long PATIENCE = 15_000, TURN = 15 * 60_000, SLOWLY = 15 * 60_000, BOOT = 20_000;
 
   private final Shell shell;
@@ -41,6 +39,7 @@ final class Nap implements Ears.Owner {
     awake();
     if (shell.isVisible() || !BackgroundService.isRunning()) { r.fail("busy", "Die App ist gerade offen."); return; }
     asked = r; longest = minutes * 60_000;
+    Trail.note("Schlaf", "hört mit an " + relays.size() + " Servern");
     Ears e = ears = new Ears(relays, filters, slow, this, () -> System.currentTimeMillis() / 1000);
     e.start();
     main.postDelayed(e::enough, PATIENCE);
@@ -48,9 +47,9 @@ final class Nap implements Ears.Owner {
   @Override public void ready(int live) { main.post(() -> { Radio.Result<Object> r = asked; asked = null; if (r != null) r.ok(Bridge.json("live", live)); }); }
 
   void sleep(String path) throws Bridge.Fail {
-    if (ears == null || ears.stirred() || shell.isVisible() || !BackgroundService.isRunning() || !shell.isOpen()) { awake(); throw new Bridge.Fail("busy", "Es ist gerade etwas los."); }
+    if (ears == null || ears.stirred() || shell.isVisible() || !BackgroundService.isRunning() || !shell.isOpen()) { Trail.note("Schlaf", "doch nicht: es ist gerade etwas los"); awake(); throw new Bridge.Fail("busy", "Es ist gerade etwas los."); }
     asleep = true; missed = false; since = SystemClock.elapsedRealtime(); slowAt = 0;
-    Log.i(TAG, "Seite schläft");
+    Trail.note("Schlaf", "Seite schläft");
     shell.bridge.sleep();
     shell.close(path);
     schedule();
@@ -63,7 +62,7 @@ final class Nap implements Ears.Owner {
   }
   private void wake(String why) {
     if (!asleep) return;
-    Log.i(TAG, "Seite wacht auf: " + why + ", nach " + (SystemClock.elapsedRealtime() - since) / 1000 + " s");
+    Trail.note("Schlaf", "Seite wacht auf: " + why + ", nach " + (SystemClock.elapsedRealtime() - since) / 1000 + " s");
     shell.open(null);
   }
 

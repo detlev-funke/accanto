@@ -2,19 +2,25 @@ package org.accanto.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.bluetooth.BluetoothAdapter;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.MutableContextWrapper;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.ViewGroup;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -43,12 +49,16 @@ final class Shell {
 
   private Shell(Context app) {
     this.app = app;
+    if (debug()) Trail.open(app);
+    Trail.note("App", "Prozess startet, Version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
     context = new MutableContextWrapper(app);
     nap = new Nap(this);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
     WebView.setWebContentsDebuggingEnabled(debug());
+    new Pulse(this);
+    watchDevice();
     // Einen Service Worker braucht die App hier nicht (alles liegt im APK); er bekäme sonst eigene Netzanfragen
     ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return Assets.missing(); }
@@ -57,6 +67,24 @@ final class Shell {
 
   boolean debug() { return (app.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
   boolean isVisible() { return visible; }
+  /** Warum der Prozess zuletzt endete */
+  private String lastEnd() {
+    if (Build.VERSION.SDK_INT < 30) return "";
+    List<ApplicationExitInfo> l = app.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 1);
+    return l.isEmpty() ? "" : ", zuletzt beendet: Grund " + l.get(0).getReason() + " vor " + (System.currentTimeMillis() - l.get(0).getTimestamp()) / 1000 + " s (" + l.get(0).getDescription() + ")";
+  }
+  /** Bildschirm und Tiefschlaf fürs Protokoll */
+  private void watchDevice() {
+    if (!debug()) return;
+    IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+    f.addAction(Intent.ACTION_SCREEN_OFF); f.addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED); f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+    app.registerReceiver(new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        PowerManager p = app.getSystemService(PowerManager.class);
+        Trail.note("Handy", "Bildschirm " + (p.isInteractive() ? "an" : "aus") + ", Tiefschlaf " + (p.isDeviceIdleMode() ? "ja" : "nein") + ", Stromsparen " + (p.isPowerSaveMode() ? "ja" : "nein"));
+      }
+    }, f);
+  }
   String version() {
     try { return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
   }
@@ -68,13 +96,14 @@ final class Shell {
     if (fragment != null) back = null;
     if (web != null) { if (fragment != null) go(fragment); return; }
     nap.awake();
+    Trail.note("Seite", "wird geladen, " + (visible ? "sichtbar" : "im Hintergrund"));
     web = build();
     web.loadUrl(Assets.START + (fragment == null ? "" : "#" + fragment));
   }
 
   @SuppressLint("SetJavaScriptEnabled")
   private WebView build() {
-    WebView w = new WebView(context);
+    WebView w = new Page(context);
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
     s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false);
@@ -86,8 +115,16 @@ final class Shell {
     return w;
   }
 
+  /** Eine unsichtbare Seite friert Chromium nach einer Minute ein, dann käme im Hintergrund nichts mehr an. Sie gilt ihm deshalb immer als sichtbar; ob jemand hinsieht, sagt ihr {@link Bridge#visible}. */
+  private static final class Page extends WebView {
+    Page(Context c) { super(c); }
+    @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(VISIBLE); }
+  }
+
   void script(String event) { run("window.accantoEvent&&window.accantoEvent(" + JSONObject.quote(event) + ")"); }
   private void run(String js) { if (web != null) web.evaluateJavascript(js, null); }
+  void ask(String js, ValueCallback<String> then) { if (web != null) web.evaluateJavascript(js, then); }
+  boolean isLoaded() { return web != null && loaded; }
 
   private void go(String fragment) { if (loaded) run("location.hash=" + JSONObject.quote("#" + fragment)); else hash = fragment; }
 
@@ -115,8 +152,10 @@ final class Shell {
     if (hash != null) { String h = hash; hash = null; go(h); }
   }
   /** Der Anzeigeprozess ist abgestürzt oder wurde beendet: neue WebView, neue Seite. */
+  void restart() { if (web != null) { Trail.note("Seite", "steht still, wird neu geladen"); crashed(web); } }
   void crashed(WebView old) {
     if (old != web) return;
+    Trail.note("Seite", "beendet, neue wird geladen");
     web = null; loaded = false;
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
     old.destroy();
@@ -174,6 +213,7 @@ final class Shell {
   void visible(boolean on) {
     if (visible == on) return;
     visible = on;
+    Trail.note("App", on ? "sichtbar" : "im Hintergrund");
     if (on) {
       String b = back;
       if (web == null) { open(null); if (window != null) window.show(web); }

@@ -35,6 +35,7 @@ public final class BackgroundService extends Service {
       stopSelf();
       return START_NOT_STICKY;
     }
+    if (running == null) Trail.note("App", "Hintergrunddienst läuft" + (intent == null ? ", von Android neu gestartet" : ""));
     running = this;
     if (intent == null) { wanted = true; Shell.get(this).open(null); } // Android hat den Prozess beendet und den Dienst neu gestartet
     if (!wanted) { stop(); return START_NOT_STICKY; }

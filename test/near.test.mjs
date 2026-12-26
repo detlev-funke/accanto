@@ -16,6 +16,26 @@ const offline = async (s, ...users) => { await s.close(); await until(() => user
 const finish = (air, ...users) => { users.forEach(m => m.stop()); air.close(); };
 
 describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
+  test('Aus und wieder an: schnell wieder da, auch wenn eine Seite nie durchkommt und tote Kennungen beim Anwählen Zeit kosten', async () => {
+    const s = await server(), [a, b] = await pair(s), air = new Air({ delay: 40, every: 500 }); await radioOn(air, a, b); await together(a, b);
+    for (const r of air.radios) { const { connect } = r; r.connect = async id => { if (r.id === b.near.id) { await pause(2500); throw new Error('-2'); } if (![...air.radios].some(x => x.id === id)) await pause(2500); return connect(id); }; }
+    const took = [];
+    for (let n = 0; n < 5; n++) { await b.setSettings({ near: false }); await pause(700); const start = Date.now(); await b.setSettings({ near: true }); await together(a, b); took.push(Date.now() - start); }
+    assert.ok(Math.max(...took) < 4500, took.join(' ')); finish(air, a, b);
+  });
+
+  test('Bricht die Verbindung mit dem Bild weg, während schon eine zweite steht, geht es dort sofort weiter', async () => {
+    const s = await server(), [a, b, toB] = await pair(s), air = new Air({ delay: 8 }), bytes = new Uint8Array(3_000_000).fill(7);
+    await radioOn(air, a, b); await together(a, b); await offline(s, a, b);
+    await pause(3100); // älter als TWINS: Kommt dann eine zweite Verbindung, gibt near.js die erste auf
+    const m = await a.sendFile(toB, { bytes, mime: 'image/jpeg' }), there = await got(b, m.id), radio = [...air.radios].find(r => r.id === b.near.id), [first] = radio.ends.keys();
+    const fetching = b.fetchFile(there); fetching.catch(() => {}); await pause(60);
+    const link = await radio.connect(a.near.id); radio.onevent({ t: 'link', link, id: a.near.id, out: true });
+    await until(() => !radio.ends.has(first), 'erste zu', 5000); const cut = Date.now();
+    const got2 = await fetching; assert.equal(Buffer.compare(got2, bytes), 0); assert.ok(Date.now() - cut < 5000, `${Date.now() - cut} ms`);
+    finish(air, a, b);
+  });
+
   test('Gesendete Bilder liegen nur in der Galerie des Handys, die App merkt sich den Verweis', async () => {
     const s = await server(), port = s.port, [a, b, toB] = await pair(s), air = new Air(), album = new Map(), bytes = randomBytes(9000);
     a.album = { save: async x => { album.set(`bild:${album.size}`, x); return `bild:${album.size - 1}`; }, read: async ref => album.get(ref) ?? null };

@@ -6,6 +6,7 @@
 //
 // radio: { start(id), rotate(id), stop(), connect(id) → link, send(link, bytes), close(link), onevent }
 //   Ereignisse: { t: 'seen', id } | { t: 'link', link, id, out } | { t: 'data', link, data } | { t: 'closed', link, silent } – silent: nur ich weiß davon, drüben gilt die Verbindung noch
+import { log, who } from './trace.js';
 import { chacha20poly1305 } from '../../vendor/noble/ciphers/chacha.js';
 import { schnorr } from '../../vendor/noble/curves/secp256k1.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
@@ -15,6 +16,7 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 8000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
+const QUICK = 1000, FAREWELL = 200, SOON = 20_000; // nach einem Abschied und am Feuer springt die andere Seite früher ein
 const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
 const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
@@ -61,7 +63,7 @@ class Session {
 }
 
 export class Near {
-  #links = new Map(); #ids = new Map(); #timers = new Set(); #flaps = new Map(); #known = ''; #dials = 0; #dialed = []; #called = []; #pairing = null;
+  #links = new Map(); #ids = new Map(); #timers = new Set(); #flaps = new Map(); #known = ''; #dials = 0; #left = 0; #dialed = []; #called = []; #pairing = null;
   /**
    * Zeilen aus contacts() dürfen außerdem haben: me/them (statt der Konten in den Marken), send: false (nur erkennen, nicht selbst melden),
    * still (erkennen, aber wie Fremde behandeln und nicht ans Feuer lassen), spark ('funke' am Lagerfeuer, 'kontakt' = schon Kontakt, aber die andere Seite weiß es vielleicht noch nicht: bald wieder versuchen). fire: Fire oder null.
@@ -161,11 +163,12 @@ export class Near {
     if (e.t === 'link') return this.#opened(e);
     const link = this.#links.get(e.link);
     if (!link) return;
-    if (e.t === 'closed') return this.#gone(link, e.silent);
+    if (e.t === 'closed') return this.#gone(link, e.silent, e.bye);
     if (e.t === 'data') try { this.#data(link, e.data); } catch (err) { console.warn('Funk: Verbindung verworfen', err.message); this.#close(link); }
   }
   #seen(id, rssi) {
     if (id === this.id) return;
+    if (!this.#ids.has(id)) log('Nähe', () => `neue Kennung ${id.slice(0, 4)}, ${this.id < id ? 'ich wähle' : 'die andere Seite wählt'}`);
     const now = Date.now(), x = this.#ids.get(id) ?? { first: now, tries: 0, next: 0 };
     x.at = now;
     if (Number.isFinite(rssi)) x.rssi = x.rssi === undefined ? rssi : x.rssi * .7 + rssi * .3; // geglättet: Funk schwankt stark
@@ -175,17 +178,27 @@ export class Near {
   }
   #dial(id, x) {
     const now = Date.now();
-    if (x.busy || x.stranger || x.next > now || this.#dials >= MAX_DIALS) return;
+    if (x.busy || x.stranger || x.next > now || this.#dials >= MAX_DIALS || x.at < x.quiet) return; // quiet: verabschiedet, erst ein neues Signal zählt
     // Ein Funke kann auch die Kennung eines anderen nennen. Ihm glaube ich erst, wenn ich ihn darunter selbst erreicht habe.
     if ([...this.#links.values()].some(l => l.id === id && (!l.spark || l.dialed === id || x.owner === l.conv))) return;
     // Einer wählt: die kleinere Kennung. Klappt das nicht, irgendwann auch die andere.
     // Ruft mich jemand ohne Pause an, kommen andere nicht mehr durch. Dann wähle ich selbst.
     const besieged = this.#called.length >= CALLS_PER_MINUTE && now - this.#called[0] <= 60_000;
-    if (this.id > id && !this.#pairing && !besieged && now - x.first < ESCALATE) return;
+    const patience = this.#patience(id, x), left = x.first + patience - now;
+    if (this.id > id && !this.#pairing && !besieged && left > 0) {
+      if (patience < ESCALATE && left <= patience && !x.due) { x.due = true; this.#later(() => { x.due = false; if (this.on && this.#ids.get(id) === x) this.#dial(id, x); }, left + 5); }
+      return;
+    }
     if (!this.#within(this.#dialed, DIALS_PER_MINUTE)) return; // ein Gerät mit ständig neuer Kennung soll keinen Akku kosten
-    x.busy = true; this.#dials++;
+    x.busy = true; this.#dials++; log('Nähe', () => `wähle ${id.slice(0, 4)}${x.owner ? ` (${who(x.owner)})` : ''}, Versuch ${x.tries + 1}`);
     const turn = this.id, done = (ok, unseen) => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (unseen) x.next = now + 1000; else if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
-    this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, e => { if (this.on && turn) done(false, e?.code === 'unseen'); });
+    this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, e => { log('Nähe', `Anwahl ${id.slice(0, 4)} gescheitert: ${e?.message}`); if (this.on && turn) done(false, e?.code === 'unseen'); });
+  }
+  /** So lange überlasse ich der kleineren Kennung das Anwählen. Kurz, wenn gerade ein Kontakt gegangen ist (Aus und An: neue Kennung) oder nur wenige am Feuer sitzen. */
+  #patience(id, x) {
+    if ([...this.#links.values()].some(l => l.radio === id || l.id === id || !l.out && !l.id && !l.radio)) return ESCALATE; // steht vermutlich schon, von drüben angewählt
+    const now = Date.now(), back = x.first >= this.#left && now - this.#left < SOON;
+    return back || this.fire && [...this.#ids.values()].filter(i => now - i.at < 10_000).length <= 6 ? QUICK : ESCALATE;
   }
   /** Neu anwählen, sobald die Pause um ist, ohne auf das nächste Signal zu warten */
   #retry(id, x, ms) {
@@ -205,15 +218,18 @@ export class Near {
     if (this.#links.has(link)) return;
     if (!out && !this.#within(this.#called, CALLS_PER_MINUTE)) return void Promise.resolve(this.radio.close(link)).catch(() => {});
     const l = { link, at: Date.now(), id: id ?? null, dialed: out ? id : null, out, session: new Session(out) };
-    this.#links.set(link, l);
+    this.#links.set(link, l); log('Nähe', () => `Verbindung ${link} ${out ? `an ${id.slice(0, 4)}` : 'angenommen'}`);
     l.timer = this.#later(() => { if (!l.known) this.#close(l); }, HANDSHAKE);
     if (out) this.#raw(l, l.session.hello());
   }
   #raw(l, bytes) { return Promise.resolve(this.radio.send(l.link, bytes)).then(() => true, () => { this.#close(l); return false; }); }
   #send(l, head, body) { return this.#raw(l, l.session.seal(head, body)); }
   #close(l) { if (!this.#links.has(l.link)) return; Promise.resolve(this.radio.close(l.link)).catch(() => {}); this.#gone(l); }
-  #gone(l, silent) {
+  /** bye: Die andere Seite hat aufgelegt, statt dass es abgerissen ist */
+  #gone(l, silent, bye) {
     this.#links.delete(l.link); clearTimeout(l.timer);
+    log('Nähe', () => `Verbindung ${l.link} weg: ${l.conv ? who(l.conv) : 'fremd'}${l.spark ? ', Funke' : ''}, ${l.double ? 'doppelt' : silent ? 'verstummt' : bye ? 'drüben aufgelegt' : 'zu oder abgerissen'}${l.conv && this.has(l.conv) ? ', eine andere steht noch' : ''}`);
+    if (bye && l.conv && !l.spark && !l.double && !this.has(l.conv)) { this.#left = Date.now(); const x = this.#ids.get(l.id); if (x) x.quiet = this.#left + FAREWELL; }
     if (silent && this.#ids.has(l.id)) this.#ids.get(l.id).first = 0; // drüben merkt es niemand, also wähle ich, egal wer die kleinere Kennung hat
     const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
@@ -262,6 +278,7 @@ export class Near {
       if (!l.conv && !l.still) Object.assign(l, still ? { still } : { conv, K, spark });
       else if (spark && l.conv && !l.spark) this.fire?.done(conv, l.conv); // der Funke ist jemand, den ich inzwischen kenne
     }
+    log('Nähe', () => `Verbindung ${l.link} ist ${l.conv ? who(l.conv) : 'fremd'}${l.spark ? ', Funke' : ''}, nach ${Date.now() - l.at} ms`);
     if (l.conv) {
       l.since = Date.now(); if (l.out || !l.spark) (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
       const x = this.#ids.get(l.dialed); if (x) { x.owner = l.conv; x.torn = 0; }

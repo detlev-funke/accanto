@@ -64,7 +64,7 @@ final class Radio {
     void link(int link, String id, boolean out);
     void data(int link, byte[] data);
     /** @param silent Nur wir haben es gemerkt; drüben gilt die Verbindung vermutlich noch */
-    void closed(int link, boolean silent);
+    void closed(int link, boolean silent, boolean bye);
   }
   interface Result<T> { void ok(T value); void fail(String code, String message); }
   interface Task { void run() throws Exception; }
@@ -110,7 +110,7 @@ final class Radio {
     }, f, null, h);
     context.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
       @Override public void onAvailable(Network n) { guard(() -> { events.net(); shaken("Netz da"); }); }
-      @Override public void onLost(Network n) { guard(() -> shaken("Netz weg")); }
+      @Override public void onLost(Network n) { Trail.note("Netz", "weg"); guard(() -> shaken("Netz weg")); }
     }, h);
   }
 
@@ -121,7 +121,7 @@ final class Radio {
   /** Entzogene Rechte und abgeschaltetes Bluetooth werfen aus fast jedem Aufruf. */
   void guard(Task t) {
     try { t.run(); } catch (Exception e) {
-      Log.w(TAG, "Funkaufruf abgelehnt: " + e.getClass().getSimpleName());
+      Trail.note("Funk", "Funkaufruf abgelehnt: " + e.getClass().getSimpleName());
       if (!ready()) down("Der Funk ist nicht mehr erlaubt oder aus.");
       report();
     }
@@ -151,7 +151,7 @@ final class Radio {
   /** Schaltet das WLAN um, verstummt auf manchen Handys (S20, S24) die Senderichtung bestehender Verbindungen. Deshalb mehrmals nachfragen, bis sich der Funk beruhigt hat. */
   private void shaken(String why) {
     if (conns.isEmpty()) return;
-    Log.i(TAG, why + ", prüfe " + conns.size() + " Verbindungen");
+    Trail.note("Funk", why + ", prüfe " + conns.size() + " Verbindungen");
     for (long ms : new long[]{200, 2_000, 4_500}) later(ms, () -> {
       if (conns.isEmpty()) return;
       stayAwake();
@@ -268,18 +268,19 @@ final class Radio {
     void stop() {
       ads.remove(this);
       BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
-      if (a != null) try { a.stopAdvertising(this); } catch (RuntimeException e) { Log.w(TAG, "Werbung ließ sich nicht beenden"); }
+      if (a != null) try { a.stopAdvertising(this); } catch (RuntimeException e) { Trail.note("Funk", "Werbung ließ sich nicht beenden"); }
     }
     @Override public void onStartSuccess(AdvertiseSettings s) {
       post(() -> {
         if (!ads.contains(this)) { stop(); return; }
         live = true;
+        Trail.note("Funk", "wirbt als " + id.substring(0, 4) + (eager ? ", schnell" : ", sparsam") + ", nach " + (now() - since) + " ms");
         for (Ad a : new ArrayList<>(ads.subList(0, ads.indexOf(this)))) a.stop();
       });
     }
     @Override public void onStartFailure(int code) {
       post(() -> {
-        Log.w(TAG, "Werbung abgelehnt: " + code);
+        Trail.note("Funk", "Werbung abgelehnt: " + code + ", laufend " + ads.size());
         boolean wanted = ads.contains(this), others = ads.size() > 1;
         stop();
         if (!wanted || !others) return; // converge versucht es in 10 s wieder
@@ -313,6 +314,7 @@ final class Radio {
     if (scan != null) scan.stop();
     scans.take(now);
     Scan next = new Scan(mode, batch);
+    Trail.note("Funk", "Suche startet, Stufe " + mode + (batch ? ", gesammelt" : ""));
     scan = next;
     try {
       // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
@@ -327,7 +329,7 @@ final class Radio {
     Scan(int mode, boolean batch) { this.mode = mode; this.batch = batch; }
     void stop() {
       BluetoothLeScanner s = adapter.getBluetoothLeScanner();
-      if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Log.w(TAG, "Suche ließ sich nicht beenden"); }
+      if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Trail.note("Funk", "Suche ließ sich nicht beenden"); }
     }
     @Override public void onBatchScanResults(List<ScanResult> list) { for (ScanResult r : list) onScanResult(0, r); }
     @Override public void onScanResult(int type, ScanResult r) {
@@ -339,6 +341,7 @@ final class Radio {
         boolean fresh = seen.isNew(who, now()), tell = seen.hit(who, r.getDevice(), at);
         Dial d = dials.peek();
         if (d != null && d.id.equals(who)) d.moved(r.getDevice()); else if (d != null) d.letPass();
+        if (fresh) Trail.note("Funk", "neu gesehen: " + who.substring(0, 4) + ", " + r.getRssi() + " dBm");
         if (tell) events.seen(who, r.getRssi(), fresh);
       });
     }
@@ -352,7 +355,7 @@ final class Radio {
     }
     @Override public void onScanFailed(int code) {
       post(() -> {
-        Log.w(TAG, "Suche abgelehnt: " + code);
+        Trail.note("Funk", "Suche abgelehnt: " + code);
         if (scan != this || code == SCAN_FAILED_ALREADY_STARTED) return;
         scan = null;
         scanPause = now() + (code == 6 ? 30_000 : 10_000); // 6 = zu oft gestartet
@@ -391,9 +394,13 @@ final class Radio {
     private boolean fresh() { long at = seen.at(id); return tries > 0 ? at > triedAt : now() - at <= 3_000; }
     /** Wer nur wartet, lässt jemanden vor, der gerade sendet: Nach Aus und An ist die alte Kennung tot und die neue schon da. */
     void letPass() {
-      if (waiting == 0) return;
-      for (Dial d : dials) if (d != this && d.fresh()) {
-        Log.i(TAG, "Anwahl " + id.substring(0, 4) + " lässt " + d.id.substring(0, 4) + " vor");
+      // Auch eine laufende Anwahl weicht, wenn ihr Ziel verstummt ist, während andere noch senden
+      long since = now() - triedAt;
+      boolean mute = waiting == 0 && central != null && central.connecting() && since >= 1_300 && seen.at(id) <= triedAt;
+      if (waiting == 0 && !mute) return;
+      for (Dial d : dials) if (d != this && d.fresh() && (!mute || seen.at(d.id) > triedAt)) {
+        if (mute) { Central old = central; central = null; old.close(true); }
+        Trail.note("Funk", "Anwahl " + id.substring(0, 4) + " lässt " + d.id.substring(0, 4) + " vor");
         waiting = 0;
         dials.remove(this); dials.remove(d); dials.addFirst(d); dials.addLast(this);
         d.attempt();
@@ -405,7 +412,7 @@ final class Radio {
       BluetoothDevice d = seen.device(id, now());
       if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
       tries++; triedAt = Radio.this.now();
-      Log.i(TAG, "Anwahl " + tries + " an " + id.substring(0, 4) + ", Signal vor " + (triedAt - seen.at(id)) + " ms");
+      Trail.note("Funk", "Anwahl " + tries + " an " + id.substring(0, 4) + ", Signal vor " + (triedAt - seen.at(id)) + " ms");
       central = new Central(Radio.this, d, this);
       central.open(tries < 3 ? 2_500 : 4_000);
     }
@@ -413,7 +420,7 @@ final class Radio {
     void moved(BluetoothDevice now) {
       if (waiting != 0) { waiting = 0; call(); return; }
       if (over || central == null || !central.connecting() || Radio.this.now() - triedAt < 800 || central.address().equals(now.getAddress())) return;
-      Log.i(TAG, "Anwahl " + tries + ": neue Adresse");
+      Trail.note("Funk", "Anwahl " + tries + ": neue Adresse");
       Central old = central; central = null; old.close(true);
       later(50, this::attempt);
     }
@@ -429,12 +436,13 @@ final class Radio {
     /** Fehler 133 & Co. sind bei Android alltäglich: mit neuem Client und etwas Zufall (falls beide einander anwählen) noch einmal. */
     void lost(int status) {
       if (over) return;
-      Log.i(TAG, "Anwahl " + tries + " gescheitert: " + status);
+      Trail.note("Funk", "Anwahl " + tries + " gescheitert: " + status);
       central = null; conn = null;
       if (tries < 4 && until - now() > 2_500) later(300 + random.nextInt(900), this::attempt); else fail("failed", "Das Gerät ist nicht erreichbar (" + status + ").");
     }
     void fail(String code, String message) {
       if (over) return;
+      Trail.note("Funk", "Anwahl " + id.substring(0, 4) + " aufgegeben: " + message);
       over = true;
       boolean first = dials.peek() == this;
       dials.remove(this);
@@ -506,7 +514,7 @@ final class Radio {
     @Override public void up() {
       announced = true;
       stayAwake();
-      Log.i(TAG, "Verbindung " + number + " steht, " + (link.out ? "angewählt" : "angenommen"));
+      Trail.note("Funk", "Verbindung " + number + " steht, " + (link.out ? "angewählt: " + id.substring(0, 4) : "angenommen"));
       events.link(number, id, link.out);
       if (dial != null) dial.up(); else moveAd();
     }
@@ -520,12 +528,13 @@ final class Radio {
     }
     void pipeGone(Pipe p) { if (pipe == p) pipe = null; }
     @Override public void closed(String reason) {
-      Log.i(TAG, "Verbindung " + number + " zu: " + reason + " (" + link + ")");
+      Trail.note("Funk", "Verbindung " + number + " zu: " + reason + " (" + link + ")");
       conns.remove(this);
       if (peer != null) peer.conn = null;
       later(link.silent() ? 50 : FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
       rouse();
-      if (announced) events.closed(number, link.silent());
+      if (announced) events.closed(number, link.silent(), link.dismissed());
+      if (link.dismissed()) later(250, seen::retell); // near.js wählt erst wieder, wenn danach noch ein Signal kommt
       else if (dial != null) dial.lost(-1);
     }
   }

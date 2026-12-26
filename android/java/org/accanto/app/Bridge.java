@@ -64,13 +64,13 @@ final class Bridge implements Radio.Events, Place.Events {
   }
   void open(String path) { emit(json("t", "open", "path", path), true); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
-  @Override public void net() { shell.nap.net(); emit(json("t", "net"), false); }
+  @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
   // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
   @Override public void seen(String id, int rssi, boolean fresh) { if (hold) { if (fresh) shell.nap.someone(); return; } emit(json("t", "seen", "id", id, "rssi", rssi), false); }
   @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), hold); if (hold) shell.nap.someone(); }
   @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), hold); }
-  @Override public void closed(int link, boolean silent) { emit(json("t", "closed", "link", link, "silent", silent), hold); }
+  @Override public void closed(int link, boolean silent, boolean bye) { emit(json("t", "closed", "link", link, "silent", silent, "bye", bye), hold); }
 
   @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
   @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }
@@ -85,7 +85,7 @@ final class Bridge implements Radio.Events, Place.Events {
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible()));
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug()));
       main.post(() -> {
         if (r.from != page.get()) return;
         ready = true; hold = false;
@@ -109,6 +109,7 @@ final class Bridge implements Radio.Events, Place.Events {
     Radio radio = shell.radio;
     switch (method) {
       case "ready": main.post(() -> ready(r)); break;
+      case "log": if (shell.debug()) Trail.note(a.getString("area").replaceAll("[^A-Za-zÄÖÜäöüß]", ""), a.getString("text")); r.ok(null); break;
       case "radio.permit": ui(r, () -> shell.permitRadio(r)); break;
       case "radio.start": radio.start(radioId(a), as("radio", r)); break;
       case "radio.rotate": radio.rotate(radioId(a), as("radio", r)); break;

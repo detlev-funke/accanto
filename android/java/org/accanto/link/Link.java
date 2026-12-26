@@ -46,7 +46,7 @@ public final class Link {
   private final byte[] hello;
   private byte[] peerHello;
   private Transport base, fast;
-  private boolean up, closed, silent, pumping, bye, heavy;
+  private boolean up, closed, silent, dismissed, pumping, bye, heavy;
 
   // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle
   private final ArrayDeque<Out> queue = new ArrayDeque<>();
@@ -77,6 +77,8 @@ public final class Link {
   public boolean isClosed() { return closed; }
   /** Beendet, weil keine Antwort mehr kam: Die Gegenseite weiß davon nichts. */
   public boolean silent() { return silent; }
+  /** Die Gegenseite hat sich verabschiedet: kein Abriss, unter dieser Kennung ist sie vielleicht nicht mehr da */
+  public boolean dismissed() { return dismissed; }
   public boolean isFast() { return fast != null; }
   public boolean idle() { return queue.isEmpty(); }
   /** Wartet auf eine Antwort: dann öfter {@link #tick} aufrufen. */
@@ -191,7 +193,7 @@ public final class Link {
     long now = heardAt = clock.getAsLong();
     switch (p[0]) {
       case HELLO: greet(p); break;
-      case BYE: close("Die Gegenseite hat aufgelegt.", false); return;
+      case BYE: dismissed = true; close("Die Gegenseite hat aufgelegt.", false); return;
       case PING: pongDue = true; break;
       case PONG: probeUntil = 0; break;
       case WANT: if (up && out) owner.load(true); break;
