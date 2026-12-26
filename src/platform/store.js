@@ -1,16 +1,23 @@
 // Lokaler Speicher (IndexedDB). Gleiche Schnittstelle wie MemoryStore, damit native Apps ihn austauschen können.
+import { marksOf, wayOf } from '../core/rows.js';
+
 export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', outbox: 'id', seen: 'id', near: 'id', blobs: 'id' };
 
 const result = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
 export class IdbStore {
   static async open(name = 'accanto') {
-    const req = indexedDB.open(name, 4);
+    const req = indexedDB.open(name, 5);
     // Fassung 1 war der Probebetrieb mit öffentlichem Konto; ihre Daten passen nicht mehr.
     req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;
       if (oldVersion < 2) for (const old of [...db.objectStoreNames]) db.deleteObjectStore(old);
       for (const [table, keyPath] of Object.entries(TABLES)) if (!db.objectStoreNames.contains(table)) db.createObjectStore(table, { keyPath });
+      if (oldVersion < 5) {
+        const messages = req.transaction.objectStore('messages');
+        messages.createIndex('way', ['way', 'ts']); messages.createIndex('marks', 'marks', { multiEntry: true });
+        messages.getAll().onsuccess = ({ target }) => { for (const m of target.result) messages.put({ ...m, way: wayOf(m), marks: marksOf(m, m.unread || !!m.game || !!m.until) }); };
+      }
     };
     const store = new IdbStore();
     store.db = await result(req);
@@ -24,5 +31,22 @@ export class IdbStore {
   delete(table, key) { return result(this.#table(table, 'readwrite').delete(key)); }
   /** Alles bisher Geschriebene liegt sicher auf der Platte. */
   settled() { return new Promise((resolve, reject) => { const tx = this.db.transaction(Object.keys(TABLES), 'readwrite'); tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error); }); }
+  // --- Nur Nachrichten: Jede Zeile nennt ihren Weg (way: Gespräch und Geheimnisse) und trägt vielleicht Marken (marks) ---
+  /** Alle vorkommenden Wege */
+  ways() {
+    return new Promise((resolve, reject) => {
+      const found = [], req = this.#table('messages', 'readonly').index('way').openKeyCursor();
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => { const c = req.result; if (!c) return resolve(found); found.push(c.key[0]); c.continue([c.key[0], []]); };
+    });
+  }
+  /** Kennungen auf diesem Weg, älteste zuerst */
+  ids(way) { return result(this.#table('messages', 'readonly').index('way').getAllKeys(IDBKeyRange.bound([way], [way, []]))); }
+  /** Nachrichten auf diesem Weg, ab der mit der Kennung first */
+  async along(way, first) {
+    const from = first && await this.get('messages', first);
+    return result(this.#table('messages', 'readonly').index('way').getAll(IDBKeyRange.bound(from ? [way, from.ts] : [way], [way, []])));
+  }
+  marked(mark) { return result(this.#table('messages', 'readonly').index('marks').getAll(mark)); }
   async clear() { for (const table of Object.keys(TABLES)) await result(this.#table(table, 'readwrite').clear()); }
 }

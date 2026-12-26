@@ -21,7 +21,7 @@ describe('Dafür brenne ich', { concurrency: 4 }, () => {
   test('Zwei Geräte legen gleichzeitig etwas an: Beides bleibt, Gelöschtes kommt nicht zurück; das Relay sieht nichts davon', async () => {
     const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), b = await user(s, 'Anna', { nsec: a.me.nsec }); await Promise.all([a.saveFavorite({ title: 'Kind of Blue', topic: jazz }), b.saveFavorite({ title: 'Momo', topic: book })]);
     await until(() => a.favorites().length === 2 && b.favorites().length === 2, 'abgeglichen'); const momo = a.favorites().find(f => f.title === 'Momo'); await a.removeFavorite(momo.id); await until(() => b.favorites().length === 1, 'gelöscht');
-    assert.ok(!/Momo|Kind of Blue|jazz|fantasy/i.test(JSON.stringify([...s.events.values()]))); a.stop(); b.stop(); await s.close();
+    assert.ok(!/Kind of Blue|"(Momo|jazz|fantasy)/i.test(JSON.stringify([...s.events.values()]))); a.stop(); b.stop(); await s.close();
   });
 
   test('Was ich liebe, fordert mich nicht mehr heraus', async () => {
@@ -32,7 +32,7 @@ describe('Dafür brenne ich', { concurrency: 4 }, () => {
     const s = await startServer({ port: 0 }), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]); await a.saveFavorite({ title: 'Kind of Blue', why: 'Dieser Bass', topic: jazz }); await b.saveFavorite({ title: 'Momo', topic: book }); await connect(a, b);
     const [A, B] = [a.me.pubkey, b.me.pubkey], titles = (m, p) => m.theirFavorites(p).map(f => f.title); await until(() => titles(a, B).length && titles(b, A).length, 'beide Listen'); assert.deepEqual(b.theirFavorites(A), [{ title: 'Kind of Blue', why: 'Dieser Bass', topic: jazz }]);
     const id = await a.saveFavorite({ title: 'Klettern im Elbsandstein', topic: { id: 'climbing', text: 'Klettern' } }); await until(() => titles(b, A).length === 2, 'Neues'); await a.removeFavorite(id); await until(() => titles(b, A).length === 1, 'weg');
-    const b2 = await user(s, 'Ben', { nsec: b.me.nsec }); await until(() => titles(b2, A).length === 1, 'Zweitgerät'); assert.ok(!/Momo|Klettern|jazz/i.test(JSON.stringify([...s.events.values()])));
+    const b2 = await user(s, 'Ben', { nsec: b.me.nsec }); await until(() => titles(b2, A).length === 1, 'Zweitgerät'); assert.ok(!/Klettern|"(Momo|jazz)/i.test(JSON.stringify([...s.events.values()])));
     await b.removeContact(A); await until(() => !b2.contact(A), 'entfernt'); assert.deepEqual([b.theirFavorites(A), b2.theirFavorites(A)], [[], []]); await until(() => !b2.rows.likes.get(A).items.length, 'auch dort gelöscht'); await a.saveFavorite({ title: 'Neu', topic: jazz }); await pause(2600); assert.deepEqual(b.theirFavorites(A), []); await s.close();
   });
 

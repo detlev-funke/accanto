@@ -60,3 +60,9 @@ export function merge(a, b) {
   row.v = likeA && likeB ? Math.max(a.v, b.v) : likeA && a.v > b.v ? a.v : likeB && b.v > a.v ? b.v : Math.max(a.v, b.v) + 1;
   return row;
 }
+
+// --- Nachrichten in der Datenbank (nur auf diesem Gerät): Schlüssel, unter denen sie sich wiederfinden, ohne alle zu lesen ---
+/** Gespräch und Geheimnisse. Entfernte liegen für sich. */
+export const wayOf = ({ conv, via, gone }) => [conv, ...(via ?? []), ...(gone ? ['-'] : [])].join(' ');
+/** 'wach': gehört nach dem Start ganz in den Arbeitsspeicher, auch wenn sie alt ist; 'bild': empfangen, noch nicht in der Galerie */
+export const marksOf = (m, awake) => [...(awake ? ['wach'] : []), ...(m.type === 'image' && !m.mine && !m.saved && !m.deleted && !m.gone ? ['bild'] : [])];
