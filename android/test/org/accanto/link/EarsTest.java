@@ -1,0 +1,25 @@
+package org.accanto.link;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Mithören an einem echten Relay (dev/server.mjs). Aufruf durch test/mithoeren.test.mjs: Zeilen hinein, Zeilen heraus. */
+public final class EarsTest {
+  public static void main(String[] args) throws Exception {
+    AtomicInteger news = new AtomicInteger();
+    Ears ears = new Ears(List.of(args[0].split(",")), List.of(args[1]), args[2], new Ears.Owner() {
+      @Override public void ready(int live) { say("bereit " + live); }
+      @Override public void news() { say("neu " + news.incrementAndGet()); }
+      @Override public void slow() { say("abgleich"); }
+    }, () -> System.currentTimeMillis() / 1000);
+    ears.start();
+    java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+    for (String line; (line = in.readLine()) != null; ) switch (line) {
+      case "netz": ears.again(); break;
+      case "ping": ears.ping(); break;
+      case "genug": ears.enough(); break;
+      default: ears.close(); say("zu"); return;
+    }
+  }
+  private static synchronized void say(String s) { System.out.println(s); System.out.flush(); }
+}

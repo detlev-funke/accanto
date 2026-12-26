@@ -9,6 +9,7 @@ import { applyStyle } from './style.js';
 const entries = new Set(), listeners = new Set(), queues = new Map();
 const changed = () => listeners.forEach(fn => fn());
 export const onUploads = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+export const uploading = () => entries.size > 0;
 export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
 
 /** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, prepare() → Daten für sendFile bzw. send } */

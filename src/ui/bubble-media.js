@@ -44,6 +44,7 @@ let rate = 1;
 const RATES = [1, 1.5, 2], speedLabel = () => `${num(rate)}×`;
 for (const type of ['timeupdate', 'play', 'pause']) player.addEventListener(type, () => active?.tick());
 player.addEventListener('ended', () => { const a = active; active = null; a?.reset(); });
+export const playing = () => !player.paused;
 /** Hält alles an, mit id nur diese Nachricht (z. B. weil sie gelöscht wurde). */
 export function stopAudio(id) {
   if (id && active?.id !== id) return;

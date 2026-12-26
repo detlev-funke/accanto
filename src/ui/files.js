@@ -64,6 +64,11 @@ export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
 
 /** Empfangene Bilder von Kontakten landen automatisch im Galerie-Ordner. */
 export function startAutoSave(ctx) {
+  const { gallery } = ctx.platform;
+  ctx.m.album = {
+    save: async (bytes, mime) => await gallery.state() === 'ready' ? gallery.save(fileName({ ts: Date.now() / 1000, file: { mime } }), bytes, mime) : null,
+    read: async ref => { const f = await gallery.read(ref); return f && new Uint8Array(await f.arrayBuffer()); },
+  };
   let queue = Promise.resolve(); const tries = new Map();
   const save = msg => { queue = queue.then(async () => {
     if (msg.type !== 'image' || msg.mine || msg.saved || msg.deleted || !trusted(ctx, msg) || await ctx.platform.gallery.state() !== 'ready') return;

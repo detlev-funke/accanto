@@ -12,6 +12,9 @@ import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
 const drafts = new Map(); // je Chat und Thread, nur solange die App offen ist
+let writing = null;
+/** Steht irgendwo etwas Angefangenes? */
+export const unsent = () => drafts.size > 0 || !!writing?.();
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
@@ -158,12 +161,13 @@ export function createComposer({ ctx, conv, tag, on }) {
   }
 
   restore(drafts.get(key));
+  const mine = writing = () => !!(field.value || replyTo || editing || recorder);
   return {
     el, reply, edit, addFiles, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; recorder?.cancel();
+      dead = true; recorder?.cancel(); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo };
       d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
     },

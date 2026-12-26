@@ -33,6 +33,7 @@ final class Shell {
   final Radio radio;
   final Place place;
   final Bridge bridge;
+  final Nap nap;
   private final MutableContextWrapper context;
   private WebView web;
   private MainActivity window;
@@ -43,6 +44,7 @@ final class Shell {
   private Shell(Context app) {
     this.app = app;
     context = new MutableContextWrapper(app);
+    nap = new Nap(this);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
@@ -63,7 +65,9 @@ final class Shell {
 
   /** Lädt die Seite, falls noch keine da ist, und springt zum Fragment, falls eins angegeben ist. */
   void open(String fragment) {
+    if (fragment != null) back = null;
     if (web != null) { if (fragment != null) go(fragment); return; }
+    nap.awake();
     web = build();
     web.loadUrl(Assets.START + (fragment == null ? "" : "#" + fragment));
   }
@@ -86,6 +90,20 @@ final class Shell {
   private void run(String js) { if (web != null) web.evaluateJavascript(js, null); }
 
   private void go(String fragment) { if (loaded) run("location.hash=" + JSONObject.quote("#" + fragment)); else hash = fragment; }
+
+  private String back; // wo man war, als die Seite schlafen ging
+  /** Beendet die Seite und gibt ihren Speicher frei. */
+  void close(String path) {
+    if (web == null) return;
+    WebView old = web;
+    web = null; loaded = false; hash = null;
+    if (back == null || !path.isEmpty()) back = path; // im Hintergrund geweckt und wieder eingeschlafen: der alte Ort gilt noch
+    if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+    old.destroy();
+  }
+  /** Es geht woandershin, etwa über eine Benachrichtigung. */
+  void forget() { back = null; }
+  boolean isOpen() { return web != null; }
 
   void insets(int top, int bottom) { this.top = top; this.bottom = bottom; applyInsets(); }
   /** Ältere WebViews melden in env(safe-area-inset-*) nur Kameralöcher, deshalb die Ränder selbst setzen (css/base.css). */
@@ -156,6 +174,12 @@ final class Shell {
   void visible(boolean on) {
     if (visible == on) return;
     visible = on;
+    if (on) {
+      String b = back;
+      if (web == null) { open(null); if (window != null) window.show(web); }
+      back = null;
+      if (b != null && !b.isEmpty()) go(b); // erst die Übersicht, dann der Chat: So führt Zurück dorthin
+    }
     radio.visible(on);
     place.visible(on);
     bridge.visible(on);

@@ -7,8 +7,8 @@ const subtle = globalThis.crypto.subtle;
 export const sha256Hex = async bytes => bytesToHex(new Uint8Array(await subtle.digest('SHA-256', bytes)));
 
 const aesKey = (raw, use) => subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
-export async function encryptFile(bytes) {
-  const key = randomBytes(32), nonce = randomBytes(12);
+/** key und nonce nur, um dieselbe Datei noch einmal genauso zu verschlüsseln. */
+export async function encryptFile(bytes, key = randomBytes(32), nonce = randomBytes(12)) {
   const data = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: nonce }, await aesKey(key, 'encrypt'), bytes));
   return { data, key: bytesToHex(key), nonce: bytesToHex(nonce) };
 }
@@ -65,7 +65,7 @@ export async function download(file) {
 export const passing = error => Object.assign(error, { passing: true });
 async function get(url) {
   let res;
-  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw passing(new Error('Datei-Server nicht erreichbar')); }
+  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' }); } catch { throw passing(new Error('Datei-Server nicht erreichbar')); }
   if (!res.ok) throw new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }

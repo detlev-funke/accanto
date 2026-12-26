@@ -28,6 +28,11 @@ public final class Seen<D> {
     return true;
   }
 
+  /** Noch nie oder lange nicht gesehen */
+  public boolean isNew(String id, long now) { return device(id, now) == null; }
+  /** Bei der nächsten Sichtung alle wieder melden: Es hört jemand Neues zu. */
+  public void retell() { for (Entry<D> e : entries.values()) e.told = Math.min(e.told, e.at - CALM); }
+
   public D device(String id, long now) {
     Entry<D> e = entries.get(id);
     return e == null || now - e.at > KEEP ? null : e.device;

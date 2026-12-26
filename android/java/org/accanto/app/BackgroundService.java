@@ -13,6 +13,8 @@ public final class BackgroundService extends Service {
   private static BackgroundService running;
   private static boolean wanted;
 
+  static boolean isRunning() { return running != null; }
+
   static void set(Context c, boolean on) throws Bridge.Fail {
     wanted = on;
     if (!on) { if (running != null) running.stop(); return; } // startet er gerade noch, endet er gleich danach: stopService ließe die App dann abstürzen

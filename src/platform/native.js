@@ -20,13 +20,16 @@ if (bridge) globalThis.accantoEvent = text => {
 
 /** Funkgerät für near.js. Ist Bluetooth aus oder nicht erlaubt, wartet es still und legt los, sobald es geht. */
 function createRadio() {
-  let wanted = null;
+  let wanted = null, early = []; // early: Was ankam, bevor jemand zuhört. Die Hülle hat die Seite dafür geweckt
+  const deliver = e => { if (radio.onevent) radio.onevent(e); else if (early.length < 500) early.push(e); };
   const go = () => call('radio.start', { id: wanted }).catch(e => console.warn('Funk wartet', e.message));
   const radio = {
     onevent: null, state: 'off', onstate: null,
-    start(id) { wanted = id; return go(); },
+    async start(id) { wanted = id; await go(); const list = early; early = []; list.forEach(deliver); },
     rotate(id) { wanted = id; return call('radio.rotate', { id }).catch(go); },
-    stop() { wanted = null; return call('radio.stop'); },
+    /** Am Lagerfeuer zählt jede Sekunde: auch unsichtbar oft senden und suchen. */
+    eager(on) { return call('radio.eager', { on }).catch(() => {}); },
+    stop() { wanted = null; early = []; return call('radio.stop'); },
     async permit() {
       const { radio: state, blocked } = await call('radio.permit');
       radio.state = state; radio.onstate?.();
@@ -38,8 +41,8 @@ function createRadio() {
     close: link => call('radio.close', { link }),
   };
   on('radio', ({ state }) => { radio.state = state; radio.onstate?.(); if (state === 'ready' && wanted) go(); });
-  for (const t of ['seen', 'link', 'closed']) on(t, e => radio.onevent?.(e));
-  on('data', e => radio.onevent?.({ ...e, data: fromBase64(e.data) }));
+  for (const t of ['seen', 'link', 'closed']) on(t, deliver);
+  on('data', e => deliver({ ...e, data: fromBase64(e.data) }));
   return radio;
 }
 
@@ -56,12 +59,14 @@ function createPlace() {
 }
 
 export const native = bridge ? {
+  /** Im Hintergrund: listen() lässt die Hülle an den Relays mithören ({ live }), sleep() beendet diese Seite, bis etwas kommt oder jemand sie ansieht. */
+  listen: watch => call('nap.listen', watch), sleep: path => call('nap.sleep', { path }), awake: () => call('nap.awake').catch(() => {}),
   /** Die Hülle zeigt die Dateien aus der App; Einladungslinks brauchen eine Adresse, die auch im Browser funktioniert. */
   home: 'https://detlev-funke.github.io/accanto/',
   radio: createRadio(), place: createPlace(), on, visible: true,
   /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.state = info.radio; on('visible', e => { native.visible = e.on; }); return info; },
+  async ready() { const info = await call('ready'); native.radio.state = info.radio; native.visible = info.visible !== false; on('visible', e => { native.visible = e.on; }); return info; },
   share: text => call('share', { text }),
   notify: (tag, title, text, path) => call('notify', { tag, title, text, path }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),

@@ -98,13 +98,15 @@ export class Near {
 
   // --- Wer ist da? ---
   peers() { return [...this.#links.values()].filter(l => l.conv && !l.spark).map(({ link, conv, K, id }) => ({ link, conv, K, id })); }
+  /** Verbunden oder gerade dabei */
+  busy() { return !!(this.#links.size || this.#dials || this.#pairing); }
   has(conv) { return this.peers().some(l => l.conv === conv); }
   /** true, sobald es drüben angekommen ist. */
   async sendTo(link, head, body) { const l = this.#links.get(link); return !!l && this.#send(l, head, body); }
   // --- Für das Lagerfeuer ---
   /** Neu angezündet oder erloschen: Wer schon als fremd abgehakt war, könnte jetzt jemand sein. */
   gather(fire) {
-    this.fire = fire;
+    this.fire = fire; this.radio.eager?.(!!fire);
     for (const l of [...this.#links.values()]) if (l.spark || (l.stranger && !l.pair)) this.#close(l);
     this.#rotate(); // auch die anderen haben mich vielleicht schon abgehakt
   }

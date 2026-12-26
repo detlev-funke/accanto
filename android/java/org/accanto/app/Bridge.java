@@ -7,10 +7,13 @@ import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -37,6 +40,7 @@ final class Bridge implements Radio.Events, Place.Events {
   private final ArrayDeque<String> waiting = new ArrayDeque<>();
   private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
   private boolean ready;
+  private volatile boolean hold; // Die Seite schläft oder wacht gerade auf: nichts verlieren
 
   Bridge(Shell shell) { this.shell = shell; }
 
@@ -60,16 +64,19 @@ final class Bridge implements Radio.Events, Place.Events {
   }
   void open(String path) { emit(json("t", "open", "path", path), true); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
-  @Override public void net() { emit(json("t", "net"), false); }
+  @Override public void net() { shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
   // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
-  @Override public void seen(String id, int rssi) { emit(json("t", "seen", "id", id, "rssi", rssi), false); }
-  @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), false); }
-  @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), false); }
-  @Override public void closed(int link, boolean silent) { emit(json("t", "closed", "link", link, "silent", silent), false); }
+  @Override public void seen(String id, int rssi, boolean fresh) { if (hold) { if (fresh) shell.nap.someone(); return; } emit(json("t", "seen", "id", id, "rssi", rssi), false); }
+  @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), hold); if (hold) shell.nap.someone(); }
+  @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), hold); }
+  @Override public void closed(int link, boolean silent) { emit(json("t", "closed", "link", link, "silent", silent), hold); }
 
   @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
   @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }
+
+  /** Die Seite geht schlafen. Der Funk läuft weiter, die nächste Seite bekommt alles, was inzwischen ankam. */
+  void sleep() { hold = true; ready = false; page.incrementAndGet(); }
 
   /** Die Seite wird (neu) geladen; beliebiger Thread. */
   void newPage() { page.incrementAndGet(); main.post(this::forget); }
@@ -78,10 +85,10 @@ final class Bridge implements Radio.Events, Place.Events {
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state()));
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible()));
       main.post(() -> {
         if (r.from != page.get()) return;
-        ready = true;
+        ready = true; hold = false;
         while (!waiting.isEmpty()) shell.script(waiting.poll());
         visible(shell.isVisible());
       });
@@ -105,6 +112,15 @@ final class Bridge implements Radio.Events, Place.Events {
       case "radio.permit": ui(r, () -> shell.permitRadio(r)); break;
       case "radio.start": radio.start(radioId(a), as("radio", r)); break;
       case "radio.rotate": radio.rotate(radioId(a), as("radio", r)); break;
+      case "radio.eager": { radio.eager(a.getBoolean("on")); r.ok(null); break; }
+      case "nap.listen": {
+        List<String> relays = strings(a.getJSONArray("relays")), filters = strings(a.getJSONArray("filters"));
+        for (String f : filters) new JSONObject(f); // muss gültig sein, wird ans Relay weitergereicht
+        String slow = a.getString("slow"); new JSONObject(slow); long minutes = a.getLong("minutes");
+        ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, r)); break;
+      }
+      case "nap.sleep": { String path = a.optString("path"); ui(r, () -> shell.nap.sleep(path)); break; }
+      case "nap.awake": ui(r, () -> { shell.nap.awake(); r.ok(null); }); break;
       case "radio.stop": radio.stop(() -> r.ok(null)); break;
       case "radio.connect": radio.connect(radioId(a), as("link", r)); break;
       case "radio.send": radio.send(a.getInt("link"), data(a), r); break;
@@ -136,6 +152,10 @@ final class Bridge implements Radio.Events, Place.Events {
       @Override public void ok(T value) { r.ok(json(key, value)); }
       @Override public void fail(String code, String message) { r.fail(code, message); }
     };
+  }
+  private static List<String> strings(JSONArray a) throws JSONException, Fail {
+    if (a.length() == 0 || a.length() > 50) throw new Fail("args", "Zu viele oder keine Angaben.");
+    List<String> l = new ArrayList<>(); for (int i = 0; i < a.length(); i++) l.add(a.getString(i)); return l;
   }
   private static String radioId(JSONObject a) throws JSONException, Fail {
     String id = a.getString("id").toLowerCase(Locale.ROOT);

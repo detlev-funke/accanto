@@ -53,13 +53,14 @@ final class Radio {
       CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
   static final String TAG = "AccantoFunk";
   private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
-  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000;
+  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000, CALM_EVERY = 60_000, ROUSED = 60_000, BATCH = 10_000;
 
   interface Events {
     void radio(String state);
     /** Es gibt wieder Internet */
     void net();
-    void seen(String id, int rssi);
+    /** @param fresh Seit einigen Minuten nicht gesehen */
+    void seen(String id, int rssi, boolean fresh);
     void link(int link, String id, boolean out);
     void data(int link, byte[] data);
     /** @param silent Nur wir haben es gemerkt; drüben gilt die Verbindung vermutlich noch */
@@ -84,7 +85,8 @@ final class Radio {
   private Pipe.Listener pipes;
   private final List<Ad> ads = new ArrayList<>(); // letzte = gewünschte
   private Scan scan, parked; // geparkt: beendet, läuft aber für einen schnellen Neustart noch kurz weiter, denn Android erlaubt nur fünf Starts in 30 s
-  private long scanPause, quietUntil;
+  private long scanPause, quietUntil, eagerUntil;
+  private boolean burning; // am Lagerfeuer
   final List<Conn> conns = new ArrayList<>();
   private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
   private int nextLink = 1;
@@ -163,12 +165,19 @@ final class Radio {
 
   // ---- Aufrufe von außen (beliebiger Thread) ----
 
-  void start(String newId, Result<String> r) { post(() -> { id = newId; r.ok(state()); converge(); }); }
+  void start(String newId, Result<String> r) { post(() -> { id = newId; seen.retell(); r.ok(state()); eagerUntil = now() + ROUSED; converge(); }); }
   void rotate(String newId, Result<String> r) {
     post(() -> { if (id == null) { r.fail("stopped", "Der Funk läuft nicht."); return; } id = newId; r.ok(state()); converge(); });
   }
-  void stop(Runnable done) { post(() -> { id = null; park(); down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
-  void visible(boolean on) { post(() -> { visible = on; seen.calm = !on; if (id != null) later(3_000, this::converge); }); }
+  /** Die Seite schläft: Kennung selbst wechseln, sonst wäre das Handy verfolgbar. */
+  void turn() { post(() -> { if (id == null) return; byte[] b = new byte[ID_LENGTH]; random.nextBytes(b); id = Hex.encode(b); converge(); }); }
+  void eager(boolean on) { post(() -> { burning = on; if (id != null) converge(); }); }
+  /** Oft senden und ständig suchen? Sonst sparsam: seltener senden, in Schüben suchen, Treffer gesammelt abholen. */
+  private boolean eager() { return visible || burning || !dials.isEmpty() || now() < eagerUntil; }
+  /** Es tut sich etwas: eine Weile wieder schnell sein. */
+  private void rouse() { boolean calm = !eager(); eagerUntil = now() + ROUSED; if (calm && id != null) converge(); }
+  void stop(Runnable done) { post(() -> { id = null; burning = false; park(); down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
+  void visible(boolean on) { post(() -> { visible = on; seen.calm = !on; eagerUntil = now() + ROUSED; if (id != null) later(3_000, this::converge); }); }
   void refresh() { post(this::converge); }
 
   void connect(String target, Result<Integer> r) {
@@ -178,7 +187,7 @@ final class Radio {
       for (Dial d : dials) if (target.equals(d.id)) { d.results.add(r); return; }
       if (seen.device(target, now()) == null) { r.fail("unseen", "Das Gerät ist gerade nicht in der Nähe."); return; }
       if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "Es sind schon zu viele Verbindungen offen."); return; }
-      wake.acquire(DIAL_TIME);
+      wake.acquire(DIAL_TIME); rouse();
       Dial d = new Dial(target); d.results.add(r); dials.add(d);
       if (dials.size() == 1) d.attempt(); else dials.peek().letPass();
     });
@@ -203,7 +212,7 @@ final class Radio {
     h.removeCallbacks(converging);
     report();
     if (id == null) return;
-    h.postDelayed(converging, CONVERGE_EVERY);
+    h.postDelayed(converging, eager() ? CONVERGE_EVERY : CALM_EVERY);
     if (!ready()) { down("Der Funk ist aus."); return; }
     if (now() < quietUntil) { h.removeCallbacks(converging); h.postDelayed(converging, quietUntil - now()); return; }
     if (host == null || host.failed()) { if (host != null) host.close(); host = new Host(this, context); }
@@ -234,14 +243,14 @@ final class Radio {
 
   private void advertise() {
     Ad last = ads.isEmpty() ? null : ads.get(ads.size() - 1);
-    if (last != null && last.id.equals(id) && (last.live || now() - last.since < CONVERGE_EVERY)) return;
+    if (last != null && last.id.equals(id) && last.eager == eager() && (last.live || now() - last.since < CONVERGE_EVERY)) return;
     if (last != null && !last.live) last.stop(); // hängengeblieben oder schon überholt
     new Ad(id).start();
   }
 
   /** Jede Werbung hat ihren eigenen Rückruf und damit eine eigene zufällige Geräteadresse. Die alte endet erst, wenn die neue läuft. */
   private final class Ad extends AdvertiseCallback {
-    final String id; final long since = now();
+    final String id; final long since = now(); final boolean eager = eager();
     boolean live;
     Ad(String id) { this.id = id; }
 
@@ -251,7 +260,7 @@ final class Radio {
       ads.add(this);
       // 3 (Flags) + 2 + 16 (UUID) + 6 (Kennung) = 27 von 31 Byte; Kennung als Service-Daten, kein Name.
       // Die Scan-Antwort nennt dieselbe Kennung als UUID (18 Byte), denn darauf sucht das iPhone
-      a.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
+      a.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(eager ? AdvertiseSettings.ADVERTISE_MODE_BALANCED : AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
               .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(),
           new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(new ParcelUuid(SERVICE), Hex.decode(id)).build(),
           new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceUuid(new ParcelUuid(Beacon.uuid(id))).build(), this);
@@ -293,41 +302,44 @@ final class Radio {
   private void scan() {
     int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
     long now = now();
-    if (scan == null && parked != null && parked.mode == mode) { scan = parked; parked = null; }
+    boolean batch = !eager() && adapter.isOffloadedScanBatchingSupported() && adapter.isOffloadedFilteringSupported();
+    if (scan == null && parked != null && parked.mode == mode && parked.batch == batch) { scan = parked; parked = null; }
     unpark();
-    if (scan != null && scan.mode == mode && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
+    if (scan != null && scan.mode == mode && scan.batch == batch && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
     long wait = Math.max(scans.delay(now), scanPause - now);
     if (wait > 0) { h.removeCallbacks(converging); h.postDelayed(converging, Math.min(wait, CONVERGE_EVERY)); return; }
     BluetoothLeScanner s = adapter.getBluetoothLeScanner();
     if (s == null) return;
     if (scan != null) scan.stop();
     scans.take(now);
-    Scan next = new Scan(mode);
+    Scan next = new Scan(mode, batch);
     scan = next;
     try {
       // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
       s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build(),
               new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE), new ParcelUuid(Beacon.MASK)).build()), // iPhones
-          new ScanSettings.Builder().setScanMode(mode).build(), next);
+          new ScanSettings.Builder().setScanMode(mode).setReportDelay(batch ? BATCH : 0).build(), next);
     } catch (RuntimeException e) { scan = null; throw e; }
   }
 
   private final class Scan extends ScanCallback {
-    final int mode; final long since = now();
-    Scan(int mode) { this.mode = mode; }
+    final int mode; final boolean batch; final long since = now();
+    Scan(int mode, boolean batch) { this.mode = mode; this.batch = batch; }
     void stop() {
       BluetoothLeScanner s = adapter.getBluetoothLeScanner();
       if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Log.w(TAG, "Suche ließ sich nicht beenden"); }
     }
+    @Override public void onBatchScanResults(List<ScanResult> list) { for (ScanResult r : list) onScanResult(0, r); }
     @Override public void onScanResult(int type, ScanResult r) {
       String who = read(r.getScanRecord());
       if (who == null) return;
       post(() -> {
         if (scan != this || who.equals(id)) return;
-        boolean tell = seen.hit(who, r.getDevice(), now());
+        long at = Math.min(now(), now() - Math.max(0, SystemClock.elapsedRealtimeNanos() - r.getTimestampNanos()) / 1_000_000); // gesammelt gemeldet: schon etwas her
+        boolean fresh = seen.isNew(who, now()), tell = seen.hit(who, r.getDevice(), at);
         Dial d = dials.peek();
         if (d != null && d.id.equals(who)) d.moved(r.getDevice()); else if (d != null) d.letPass();
-        if (tell) events.seen(who, r.getRssi());
+        if (tell) events.seen(who, r.getRssi(), fresh);
       });
     }
     /** Kennung aus den Service-Daten (Android) oder aus der Dienst-UUID (iPhone). */
@@ -512,6 +524,7 @@ final class Radio {
       conns.remove(this);
       if (peer != null) peer.conn = null;
       later(link.silent() ? 50 : FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
+      rouse();
       if (announced) events.closed(number, link.silent());
       else if (dial != null) dial.lost(-1);
     }

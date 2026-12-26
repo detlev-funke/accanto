@@ -26,7 +26,7 @@ export const DEFAULTS = {
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
-const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
+const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes']; // gleichen sich zwischen den eigenen Geräten ab
@@ -53,7 +53,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -398,6 +398,21 @@ export class Messenger extends EventTarget {
         } catch { if (going()) this.#again(relay); }
       },
     });
+  }
+  /**
+   * Worauf die native Hülle hören muss, während die Seite schläft: { relays, filters, slow, minutes } – nur Adressen, keine Schlüssel.
+   * null, solange hier noch etwas läuft. Alles Empfangene ist dann verarbeitet und gespeichert.
+   */
+  async watch() {
+    await this.#queue; await this.store.settled?.();
+    const relays = [...this.relayMap.values()];
+    if (!this.me || this.stopped || this.burning || this.finding().length || this.near?.busy() || this.#swapping.size || this.#fetches.size || relays.some(r => r.connected && !r.synced)) return null;
+    if (this.outbox.size && Date.now() - this.#queued < WAITING) return null;
+    const all = [...this.routes].filter(([, r]) => !r.near).map(([a]) => a);
+    return {
+      relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
+      slow: JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey] }), minutes: this.outbox.size ? 30 : 360, // was noch wartet, braucht mich bald wieder
+    };
   }
   /** Nach dem Aufwachen des Geräts oder „online“. */
   /** true, solange niemand auf die App schaut: Takte strecken. Nachrichten kommen genauso schnell. */
@@ -1033,7 +1048,7 @@ export class Messenger extends EventTarget {
     await this.#enqueue(entry, () => onsigned?.(event, via));
     return event;
   }
-  async #enqueue(entry, shown) { this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
+  async #enqueue(entry, shown) { this.#queued = Date.now(); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
   async #drop(id) { this.outbox.delete(id); await this.store.delete('outbox', id); }
   /**
    * Ein Umschlag je Weg für alle, an mindestens ein Relay jedes Empfängers. done merkt „Empfänger Weg“, damit Wiederholungen nichts doppelt ablegen.
@@ -1104,7 +1119,7 @@ export class Messenger extends EventTarget {
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
     const enc = await blossom.encryptFile(bytes);
-    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, url = await this.#putFile(convId, enc.data, hash, onProgress);
+    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
     // Kommt die Datei erst später auf einen Server, steht noch nicht fest, auf welchen.
     if (this.blobs.some(b => b.id === hash && (b.late || b.only))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
@@ -1112,7 +1127,9 @@ export class Messenger extends EventTarget {
     if (w && h) tags.push(['dim', `${w}x${h}`]);
     if (duration) tags.push(['duration', String(duration)]);
     if (waveform?.length) tags.push(['waveform', waveform.join(' ')]);
-    return this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread });
+    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread }), { saved } = this.blobs.find(b => b.id === hash) ?? {};
+    if (saved) await this.setSaved(msg.id, saved);
+    return msg;
   }
 
   /** Bearbeiten, Löschen und Reagieren gehen als eigene Nachricht an alle Mitglieder. */
@@ -1269,7 +1286,7 @@ export class Messenger extends EventTarget {
     else if (head.t === 'get' && isHex64(head.x)) {
       const none = () => this.near?.sendTo(link, { t: 'none', x: head.x });
       if (!this.#lane(link, 'datei', async () => {
-        const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
+        const data = await this.#blobData(head.x), n = data ? Math.ceil(data.length / PART) : 0;
         if (!n) return none();
         const from = Number.isInteger(head.from) && head.from > 0 && head.from < n ? head.from : 0;
         for (let i = from; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
@@ -1277,8 +1294,20 @@ export class Messenger extends EventTarget {
     } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${link} ${head.x}`)?.(head, body);
   }
 
-  // Dateien: Die verschlüsselte Fassung bleibt ein paar Tage hier liegen, damit jemand in der Nähe sie holen kann, und bis sie auf einem Server ist.
-  async #putFile(conv, data, hash, onProgress) {
+  // Dateien, die jemand in der Nähe noch holen oder die noch auf einen Server sollen. Bilder liegen dafür in der Galerie des Handys: Hier steht nur der Verweis,
+  // verschlüsselt wird bei Bedarf neu. Tonaufnahmen und andere Dateien bleiben verschlüsselt ein paar Tage in der Datenbank.
+  /** Galerie des Geräts, von der Oberfläche gesetzt: { save(bytes, mime) → Verweis oder null, read(Verweis) → Bytes oder null } */
+  album = null;
+  /** Verschlüsselte Fassung oder undefined, etwa wenn das Bild in der Galerie gelöscht oder geändert wurde */
+  async #blobData(x) {
+    const b = this.blobs.find(b => b.id === x);
+    if (!b?.saved) return b && (await this.store.get('blobs', x))?.data;
+    const bytes = await this.album?.read(b.saved).catch(() => null);
+    if (!bytes) return;
+    const { data } = await blossom.encryptFile(bytes, hexToBytes(b.key), hexToBytes(b.nonce));
+    return await blossom.sha256Hex(data) === x ? data : undefined;
+  }
+  async #putFile(conv, data, hash, onProgress, image) {
     const { me } = this, servers = this.settings.blossom, only = this.nearOnly(conv), near = only || (this.near && conv !== me.pubkey);
     let late = false, url;
     if (only) url = `${servers[0]}/${hash}`; // liegt nur hier, bis die andere Seite sie über Funk holt oder ihr die Konten austauscht
@@ -1287,7 +1316,12 @@ export class Messenger extends EventTarget {
       late = true; url = `${servers[0]}/${hash}`; // Blossom-Adressen stehen durch den Inhalt schon fest
     }
     if (this.me !== me) throw new Error('Abgemeldet');
-    if (near) { await this.store.put('blobs', { id: hash, data }); this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }) }); await this.#setKv('blobs', this.blobs); }
+    if (near) {
+      const saved = image && await this.album?.save(image.bytes, image.mime).catch(e => console.warn('Galerie', e.message));
+      if (!saved) await this.store.put('blobs', { id: hash, data });
+      this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
+      await this.#setKv('blobs', this.blobs);
+    }
     return url;
   }
   async #dropBlob(x) {
@@ -1302,10 +1336,10 @@ export class Messenger extends EventTarget {
     const { me } = this;
     try {
       for (const b of this.blobs.filter(x => x.late)) {
-        const row = await this.store.get('blobs', b.id);
-        if (!row || !this.blobs.includes(b)) continue;
+        const data = await this.#blobData(b.id);
+        if (!data || !this.blobs.includes(b)) continue;
         try {
-          const { url } = await blossom.upload(this.settings.blossom, row.data, this.#signFor);
+          const { url } = await blossom.upload(this.settings.blossom, data, this.#signFor);
           if (this.me !== me) return;
           if (!this.blobs.includes(b)) { this.#removeFile(b.id, [url]); continue; } // inzwischen für alle gelöscht
           b.late = false; await this.#setKv('blobs', this.blobs);
@@ -1315,7 +1349,8 @@ export class Messenger extends EventTarget {
   }
   async #nearFetch({ file, from }) {
     const { x } = file ?? {}, own = from === this.me.pubkey;
-    if (own && this.blobs.some(b => b.id === x)) return blossom.unpack(file, (await this.store.get('blobs', x)).data);
+    const mine = own && await this.#blobData(x);
+    if (mine) return blossom.unpack(file, mine);
     if (!x || own || !this.near?.has(from)) throw blossom.passing(new Error(NOT_NEAR));
     return this.#pending.get(x) ?? this.#pending.set(x, this.#nearLoad(file, from).finally(() => this.#pending.delete(x))).get(x);
   }

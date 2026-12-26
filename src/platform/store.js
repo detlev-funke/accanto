@@ -22,5 +22,7 @@ export class IdbStore {
   getAll(table) { return result(this.#table(table, 'readonly').getAll()); }
   put(table, value) { return result(this.#table(table, 'readwrite').put(value)); }
   delete(table, key) { return result(this.#table(table, 'readwrite').delete(key)); }
+  /** Alles bisher Geschriebene liegt sicher auf der Platte. */
+  settled() { return new Promise((resolve, reject) => { const tx = this.db.transaction(Object.keys(TABLES), 'readwrite'); tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error); }); }
   async clear() { for (const table of Object.keys(TABLES)) await result(this.#table(table, 'readwrite').clear()); }
 }

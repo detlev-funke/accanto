@@ -37,7 +37,7 @@ public final class MainActivity extends Activity {
   private void follow(Intent i) {
     shell.open(i.getData() == null ? null : Shell.link(i.getData()));
     String path = i.getStringExtra(Notes.PATH);
-    if (path != null && !path.isEmpty() && path.length() < 2000) shell.bridge.open(path);
+    if (path != null && !path.isEmpty() && path.length() < 2000) { shell.forget(); shell.bridge.open(path); }
   }
 
   void show(WebView web) {

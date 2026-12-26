@@ -16,6 +16,19 @@ const offline = async (s, ...users) => { await s.close(); await until(() => user
 const finish = (air, ...users) => { users.forEach(m => m.stop()); air.close(); };
 
 describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
+  test('Gesendete Bilder liegen nur in der Galerie des Handys, die App merkt sich den Verweis', async () => {
+    const s = await server(), port = s.port, [a, b, toB] = await pair(s), air = new Air(), album = new Map(), bytes = randomBytes(9000);
+    a.album = { save: async x => { album.set(`bild:${album.size}`, x); return `bild:${album.size - 1}`; }, read: async ref => album.get(ref) ?? null };
+    await radioOn(air, a, b); await together(a, b); await offline(s, a, b);
+    const m = await a.sendFile(toB, { bytes, mime: 'image/jpeg' }), there = await got(b, m.id);
+    assert.deepEqual(await b.fetchFile(there), bytes); assert.deepEqual(await a.fetchFile(a.message(m.id)), bytes);
+    assert.equal(a.message(m.id).saved, 'bild:0'); assert.equal((await a.store.getAll('blobs')).length, 0, 'nichts in der Datenbank');
+    for (const table of ['kv', 'messages', 'outbox', 'near']) assert.ok(JSON.stringify(await a.store.getAll(table)).length < 20_000, table);
+    const again = await startServer({ port }); await a.wake(); await until(() => { a.retry(); return !a.blobs.some(x => x.late); }, 'hochgeladen', 15_000); assert.ok(again.blobs.has(m.file.x));
+    album.clear(); assert.deepEqual(await a.fetchFile(a.message(m.id)), bytes, 'aus der Galerie gelöscht: vom Server');
+    finish(air, a, b); await again.close();
+  });
+
   test('Text, Häkchen, Tippen, Bearbeiten, Löschen, Spiel und Bild', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(); await radioOn(air, a, b); await together(a, b); await offline(s, a, b);
     a.typing(toB); await until(() => b.conversation(fromA).typing.length, 'tippt'); const m = await a.send(toB, { text: 'nur Funk' }); await got(b, m.id); await got(a, m.id, x => x.got?.[toB] === 1 && x.status === 'sent');
