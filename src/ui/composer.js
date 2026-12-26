@@ -3,6 +3,7 @@ import { replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
 import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { createLiveNote } from './drafts.js';
 import { emojiPanel } from './emoji-picker.js';
 import { pickGame } from './game.js';
 import { openImageSheet } from './image-sheet.js';
@@ -24,9 +25,12 @@ export function createComposer({ ctx, conv, tag, on }) {
   let style = null, replyTo = null, editing = null, parked = null, recorder = null, dead = false;
 
   // --- Aufbau ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); if (!editing) m.typing(conv.id, !!field.value.trim()); } });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); } });
+  /** Was hier entsteht, geht nur mit, wenn ich diese Person live mitlesen lasse. */
+  const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
+  const live = createLiveNote(ctx, conv.id);
   const context = h('div', { class: 'context', hidden: true });
-  const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); document.fonts.ready.then(grow); } });
+  const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); if (m.livesTo(conv.id)) typed(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
   const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Mitlesen bei Sütterlin und Ringschrift
   let drawerKind = null, panel;
@@ -40,7 +44,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
   const recording = h('div', { class: 'recording', hidden: true });
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, emojiBtn, styleBtn), sendBtn);
-  const el = h('div', { class: 'composer' }, context, drawer, readable, row, recording, images, files);
+  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, row, recording, images, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -68,14 +72,14 @@ export function createComposer({ ctx, conv, tag, on }) {
   /** Ein Vorschlag ersetzt nur den vorigen, nie etwas Eigenes. */
   function suggest(text) {
     const own = field.value.trim() && field.value !== idea ? `${field.value.trimEnd()} ` : '';
-    field.value = own + text; idea = field.value; grow(); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
+    field.value = own + text; idea = field.value; grow(); if (m.livesTo(conv.id)) typed(); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
   }
-  const insert = emoji => { field.setRangeText(emoji, field.selectionStart, field.selectionEnd, 'end'); grow(); };
+  const insert = emoji => { field.setRangeText(emoji, field.selectionStart, field.selectionEnd, 'end'); grow(); typed(); };
 
   // --- Antworten und Bearbeiten ---
   function setContext() {
     const msg = editing ?? (replyTo && m.message(replyTo));
-    context.hidden = !msg;
+    context.hidden = !msg; live.draw();
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
       h('div', { class: 'grow' }, h('b', {}, editing ? t('Nachricht bearbeiten') : msg.mine ? t('Antwort an dich') : t('Antwort an {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
       iconBtn('close', editing ? t('Bearbeiten abbrechen') : t('Antwort verwerfen'), cancelContext));
@@ -173,7 +177,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; recorder?.cancel(); if (writing === mine) writing = null;
+      dead = true; recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo };
       d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
     },

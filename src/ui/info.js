@@ -2,6 +2,7 @@
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { num, t } from './lang.js';
 import { muteRow } from './notices.js';
+import { colorRow } from './tint.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -26,6 +27,7 @@ export function render(root, { id }, ctx) {
       h('div', { class: 'rows' },
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('Kontakt ansehen'))),
         !notes && conv.accepted && muteRow(ctx, id, draw),
+        conv.group && conv.accepted && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('In diesem Chat suchen'))),
         link(`#/media/image/${id}`, 'image', t('Bilder'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Dateien'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),

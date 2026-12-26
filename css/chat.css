@@ -156,3 +156,15 @@
 .readable { display: flex; justify-content: flex-end; overflow: hidden; margin: 0 16px 6px; color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .readable span { margin-right: auto; }
 .starters { margin-top: 18px; display: grid; gap: 10px; } .starters .tags { justify-content: center; }
+/* Chatfarbe: Schrift und Grund behalten bei jedem Farbton denselben Abstand. */
+.tinted { --own: light-dark(hsl(var(--tint) 48% 89%), hsl(var(--tint) 32% 22%)); --own-ink: light-dark(hsl(var(--tint) 45% 12%), hsl(var(--tint) 45% 95%)); }
+.tint-row, .tint-row:hover { align-items: flex-start; background: none; } .tint-row > .icon { margin-top: 2px; }
+.tints { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0 -4px; }
+.tint { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: radial-gradient(circle, hsl(var(--tint) 42% 40%) 15px, transparent 16px); }
+.tint.none { color: var(--ink); background: radial-gradient(circle, var(--own) 15px, var(--muted) 15.5px 16.5px, transparent 17px); }
+.tint[aria-checked=true] { box-shadow: inset 0 0 0 3px var(--brand); } .tint .icon { width: 18px; height: 18px; }
+/* Live mittippen */
+.ghost { max-width: var(--col); margin: -8px auto 14px; padding-inline: 10px; } .ghost .bubble { opacity: .78; box-shadow: none; outline: 1.5px dashed var(--muted); outline-offset: -1px; } .ghost .msg-text { white-space: pre-wrap; }
+.caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: currentColor; animation: caret 1.1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+.live-note { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; color: var(--brand); } .live-note[hidden] { display: none; } .live-note .icon { width: 16px; height: 16px; } .live-note .btn { min-height: 44px; }

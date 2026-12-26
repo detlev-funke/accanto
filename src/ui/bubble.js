@@ -1,7 +1,7 @@
 // Eine Nachricht als Blase. Bekommt eine „view“ vom Chat-Bildschirm:
 // { ctx, m, tag, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
 import { extractTags, isEmojiOnly } from '../core/text.js';
-import { fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
+import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { findCard } from './find.js';
 import { gameCard } from './game.js';
@@ -23,8 +23,6 @@ export function summary(msg) {
 /** Wird die Nachricht gerade ohne Stil gezeigt? Einzeln umschaltbar, gegenüber der allgemeinen Einstellung. */
 export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
 
-const hue = pubkey => ({ '--h': parseInt(pubkey.slice(0, 6), 16) % 360 });
-
 export function bubble(msg, view, { first, last }) {
   const { m } = view, name = m.displayName(msg.from);
   const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && isEmojiOnly(msg.text);
@@ -36,7 +34,7 @@ export function bubble(msg, view, { first, last }) {
   const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Nachricht gelöscht')) : content(msg, view);
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
-    view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hue(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
+    view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
     threads.length > 0 && h('div', { class: 'msg-threads' }, threads.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Thread {tag} öffnen', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`))),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     body, cards, meta(msg, view, styled, plain));

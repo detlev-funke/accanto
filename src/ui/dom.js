@@ -93,10 +93,14 @@ export function toast(text, ms = 3200) {
 }
 
 /** Avatar aus Initialen; Farbe folgt dem Schlüssel. Fremde Profilbilder laden wir nicht (verrät die IP). */
+let tintOf = () => undefined;
+/** Selbst gewählte Chatfarben gehen vor, sonst entscheidet der Schlüssel. */
+export const useTints = f => { tintOf = f; };
+export const hueVar = id => ({ '--h': tintOf(id) ?? parseInt(id.slice(0, 6), 16) % 360 });
 export function avatar(id, name, { group = false, small = false } = {}) {
   const words = (name || '?').trim().split(/\s+/);
   const initials = ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
-  return h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: { '--h': parseInt(id.slice(0, 6), 16) % 360 }, 'aria-hidden': 'true' }, initials);
+  return h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'aria-hidden': 'true' }, initials);
 }
 
 const fmt = opts => ts => date(ts, opts);

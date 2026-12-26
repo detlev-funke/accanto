@@ -16,7 +16,7 @@ import { replay, RESIGN } from './play.js';
 import { areasOf } from './interests.js';
 import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
-import { cleanStyle, styleFromTag, styleToTag } from './styles.js';
+import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './text.js';
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
@@ -29,7 +29,7 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
+const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes']; // gleichen sich zwischen den eigenen Geräten ab
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
@@ -56,7 +56,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -68,7 +68,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0; this.area = null;
+    this.typers = new Map(); this.typed = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -253,7 +253,9 @@ export class Messenger extends EventTarget {
   }
   /** Ändert eine geteilte Zeile hier und auf den anderen eigenen Geräten. Optionen wie rows.patch. */
   async #change(table, id, fields, options) {
-    const old = this.rows[table].get(id) ?? rows.blank(id), row = rows.patch(old, fields, nostr.now(), options);
+    const old = this.rows[table].get(id) ?? rows.blank(id);
+    if (table === 'contacts' && fields.status === 'contact' && !old.since) fields = { ...fields, since: nostr.now() }; // kennengelernt
+    const row = rows.patch(old, fields, nostr.now(), options);
     if (row === old) return row;
     await this.#keep(table, row);
     this.#publishRow(table, row);
@@ -552,12 +554,29 @@ export class Messenger extends EventTarget {
   /** until: Zeitpunkt in Sekunden, 0 hebt es auf */
   mute(conv, until) { return this.#change(this.#group(conv) ? 'groups' : 'contacts', conv, { muted: Math.max(0, Math.floor(until) || 0) }); }
   renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
+  // --- Kennengelernt, zuletzt in der Nähe ---
+  /** { since, at, n }: kennengelernt, zuletzt in Funkweite, wie oft begegnet. at und n sind 0, wenn wir uns noch nie über Funk gesehen haben. */
+  meetings(pubkey) {
+    const c = this.contact(pubkey), { at = 0, n = 0 } = c?.seen ?? {};
+    return { since: c?.since || c?.spark?.at || Math.min(...(c?.keys ?? []).map(k => k.ts), Infinity) || 0, at: this.near?.has(pubkey) ? nostr.now() : at, n };
+  }
+  /** In Funkweite gekommen (on) oder gegangen. Kurze Aussetzer sind keine neue Begegnung. */
+  async #saw(conv, on) {
+    if (!this.isContact(conv)) return;
+    const now = nostr.now(), { at = 0, n = 0 } = this.contact(conv).seen ?? {}, fresh = !n || (on && now - at > MEETING);
+    if (fresh || now - at > 600) await this.#change('contacts', conv, { seen: { at: Math.max(now, at), n: n + (fresh ? 1 : 0) } });
+  }
+
+  // --- Chatfarbe ---
+  color(conv) { return (this.#group(conv) ?? this.contact(conv))?.color || ''; }
+  setColor(conv, color) { return this.#change(this.#group(conv) ? 'groups' : 'contacts', conv, { color: isColor(color) ? color : '' }); }
+
   /** Vergessen: Geheimnis und Verlauf weg. Die Person erreicht mich nicht mehr und erfährt nichts davon. */
   async removeContact(pubkey) {
     this.stopFind(pubkey); // solange die anderen mich noch hören
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
-    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0 }, { dead });
+    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, seen: null, color: '', live: false }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
     if (this.rows.likes.has(pubkey)) await this.#change('likes', pubkey, { status: 'gone', items: [] });
   }
@@ -941,13 +960,38 @@ export class Messenger extends EventTarget {
   }
 
   // --- „Tippt gerade“: flüchtig, wird nirgends gespeichert ---
-  /** Bei jedem Tastendruck aufrufen; on = false, wenn der Text wieder leer ist. */
-  typing(conv, on = true) {
+  /** Bei jedem Tastendruck aufrufen; on = false, wenn der Text wieder leer ist. draft = { text, style, tag } geht nur mit, wenn ich diese Person live mitlesen lasse. */
+  typing(conv, on = true, draft = null) {
     const now = Date.now(), last = this.typed.get(conv) ?? 0, c = this.contact(conv);
+    if (this.livesTo(conv)) return this.#sendDraft(conv, on ? draft : null);
     if (!this.settings.typing || conv === this.me.pubkey || !this.#small(conv) || (c && !c.met) || this.#group(conv)?.members.some(m => this.contact(m.pubkey)?.status === 'blocked') || (on ? now - last < TYPING_EVERY : now - last > TYPING_SHOWN)) return;
     this.typed.set(conv, on ? now : 0);
     this.#sendLive(conv, TYPING, on ? '1' : '0');
   }
+  /** Darf diese Person mitlesen, während ich schreibe? Nur mit Erlaubnis, je Kontakt. */
+  livesTo(conv) { return this.isContact(conv) && !!this.contact(conv).live && this.settings.typing; }
+  async setLive(conv, on) {
+    if (!on && this.livesTo(conv)) this.#sendDraft(conv, null);
+    await this.#change('contacts', conv, { live: !!on });
+  }
+  /** Was die andere Seite gerade tippt: { text, style, tag } */
+  draft(conv) { return [...(this.typers.get(conv)?.values() ?? [])].find(x => x.draft)?.draft ?? null; }
+  /** Höchstens ein Entwurf je Takt, immer der neueste. Das Ende geht auf demselben Weg, damit nichts Altes danach kommt. */
+  #sendDraft(conv, draft) {
+    const x = this.drafts.get(conv) ?? { at: 0, n: 0, timer: 0, shown: false };
+    this.drafts.set(conv, x);
+    if (!draft && !x.shown && !x.timer) return;
+    x.draft = draft;
+    x.timer ||= this.#later(() => {
+      const { draft: d } = x;
+      x.timer = 0;
+      if (!d && !x.shown) return;
+      x.at = Date.now(); x.n = Math.max(x.n + 1, x.at); x.shown = !!d;
+      this.#sendLive(conv, TYPING, JSON.stringify({ n: x.n, ...(d && { text: d.text.slice(-MAX_DRAFT), ...(d.style && { style: d.style }), ...(d.tag && { tag: d.tag }) }) }));
+    }, Math.max(0, x.at + (this.near?.has(conv) ? DRAFT_NEAR : DRAFT_EVERY) - Date.now()));
+  }
+  /** Flüchtiges nur kurz merken: Es kommt über mehrere Relays, aber nie später noch einmal. */
+  #fresh(id) { if (this.#fleeting.has(id)) return false; if (this.#fleeting.size > 500) this.#fleeting.delete(this.#fleeting.values().next().value); this.#fleeting.add(id); return true; }
   #sendLive(conv, kind, content) {
     const target = this.#channel(conv);
     if (!target) return;
@@ -955,28 +999,35 @@ export class Messenger extends EventTarget {
     for (const l of this.#nearTo(conv)) this.near.sendTo(l.link, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, l)) });
     if (!this.nearOnly(conv)) for (const { K } of legs) {
       const wrap = channel.sealLive(event, K);
-      this.seen.add(wrap.id);
+      this.#fresh(wrap.id);
       for (const url of uniq(peers.flatMap(p => this.#relaysOf(p, conv).slice(0, 2)))) this.#relay(url).publish(wrap).catch(() => {});
     }
   }
   #receiveLive(wrap) {
     const route = this.routes.get(tagValue(wrap.tags, 'p'));
-    if (!route || route.invite || this.seen.has(wrap.id) || !nostr.hasValidId(wrap)) return;
-    this.seen.add(wrap.id);
+    if (!route || route.invite || this.#fleeting.has(wrap.id) || !nostr.hasValidId(wrap)) return;
+    this.#fresh(wrap.id);
     let e;
     try { e = channel.open(wrap, route.secret); } catch { return; }
     const { group } = route, conv = this.#who(route.conv), from = this.#who(e.pubkey);
     if (![TYPING, PLACE].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || this.#who(tagValue(e.tags, 'p')) !== this.me.pubkey) return;
     if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content));
-    if (this.settings.typing) this.#typer(conv, from, e.content === '1');
+    if (!this.settings.typing) return;
+    if (e.content[0] !== '{') return this.#typer(conv, from, e.content === '1');
+    // Live mittippen: nur von Kontakten und nur im Einzelchat
+    const { n, text, style, tag } = parse(e.content), last = this.draftAt.get(from) ?? 0;
+    if (group || !this.isContact(from) || !Number.isFinite(n) || (n <= last && last - n < 5000)) return; // kam verspätet
+    this.draftAt.set(from, n);
+    const clean = typeof text === 'string' ? text.slice(0, MAX_DRAFT) : '';
+    this.#typer(conv, from, !!clean.trim(), { text: clean, style: cleanStyle(style), tag: typeof tag === 'string' && isTag(tag) ? tag : null });
   }
-  #typer(conv, from, on) {
-    const list = this.typers.get(conv) ?? new Map(), known = list.has(from);
+  #typer(conv, from, on, draft = null) {
+    const list = this.typers.get(conv) ?? new Map(), known = list.has(from), wait = draft ? DRAFT_SHOWN : TYPING_SHOWN;
     if (!on && !known) return;
-    if (on) { const until = Date.now() + TYPING_SHOWN; list.set(from, until); this.#later(() => { if (list.get(from) === until) this.#typer(conv, from, false); }, TYPING_SHOWN); } else list.delete(from);
+    if (on) { const mine = { draft }; list.set(from, mine); this.#later(() => { if (list.get(from) === mine) this.#typer(conv, from, false); }, wait); } else list.delete(from);
     this.typers.set(conv, list);
-    if (known !== on) this.#emit('typing', { conv });
+    if (known !== on) this.#emit('typing', { conv }); else if (draft) this.#emit('draft', { conv });
   }
 
   // --- Freunde finden (find.js): Die Einladung ist eine Nachricht, die Orte sind flüchtig ---
@@ -1241,6 +1292,7 @@ export class Messenger extends EventTarget {
     return msg;
   }
   send(convId, { text, style, replyTo, thread }) {
+    if (this.livesTo(convId)) this.#sendDraft(convId, null); // der Entwurf ist jetzt eine Nachricht
     const tag = styleToTag(cleanStyle(style));
     return this.#post(convId, { kind: TEXT, content: text, tags: tag ? [tag] : [], replyTo, thread });
   }
@@ -1325,7 +1377,7 @@ export class Messenger extends EventTarget {
         { conv: 'selbst', keys: [nostr.deriveKey(this.#sk, 'accanto/selbst')], me: 'selbst', them: 'selbst', still: true }, // meine anderen Geräte
         ...(this.#fire?.rows() ?? []),
       ],
-      onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); },
+      onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); this.#later(() => this.#saw(conv, on).catch(e => console.error('Begegnung', e)), on ? 2000 : 0); }, // erst die Nachrichten, dann der Merkzettel
       onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body, link) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
       onpair: () => this.#emit('nearby'),
       onagreed: (link, card, out) => this.#onAgreed(link, card, out).catch(e => console.warn('Funk', e.message)),
@@ -1616,7 +1668,7 @@ export class Messenger extends EventTarget {
     if (old?.status === 'blocked') { this.#fire?.hide(spark.id); return this.near?.rest(link, true); }
     const theirs = new Set(cleanInterests(Array.isArray(topics) ? topics : [], 40).map(x => x.id)), [warm, cold] = [this.topics(), this.settings.doubts ?? []].map(list => list.filter(x => theirs.has(x.id)).map(x => x.text));
     // Ohne Pause bis zum Eintrag: Gleich danach zeigt die andere Seite, dass sie das neue Geheimnis hat.
-    const saved = first && this.#keep('contacts', { ...rows.patch(old ?? rows.blank(conv), { status: 'contact', theirs: cleanName(name), relays: [], met: true, spark: { at: nostr.now(), warm, cold } }, nostr.now(), { key: this.#key(nostr.deriveKey(spark.K, 'accanto/bekannt'), nostr.now(), { seen: true }) }), _funk: { me: spark.me, sk: spark.sk } });
+    const saved = first && this.#keep('contacts', { ...rows.patch(old ?? rows.blank(conv), { status: 'contact', theirs: cleanName(name), relays: [], met: true, since: nostr.now(), spark: { at: nostr.now(), warm, cold } }, nostr.now(), { key: this.#key(nostr.deriveKey(spark.K, 'accanto/bekannt'), nostr.now(), { seen: true }) }), _funk: { me: spark.me, sk: spark.sk } });
     const found = this.#fire?.done(spark.id, conv);
     this.near?.refresh(); this.#rewire(); this.near?.renew(link, conv);
     await saved;
@@ -1683,7 +1735,7 @@ export class Messenger extends EventTarget {
     await this.store.put('contacts', this.rows.contacts.get(to));
     for (const [table, x] of moved) if ({ messages: this.msgs, ops: this.ops, outbox: this.outbox, near: this.recent }[table].get(x.id) === x) await (table === 'messages' ? this.#store(x) : this.store.put(table, x));
     await this.store.delete('contacts', from); await this.store.delete('likes', from);
-    await this.#change('contacts', to, { met: true, ...(old.muted && { muted: old.muted }), ...(spark && { spark }), ...(name && !row.name && { name }) });
+    await this.#change('contacts', to, { met: true, ...(old.muted && { muted: old.muted }), ...(old.since && { since: old.since }), ...(old.seen && { seen: old.seen }), ...(old.color && { color: old.color }), ...(old.live && { live: true }), ...(spark && { spark }), ...(name && !row.name && { name }) });
     await this.#closeInvites(from);
     // Was bisher nur hier lag, darf jetzt auf einen Server, dann kommt es auch ohne Nähe an.
     const files = new Set(this.#list(to).map(m => m.file?.x)); if (this.blobs.some(b => b.only && files.has(b.id))) { for (const b of this.blobs) if (b.only && files.has(b.id)) { b.late = b.only; delete b.only; } await this.#setKv('blobs', this.blobs); }

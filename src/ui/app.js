@@ -6,6 +6,7 @@ import { h, preview, toast } from './dom.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
 import { startNotices } from './notices.js';
+import { startTints } from './tint.js';
 import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
 import * as add from './add.js';
@@ -104,7 +105,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx);
+  startTints(ctx.m); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx);
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());

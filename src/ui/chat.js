@@ -6,12 +6,14 @@ import { createChatSearch } from './chat-search.js';
 import { createBond } from './bond.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { createGhost } from './drafts.js';
 import { trusted } from './files.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { interestName } from './names.js';
 import { starters } from './starters.js';
 import { plural, typingText, whenSeen } from './parts.js';
+import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
 
@@ -35,8 +37,9 @@ export function render(root, { id, tag, msgId }, ctx) {
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null;
   const nodes = new Map(), versions = new Map(), media = new Map();
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
+  const ghost = createGhost(ctx, id, tag);
   const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? t('Thread {tag}', { tag }) : t('Nachrichten') });
-  const scroller = h('div', { class: 'scroll chat-scroll', onscroll: onScroll }, timeline);
+  const scroller = h('div', { class: 'scroll chat-scroll', onscroll: onScroll }, timeline, ghost.el);
   const count = h('span', { class: 'badge', hidden: true }), down = h('button', { type: 'button', class: 'to-bottom', hidden: true, 'aria-label': t('Nach unten'), onclick: () => toBottom() }, icon('down'), count);
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Zum Senden hier ablegen');
@@ -176,9 +179,9 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far}`;
+    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)}`;
     if (!force && sig === headSig) return;
-    headSig = sig;
+    headSig = sig; tint(root, m.color(id));
     if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
     head.replaceChildren(iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
@@ -240,7 +243,8 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
-    } else if (type === 'typing') { if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
+    } else if (type === 'draft') ghost.draw();
+    else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
       if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben
@@ -256,7 +260,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const offUploads = onUploads(schedule);
   // Tastatur, wachsendes Eingabefeld, nachgeladene Schriften: Wer unten war, bleibt unten.
   const sizes = new ResizeObserver(settle);
-  sizes.observe(scroller); sizes.observe(timeline);
+  sizes.observe(scroller); sizes.observe(timeline); sizes.observe(ghost.el);
   const vv = window.visualViewport;
   // iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg.
   const onKeyboard = () => {
@@ -267,7 +271,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   };
   vv?.addEventListener('resize', onKeyboard);
 
-  showHead();
+  showHead(); ghost.draw();
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
 
   document.addEventListener('radio', bond.draw);
@@ -277,7 +281,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     composer?.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); vv?.removeEventListener('resize', onKeyboard);
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
-    seen.disconnect(); sight.disconnect(); sizes.disconnect(); root.style.height = '';
+    seen.disconnect(); sight.disconnect(); sizes.disconnect(); root.style.height = ''; tint(root, '');
     previous = { id, tag }; setTimeout(() => { previous = null; });
   };
 }

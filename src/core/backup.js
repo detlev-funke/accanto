@@ -5,7 +5,7 @@ import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes 
 import { safeUrl } from './blossom.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { marksOf, wayOf } from './rows.js';
-import { cleanStyle } from './styles.js';
+import { cleanStyle, isColor } from './styles.js';
 import { extractLinks, isTag } from './text.js';
 
 const { subtle } = globalThis.crypto;
@@ -58,7 +58,8 @@ const row = (id, fields, own = {}) => {
   };
 };
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
-const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts }, {
+const color = or(one(''), when(isColor));
+const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -86,7 +87,7 @@ const TABLES = {
   },
   ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool }),
   contacts: contact,
-  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts }),
+  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
   self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), shared: str(64) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),

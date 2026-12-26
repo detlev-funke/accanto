@@ -22,6 +22,12 @@ export const PAPERS = [
   { id: 'terminal', label: 'Terminal' }, { id: 'rose', label: 'Rosé' }, { id: 'nacht', label: 'Nacht' },
   { id: 'ring', label: 'Ring' },
 ];
+/** Chatfarben: hue ist der Farbton für Blasen und Kürzel */
+export const COLORS = [
+  { id: 'rot', label: 'Rot', hue: 4 }, { id: 'orange', label: 'Orange', hue: 26 }, { id: 'gold', label: 'Gold', hue: 44 }, { id: 'gruen', label: 'Grün', hue: 130 },
+  { id: 'petrol', label: 'Petrol', hue: 182 }, { id: 'blau', label: 'Blau', hue: 214 }, { id: 'violett', label: 'Violett', hue: 264 }, { id: 'beere', label: 'Beere', hue: 318 },
+];
+export const isColor = id => COLORS.some(c => c.id === id);
 /** Schriftgröße in Prozent */
 export const SIZE = { min: 80, max: 160, step: 10, standard: 100 };
 

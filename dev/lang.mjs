@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { CATALOG, LANGUAGES } from '../src/core/interests.js';
-import { INKS, PAPERS, STYLES } from '../src/core/styles.js';
+import { COLORS, INKS, PAPERS, STYLES } from '../src/core/styles.js';
 import { GAMES } from '../src/games/index.js';
 import { QUALITIES } from '../src/platform/image.js';
 import { LANGS } from '../src/ui/lang.js';
@@ -95,7 +95,7 @@ export function collect() {
     }
     for (const x of texts) if (/(reason: |draw\()$/.test(code.slice(0, x.start)) || (file.includes('/games/') && /^\p{Lu}.*\p{Ll}/u.test(x.value) && !/Error\($/.test(code.slice(0, x.start)))) add(x.value, at(x.start));
   }
-  for (const x of [...STYLES, ...INKS, ...PAPERS, ...QUALITIES]) for (const s of [x.label, x.hint]) if (s) add(s, 'Kataloge');
+  for (const x of [...STYLES, ...COLORS, ...INKS, ...PAPERS, ...QUALITIES]) for (const s of [x.label, x.hint]) if (s) add(s, 'Kataloge');
   for (const g of Object.values(GAMES)) add(g.title, 'src/games');
   for (const c of CATALOG) { add(c.group, 'src/core/interests.js'); add(c.text, 'src/core/interests.js'); }
   for (const { g } of JSON.parse(read('src/data/emoji-de.json'))) add(g, 'src/data/emoji-de.json');

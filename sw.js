@@ -18,7 +18,7 @@ const FILES = [
   'src/platform/recorder.js', 'src/platform/store.js',
   'src/ui/about.js', 'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/area.js', 'src/ui/backup.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
   'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
-  'src/ui/info.js', 'src/ui/intro.js', 'src/ui/lang.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/names.js', 'src/ui/nap.js', 'src/ui/notices.js', 'src/ui/starters.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
+  'src/ui/info.js', 'src/ui/intro.js', 'src/ui/lang.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/names.js', 'src/ui/tint.js', 'src/ui/drafts.js', 'src/ui/nap.js', 'src/ui/notices.js', 'src/ui/starters.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/style.js', 'src/ui/uploads.js', 'src/ui/viewer.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',
   'vendor/noble/curves/abstract/curve.js', 'vendor/noble/curves/abstract/der.js', 'vendor/noble/curves/abstract/fft.js',
