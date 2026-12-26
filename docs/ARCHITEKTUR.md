@@ -59,7 +59,7 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 
 **Ablaufprotokoll** (`src/core/trace.js`, `src/ui/trail.js`, `Trail.java`): In Debug-Fassungen schreiben Seite und Hülle in dieselbe Datei, was wann warum geschah: Sichtbarkeit, Einfrieren, Schlafen, Anwahl, Verbindungen, Server, Weg jeder Nachricht und Datei. Nur Kürzel, nie Inhalte, Namen oder Schlüssel (`test/trace.test.mjs`). `node dev/protokoll.mjs` holt es von allen angeschlossenen Handys, gleicht die Uhren ab und mischt es zu einer Zeitleiste. Im Browser: `localStorage.protokoll = '1'`, dann steht es in der Konsole.
 
-**Einführung** (`src/ui/intro.js`): wischbare Seiten vor der ersten Namenseingabe, im Browser drei, in der App vier. Die Namenseingabe ist die letzte Seite derselben Wischleiste, deshalb lässt sich alles mit einem Tipp überspringen. Eingeladene und wer sie schon gesehen hat (`localStorage`, je Gerät), beginnen gleich dort. Noch einmal ansehen unter `#/intro`.
+**Einführung** (`src/ui/intro.js`): wischbare Seiten vor der ersten Namenseingabe, im Browser vier, in der App fünf; „Kein Konto nötig“ und „Deine Daten gehören dir“ stehen vorn. Die Namenseingabe ist die letzte Seite derselben Wischleiste, deshalb lässt sich alles mit einem Tipp überspringen. Eingeladene und wer sie schon gesehen hat (`localStorage`, je Gerät), beginnen gleich dort. Noch einmal ansehen unter `#/intro`.
 
 **Datenschutzseite** (`src/ui/about.js`): Jede Aussage muss am Code belegt sein; wer etwas daran ändert, prüft den Text mit. Fundstellen: Speicher `platform/store.js`, verschlossene Schlüssel `core/sealed.js`, Umschläge `core/channel.js`, Dateien `core/blossom.js`, Zufallszahl `ROTATE` in `core/near.js`, Vergleich am Feuer `core/fire.js`, grober Ort `core/geo.js` und `AREA_OLD`, genauer Ort `core/find.js`, Zwischenlager `#tidyNear`, Löschen `remove` und `logout` in `core/messenger.js`. `test/privacy.test.mjs` hält Zahlen und Netzzugriffe fest. Die Seite ist keine vollständige Datenschutzerklärung im Sinne der DSGVO, dafür fehlen verantwortliche Stelle und Kontakt.
 
@@ -140,7 +140,7 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
 `m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
 `m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
-`m.invitePlay(conv, spiel)`, `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
+`m.invitePlay(conv, spiel)`, `m.plays()` (alle Partien: ich bin dran, laufende, beendete), `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
 `m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`;
 `m.fire()` → `{on, until, people: [{id, contact, name, heat /*0…1 oder null*/, areas, languages, topics: [{id, text, both}], heart}]}`, `m.feedFire()`, `m.giveHeart(id, an)`, `m.hideSpark(id)`, `m.lookAtSpark(id | null)`;
 `m.find(conv)` → `{on, until, me, people: [{id, here, lat, lon, acc, at, distance /*m*/, bearing /*Grad*/, heat}]}`, `m.finding()` → [conv], `m.stopFind(conv)`, `m.setPlace({lat, lon, acc} | null)`;
@@ -191,7 +191,7 @@ qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) �
 `app.js` startet, routet über den Hash und zeigt zwei Spalten (`#list`, `#main`), auf dem Handy eine.
 Jeder Bildschirm exportiert `render(root, params, ctx)` und liefert eine Aufräumfunktion.
 `ctx = { m, platform, go(path), back() }`. Routen: `''`, `chat/:id`, `chat/:id/t/:tag`, `chat/:id/m/:msgId`,
-`info/:id`, `contact/:pubkey`, `add`, `add/:code`, `group`, `search`, `media/:type`, `media/:type/:convId`, `settings`.
+`info/:id`, `contact/:pubkey`, `add`, `add/:code`, `group`, `search`, `media/:type`, `media/:type/:convId`, `games`, `game/:id`, `settings`.
 Gemeinsames: `dom.js` (`h`, `icon`, `sheet`, `confirmSheet`, `toast`, `avatar`, Formatierung), `files.js` (`fileUrl(ctx, msg)`, `openFile`), `viewer.js` (`openViewer(ctx, messages, index)`).
 Fertige Bausteine: `richtext.js` (`richText`, `highlight`, `snippet`), `files.js` (`fileUrl`, `primeFile`, `saveFile`, `trusted`, `fileName`, `ctx.saveOpenImages()`),
 `dom.js` zusätzlich `iconBtn`, `menuSheet`, `preview`, `copyText`, `fmtTime/Day/When/Size/Duration`.

@@ -1181,6 +1181,11 @@ export class Messenger extends EventTarget {
     }
     return this.games.get(id);
   }
+  /** Alle Partien mit Kontakten: erst die, in denen ich dran bin, dann die laufenden, dann die beendeten, jeweils die jüngste zuerst. */
+  plays() {
+    const rank = g => g.over ? 2 : g.turn ? 0 : 1, at = g => g.moves.at(-1)?.ts ?? this.message(g.id).ts;
+    return [...this.msgs.values()].filter(x => x.game && this.isContact(x.conv)).map(x => this.game(x.id)).filter(Boolean).sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
+  }
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(id);
     if (g && !this.isContact(g.conv)) throw new Error('Nimm zuerst die Anfrage an, dann könnt ihr spielen');

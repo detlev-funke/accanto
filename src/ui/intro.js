@@ -39,6 +39,9 @@ const bluetooth = () => h('div', { class: 'intro-swap', 'aria-hidden': 'true' },
   person(62, 214, 'brand', 1), person(258, 214, 'gold', -1), balloon(92, 66, 96, false, ...words([-34, -5, 58], [-34, 6, 36])), balloon(226, 40, 96, true, ...words([-34, -5, 40], [-34, 6, 62])),
   path('M124 150q9 12 0 24M138 142q15 20 0 40', 'wave a'), path('M196 150q-9 12 0 24M182 142q-15 20 0 40', 'wave b'), at(148, 150, path('M7 8l10 8-5 4.5v-17L17 8 7 16', 'line strong'))),
 h('span', { class: 'chip' }, icon('share'), t('Nostr-Kontakte austauschen')));
+/** Was andere verlangen, durchgestrichen; dazu die Gestalt mit ihrem Schlüssel. */
+const noAccount = () => h('div', { class: 'intro-free', 'aria-hidden': 'true' }, h('div', { class: 'intro-crossed' }, [t('Telefonnummer'), t('E-Mail-Adresse'), t('Kennwort')].map(x => h('span', { class: 'chip' }, x))),
+  svg(person(128, 214, 'brand', 1), at(186, 92, s('g', { class: 'key' }, s('circle', { r: 21, class: 'key-line' }), path('M21 0h58M62 0v17M78 0v13', 'key-line')))));
 const invitation = () => svg(person(54, 214, 'brand', 1), person(266, 214, 'gold', -1),
   at(160, 92, box(-58, -58, 116, 116, 18, 'paper'), ...[[-42, -42], [14, -42], [-42, 14]].flatMap(([x, y]) => [box(x, y, 28, 28, 7, 'ring'), box(x + 9, y + 9, 10, 10, 2, 'brand')]),
     path('M18 18h8v8h-8zM34 18h8M18 38h8M34 30h8v12h-8M-8-38v12M0-20h-8M-4-4h12M-40 0h10M-20 0h4M24 0h16M-4 12v14M4 38h-8', 'dots')));
@@ -53,13 +56,14 @@ export function introPages(native) {
   const page = (picture, title, text, ...more) => { const head = h('h2', { tabIndex: -1 }, title); return { title: head, el: h('div', { class: 'intro-page' }, h('div', { class: 'intro-picture' }, picture), h('div', { class: 'intro-text' }, head, h('p', {}, text), more)) }; };
   return {
     pages: [
+      page(noAccount(), t('Kein Konto nötig'), t('Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.')),
+      page(closed(), t('Deine Daten gehören dir'), t('Kontakte und Verlauf liegen auf deinem Gerät, mit einer Sicherung nimmst du sie überallhin mit. Server bekommen nur verschlossene Umschläge, und welche du nutzt, bestimmst du. Keine Werbung, kein Tracking.'),
+        h('button', { type: 'button', class: 'btn plain small', onclick: () => privacySheet({ native }) }, icon('lock'), t('Datenschutz in einfachen Worten'))),
       page(letters(), t('Schreib, wie dir ist'), t('Jede Nachricht kann ihre eigene Schrift haben, von Mittelerde bis Sütterlin. Und mit einem Hashtag bekommt ein Thema seinen eigenen Thread.')),
       ...native ? [
         page(fire.el, t('Wer ist in deiner Nähe?'), t('Zünde ein Lagerfeuer an oder schau in die Liste auf dem Startbildschirm. Wink jemandem zu, der Ähnliches mag. Eure Namen erfahrt ihr erst, wenn ihr euch beide zugewunken habt.')),
         page(bluetooth(), t('Erst mal nur unter euch'), t('Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.')),
       ] : [page(invitation(), t('Du lädst ein'), t('Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.'))],
-      page(closed(), t('Deins bleibt deins'), t('Lesen könnt nur ihr, was ihr euch schreibt. Server bekommen verschlossene Umschläge. Keine Werbung, kein Tracking.'),
-        h('button', { type: 'button', class: 'btn plain small', onclick: () => privacySheet({ native }) }, icon('lock'), t('Datenschutz in einfachen Worten'))),
     ],
     destroy: () => fire?.destroy(),
   };

@@ -23,6 +23,8 @@ a.btn { text-decoration: none; }
 .notice { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; font-size: .9rem; color: var(--muted); }
 .notice .grow { flex: 1; }
 .notice.action { min-height: 52px; background: var(--thread-soft); color: var(--thread); font-weight: 600; text-align: left; }
+.my-turn { color: var(--brand); font-weight: 600; }
+a.notice { text-decoration: none; }
 .notice.action .icon:last-child { transform: rotate(-90deg); }
 
 /* Auswahl- und Schaltzeilen */

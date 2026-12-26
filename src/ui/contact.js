@@ -2,6 +2,7 @@
 import { areaRows, farText } from './area.js';
 import { avatar, confirmSheet, fmtDay, fmtTime, h, icon, toast } from './dom.js';
 import { favoriteList } from './favorites.js';
+import { pickGame } from './game.js';
 import { t, tn } from './lang.js';
 import { interestName } from './names.js';
 import { liveRow } from './drafts.js';
@@ -45,6 +46,7 @@ export function render(root, { pubkey }, ctx) {
         farText(m, pubkey) && h('p', { class: 'muted small' }, farText(m, pubkey)),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Nur über Bluetooth, nur auf diesem Gerät. Im Chat könnt ihr die Nostr-Kontakte austauschen.'))),
       (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
+      status === 'contact' && h('button', { class: 'btn wide', onclick: () => pickGame(m, pubkey, () => go(`chat/${pubkey}`)) }, icon('game'), t('Zusammen spielen')),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
       loves(name),

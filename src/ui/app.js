@@ -44,6 +44,7 @@ const ROUTES = [
   [/^add(?:\/([\w-]+)(?:\?.*)?)?$/, add, ['code']],
   [/^group$/, group, []],
   [/^game\/(\w+)$/, game, ['id']],
+  [/^games$/, { render: game.renderAll }, []],
   [/^search$/, search, []],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],

@@ -2,6 +2,7 @@
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { t, tn } from './lang.js';
 import { nearbyPanel } from './nearby.js';
+import { playsRow } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -12,7 +13,8 @@ export function render(root, _params, ctx) {
   const notices = h('div'), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
-  notices.append(offline, gallery);
+  const plays = playsRow(ctx);
+  notices.append(offline, gallery, plays.el);
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
@@ -22,10 +24,11 @@ export function render(root, _params, ctx) {
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label)), h('a', { href: '#/todos' }, icon('diary'), t('Für mich'))),
       notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
-      { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }]) }, icon('plus')));
+      { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }, { icon: 'game', label: t('Spielen'), run: () => go('games') }]) }, icon('plus')));
 
   let showRequests = false;
   function draw() {
+    plays.draw();
     const focused = document.activeElement?.closest?.('.conv-list a')?.getAttribute('href');
     const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted);
     const chats = open.filter(c => c.last || c.group), quiet = open.filter(c => !c.last && !c.group);

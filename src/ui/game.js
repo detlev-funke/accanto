@@ -3,9 +3,9 @@ import { GAMES } from '../games/index.js';
 import { RESIGN } from '../core/play.js';
 import { bytesToHex, randomBytes } from '../core/bytes.js';
 import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
-import { confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
-import { capital, t, tk } from './lang.js';
-import { page, topBar } from './parts.js';
+import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
+import { capital, t, tk, tn } from './lang.js';
+import { live, page, section, topBar } from './parts.js';
 
 const ABOUT = {
   ttt: tk('Drei in einer Reihe, schnell gespielt.'), dame: tk('Schlagen ist Pflicht. Deutsche Regeln.'),
@@ -22,6 +22,35 @@ export function pickGame(m, conv, done) {
 }
 const sign = id => svg('0 0 40 40', { ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
+
+/** Übersicht: neue Partie, laufende, die letzten beendeten. */
+export function renderAll(root, _params, ctx) {
+  const { m } = ctx, scroll = page(), body = scroll.firstChild;
+  root.append(topBar(ctx, t('Spiele')), scroll);
+  const line = g => h('a', { class: 'row', href: `#/game/${g.id}` }, h('span', { class: 'game-sign' }, sign(g.game)), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, t('{game} mit {name}', { game: t(g.engine.title), name: m.displayName(g.conv) })),
+    h('span', { class: `block small ${g.turn ? 'my-turn' : 'muted'}` }, gameStatus(m, g))), icon('next'));
+  const start = () => {
+    const s = sheet(h('div', { class: 'rows' }, m.contacts().map(c => h('button', { class: 'row', onclick: () => { s.close(); pickGame(m, c.id, () => ctx.go(`chat/${c.id}`)); } }, avatar(c.id, m.displayName(c.id), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(c.id))))), { title: t('Mit wem möchtest du spielen?') });
+  };
+  function draw() {
+    const all = m.plays(), open = all.filter(g => !g.over), over = all.filter(g => g.over).slice(0, 20);
+    body.replaceChildren(...[
+      !all.length && h('div', { class: 'empty' }, h('p', {}, t('Schach, Dame, Schiffe versenken oder Tic-Tac-Toe: Lade einen Kontakt zu einer Partie ein. Das geht auch über Bluetooth.'))),
+      m.contacts().length ? h('button', { class: 'btn primary wide', onclick: start }, icon('game'), t('Neue Partie')) : h('a', { class: 'btn primary wide', href: '#/add' }, icon('qr'), t('Jemanden einladen')),
+      open.length > 0 && section(t('Laufende Partien'), h('div', { class: 'rows' }, open.map(line))),
+      over.length > 0 && section(t('Beendete Partien'), h('div', { class: 'rows' }, over.map(line)))].filter(Boolean));
+  }
+  draw();
+  return live(ctx, ['message', 'contacts', 'conversations'], draw, 250);
+}
+/** Für die Startseite: verschwindet, wenn nichts läuft. */
+export function playsRow({ m }) {
+  const mine = h('span', { class: 'grow' }), el = h('a', { class: 'notice action', href: '#/games', hidden: true }, icon('game'), mine, icon('down'));
+  return { el, draw() {
+    const open = m.plays().filter(g => !g.over), turns = open.filter(g => g.turn).length;
+    el.hidden = !open.length; mine.textContent = turns ? tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran') : tn(open.length, 'Eine Partie läuft', '{n} Partien laufen');
+  } };
+}
 /** Karte in der Blase. */
 export function gameCard(msg, { m, ctx }) {
   const g = m.game(msg.id);

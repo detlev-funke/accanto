@@ -64,6 +64,12 @@ describe('Partien', { concurrency: 3 }, () => {
     const a2 = await user(s, '', { nsec: a.me.nsec }); await until(() => a2.game(g.id)?.over, 'Zweitgerät'); assert.deepEqual(a2.game(g.id).state, a.game(g.id).state); assert.equal(a2.game(g.id).me, 1); await done(s, a, a2, b);
   });
 
+  test('Übersicht der Partien: erst wo ich dran bin, dann laufende, dann beendete', async () => {
+    const s = await server(), [a, b, toB] = await pair(s), one = await a.invitePlay(toB, 'ttt'), two = await a.invitePlay(toB, 'dame'), three = await a.invitePlay(toB, 'chess'); await got(b, three.id); await got(b, two.id); await got(b, one.id);
+    await b.playMove(three.id, 'aufgeben'); await b.playMove(two.id, b.game(two.id).engine.moves(b.game(two.id).state, 0)[0]); await until(() => a.game(three.id).over && a.game(two.id).turn, 'Züge');
+    assert.deepEqual(a.plays().map(g => g.id), [two.id, one.id, three.id]); assert.deepEqual(b.plays().map(g => g.id), [one.id, two.id, three.id]);
+    await a.remove(one.id, {}); assert.equal(a.plays().length, 2);
+  });
   test('Aufgeben und Löschen', async () => {
     const s = await server(), [a, b, toB] = await pair(s), g = await a.invitePlay(toB, 'chess'); await got(b, g.id); await a.playMove(g.id, 'aufgeben'); await until(() => b.game(g.id).over, 'aufgegeben'); assert.equal(b.game(g.id).over.winner, 0);
     await a.remove(g.id, { everyone: true }); await until(() => b.message(g.id).deleted, 'gelöscht'); assert.equal(b.game(g.id), null); await assert.rejects(a.invitePlay('0'.repeat(64), 'ttt')); await assert.rejects(a.invitePlay(toB, 'toString')); await done(s, a, b);

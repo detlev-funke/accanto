@@ -9,6 +9,7 @@ import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createGhost } from './drafts.js';
 import { trusted } from './files.js';
+import { pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
@@ -209,6 +210,7 @@ export function render(root, { id, tag, msgId }, ctx) {
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
         { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },
+        m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: () => pickGame(m, id, () => { toBottom(); schedule(); }) },
       ], { title: conv.name })));
   }
   function showThreads() {

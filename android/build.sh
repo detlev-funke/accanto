@@ -19,6 +19,9 @@ sed -n '/^const FILES = \[/,/^\];/p' "$repo/sw.js" | grep -o "'[^']*'" | tr -d "
 [ "$(wc -l < "$work/files")" -gt 50 ] || { echo "Die Dateiliste in sw.js ist nicht lesbar." >&2; exit 1; }
 (cd "$repo" && xargs -d '\n' cp --parents -t "$work/assets/web" < "$work/files")
 
+# Lizenztexte der fremden Bestandteile gehören in jede Kopie
+(cd "$repo" && find vendor fonts -path '*lizenzen/*' -type f -o -name LICENSE -o -name 'LIZENZEN.md' | xargs -d '\n' cp --parents -t "$work/assets")
+
 if [ -n "${ACCANTO_KEYSTORE:-}" ]; then
   : "${ACCANTO_KEYSTORE_PASS:?Zum Schlüssel fehlt ACCANTO_KEYSTORE_PASS}"; key=$ACCANTO_KEYSTORE; debug=
 else
