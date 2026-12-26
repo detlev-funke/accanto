@@ -56,6 +56,19 @@ export function live(ctx, types, draw, ms = 80) {
   return () => { clearTimeout(timer); run.off(); ctx.m.removeEventListener('change', on); };
 }
 
+/** iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg. Liefert Abmeldefunktion. */
+export function fitKeyboard(root) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    const open = window.innerHeight - vv.height > 100;
+    root.style.height = open ? `${vv.height}px` : '';
+    if (open) window.scrollTo(0, 0);
+  };
+  vv?.addEventListener('resize', fit);
+  return () => { vv?.removeEventListener('resize', fit); root.style.height = ''; };
+}
+
 /** Lange Listen stückweise anhängen, sobald man sich dem Ende nähert. render(teil) → Knoten. Liefert Abmeldefunktion. */
 export function chunked(box, items, render, size = 60) {
   let pos = 0;

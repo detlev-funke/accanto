@@ -8,7 +8,7 @@ const base = id => { const s = STYLES.find(x => x.id === id) ?? STYLES[0]; retur
 const same = (a, b) => a.size === b.size && a.ink === b.ink && a.paper === b.paper;
 const labelOf = (list, id) => t(list.find(x => x.id === id).label);
 
-export function createStyleBar({ m, onChange }) {
+export function createStyleBar({ m, onChange, label = t('Stil der nächsten Nachricht') }) {
   let now = base('klar'), open = false;
   // Eigene Versionen gelten je Stil. „Klar“ merkt sich keine: Es ist der Ruhezustand nach jedem Senden.
   const version = id => id === 'klar' ? base(id) : { ...base(id), ...cleanStyle({ id, ...m.settings.styleTweaks[id] }) };
@@ -27,7 +27,7 @@ export function createStyleBar({ m, onChange }) {
     h('div', { class: 'style-field' }, h('span', {}, t('Größe')), sizeLabel, size),
     h('div', { class: 'style-field' }, h('span', {}, t('Tinte')), inkLabel, inks),
     h('div', { class: 'style-field' }, h('span', {}, t('Papier')), paperLabel, papers), reset);
-  const el = h('div', { class: 'style-bar' }, h('div', { class: 'style-chips', role: 'group', 'aria-label': t('Stil der nächsten Nachricht') }, samples, adjust), panel);
+  const el = h('div', { class: 'style-bar' }, h('div', { class: 'style-chips', role: 'group', 'aria-label': label }, samples, adjust), panel);
 
   function show() {
     for (const b of samples) {

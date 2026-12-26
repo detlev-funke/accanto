@@ -8,6 +8,7 @@ import { Finder, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
 import { distance, isPlace, region } from './geo.js';
 import { Near } from './near.js';
+import * as jots from './jots.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
 import * as rows from './rows.js';
@@ -31,7 +32,7 @@ export const DEFAULTS = {
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
-const SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes']; // gleichen sich zwischen den eigenen Geräten ab
+const JOTS = ['todos', 'diary'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Nicht in der Nähe';
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
@@ -56,7 +57,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -101,7 +102,7 @@ export class Messenger extends EventTarget {
   #setKv(k, v) { return this.store.put('kv', { k, v }); }
   #setAccount({ sk, since }) {
     this.#sk = sk; this.loginTs = since;
-    this.#vault = this.#vaultOf(sk);
+    this.#vault = this.#vaultOf(sk); this.#jots = this.#vaultOf(sk, 'accanto/notizbuch', JOTS);
     this.me = { pubkey: nostr.getPublicKey(sk), nsec: nostr.nsecEncode(sk), name: '' };
   }
   async #enter(sk) { const account = { sk, since: nostr.now() }; this.#setAccount(account); await this.#setKv('account', account); }
@@ -140,7 +141,7 @@ export class Messenger extends EventTarget {
     if (found.length) await this.#keep('self', found.reduce(rows.merge));
     this.#connect(); this.#emit('account');
   }
-  async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
+  async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
     this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
@@ -193,6 +194,49 @@ export class Messenger extends EventTarget {
     return id;
   }
   async removeFavorite(id) { await this.#change('favorites', id, { status: 'gone', title: '', why: '', topic: null }); this.#share(); }
+  // --- Nur für mich: To-dos und Tagebuch, Regeln in jots.js ---
+  /** [{ id, text, done, created, from: { conv, id } | null }]: Offenes in seiner Reihenfolge, dann Erledigtes, zuletzt Erledigtes zuerst. done: wann, sonst 0 */
+  todos() {
+    return [...this.rows.todos.values()].filter(x => x.text).map(({ id, text, done = 0, top = 0, created = 0, from = null }) => ({ id, text, done, top, created, from }))
+      .sort((a, b) => (a.done > 0) - (b.done > 0) || b.done - a.done || b.top - a.top || (a.id < b.id ? -1 : 1));
+  }
+  #top() { return Math.max(Date.now() / 1000, ...[...this.rows.todos.values()].map(x => (x.top ?? 0) + .001)); }
+  /** from: aus welcher Nachricht. Steht sie schon offen auf der Liste, kommt sie nicht noch einmal dazu. */
+  async addTodo({ text, from = null }) {
+    const clean = jots.cleanTodo(text), same = from && this.todos().find(x => !x.done && x.from?.id === from.id);
+    if (!clean) throw new Error('Schreib erst auf, was zu tun ist');
+    if (same) return same.id;
+    const id = bytesToHex(randomBytes(8)), top = this.#top();
+    await this.#change('todos', id, { text: clean, done: 0, top, created: nostr.now(), from: from && { conv: from.conv, id: from.id } });
+    return id;
+  }
+  async saveTodo(id, text) { const clean = jots.cleanTodo(text); if (!clean) throw new Error('Schreib erst auf, was zu tun ist'); await this.#change('todos', id, { text: clean }); }
+  async tickTodo(id, on) { await this.#change('todos', id, { done: on ? nostr.now() : 0 }); }
+  async raiseTodo(id) { await this.#change('todos', id, { top: this.#top() }); }
+  async removeTodo(id) { await this.#change('todos', id, { text: '', from: null }); }
+  async clearDone() { for (const { id, done } of this.todos()) if (done) await this.removeTodo(id); }
+
+  /** [{ id, day: '2026-03-09', text, style, created, version }], neueste zuerst */
+  diary() {
+    return [...this.rows.diary.values()].filter(x => x.entry?.text).map(({ id, entry: { day, text, style = null, created = 0 }, at }) => ({ id, day, text, style, created, version: at.entry }))
+      .sort((a, b) => a.day !== b.day ? (a.day < b.day ? 1 : -1) : b.created - a.created || (a.id < b.id ? -1 : 1));
+  }
+  /** Ohne id: neu. version: Fassung, die beim Öffnen dastand; kam inzwischen eine andere vom anderen Gerät, bleibt die als eigener Eintrag. Liefert den Eintrag. */
+  async saveDiary({ id = bytesToHex(randomBytes(8)), version, ...fields }) {
+    const entry = jots.cleanEntry(fields), row = this.rows.diary.get(id), old = row?.entry;
+    if (!entry.text) throw new Error('Zum Entfernen kannst du den Eintrag löschen');
+    if (!jots.fits(entry.text)) throw new Error('Mehr passt nicht in einen Eintrag');
+    if (old?.text && version !== undefined && version !== row.at.entry && old.text !== entry.text) await this.#rescue(id, old);
+    if (!old?.text || ['day', 'text', 'style'].some(k => JSON.stringify(old[k] ?? null) !== JSON.stringify(entry[k]))) await this.#change('diary', id, { entry: { ...entry, created: old?.created ?? nostr.now(), past: this.#past(row) } });
+    return this.diary().find(x => x.id === id);
+  }
+  async removeDiary(id) { await this.#change('diary', id, { entry: { past: this.#past(this.rows.diary.get(id)) } }); }
+  #past(row) { return row?.at.entry ? [...row.entry?.past ?? [], row.at.entry].slice(-jots.PAST) : []; }
+  async #rescue(id, { day, text, style, created }) {
+    const copy = jots.rescueId(id, { text });
+    if (!this.rows.diary.has(copy)) await this.#change('diary', copy, { entry: { day, text, style, created, past: [] } });
+  }
+
   /** Kategorien mit Anzahl, häufigste zuerst: [{ id, text, n }]. Ohne Liste: meine */
   topics(list = this.favorites()) {
     const all = new Map();
@@ -239,18 +283,26 @@ export class Messenger extends EventTarget {
   }
 
   // --- Abgleich der eigenen Geräte: verschlüsselte Ablage unter einem eigenen Schlüssel, ein Eintrag je Zeile ---
-  #vaultOf(sk) {
-    const key = nostr.deriveKey(sk, 'accanto/ablage'), pubkey = nostr.getPublicKey(key), secret = nostr.deriveKey(key, 'inhalt');
+  // Die zweite Ablage (JOTS) wächst über Jahre. Dort trägt jeder Eintrag die Zeit des Verschickens statt der Änderung, damit „alles seit dem letzten Mal“ auch findet, was ein Gerät erst spät nachreicht.
+  #vaultOf(sk, path = 'accanto/ablage', tables = SHARED.filter(t => !JOTS.includes(t))) {
+    const late = tables === JOTS, stamps = new Map(), stamp = (d, at) => { stamps.set(d, Math.max(stamps.get(d) ?? 0, at)); return at; };
+    const key = nostr.deriveKey(sk, path), pubkey = nostr.getPublicKey(key), secret = nostr.deriveKey(key, 'inhalt');
     const tag = (table, id) => bytesToHex(nostr.deriveKey(key, `${table}:${id}`));
     return {
-      pubkey, tag,
-      seal: (table, row) => nostr.signEvent({ kind: VAULT, tags: [['d', tag(table, row.id)]], content: nostr.encrypt44(JSON.stringify({ table, row: rows.shared(row) }), secret), created_at: row.v }, key),
+      pubkey, tag, tables, late,
+      seal: (table, row) => {
+        const d = tag(table, row.id), created_at = late ? stamp(d, Math.max(nostr.now(), row.v, (stamps.get(d) ?? 0) + 1)) : row.v;
+        return nostr.signEvent({ kind: VAULT, tags: [['d', d]], content: nostr.encrypt44(JSON.stringify({ table, row: rows.shared(row) }), secret), created_at }, key);
+      },
       open: e => {
         if (e?.pubkey !== pubkey || e.kind !== VAULT || !nostr.verifyEvent(e)) return null;
-        try { const { table, row } = JSON.parse(nostr.decrypt44(e.content, secret)); return SHARED.includes(table) && tagValue(e.tags, 'd') === tag(table, row.id) ? { table, row } : null; } catch { return null; }
+        try { const { table, row } = JSON.parse(nostr.decrypt44(e.content, secret)); if (!tables.includes(table) || tagValue(e.tags, 'd') !== tag(table, row.id)) return null; if (late) stamp(tag(table, row.id), e.created_at); return { table, row }; } catch { return null; }
       },
     };
   }
+  #vaultFor(table) { return JOTS.includes(table) ? this.#jots : this.#vault; }
+  /** Stand einer Ablage auf einem Relay: { stop, loaded, at: Eintrag → Fassung der Zeile dort } */
+  #desk(relay, vault) { const all = relay.desks ??= new Map(); if (!all.has(vault)) all.set(vault, { at: new Map() }); return all.get(vault); }
   /** Ändert eine geteilte Zeile hier und auf den anderen eigenen Geräten. Optionen wie rows.patch. */
   async #change(table, id, fields, options) {
     const old = this.rows[table].get(id) ?? rows.blank(id);
@@ -275,6 +327,7 @@ export class Messenger extends EventTarget {
     await this.store.put(table, row);
     if (table === 'favorites') { if (before !== this.#seen()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
     if (table === 'likes') return this.#emit('contacts');
+    if (JOTS.includes(table)) return this.#emit(table);
     if (table === 'self') { this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
     this.#emit(table); this.#emit('conversations');
@@ -282,12 +335,12 @@ export class Messenger extends EventTarget {
   }
   /** Bekanntschaften über Funk gehören nur auf dieses Gerät. */
   #private(table, row) { return !!(row._funk || row.swap || (table === 'likes' && this.rows.contacts.get(row.id)?._funk)); }
-  #publishRow(table, row, relays = [...this.relayMap.values()].filter(r => r.connected && r.rowsLoaded)) {
+  #publishRow(table, row, relays = [...this.relayMap.values()].filter(r => r.connected && this.#desk(r, this.#vaultFor(table)).loaded)) {
     if (this.#private(table, row)) return;
-    let event;
-    try { event = this.#vault.seal(table, row); } catch (e) { return console.error('Abgleich', table, e); } // eine kaputte Zeile darf die übrigen nicht aufhalten
+    const vault = this.#vaultFor(table); let event;
+    try { event = vault.seal(table, row); } catch (e) { return console.error('Abgleich', table, e); } // eine kaputte Zeile darf die übrigen nicht aufhalten
     const d = tagValue(event.tags, 'd');
-    for (const relay of relays) relay.publish(event).then(({ ok }) => { if (ok) relay.rowsAt?.set(d, Math.max(relay.rowsAt.get(d) ?? 0, row.v)); else if (relay.connected) this.#later(() => this.#live(relay) && this.#syncRows(relay), RETRY_ROWS); });
+    for (const relay of relays) relay.publish(event).then(({ ok }) => { const { at } = this.#desk(relay, vault); if (ok) at.set(d, Math.max(at.get(d) ?? 0, row.v)); else if (relay.connected) this.#later(() => this.#live(relay) && this.#syncRows(relay), RETRY_ROWS); });
     // Ein neues Gerät kennt nur die üblichen Relays: Dort muss stehen, wo der Rest liegt.
     if (table === 'self') for (const url of this.defaults.relays) if (!this.relayMap.has(url) && !this.settings.relays.includes(url)) this.#relay(url).publish(event);
   }
@@ -300,9 +353,12 @@ export class Messenger extends EventTarget {
   }
   #receiveRow(event, relay) {
     this.#queue = this.#queue.then(async () => {
-      const item = !this.stopped && this.#vault?.open(event);
+      const vault = [this.#vault, this.#jots].find(v => v?.pubkey === event.pubkey), item = !this.stopped && vault?.open(event);
       if (!item) return;
-      const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote;
+      const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote, { at } = this.#desk(relay, vault), d = tagValue(event.tags, 'd');
+      at.set(d, Math.max(at.get(d) ?? 0, remote.v));
+      const extra = table === 'diary' && local && jots.lost(local, remote, row);
+      if (extra) await this.#rescue(row.id, extra);
       if (!local || !rows.same(row, local) || row.v !== local.v) await this.#keep(table, { ...local, ...row });
       if (row.v !== remote.v) this.#publishRow(table, row, rows.same(row, local) ? [relay] : undefined);
       else if (row.v !== local?.v) this.#later(() => this.#spread(table, row.id), 1000);
@@ -310,25 +366,31 @@ export class Messenger extends EventTarget {
   }
   /** Neues kam von einem Relay: Was ein anderes, schon abgeglichenes Relay danach nicht auch hat, bekommt es von mir. */
   #spread(table, id) {
-    const row = this.#vault && this.rows[table].get(id), d = row && this.#vault.tag(table, id), behind = row ? [...this.relayMap.values()].filter(r => this.#live(r) && r.rowsLoaded && (r.rowsAt?.get(d) ?? 0) < row.v) : [];
+    const vault = this.#vaultFor(table), row = vault && this.rows[table].get(id), d = row && vault.tag(table, id), behind = row ? [...this.relayMap.values()].filter(r => { const desk = this.#desk(r, vault); return this.#live(r) && desk.loaded && (desk.at.get(d) ?? 0) < row.v; }) : [];
     if (behind.length) this.#publishRow(table, row, behind);
   }
-  /** Holt die Ablage dieses Relays und ergänzt, was dort fehlt. Vorher wird dort nichts geschrieben: Es könnte Ungesehenes ersetzen. */
-  #syncRows(relay) {
-    relay.stopRows?.();
-    const filter = { kinds: [VAULT], authors: [this.#vault.pubkey] }, present = new Map();
+  /** Holt die Ablagen dieses Relays und ergänzt, was dort fehlt. Vorher wird dort nichts geschrieben: Es könnte Ungesehenes ersetzen. */
+  #syncRows(relay) { for (const vault of [this.#vault, this.#jots]) this.#syncDesk(relay, vault); }
+  async #syncDesk(relay, vault) {
+    const desk = this.#desk(relay, vault), turn = desk.turn = {}, going = () => desk.turn === turn && !this.stopped, started = nostr.now(), key = `ablage:${relay.url}`;
+    desk.stop?.(); desk.loaded = false;
+    // Die zweite Ablage nur seit dem letzten Mal; einmal die Woche ganz, falls dem Relay etwas verloren ging
+    const last = vault.late ? await this.#kv(key) : null, full = !last || Math.abs(started - last.full) > 7 * DAY, since = full ? 0 : last.at - DAY;
+    if (!going() || !this.#live(relay)) return;
+    const filter = { kinds: [VAULT], authors: [vault.pubkey], ...(since && { since }) };
     let oldest;
-    relay.rowsLoaded = false; relay.rowsAt = present;
-    const onevent = e => { oldest = Math.min(oldest ?? Infinity, e.created_at); const d = tagValue(e.tags, 'd'); present.set(d, Math.max(present.get(d) ?? 0, e.created_at)); this.#receiveRow(e, relay); };
-    const stop = relay.stopRows = relay.subscribe(filter, {
+    desk.at = new Map();
+    const onevent = e => { oldest = Math.min(oldest ?? Infinity, e.created_at); this.#receiveRow(e, relay); };
+    desk.stop = relay.subscribe(filter, {
       onevent, onclosed: () => this.#again(relay),
       oneose: async () => {
         try {
-          await this.#page(relay, filter, oldest, onevent, () => relay.stopRows === stop);
+          await this.#page(relay, filter, oldest, onevent, going);
           await this.#queue;
-          if (relay.stopRows !== stop || this.stopped) return;
-          relay.rowsLoaded = true;
-          for (const table of SHARED) for (const row of this.rows[table].values()) if ((present.get(this.#vault.tag(table, row.id)) ?? 0) < row.v) this.#publishRow(table, row, [relay]);
+          if (!going()) return;
+          desk.loaded = true;
+          for (const table of vault.tables) for (const row of this.rows[table].values()) if (row.v >= since && (desk.at.get(vault.tag(table, row.id)) ?? 0) < row.v) this.#publishRow(table, row, [relay]);
+          if (vault.late) await this.#setKv(key, { at: started, full: full ? started : last.full });
         } catch { /* beim nächsten Verbinden */ }
       },
     });
@@ -437,7 +499,7 @@ export class Messenger extends EventTarget {
     const all = [...this.routes].filter(([, r]) => !r.near).map(([a]) => a);
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
-      slow: JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey] }), minutes: this.outbox.size ? 30 : 360, // was noch wartet, braucht mich bald wieder
+      slow: JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }), minutes: this.outbox.size ? 30 : 360, // was noch wartet, braucht mich bald wieder
     };
   }
   /** Nach dem Aufwachen des Geräts oder „online“. */
@@ -1760,11 +1822,12 @@ export class Messenger extends EventTarget {
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
   async search(query, { conv, limit = 200 } = {}) {
     const terms = words(query);
-    if (!terms.length) return { conversations: [], messages: [] };
+    if (!terms.length) return { conversations: [], messages: [], todos: [], diary: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
     const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
-    return { conversations, messages };
+    const mine = !conv || conv === this.me.pubkey, own = list => mine ? list.filter(x => hit(x.text)) : [];
+    return { conversations, messages, todos: own(this.todos()), diary: own(this.diary()) };
   }
   async media({ conv, type }) { return (await this.#visible(conv)).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
 }

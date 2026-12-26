@@ -1,6 +1,7 @@
 // Suche über alles. Der Zustand bleibt erhalten, damit man aus einem Treffer zur Liste zurückkommt.
+import { noonOf } from '../core/jots.js';
 import { normalize, words } from '../core/text.js';
-import { avatar, fmtDuration, fmtWhen, h, icon, iconBtn, sheet } from './dom.js';
+import { avatar, fmtDay, fmtDuration, fmtWhen, h, icon, iconBtn, sheet } from './dom.js';
 import { list as listed, t, tk, tn } from './lang.js';
 import { chunked, live, plural } from './parts.js';
 import { thumbnails } from './media.js';
@@ -40,17 +41,17 @@ export function render(root, _params, ctx) {
   }
 
   async function run() {
-    const mine = ++token, { query, type, conv } = state, asked = words(query).length > 0;
-    const found = asked ? await m.search(query, { conv, limit: Infinity }) : { conversations: [], messages: type ? await m.media({ conv, type }) : [] };
-    if (mine !== token) return;
+    const turn = ++token, { query, type, conv } = state, asked = words(query).length > 0;
+    const found = asked ? await m.search(query, { conv, limit: Infinity }) : { conversations: [], messages: type ? await m.media({ conv, type }) : [], todos: [], diary: [] };
+    if (turn !== token) return;
     const messages = !type || !asked ? found.messages : found.messages.filter(x => type === 'link' ? x.links.length : x.type === type);
-    const conversations = type ? [] : found.conversations, groups = Map.groupBy(messages, x => x.conv);
+    const conversations = type ? [] : found.conversations, own = type ? [] : [['todos', 'todo', t('To-dos'), found.todos], ['diary', 'diary', t('Tagebuch'), found.diary]].filter(x => x[3].length), groups = Map.groupBy(messages, x => x.conv);
     const some = asked ? plural(messages.length, 'Nachricht', 'Nachrichten') : plural(messages.length, 'Eintrag', 'Einträge');
     count.textContent = !asked && !type ? '' : listed([
-      conversations.length && plural(conversations.length, 'Chat', 'Chats'),
+      conversations.length && plural(conversations.length, 'Chat', 'Chats'), !type && found.todos.length && plural(found.todos.length, 'To-do', 'To-dos'), !type && found.diary.length && plural(found.diary.length, 'Tagebucheintrag', 'Tagebucheinträge'),
       messages.length && (groups.size > 1 ? tn(groups.size, '{what} in {n} Chat', '{what} in {n} Chats', { what: some }) : some)].filter(Boolean));
-    if (!messages.length && !conversations.length) { results.replaceChildren(nothing(asked, query, type, conv)); return; }
-    const parts = [conversations.length > 0 && people(conversations, query), ...[...groups].map(([id, list]) => group(id, list, query))].filter(Boolean);
+    if (!messages.length && !conversations.length && !own.length) { results.replaceChildren(nothing(asked, query, type, conv)); return; }
+    const parts = [conversations.length > 0 && people(conversations, query), ...own.map(x => mine(...x, query)), ...[...groups].map(([id, list]) => group(id, list, query))].filter(Boolean);
     results.replaceChildren(); stopChunks();
     stopChunks = chunked(results, parts, part => part, Math.max(20, state.scroll ? parts.length : 0));
     scroller.scrollTop = state.scroll;
@@ -71,6 +72,12 @@ export function render(root, _params, ctx) {
     return h('section', { class: 'hits' }, h('h2', { class: 'list-head' }, t('Kontakte und Gruppen')), all.map(c => h('a', { class: 'row', href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group, small: true }),
       h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, highlight(c.name, query)), c.group && h('span', { class: 'block ellipsis small muted' }, highlight(c.peers.map(p => m.displayName(p)).join(', '), query))))),
     all.length < list.length && more(t('Alle {n} zeigen', { n: list.length }), () => state.open.set('people', 1)));
+  };
+  const mine = (path, sign, title, list, query) => {
+    const size = state.open.get(path) ?? FIRST;
+    return h('section', { class: 'hits' }, h('a', { class: 'row hit-head', href: `#/${path}` }, h('span', { class: 'avatar sm plain' }, icon(sign)), h('h2', { class: 'grow ellipsis' }, title), h('span', { class: 'muted small' }, plural(list.length, 'Treffer', 'Treffer'))),
+      list.slice(0, size).map(x => h('a', { class: `hit ${x.done ? 'done' : ''}`, href: `#/${path}/${x.id}` }, x.day && h('span', { class: 'line small muted' }, h('time', {}, fmtDay(noonOf(x.day)))), h('span', { class: 'hit-text' }, snippet(x.text, query)))),
+      list.length > size && more(t('Alle {n} zeigen', { n: list.length }), () => state.open.set(path, Infinity)));
   };
   const more = (label, open) => h('button', { class: 'more', onclick: e => { state.scroll = scroller.scrollTop; open(e); run(); } }, label);
 
@@ -95,7 +102,7 @@ export function render(root, _params, ctx) {
 
   drawFilters(); run();
   if (!state.query) input.focus();
-  const off = live(ctx, ['message'], run, 400);
+  const off = live(ctx, ['message', 'todos', 'diary'], run, 400);
   scroller.addEventListener('scroll', () => { state.scroll = scroller.scrollTop; }, { passive: true });
   return () => { clearTimeout(timer); token++; off(); stopChunks(); tiles.stop(); };
 }
