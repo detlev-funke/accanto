@@ -5,7 +5,7 @@
 // Geheimnis hat, erkennt seine wieder. Fremde und Blockierte lernen nichts, auch nicht, dass sie nicht erkannt wurden.
 //
 // radio: { start(id), rotate(id), stop(), connect(id) → link, send(link, bytes), close(link), onevent }
-//   Ereignisse: { t: 'seen', id } | { t: 'link', link, id, out } | { t: 'data', link, data } | { t: 'closed', link }
+//   Ereignisse: { t: 'seen', id } | { t: 'link', link, id, out } | { t: 'data', link, data } | { t: 'closed', link, silent } – silent: nur ich weiß davon, drüben gilt die Verbindung noch
 import { chacha20poly1305 } from '../../vendor/noble/ciphers/chacha.js';
 import { schnorr } from '../../vendor/noble/curves/secp256k1.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
@@ -15,7 +15,7 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
-const RHYTHM = 30_000, HELD = 25_000, DU = 2500;
+const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
 const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
 const label = utf8ToBytes('accanto/funk1');
@@ -157,7 +157,7 @@ export class Near {
     if (e.t === 'link') return this.#opened(e);
     const link = this.#links.get(e.link);
     if (!link) return;
-    if (e.t === 'closed') return this.#gone(link);
+    if (e.t === 'closed') return this.#gone(link, e.silent);
     if (e.t === 'data') try { this.#data(link, e.data); } catch (err) { console.warn('Funk: Verbindung verworfen', err.message); this.#close(link); }
   }
   #seen(id, rssi) {
@@ -200,7 +200,7 @@ export class Near {
   #opened({ link, id, out }) {
     if (this.#links.has(link)) return;
     if (!out && !this.#within(this.#called, CALLS_PER_MINUTE)) return void Promise.resolve(this.radio.close(link)).catch(() => {});
-    const l = { link, id: id ?? null, dialed: out ? id : null, out, session: new Session(out) };
+    const l = { link, at: Date.now(), id: id ?? null, dialed: out ? id : null, out, session: new Session(out) };
     this.#links.set(link, l);
     l.timer = this.#later(() => { if (!l.known) this.#close(l); }, HANDSHAKE);
     if (out) this.#raw(l, l.session.hello());
@@ -208,8 +208,9 @@ export class Near {
   #raw(l, bytes) { return Promise.resolve(this.radio.send(l.link, bytes)).then(() => true, () => { this.#close(l); return false; }); }
   #send(l, head, body) { return this.#raw(l, l.session.seal(head, body)); }
   #close(l) { if (!this.#links.has(l.link)) return; Promise.resolve(this.radio.close(l.link)).catch(() => {}); this.#gone(l); }
-  #gone(l) {
+  #gone(l, silent) {
     this.#links.delete(l.link); clearTimeout(l.timer);
+    if (silent && this.#ids.has(l.id)) this.#ids.get(l.id).first = 0; // drüben merkt es niemand, also wähle ich, egal wer die kleinere Kennung hat
     const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
     if (l.id && l.meeting && !l.rested && !l.double) { // Fremde am Feuer: War das ein Abriss, gleich noch einmal. Wer kein Feuer hat, legt erst nach zwei Sekunden auf.
@@ -217,7 +218,7 @@ export class Near {
       if (x) { x.torn = (x.torn ?? 0) + 1; if (torn) this.#retry(l.id, x, Math.min(pauseBefore(x.torn), RHYTHM)); else x.stranger = true; }
     } else if (l.id && l.spark && !l.rested && !l.double && l.soon === undefined && l.spark !== 'kontakt') { const x = this.#ids.get(l.id); if (x) this.#retry(l.id, x, Math.min(pauseBefore(++x.tries), RHYTHM)); }
     else if (l.id && (l.rested || l.spark) && !l.double && l.spark !== 'kontakt') { const x = this.#ids.get(l.id), next = now + (l.soon ?? RHYTHM * Math.max(1, (this.fire?.size ?? 0) / 10)); if (x) Object.assign(x, { stranger: false, resting: true, tries: 0, first: next, next }); }
-    else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; if (l.conv) x.first = now; this.#retry(l.id, x, Math.min(pauseBefore(l.conv && !l.spark ? flaps : x.tries, l.conv && !l.spark ? 500 : 750), 60_000)); } }
+    else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; if (l.conv && !silent) x.first = now; this.#retry(l.id, x, silent && flaps < 3 ? 50 : Math.min(pauseBefore(l.conv && !l.spark ? flaps : x.tries, l.conv && !l.spark ? 500 : 750), 60_000)); } }
     if (l.conv && !l.spark) this.onpeer(l.conv, false, l.link);
     this.fire?.lost(l.link);
     if (l.pair) { this.#ids.delete(l.id); this.onpair(); }
@@ -274,9 +275,10 @@ export class Near {
     this.#later(() => { if (!l.conv && !l.pair?.code && !l.fire) this.#close(l); }, this.#pairing || fire ? OFFER : STRANGER);
     if (fire) this.#later(() => { if (!l.pair?.code && !l.conv) this.#close(l); }, HELD);
   }
-  /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. */
+  /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. Kommt später eine zweite, ist die erste drüben schon tot: dann gilt die neue. */
   #single(l, same) {
-    const agreed = x => x.pair?.mine || x.pair?.theirs ? 0 : 1, all = [...this.#links.values()].filter(x => x.known && same(x)).sort((a, b) => agreed(a) - agreed(b) || (bytesToHex(a.session.id) < bytesToHex(b.session.id) ? -1 : 1));
+    const agreed = x => x.pair?.mine || x.pair?.theirs ? 0 : 1, twins = [...this.#links.values()].filter(x => x.known && same(x)), last = Math.max(...twins.map(x => x.at)), old = x => last - x.at > TWINS ? 1 : 0;
+    const all = twins.sort((a, b) => agreed(a) - agreed(b) || old(a) - old(b) || (bytesToHex(a.session.id) < bytesToHex(b.session.id) ? -1 : 1));
     if (all.length < 2) return;
     for (const x of all.slice(1)) { x.double = true; this.#close(x); }
     if (l.conv && !l.spark) this.onpeer(l.conv, true, all[0].link); // was in der anderen steckte, noch einmal abgleichen

@@ -65,7 +65,7 @@ final class Bridge implements Radio.Events, Place.Events {
   @Override public void seen(String id, int rssi) { emit(json("t", "seen", "id", id, "rssi", rssi), false); }
   @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), false); }
   @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), false); }
-  @Override public void closed(int link) { emit(json("t", "closed", "link", link), false); }
+  @Override public void closed(int link, boolean silent) { emit(json("t", "closed", "link", link, "silent", silent), false); }
 
   @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
   @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }

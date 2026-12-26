@@ -54,7 +54,7 @@ import WebKit
     if flight.reduce(0, { $0 + $1.size }) > Self.maxFlight { return shell.radio.close(link) }
     emit(["t": "data", "link": link, "data": Data(data).base64EncodedString()])
   }
-  func closed(_ link: Int) { emit(["t": "closed", "link": link]) }
+  func closed(_ link: Int, silent: Bool) { emit(["t": "closed", "link": link, "silent": silent]) }
   func place(_ lat: Double, _ lon: Double, _ acc: Double, _ at: Int64) { emit(["t": "place", "lat": lat, "lon": lon, "acc": acc, "at": at]) }
   func heading(_ deg: Double) { emit(["t": "heading", "deg": deg]) }
 

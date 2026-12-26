@@ -82,7 +82,7 @@ final class Pair {
     ticks()
   }
   private func join(_ x: Wire, _ y: Wire) { x.back = y; y.back = x; x.from = a; x.to = b; y.from = b; y.to = a; more += [x, y] }
-  private func ticks() { w.after(1000) { [self] in a.link.tick(); b.link.tick(); ticks() } }
+  private func ticks() { w.after(500) { [self] in a.link.tick(); b.link.tick(); ticks() } }
 
   func faults(_ loss: Double, _ dup: Double, _ swap: Double) -> Pair { for x in [ab, ba] { x.loss = loss; x.dup = dup; x.swap = swap }; return self }
   func open(line: UInt = #line) -> Pair { a.link.start(); w.run(10_000); XCTAssertEqual([a.ups, b.ups], [1, 1], "Begrüßung", line: line); return self }

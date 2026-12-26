@@ -104,7 +104,7 @@ final class LinkTests: XCTestCase {
     let p = Pair(244, 244, 13).open(), o = Outcome()
     p.ab.stuck = true
     p.a.link.send(Bytes(repeating: 0, count: 10), o.done)
-    p.w.run(8_000)
+    p.w.run(4_500)
     XCTAssertTrue(p.a.closes == 1 && o.error != nil, "hängt")
   }
 
@@ -166,8 +166,18 @@ final class LinkTests: XCTestCase {
 
   func testGrundwegVerschlucktEineRichtung() {
     let p = Pair(244, 244, 46).open(), o = Outcome()
-    p.ba.loss = 1; p.b.link.send(bytes(200, 1), o.done); p.w.run(8000)
+    p.ba.loss = 1; p.b.link.send(bytes(200, 1), o.done); p.w.run(4500)
     XCTAssertTrue(p.b.closes == 1 && o.calls == 1 && o.error != nil, "hängt noch")
+  }
+
+  func testProbe() {
+    let p = Pair(244, 244, 47).open()
+    p.a.link.probe(); p.b.link.probe(); p.w.run(30_000)
+    XCTAssertTrue(p.a.closes + p.b.closes == 0 && !p.a.link.waiting, "Gesundes beendet")
+    p.a.link.send(bytes(100_000, 1)) { _ in }; p.a.link.probe(); p.w.run(20_000)
+    XCTAssertEqual(p.a.closes, 0, "unter Last beendet")
+    p.ba.loss = 1; p.b.link.probe(); p.w.run(2_000)
+    XCTAssertEqual(p.b.closes, 1, "nicht bemerkt")
   }
 
   func testAusweis() {

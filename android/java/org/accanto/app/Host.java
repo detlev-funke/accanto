@@ -72,11 +72,13 @@ final class Host {
       boolean ok;
       if (Build.VERSION.SDK_INT >= 33) ok = server.notifyCharacteristicChanged(device, channel, false, packet) == BluetoothStatusCodes.SUCCESS;
       else { channel.setValue(packet); ok = server.notifyCharacteristicChanged(device, channel, false); }
+      Radio.trace("Melden", (ok ? "angenommen " : "abgelehnt ") + packet[0] + "/" + packet.length);
       if (!ok) again();
     }
     private void again() { if (++retries > 100) end(); else radio.later(30, this::notifyPeer); }
 
     void sent(int status) {
+      Radio.trace("Melden", "fertig " + status);
       if (packet == null) return;
       if (status == BluetoothGatt.GATT_CONNECTION_CONGESTED) { again(); return; }
       packet = null;
@@ -84,6 +86,7 @@ final class Host {
     }
 
     void receive(byte[] p) {
+      Radio.trace("Empfang", p.length == 0 ? "leer" : p[0] + "/" + p.length);
       boolean hello = p.length >= 12 && p[0] == Link.HELLO;
       if (hello && conn != null && !conn.link.greetedBy(p)) conn.link.close("Die Gegenseite hat neu begonnen.", false); // die frische Begrüßung zählt
       if (hello && conn == null) conn = radio.accept(this);
@@ -92,8 +95,12 @@ final class Host {
     }
 
     void end() { gone = true; subscribed = false; peers.remove(device.getAddress(), this); if (conn != null) conn.link.detach(this); }
-    /** Aufgelegt: cancelConnection trennt fremd aufgebaute Verbindungen nicht immer, deshalb gibt es zusätzlich den Abschied im Protokoll. */
-    void release() { if (conn == null && !gone && !over && !radio.dialled(device.getAddress())) server.cancelConnection(device); }
+    /** Aufgelegt. Eine fremd aufgebaute Verbindung trennt Android nur, wenn der Server sie vorher mit connect selbst beansprucht. */
+    void release() {
+      if (conn != null || gone || over || radio.dialled(device.getAddress())) return;
+      server.connect(device, false);
+      server.cancelConnection(device);
+    }
   }
 
   private Peer peer(BluetoothDevice d) {

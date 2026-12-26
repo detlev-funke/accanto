@@ -68,7 +68,7 @@ public final class LinkTest {
       b.link = new Link(false, nonce(seed + 9), 0x80, ba, b, () -> w.now);
       ticks();
     }
-    void ticks() { w.in(1000, () -> { a.link.tick(); b.link.tick(); ticks(); }); }
+    void ticks() { w.in(500, () -> { a.link.tick(); b.link.tick(); ticks(); }); }
     Pair faults(double loss, double dup, double swap) { for (Wire x : new Wire[]{ab, ba}) { x.loss = loss; x.dup = dup; x.swap = swap; } return this; }
     Pair open() { a.link.start(); w.run(10_000); check(a.ups == 1 && b.ups == 1, "Begrüßung: " + a.ups + "/" + b.ups); return this; }
     /** Schnellen Weg legen, wie es die Hülle auf Wunsch tut. */
@@ -256,7 +256,7 @@ public final class LinkTest {
 
     test("hängender Funkauftrag fällt auf", () -> {
       Pair p = new Pair(new World(), 244, 244, 13).open();
-      p.ab.stuck = true; Outcome o = new Outcome(); p.a.link.send(new byte[10], o); p.w.run(8_000);
+      p.ab.stuck = true; Outcome o = new Outcome(); p.a.link.send(new byte[10], o); p.w.run(4_500);
       check(p.a.closes == 1 && o.error != null, "hängt");
     });
 
@@ -305,9 +305,16 @@ public final class LinkTest {
     test("schneller Weg klemmt beim Schreiben: weiter in unter 5 s", () -> {
       Pair p = new Pair(new World(), 244, 244, 45).open(); Wire[] f = p.fast(90); f[1].stuck = true; exchange(p, 200, 300); exchange(p, 4900, 20_000);
     });
-    test("Grundweg verschluckt eine Richtung: nach spätestens 8 s zu, damit neu verbunden wird", () -> {
-      Pair p = new Pair(new World(), 244, 244, 46).open(); p.ba.loss = 1; Outcome o = new Outcome(); p.b.link.send(bytes(200, 1), o); p.w.run(8000);
+    test("Grundweg verschluckt eine Richtung: nach spätestens 4,5 s zu, damit neu verbunden wird", () -> {
+      Pair p = new Pair(new World(), 244, 244, 46).open(); p.ba.loss = 1; Outcome o = new Outcome(); p.b.link.send(bytes(200, 1), o); p.w.run(4500);
       check(p.b.closes == 1 && o.calls == 1 && o.error != null, "hängt noch");
+    });
+
+    test("Probe nach einem Netzwechsel: Verstummtes fällt in 2 s auf, Gesundes bleibt", () -> {
+      Pair p = new Pair(new World(), 244, 244, 47).open();
+      p.a.link.probe(); p.b.link.probe(); p.w.run(30_000); check(p.a.closes + p.b.closes == 0 && !p.a.link.waiting(), "Gesundes beendet");
+      p.a.link.send(bytes(100_000, 1), e -> {}); p.a.link.probe(); p.w.run(20_000); check(p.a.closes == 0, "unter Last beendet");
+      p.ba.loss = 1; p.b.link.probe(); p.w.run(2_000); check(p.b.closes == 1 && p.b.reason.contains("verstummt"), "nicht bemerkt");
     });
 
     test("Ausweis für den schnellen Weg gilt nur für die eigene Verbindung", () -> {

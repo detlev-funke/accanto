@@ -1,4 +1,5 @@
 import CoreBluetooth
+import Network
 import UIKit
 
 struct Fail: Error {
@@ -22,7 +23,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
     func seen(_ id: String, _ rssi: Int?)
     func link(_ link: Int, _ id: String?, _ out: Bool)
     func data(_ link: Int, _ data: Bytes)
-    func closed(_ link: Int)
+    func closed(_ link: Int, silent: Bool)
     /// Die Seite nimmt nichts mehr entgegen (im Hintergrund hält iOS sie an).
     var stalled: Bool { get }
   }
@@ -46,7 +47,18 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
   private var dials: [Dial] = [] // vorderste wählt gerade
   private var nextLink = 1, ticking = false
 
-  init(events: Events) { self.events = events }
+  private let net = NWPathMonitor()
+
+  init(events: Events) {
+    self.events = events
+    net.pathUpdateHandler = { [weak self] _ in Task { @MainActor in self?.shaken() } }
+    net.start(queue: .main)
+  }
+  /// Netzwechsel lassen auf manchen Handys die Senderichtung bestehender Verbindungen verstummen. Deshalb mehrmals nachfragen, bis sich der Funk beruhigt hat.
+  private func shaken() {
+    if conns.isEmpty { return }
+    for ms in [200, 2_000, 4_500] { later(ms) { for c in self.conns { c.link.probe() } } }
+  }
 
   nonisolated static func now() -> Int64 { Int64(DispatchTime.now().uptimeNanoseconds / 1_000_000) } // steht still, wenn das Gerät schläft
   /// Zählt außerdem nicht, solange iOS die App anhält.
@@ -238,13 +250,13 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
 
   fileprivate func add(_ c: Conn) {
     conns.append(c)
-    if !ticking { ticking = true; later(1000) { self.tick() } }
+    if !ticking { ticking = true; later(500) { self.tick() } }
   }
   private func tick() {
     for c in conns { c.link.tick() }
     if !visible, !conns.isEmpty, events?.stalled == true { down("Die App ruht.") } // niemand liest mehr mit: lieber ehrlich auflegen
     ticking = !conns.isEmpty
-    if ticking { later(1000) { self.tick() } }
+    if ticking { later(conns.contains { $0.link.waiting } ? 500 : 1000) { self.tick() } }
   }
 
   /// Neue Begrüßung auf einem unbenutzten eingehenden Weg.
@@ -295,7 +307,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
       radio.conns.removeAll { $0 === self }
       peer?.conn = nil
       later(Radio.farewell) { self.pipe?.close(); self.central?.close() }
-      if announced { radio.events?.closed(number) } else { dial?.lost(-1) }
+      if announced { radio.events?.closed(number, silent: link.silent) } else { dial?.lost(-1) }
     }
   }
 }

@@ -23,6 +23,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -50,14 +53,15 @@ final class Radio {
       CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
   static final String TAG = "AccantoFunk";
   private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
-  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, CONVERGE_EVERY = 10_000;
+  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000;
 
   interface Events {
     void radio(String state);
     void seen(String id, int rssi);
     void link(int link, String id, boolean out);
     void data(int link, byte[] data);
-    void closed(int link);
+    /** @param silent Nur wir haben es gemerkt; drüben gilt die Verbindung vermutlich noch */
+    void closed(int link, boolean silent);
   }
   interface Result<T> { void ok(T value); void fail(String code, String message); }
   interface Task { void run() throws Exception; }
@@ -77,7 +81,7 @@ final class Radio {
   private Host host;
   private Pipe.Listener pipes;
   private final List<Ad> ads = new ArrayList<>(); // letzte = gewünschte
-  private Scan scan;
+  private Scan scan, parked; // geparkt: beendet, läuft aber für einen schnellen Neustart noch kurz weiter, denn Android erlaubt nur fünf Starts in 30 s
   private long scanPause, quietUntil;
   final List<Conn> conns = new ArrayList<>();
   private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
@@ -92,10 +96,18 @@ final class Radio {
     wake = context.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accanto:funk");
     wake.setReferenceCounted(false);
     IntentFilter f = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
+    f.addAction(WifiManager.WIFI_STATE_CHANGED_ACTION);
     if (Build.VERSION.SDK_INT < 31) f.addAction(LocationManager.MODE_CHANGED_ACTION);
     context.registerReceiver(new BroadcastReceiver() {
-      @Override public void onReceive(Context c, Intent i) { guard(() -> { if (!on()) down("Bluetooth ist aus."); converge(); }); }
+      @Override public void onReceive(Context c, Intent i) {
+        if (WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) { guard(() -> shaken("WLAN " + i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1))); return; }
+        guard(() -> { if (!on()) { parked = null; down("Bluetooth ist aus."); } converge(); });
+      }
     }, f, null, h);
+    context.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+      @Override public void onAvailable(Network n) { guard(() -> shaken("Netz da")); }
+      @Override public void onLost(Network n) { guard(() -> shaken("Netz weg")); }
+    }, h);
   }
 
   long now() { return SystemClock.uptimeMillis(); } // steht im Tiefschlaf still: Schlafen ist keine Funkstille
@@ -131,13 +143,28 @@ final class Radio {
 
   void stayAwake() { wake.acquire(10_000); }
 
+  /** Schaltet das WLAN um, verstummt auf manchen Handys (S20, S24) die Senderichtung bestehender Verbindungen. Deshalb mehrmals nachfragen, bis sich der Funk beruhigt hat. */
+  private void shaken(String why) {
+    if (conns.isEmpty()) return;
+    Log.i(TAG, why + ", prüfe " + conns.size() + " Verbindungen");
+    for (long ms : new long[]{200, 2_000, 4_500}) later(ms, () -> {
+      if (conns.isEmpty()) return;
+      stayAwake();
+      for (Conn c : new ArrayList<>(conns)) c.link.probe();
+      soon();
+    });
+  }
+
+  /** Einzelne Pakete im Protokoll: adb shell setprop log.tag.AccantoFunk VERBOSE */
+  static void trace(String who, String what) { if (Log.isLoggable(TAG, Log.VERBOSE)) Log.v(TAG, who + " " + what); }
+
   // ---- Aufrufe von außen (beliebiger Thread) ----
 
   void start(String newId, Result<String> r) { post(() -> { id = newId; r.ok(state()); converge(); }); }
   void rotate(String newId, Result<String> r) {
     post(() -> { if (id == null) { r.fail("stopped", "Der Funk läuft nicht."); return; } id = newId; r.ok(state()); converge(); });
   }
-  void stop(Runnable done) { post(() -> { id = null; down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
+  void stop(Runnable done) { post(() -> { id = null; park(); down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
   void visible(boolean on) { post(() -> { visible = on; if (id != null) later(3_000, this::converge); }); }
   void refresh() { post(this::converge); }
 
@@ -158,7 +185,7 @@ final class Radio {
     post(() -> {
       Conn c = find(link);
       if (c == null) { r.fail("closed", "Die Verbindung ist zu."); return; }
-      stayAwake();
+      stayAwake(); soon();
       c.link.send(data, e -> { if (e == null) r.ok(null); else r.fail(c.link.isClosed() ? "closed" : "refused", e); });
     });
   }
@@ -183,6 +210,8 @@ final class Radio {
     scan();
   }
   void hostReady() { converge(); }
+  /** Neue Funkadresse unter derselben Kennung. Android legt eine Anwahl an eine schon benutzte Adresse auf die alte Verbindung, auch wenn die tot ist. */
+  private void moveAd() { if (id != null && ready() && host != null && host.ready && !ads.isEmpty() && ads.get(ads.size() - 1).live) new Ad(id).start(); }
 
   private void down(String reason) {
     h.removeCallbacks(converging);
@@ -251,9 +280,19 @@ final class Radio {
 
   // ---- Suchen ----
 
+  private void park() {
+    if (scan == null) return;
+    unpark();
+    Scan s = parked = scan; scan = null;
+    later(PARK, () -> { if (parked == s) unpark(); });
+  }
+  private void unpark() { if (parked != null) { parked.stop(); parked = null; } }
+
   private void scan() {
     int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
     long now = now();
+    if (scan == null && parked != null && parked.mode == mode) { scan = parked; parked = null; }
+    unpark();
     if (scan != null && scan.mode == mode && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
     long wait = Math.max(scans.delay(now), scanPause - now);
     if (wait > 0) { h.removeCallbacks(converging); h.postDelayed(converging, Math.min(wait, CONVERGE_EVERY)); return; }
@@ -281,7 +320,13 @@ final class Radio {
     @Override public void onScanResult(int type, ScanResult r) {
       String who = read(r.getScanRecord());
       if (who == null) return;
-      post(() -> { if (scan == this && !who.equals(id) && seen.hit(who, r.getDevice(), now())) events.seen(who, r.getRssi()); });
+      post(() -> {
+        if (scan != this || who.equals(id)) return;
+        boolean tell = seen.hit(who, r.getDevice(), now());
+        Dial d = dials.peek();
+        if (d != null && d.id.equals(who)) d.moved(r.getDevice());
+        if (tell) events.seen(who, r.getRssi());
+      });
     }
     /** Kennung aus den Service-Daten (Android) oder aus der Dienst-UUID (iPhone). */
     private static String read(ScanRecord record) {
@@ -309,7 +354,7 @@ final class Radio {
     final List<Result<Integer>> results = new ArrayList<>();
     private Central central;
     private Conn conn;
-    private int tries;
+    private int tries; private long triedAt;
     private boolean over;
     Dial(String id) { this.id = id; }
 
@@ -317,9 +362,16 @@ final class Radio {
       if (over) return;
       BluetoothDevice d = seen.device(id, now()); // vielleicht inzwischen unter neuer Adresse gesehen
       if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
-      tries++;
+      tries++; triedAt = Radio.this.now();
       central = new Central(Radio.this, d, this);
       central.open();
+    }
+    /** Das Gerät wirbt inzwischen unter neuer Adresse: Die alte nimmt niemand mehr an. */
+    void moved(BluetoothDevice now) {
+      if (over || central == null || !central.connecting() || Radio.this.now() - triedAt < 800 || central.address().equals(now.getAddress())) return;
+      Log.i(TAG, "Anwahl " + tries + ": neue Adresse");
+      Central old = central; central = null; old.close(true);
+      later(50, this::attempt);
     }
     /** GATT steht: begrüßen. */
     void connected() {
@@ -378,8 +430,14 @@ final class Radio {
   private void tick() {
     h.removeCallbacks(ticking);
     for (Conn c : new ArrayList<>(conns)) c.link.tick();
-    if (!conns.isEmpty()) h.postDelayed(ticking, 1000);
+    boolean waiting = false;
+    for (Conn c : conns) waiting |= c.link.waiting();
+    if (!conns.isEmpty()) tickIn(waiting ? 500 : 1000);
   }
+  /** Jemand wartet auf Antwort: nicht erst beim nächsten Sekundentakt nachsehen. */
+  private void soon() { if (tickAt - now() > 500 || tickAt < now()) tickIn(500); } // nicht hinausschieben, sonst käme bei dauerndem Senden nie einer
+  private void tickIn(long ms) { h.removeCallbacks(ticking); tickAt = now() + ms; h.postDelayed(ticking, ms); }
+  private long tickAt;
 
   final class Conn implements Link.Owner {
     final int number = nextLink++;
@@ -396,7 +454,7 @@ final class Radio {
       this.id = id;
       byte[] nonce = new byte[8]; random.nextBytes(nonce);
       link = new Link(out, nonce, psm(), base, this, Radio.this::now);
-      h.removeCallbacks(ticking); h.postDelayed(ticking, 1000);
+      soon();
     }
 
     void adopt(Pipe p) { pipe = p; p.link = link; link.attachFast(p); }
@@ -404,8 +462,9 @@ final class Radio {
     @Override public void up() {
       announced = true;
       stayAwake();
+      Log.i(TAG, "Verbindung " + number + " steht, " + (link.out ? "angewählt" : "angenommen"));
       events.link(number, id, link.out);
-      if (dial != null) dial.up();
+      if (dial != null) dial.up(); else moveAd();
     }
     @Override public void frame(byte[] data) { stayAwake(); events.data(number, data); }
     @Override public void load(boolean heavy) {
@@ -417,11 +476,11 @@ final class Radio {
     }
     void pipeGone(Pipe p) { if (pipe == p) pipe = null; }
     @Override public void closed(String reason) {
-      Log.i(TAG, "Verbindung " + number + " zu: " + reason);
+      Log.i(TAG, "Verbindung " + number + " zu: " + reason + " (" + link + ")");
       conns.remove(this);
       if (peer != null) peer.conn = null;
-      later(FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
-      if (announced) events.closed(number);
+      later(link.silent() ? 50 : FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
+      if (announced) events.closed(number, link.silent());
       else if (dial != null) dial.lost(-1);
     }
   }

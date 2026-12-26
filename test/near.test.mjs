@@ -32,6 +32,15 @@ describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
     assert.equal((await texts(b, fromA)).filter(t => t === 'eins').length, 1); const again = await startServer({ port }); await Promise.all([a, b, c].map(m => m.wake())); await until(async () => (await texts(c, g)).includes('an alle'), 'über das Relay', 20_000); finish(air, a, b, c); await again.close();
   });
 
+  test('Verstummte Verbindung, nur eine Seite merkt es: Sie wählt sofort neu, die neue gilt auf beiden Seiten', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(), radios = [air.radio(), air.radio()]; await Promise.all([a.useRadio(radios[0]), b.useRadio(radios[1])]); await Promise.all([a, b].map(m => m.setSettings({ near: true }))); await together(a, b); await offline(s, a, b);
+    for (const [i, m, to, other] of [[0, a, toB, b], [1, b, fromA, a]]) {
+      await pause(3200); radios[i].fade(8000); const start = Date.now(), sent = await m.send(to, { text: `nach dem Verstummen ${i}` }), back = await other.send(i ? toB : fromA, { text: `zurück ${i}` });
+      await Promise.all([got(other, sent.id), got(m, back.id)]); assert.ok(Date.now() - start < 1500, `dauerte ${Date.now() - start} ms`); await until(() => [a, b].every(x => x.near.peers().length === 1), 'eine Verbindung');
+    }
+    finish(air, a, b);
+  });
+
   test('Bild ohne Netz verschickt: landet später auf dem Server', async () => {
     const s = await server(), [a, b, toB] = await pair(s), air = new Air(), port = s.port; await radioOn(air, a, b); await together(a, b); await offline(s, a, b); const bytes = randomBytes(5000), pic = await a.sendFile(toB, { bytes, mime: 'image/png' }), there = await got(b, pic.id); air.setDown(true); await until(() => !b.near.has(a.me.pubkey), 'weg');
     await assert.rejects(b.fetchFile(there)); const again = await startServer({ port }); await a.wake(); await until(async () => { a.retry(); return !a.blobs.some(x => x.late); }, 'hochgeladen', 15_000); assert.deepEqual(await b.fetchFile(there), bytes); finish(air, a, b); await again.close();

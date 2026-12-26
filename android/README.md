@@ -51,7 +51,7 @@ iPhones können keine Service-Daten werben und senden nur diese UUID. Die Suche 
 | 1 HELLO | Fassung (1), Zufall (8), eigener L2CAP-Kanal (2, 0 = keiner). Der Anwählende beginnt, der andere antwortet |
 | 2 DATA | Stelle im Strom (4), Daten |
 | 3 ACK / 4 NAK | lückenlos empfangen bis (4); NAK: ab dort noch einmal |
-| 5 PING / 6 PONG | Lebenszeichen nach 8 s Stille, nach 25 s gilt die Verbindung als tot; bleibt eine Bestätigung 6 s aus, sofort |
+| 5 PING / 6 PONG | Lebenszeichen nach 8 s Stille, nach 25 s gilt die Verbindung als tot; bleibt eine Bestätigung 3,5 s aus, sofort |
 | 7 WANT | „Ich habe viel zu senden, wähl bitte meinen L2CAP-Kanal an“ |
 | 8 BYE | aufgelegt |
 | 9 JOIN | erstes Paket auf L2CAP: Zufall aus dem HELLO der Gegenseite |
@@ -60,6 +60,13 @@ iPhones können keine Service-Daten werben und senden nur diese UUID. Die Suche 
 Der Strom ist eine Folge von Rahmen `[Länge:4][Daten]`, 1 Byte bis 256 KiB. Höchstens 8 KiB (L2CAP: 64 KiB) sind unbestätigt unterwegs. Weil jedes Paket seine Stelle nennt, schaden Verlust, Dopplung und
 der Wechsel des Weges mitten im Rahmen nicht. Ab 8 KiB Rückstand kommt L2CAP dazu (Pakete dort als `[Länge:2][Paket]`); fällt es aus, geht es über GATT weiter.
 Über L2CAP gehen nur Daten ab 8 KiB Rückstand. Kleine Nachrichten und Bestätigungen bleiben immer auf GATT, denn ein L2CAP-Kanal kann auf einer Seite unbemerkt tot sein. Kommt dort 2 s lang keine Bestätigung, wird er aufgegeben.
+
+**Wenn eine Richtung verstummt.** Auf S20 und S24 kam nach dem Ausschalten des WLANs von diesem Handy oft nichts mehr drüben an, obwohl Android jedes Paket als gesendet meldet und die Verbindung steht. Deshalb:
+- Bei jedem Netzwechsel fragt das Handy dreimal nach (`Link.probe`, 0,2 / 2 / 4,5 s danach). Ohne Antwort in 1,5 s legt es auf und wählt selbst neu, egal wer die kleinere Kennung hat.
+- Nach jeder angenommenen Verbindung wirbt es unter einer neuen Funkadresse. Eine Anwahl an die alte landet bei Android auf der alten, womöglich toten Verbindung.
+- `cancelConnection` trennt eine angenommene Verbindung nur, wenn der Server sie vorher mit `connect` beansprucht hat.
+
+Protokoll: `adb logcat -s AccantoFunk`, mit einzelnen Paketen nach `adb shell setprop log.tag.AccantoFunk VERBOSE` (Paketarten wie in der Tabelle, `Art/Länge`).
 Grenzen: 6 Verbindungen, davon 4 eingehende; je Verbindung 4 MiB Warteschlange und 1000 Rahmen je Sekunde.
 
 `test/funkformat.txt` ist ein Mitschnitt aller Pakete eines festen Gesprächs. Java und Swift (`ios/Link`) müssen ihn Byte für Byte erzeugen; `android/test.sh --neu` schreibt ihn neu, wenn sich das Format ändern soll.

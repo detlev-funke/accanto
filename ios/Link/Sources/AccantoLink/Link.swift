@@ -10,10 +10,11 @@ final class Link {
   static let HELLO: UInt8 = 1, DATA: UInt8 = 2, ACK: UInt8 = 3, NAK: UInt8 = 4, PING: UInt8 = 5, PONG: UInt8 = 6, WANT: UInt8 = 7, BYE: UInt8 = 8, JOIN: UInt8 = 9, SLOW: UInt8 = 10
   static let version: UInt8 = 1, dataHead = 5, heavyAt: Int64 = 8 * 1024, framesPerSecond = 1000
   static let window: Int64 = 8 * 1024, fastWindow: Int64 = 64 * 1024 // unbestätigt unterwegs; der Empfänger bestätigt je Viertel
-  static let pingAfter: Int64 = 8_000, deadAfter: Int64 = 25_000, helloEvery: Int64 = 2_000, resendAfter: Int64 = 2_000
+  static let pingAfter: Int64 = 8_000, deadAfter: Int64 = 25_000, helloEvery: Int64 = 2_000, resendAfter: Int64 = 1_500
 
   /// Ohne jede Bestätigung: so lange gilt der schnelle Weg noch als lebendig, so lange der Grundweg. Funk kann in einer Richtung lautlos verstummen.
-  static let fastStall: Int64 = 2_000, stall: Int64 = 6_000 // reicht für zwei Wiederholungen
+  static let fastStall: Int64 = 2_000, stall: Int64 = 3_500 // reicht für zwei Wiederholungen
+  static let probeTime: Int64 = 1_500
 
   protocol Owner: AnyObject {
     func up()
@@ -39,6 +40,8 @@ final class Link {
   private let base: Transport
   private var fast: Transport?
   private(set) var isUp = false, isClosed = false
+  /// Beendet, weil keine Antwort mehr kam: Die Gegenseite weiß davon nichts.
+  private(set) var silent = false
   private var pumping = false, bye = false, heavy = false
 
   // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle. Nicht privat, damit die Tests den Überlauf prüfen können.
@@ -50,7 +53,7 @@ final class Link {
   private var head: Bytes = [], need = -1, body: Bytes = []
   private var unacked = 0, frames = 0, nakFor: Int64 = -1, nakAt: Int64 = 0, frameSecond: Int64 = 0
 
-  private var heardAt: Int64, pingAt: Int64 = 0, helloAt: Int64
+  private var heardAt: Int64, pingAt: Int64 = 0, helloAt: Int64, probeUntil: Int64 = 0
   private var helloDue: Bool, ackDue = false, nakDue = false, pingDue = false, pongDue = false, wantDue = false, slowDue = false
 
   /// - Parameters:
@@ -69,6 +72,8 @@ final class Link {
 
   var isFast: Bool { fast != nil }
   var idle: Bool { queue.isEmpty }
+  /// Wartet auf eine Antwort: dann öfter `tick` aufrufen.
+  var waiting: Bool { !isUp || !queue.isEmpty || probeUntil > 0 }
   var peerPsm: UInt16 { peerHello.map { UInt16($0[10]) << 8 | UInt16($0[11]) } ?? 0 }
 
   /// Erstes Paket auf dem schnellen Weg: weist nach, zu welcher Verbindung er gehört.
@@ -87,6 +92,13 @@ final class Link {
     if queue.isEmpty { movedAt = clock() }
     queue.append(o); end = o.end
     if !heavy, end - una >= Link.heavyAt { heavy = true; if !out, fast == nil { wantDue = true }; owner?.load(true) }
+    pump()
+  }
+
+  /// Das Netz hat sich geändert: Manche Handys verstummen dabei in einer Richtung, ohne dass es jemand meldet. Antwortet niemand binnen `probeTime`, ist Schluss.
+  func probe() {
+    if !isUp || isClosed || probeUntil > 0 { return }
+    probeUntil = clock() + Link.probeTime; pingDue = true
     pump()
   }
 
@@ -163,11 +175,12 @@ final class Link {
     case Link.HELLO: greet(p)
     case Link.BYE: return close("Die Gegenseite hat aufgelegt.", polite: false)
     case Link.PING: pongDue = true
+    case Link.PONG: probeUntil = 0
     case Link.WANT: if isUp, out { owner?.load(true) }
     case Link.SLOW: if isUp, fast != nil { slow(tell: false) }
     case Link.DATA: if isUp, p.count > Link.dataHead { data(t, p, now) }
     case Link.ACK, Link.NAK: if isUp, p.count >= Link.dataHead { acked(Link.near(una, p), gap: type == Link.NAK, now) }
-    default: break // PONG zählt nur als Lebenszeichen, Unbekanntes stammt von neueren Fassungen
+    default: break // Unbekanntes stammt von neueren Fassungen
     }
     if !isClosed { pump() }
   }
@@ -224,7 +237,7 @@ final class Link {
 
   private func acked(_ pos: Int64, gap: Bool, _ now: Int64) {
     if pos < una || pos > sent { return } // veraltet oder erfunden
-    if pos > una { una = pos; progressAt = now; movedAt = now; next = max(next, una) }
+    if pos > una { una = pos; progressAt = now; movedAt = now; probeUntil = 0; next = max(next, una) }
     if gap { next = una }
     while let o = queue.first, o.end <= una { queue.removeFirst(); o.done(nil) }
     if heavy, queue.isEmpty, !isClosed { heavy = false; owner?.load(false) }
@@ -250,14 +263,15 @@ final class Link {
     pump()
   }
 
-  /// Etwa jede Sekunde aufrufen.
+  /// Etwa jede Sekunde aufrufen, solange `waiting` gilt jede halbe.
   func tick() {
     if isClosed { return }
     let now = clock()
-    if now - heardAt > Link.deadAfter { return close("Die Gegenseite antwortet nicht mehr.", polite: true) }
+    if now - heardAt > Link.deadAfter { return fade("Die Gegenseite antwortet nicht mehr.") }
+    if probeUntil > 0, now >= probeUntil { return fade("Die Verbindung ist verstummt.") }
     if let f = fast, (!f.free && now - f.since >= Link.fastStall) || (rushing && now - movedAt >= Link.fastStall) { return slow(tell: true) }
-    if !base.free, now - base.since >= Link.stall { return detach(base) }
-    if isUp, !rushing, !queue.isEmpty, now - movedAt >= Link.stall { return close("Es kommt nichts mehr an.", polite: true) }
+    if !base.free, now - base.since >= Link.stall { silent = true; return detach(base) }
+    if isUp, !rushing, !queue.isEmpty, now - movedAt >= Link.stall { return fade("Es kommt nichts mehr an.") }
     if unacked > 0 { ackDue = true } // auch Angefangenes bestätigen, damit drüben Fortschritt zu sehen ist
     if !isUp { if out, now - helloAt >= Link.helloEvery { helloDue = true } } else {
       if now - heardAt >= Link.pingAfter, now - pingAt >= Link.pingAfter / 2 { pingAt = now; pingDue = true }
@@ -265,6 +279,8 @@ final class Link {
     }
     pump()
   }
+
+  private func fade(_ reason: String) { silent = true; close(reason, polite: true) }
 
   /// - Parameter polite: Gegenseite noch Bescheid sagen; der Weg bleibt dafür einen Moment offen
   func close(_ reason: String, polite: Bool) {

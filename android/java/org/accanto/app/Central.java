@@ -9,6 +9,7 @@ import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothStatusCodes;
 import android.os.Build;
+import android.util.Log;
 import org.accanto.link.Link;
 import org.accanto.link.Transport;
 
@@ -25,12 +26,15 @@ final class Central extends Transport {
   private BluetoothGattCharacteristic channel;
   private int mtu = 23, retries;
   private boolean ready, over, searched, sizing;
+  private String step = "Verbinden";
   private byte[] packet;
   Link link; // sobald GATT steht
-  private final Runnable late = () -> lost(-2);
+  private final Runnable late = () -> { Log.i(Radio.TAG, "Anwahl hängt beim Schritt " + step); lost(-2); };
 
   Central(Radio radio, BluetoothDevice device, Radio.Dial dial) { this.radio = radio; this.device = device; this.dial = dial; }
 
+  /** Noch ohne Antwort der Gegenseite? */
+  boolean connecting() { return !over && step.equals("Verbinden"); }
   String address() { return device.getAddress(); }
   @Override public int max() { return Math.min(mtu - 3, 512); }
 
@@ -62,7 +66,7 @@ final class Central extends Transport {
   }
   private static void forget(BluetoothGatt g) { try { g.getClass().getMethod("refresh").invoke(g); } catch (ReflectiveOperationException | RuntimeException ignored) { } }
 
-  private void search() { sizing = false; expect(STEP_TIME); if (!gatt.discoverServices()) lost(-4); }
+  private void search() { sizing = false; step = "Dienste"; expect(STEP_TIME); if (!gatt.discoverServices()) lost(-4); }
 
   // ---- Senden ----
 
@@ -75,6 +79,7 @@ final class Central extends Transport {
     boolean ok;
     if (Build.VERSION.SDK_INT >= 33) ok = gatt.writeCharacteristic(channel, packet, type) == BluetoothStatusCodes.SUCCESS;
     else { channel.setWriteType(type); channel.setValue(packet); ok = gatt.writeCharacteristic(channel); }
+    Radio.trace("Schreiben", (ok ? "angenommen " : "abgelehnt ") + packet[0] + "/" + packet.length);
     if (!ok) again();
   }
   /** Funkstapel beschäftigt oder verstopft: gleich noch einmal, aber nicht ewig. */
@@ -86,7 +91,7 @@ final class Central extends Transport {
         if (over) return;
         if (state == BluetoothGatt.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) { lost(status); return; }
         if (state != BluetoothGatt.STATE_CONNECTED || ready) return;
-        gatt = g; sizing = true; expect(STEP_TIME);
+        gatt = g; sizing = true; step = "Paketgröße"; expect(STEP_TIME);
         if (!g.requestMtu(517)) search();
       });
     }
@@ -106,7 +111,7 @@ final class Central extends Transport {
           radio.later(300, () -> { if (!over) search(); });
           return;
         }
-        channel = c; expect(STEP_TIME);
+        channel = c; step = "Anmelden"; expect(STEP_TIME);
         boolean ok = g.setCharacteristicNotification(c, true);
         if (Build.VERSION.SDK_INT >= 33) ok &= g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS;
         else { d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE); ok &= g.writeDescriptor(d); }
@@ -123,6 +128,7 @@ final class Central extends Transport {
     }
     @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
       radio.guard(() -> {
+        Radio.trace("Schreiben", "fertig " + status);
         if (over || packet == null) return;
         if (status == BluetoothGatt.GATT_CONNECTION_CONGESTED) { again(); return; }
         if (status != BluetoothGatt.GATT_SUCCESS) { lost(status); return; }
@@ -132,6 +138,6 @@ final class Central extends Transport {
     }
     @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { byte[] v = c.getValue(); if (v != null) got(v.clone()); }
     @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) { got(value); }
-    private void got(byte[] value) { radio.guard(() -> { if (!over && link != null) link.receive(Central.this, value); }); }
+    private void got(byte[] value) { radio.guard(() -> { Radio.trace("Empfang", value.length == 0 ? "leer" : value[0] + "/" + value.length); if (!over && link != null) link.receive(Central.this, value); }); }
   };
 }

@@ -23,12 +23,20 @@ export class Air {
       },
       async send(link, data) {
         const end = ends.get(link); if (!end) throw new Error('Getrennt');
+        if (end.lost) return air.wait();
         const copy = Uint8Array.from(data); air.frames.push(copy); await air.wait();
         if (!end.peer.ends.has(end.other)) throw new Error('Getrennt');
         end.peer.onevent?.({ t: 'data', link: end.other, data: copy });
       },
       async close(link) { const end = ends.get(link); if (!end) return; ends.delete(link); if (end.peer.ends.delete(end.other)) end.peer.onevent?.({ t: 'closed', link: end.other }); },
       drop() { for (const link of [...ends.keys()]) { radio.close(link); radio.onevent?.({ t: 'closed', link }); } },
+      /** Die Senderichtung ist verstummt: Nur dieses Gerät merkt es und legt auf, drüben gehen Rahmen noch eine Weile ins Leere. */
+      fade(after = 5000) {
+        for (const [link, { peer, other }] of [...ends]) {
+          ends.delete(link); peer.ends.get(other).lost = true; radio.onevent?.({ t: 'closed', link, silent: true });
+          setTimeout(() => { if (peer.ends.delete(other)) peer.onevent?.({ t: 'closed', link: other }); }, after).unref?.();
+        }
+      },
       ends,
     };
     return radio;
