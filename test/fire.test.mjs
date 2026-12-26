@@ -92,6 +92,30 @@ describe('Am Feuer', { concurrency: 6 }, () => {
     const t = Date.now(); await a.lightFire(); await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotz Abriss', 8000); assert.equal(cut, 1); assert.ok(Date.now() - t < 1500, `${Date.now() - t} ms`); finish(air, a, b);
   });
 
+  test('Nach dem Treffer bleibt die Verbindung offen, niemand verschwindet, und Text geht sofort über Funk', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 1000 }); await s.close();
+    for (const m of [a, b]) { await m.useRadio(air.radio()); await m.lightFire(); }
+    await until(() => sparks(a).length && sparks(b).length, 'Funken', 6000); const links = air.links; let empty = 0;
+    const watch = setInterval(() => { for (const m of [a, b]) if (!m.fire().people.length) empty++; }, 5);
+    a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true);
+    await until(() => a.near.has(b.me.pubkey) && b.near.has(a.me.pubkey), 'Funk als Kontakte', 5000);
+    await a.send(b.me.pubkey, { text: 'Hallo Ben' }); await until(() => [...b.msgs.values()].some(m => m.text === 'Hallo Ben'), 'Text', 2000);
+    await pause(3000); clearInterval(watch);
+    assert.equal(air.links, links); assert.equal(empty, 0); finish(air, a, b);
+  });
+
+  test('Bleibt die Antwort nach dem Treffer aus, verbinden sie sich neu, und beide bleiben sichtbar', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 1000 }); await s.close();
+    for (const m of [a, b]) { await m.useRadio(air.radio()); await m.lightFire(); }
+    await until(() => sparks(a).length && sparks(b).length, 'Funken', 6000); const links = air.links; let empty = 0;
+    const mute = new Set(); // ab dem Vorschlag kommt auf dieser Verbindung nichts mehr an
+    for (const m of [a, b]) { const { near, radio } = m, { renew } = near, { send } = radio; near.renew = (link, conv) => { mute.add(link); renew.call(near, link, conv); }; radio.send = (link, data) => mute.has(link) ? Promise.resolve() : send(link, data); }
+    const watch = setInterval(() => { for (const m of [a, b]) if (!m.fire().people.length) empty++; }, 5);
+    a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true);
+    await until(() => a.near.has(b.me.pubkey) && b.near.has(a.me.pubkey), 'Funk als Kontakte', 9000); clearInterval(watch);
+    assert.equal(mute.size, 1); assert.ok(air.links > links); assert.equal(empty, 0); finish(air, a, b);
+  });
+
   test('Anwählen scheitert zweimal: gleich noch einmal, ohne auf ein neues Signal zu warten', async () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 1000 }); await s.close(); let failed = 0;
     for (const m of [a, b]) { await m.useRadio(air.radio()); const { radio } = m, connect = radio.connect; radio.connect = async id => { if (failed++ < 2) throw new Error('133'); return connect(id); }; }

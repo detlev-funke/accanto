@@ -10,7 +10,7 @@ import { bytesToHex, randomBytes } from './bytes.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 import { Compare, Secretly } from './psi.js';
 
-const BURN = 2 * 3600, TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, WITH_CARD = 6, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12;
+const BURN = 2 * 3600, TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, WITH_CARD = 6, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12, FOUND = 15_000;
 const LIKE = 'mag:', TALK = 'spricht:';
 
 /** Signal → 0 fern … 1 ganz nah, null unbekannt */
@@ -18,9 +18,9 @@ export const warmth = x => x?.rssi === undefined ? null : Math.round(Math.min(1,
 
 export class Fire {
   #sk; #compared = new Map(); #opened = []; #queue = new Set(); #updates = []; #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1; #looked = null;
-  /** near: Near; profile() → { areas: [id], languages: [id] }; people() → Kontakte in der Nähe; onchange(); onmatch(spark, link, out); onrefused(); onend() */
-  constructor({ near, profile, people, onchange, onmatch, onrefused, onend }) {
-    Object.assign(this, { near, profile, people, onchange, onmatch, onrefused, onend });
+  /** near: Near; profile() → { areas: [id], languages: [id] }; people() → Kontakte in der Nähe; name(Konto); onchange(); onmatch(spark, link, out); onrefused(); onend() */
+  constructor({ near, profile, people, name, onchange, onmatch, onrefused, onend }) {
+    Object.assign(this, { near, profile, people, name, onchange, onmatch, onrefused, onend });
     this.#renew(); this.until = 0; this.feed();
     this.#timer = setInterval(() => this.#tick(), TICK); this.#timer.unref?.();
   }
@@ -194,7 +194,7 @@ export class Fire {
   heart(id, on) { const s = this.#sparks.get(id); if (s && !s.hidden && !s.done) { s.heart = !!on; this.onchange(); } }
   hide(id) { const s = this.#sparks.get(id); if (s) { s.hidden = true; s.heart = false; this.onchange(); } }
   /** Aus dem Funken ist ein Kontakt geworden. Er bleibt gemerkt, falls die andere Seite es wegen eines Abrisses noch nicht weiß. true beim ersten Mal. */
-  done(id, account) { const s = this.#sparks.get(id), first = !!s && !s.done; if (s) { s.done = true; s.account = account; this.onchange(); } return first; }
+  done(id, account) { const s = this.#sparks.get(id), first = !!s && !s.done; if (s) { s.done = true; if (first) s.doneAt = Date.now(); s.account = account; this.onchange(); } return first; }
   /** Beide haben gewinkt, Karte da, aber noch kein Kontakt */
   waiting(account) { return [...this.#sparks.values()].find(s => s.account === account && !s.done); }
   /** Kontakt entfernt oder blockiert: Das alte Winken zählt nicht mehr, und an diesem Feuer erkennt man mich nicht wieder. */
@@ -205,7 +205,10 @@ export class Fire {
   #alive(s) { return !s.hidden && !s.done && Date.now() - Math.max(s.seen, this.near.signal(s.radio)?.at ?? 0) < FRESH; }
   view() {
     const heat = radio => warmth(this.near.signal(radio));
-    const known = this.people().map(p => ({ id: p.id, contact: true, name: p.name, heat: heat(p.radio), areas: [], languages: [], heart: false }));
+    const people = this.people();
+    // Gerade gefunden, die Verbindung als Kontakt steht aber noch nicht: nicht kurz verschwinden lassen
+    for (const s of this.#sparks.values()) if (s.done && Date.now() - s.doneAt < FOUND && !people.some(p => p.id === s.account)) people.push({ id: s.account, name: this.name(s.account), radio: s.radio });
+    const known = people.map(p => ({ id: p.id, contact: true, name: p.name, heat: heat(p.radio), areas: [], languages: [], heart: false }));
     const strangers = [...this.#sparks.values()].filter(s => this.#alive(s)).map(s => ({ id: s.id, contact: false, name: null, heat: heat(s.radio), areas: s.areas, languages: s.languages, heart: s.heart }))
       .sort((a, b) => b.heart - a.heart || b.areas.length - a.areas.length || (b.heat ?? 0) - (a.heat ?? 0));
     return { on: true, until: this.until, people: [...known, ...strangers].slice(0, SHOWN) };

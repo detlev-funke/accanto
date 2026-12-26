@@ -89,7 +89,7 @@ final class Shell {
 
   void insets(int top, int bottom) { this.top = top; this.bottom = bottom; applyInsets(); }
   /** Ältere WebViews melden in env(safe-area-inset-*) nur Kameralöcher, deshalb die Ränder selbst setzen (css/base.css). */
-  void applyInsets() { run("(s=>{s.setProperty('--safe-t','" + top + "px');s.setProperty('--safe-b','" + bottom + "px')})(document.documentElement.style)"); }
+  void applyInsets() { run("(s=>{if(s){s.setProperty('--safe-t','" + top + "px');s.setProperty('--safe-b','" + bottom + "px')}})(document.documentElement&&document.documentElement.style)"); }
 
   void loading() { loaded = false; }
   void loaded() {

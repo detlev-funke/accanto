@@ -1277,7 +1277,7 @@ export class Messenger extends EventTarget {
     if (this.#fire || !this.near) return;
     this.#fire = new Fire({
       near: this.near, profile: () => this.#profile(),
-      people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); },
+      people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); }, name: id => this.displayName(id),
       onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
       onmatch: (spark, link, out) => { this.#matches.set(link, { spark, out }); this.near?.sendTo(link, { t: 'karte', ...this.#myCard(link), topics: this.topics().slice(0, 40).map(({ id, text }) => ({ id, text })) }); },
     });
@@ -1332,7 +1332,7 @@ export class Messenger extends EventTarget {
       peer.joined = true;
       this.#receive(head.e); await this.#queue;
       if (!this.isContact(peer.pubkey)) return;
-      this.near?.refresh(); this.near?.renew(link);
+      this.near?.refresh(); this.near?.renew(link, peer.pubkey);
       await this.#paired(peer);
     }
   }

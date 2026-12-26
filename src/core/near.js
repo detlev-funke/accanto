@@ -15,7 +15,7 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
-const RHYTHM = 30_000, HELD = 25_000;
+const RHYTHM = 30_000, HELD = 25_000, DU = 2500;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
 const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
 const label = utf8ToBytes('accanto/funk1');
@@ -234,6 +234,7 @@ export class Near {
     const { head, body } = s.open(data);
     if (!l.known) { if (head.t !== 'probe') throw new Error('Reihenfolge'); return this.#recognize(l, body); }
     if (head.t === 'hi' && l.conv) { if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id; l.dev = String(head.dev).slice(0, 16); return this.#single(l, x => x.conv === l.conv && (l.spark ? x.spark : x.dev === l.dev)); }
+    if (head.t === 'du') return l.conv && !l.spark ? undefined : this.#du(l, head);
     if (l.spark && head.t === 'ruhe') { l.rested = true; return; }
     if (l.spark) return this.#atFire(l, head, body);
     if (l.conv) return this.onmessage(l.conv, head, body, l.link);
@@ -270,7 +271,7 @@ export class Near {
     if (fire) l.meeting = Date.now();
     if (fire) fire.meet({ link: l.link, out: l.out });
     // Wer nicht am Feuer sitzt, legt nach zwei Sekunden selbst auf
-    this.#later(() => { if (!l.pair?.code && !l.fire) this.#close(l); }, this.#pairing || fire ? OFFER : STRANGER);
+    this.#later(() => { if (!l.conv && !l.pair?.code && !l.fire) this.#close(l); }, this.#pairing || fire ? OFFER : STRANGER);
     if (fire) this.#later(() => { if (!l.pair?.code && !l.conv) this.#close(l); }, HELD);
   }
   /** Haben sich beide gleichzeitig angewählt, bleibt auf beiden Seiten dieselbe Verbindung. */
@@ -328,6 +329,33 @@ export class Near {
     if (l.pair.mine && l.pair.theirs) this.onmessage(null, head, body, l.link);
   }
   #agreed(l) { if (l.pair?.mine && l.pair.theirs && !l.pair.done && this.#links.has(l.link)) { l.pair.done = true; this.onagreed(l.link, l.pair.theirs, l.out); } }
-  /** Aus Fremden sind Kontakte geworden: neu verbinden, dann erkennen sie sich. */
-  renew(link) { const l = this.#links.get(link); if (!l) return; const { id } = l; this.#close(l); this.#ids.delete(id); }
+  /** Aus Fremden sind Kontakte geworden: Beide zeigen auf derselben Verbindung, dass sie den neuen gemeinsamen Schlüssel haben. Antwortet niemand, neu verbinden. */
+  renew(link, conv) {
+    const l = this.#links.get(link), c = l && this.#friend(conv);
+    if (!c || (l.conv && !l.spark)) return;
+    l.asked = true; this.#sayDu(l, c);
+    this.#later(() => {
+      if (this.#links.get(link) !== l || (l.conv && !l.spark)) return;
+      const { id } = l, x = this.#ids.get(id);
+      this.#close(l);
+      if (x) { Object.assign(x, { stranger: false, resting: false, tries: 0, first: 0 }); this.#ids.set(id, x); this.#retry(id, x, 250); }
+    }, DU);
+  }
+  #friend(conv) { return this.contacts().find(c => c.conv === conv && !c.spark && !c.still); }
+  #sayDu(l, c) { return this.#send(l, { t: 'du', id: this.id, dev: this.dev, m: c.keys.map(K => bytesToHex(l.session.tag(K, l.out, this.me))) }); }
+  #du(l, head) {
+    const theirs = new Set(Array.isArray(head.m) ? head.m.slice(0, 16) : []);
+    for (const c of this.contacts()) if (!c.spark && !c.still) for (const K of c.keys) if (theirs.has(bytesToHex(l.session.tag(K, !l.out, c.conv)))) {
+      if (!l.asked) this.#sayDu(l, c);
+      const paired = !!l.pair, now = Date.now();
+      this.fire?.lost(l.link);
+      if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id;
+      Object.assign(l, { conv: c.conv, K, dev: String(head.dev).slice(0, 16), spark: undefined, pair: null, fire: false, stranger: false, rested: false, soon: undefined, meeting: 0, since: now });
+      const x = this.#ids.get(l.id); if (x) Object.assign(x, { stranger: false, resting: false, torn: 0, tries: 0, first: now }, l.dialed === l.id && { owner: c.conv });
+      this.#single(l, o => o.conv === l.conv && !o.spark && o.dev === l.dev);
+      if (paired) this.onpair();
+      if (this.#links.has(l.link)) this.onpeer(l.conv, true, l.link);
+      return;
+    }
+  }
 }
