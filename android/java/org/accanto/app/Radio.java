@@ -180,8 +180,7 @@ final class Radio {
       if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "Es sind schon zu viele Verbindungen offen."); return; }
       wake.acquire(DIAL_TIME);
       Dial d = new Dial(target); d.results.add(r); dials.add(d);
-      later(DIAL_TIME, () -> d.fail("timeout", "Das Gerät antwortet nicht."));
-      if (dials.size() == 1) d.attempt();
+      if (dials.size() == 1) d.attempt(); else dials.peek().letPass();
     });
   }
   void send(int link, byte[] data, Result<Object> r) {
@@ -327,7 +326,7 @@ final class Radio {
         if (scan != this || who.equals(id)) return;
         boolean tell = seen.hit(who, r.getDevice(), now());
         Dial d = dials.peek();
-        if (d != null && d.id.equals(who)) d.moved(r.getDevice());
+        if (d != null && d.id.equals(who)) d.moved(r.getDevice()); else if (d != null) d.letPass();
         if (tell) events.seen(who, r.getRssi());
       });
     }
@@ -353,7 +352,7 @@ final class Radio {
 
   /** Ein Anwahlversuch mit Wiederholungen. Nur einer zur Zeit: Android verträgt keine gleichzeitigen Verbindungsaufbauten. */
   final class Dial {
-    final String id; final long until = now() + DIAL_TIME;
+    final String id; private long until; // die Frist läuft erst, wenn die Anwahl an der Reihe ist
     final List<Result<Integer>> results = new ArrayList<>();
     private Central central;
     private Conn conn;
@@ -362,18 +361,39 @@ final class Radio {
     Dial(String id) { this.id = id; }
 
     void attempt() {
-      if (over) return;
+      if (over || dials.peek() != this || central != null || waiting != 0) return;
+      if (until == 0) { until = now() + DIAL_TIME; later(DIAL_TIME, () -> fail("timeout", "Das Gerät antwortet nicht.")); }
+      if (fresh()) { call(); return; }
       // Die gemerkte Adresse kann tot sein. Nach einem Fehlschlag oder wenn sie alt ist, erst das nächste Signal abwarten.
-      long at = seen.at(id), wait = tries > 0 && at <= triedAt ? 4_500 : tries == 0 && now() - at > 3_000 ? 2_500 : 0;
-      if (wait == 0) { call(); return; }
       long turn = waiting = ++waits;
-      later(wait, () -> { if (waiting == turn) { waiting = 0; call(); } });
+      later(tries > 0 ? 4_500 : 2_500, () -> {
+        if (waiting != turn) return;
+        waiting = 0;
+        if (tries == 0) { call(); return; }
+        seen.forget(id); // wirbt nicht mehr: Platz machen, beim nächsten Signal geht es sofort weiter
+        fail("unseen", "Das Gerät ist nicht mehr in der Nähe.");
+      });
+      letPass();
+    }
+    /** Seit dem letzten Versuch gesehen */
+    private boolean fresh() { long at = seen.at(id); return tries > 0 ? at > triedAt : now() - at <= 3_000; }
+    /** Wer nur wartet, lässt jemanden vor, der gerade sendet: Nach Aus und An ist die alte Kennung tot und die neue schon da. */
+    void letPass() {
+      if (waiting == 0) return;
+      for (Dial d : dials) if (d != this && d.fresh()) {
+        Log.i(TAG, "Anwahl " + id.substring(0, 4) + " lässt " + d.id.substring(0, 4) + " vor");
+        waiting = 0;
+        dials.remove(this); dials.remove(d); dials.addFirst(d); dials.addLast(this);
+        d.attempt();
+        return;
+      }
     }
     private void call() {
       if (over) return;
       BluetoothDevice d = seen.device(id, now());
       if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
       tries++; triedAt = Radio.this.now();
+      Log.i(TAG, "Anwahl " + tries + " an " + id.substring(0, 4) + ", Signal vor " + (triedAt - seen.at(id)) + " ms");
       central = new Central(Radio.this, d, this);
       central.open(tries < 3 ? 2_500 : 4_000);
     }

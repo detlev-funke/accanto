@@ -36,5 +36,8 @@ public final class Seen<D> {
   /** Zuletzt gesehen, 0 = nie */
   public long at(String id) { Entry<D> e = entries.get(id); return e == null ? 0 : e.at; }
 
+  /** Unter dieser Kennung antwortet niemand mehr. Taucht sie doch wieder auf, gilt sie als neu und wird sofort gemeldet. */
+  public void forget(String id) { entries.remove(id); }
+
   public void clear() { entries.clear(); }
 }

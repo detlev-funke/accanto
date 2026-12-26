@@ -108,6 +108,7 @@ async function start() {
 async function startNative(native) {
   const { m } = ctx, open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
   native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) location.hash = `#/${path}`; });
+  native.on('radio', () => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   m.addEventListener('change', ({ detail: { type, message: msg, isNew } }) => {

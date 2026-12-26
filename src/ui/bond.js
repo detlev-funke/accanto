@@ -14,7 +14,7 @@ export function createBond(ctx, id, quiet) {
     await m.setSettings({ near: true });
   }
   function draw() {
-    const conv = m.conversation(id), show = !quiet && conv?.nearOnly && m.isContact(id), { mine, theirs } = conv?.swap ?? {}, off = !m.near;
+    const conv = m.conversation(id), show = !quiet && conv?.nearOnly && m.isContact(id), { mine, theirs } = conv?.swap ?? {}, off = !m.near || ['off', 'denied'].includes(native?.radio.state);
     const next = show ? `${conv.name} ${mine} ${theirs} ${conv.near} ${off}` : '';
     if (next === sig) return;
     sig = next; el.hidden = !show;

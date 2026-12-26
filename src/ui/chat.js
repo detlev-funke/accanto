@@ -66,8 +66,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   // --- Verlauf ---
   /** Gleicht den sichtbaren Ausschnitt mit den Nachrichten ab; nur Geändertes wird neu gebaut. */
   function paint() {
-    const at = anchor ? all.indexOf(anchor) : -1;
-    from = at >= 0 ? at : Math.max(0, all.length - PAGE);
+    const at = anchor ? all.indexOf(anchor) : -1, recent = Math.max(0, all.length - PAGE);
+    from = at >= 0 ? Math.min(at, recent) : recent; // was vor der ersten gezeigten einsortiert wird (fremde Uhr geht nach), gehört mit ins Bild
     anchor = all[from] ?? null;
     const wanted = []; let day = '';
     for (let i = from; i < all.length; i++) {
@@ -254,8 +254,9 @@ export function render(root, { id, tag, msgId }, ctx) {
   showHead();
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
 
+  document.addEventListener('radio', bond.draw);
   return () => {
-    dead = true; clearTimeout(planned); seenRefresh.off();
+    dead = true; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
     composer?.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); vv?.removeEventListener('resize', onKeyboard);
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);

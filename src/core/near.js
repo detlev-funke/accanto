@@ -13,7 +13,7 @@ import { hmac } from '../../vendor/noble/hashes/hmac.js';
 import { bytesToHex, bytesToUtf8, concatBytes, hexToBytes, randomBytes, utf8ToBytes } from './bytes.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 
-const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
+const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 8000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */

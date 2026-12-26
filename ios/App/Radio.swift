@@ -157,7 +157,6 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
     if conns.contains(where: { $0.central?.peripheral === p }) { return r(.failure(Fail("failed", "Das Gerät ist schon verbunden."))) }
     let d = Dial(self, target)
     d.results.append(r); dials.append(d)
-    later(Self.dialTime) { d.fail("timeout", "Das Gerät antwortet nicht.") }
     if dials.count == 1 { d.attempt() }
   }
   func send(_ link: Int, _ data: Bytes, _ r: @escaping Answer<Void>) {
@@ -208,12 +207,13 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
     let id: String
     var results: [Answer<Int>] = []
     private unowned let radio: Radio
-    private let until = Radio.now() + Int64(Radio.dialTime)
+    private var until: Int64 = 0 // die Frist läuft erst, wenn die Anwahl an der Reihe ist
     private var central: Central?, conn: Conn?, tries = 0, over = false
     init(_ radio: Radio, _ id: String) { self.radio = radio; self.id = id }
 
     func attempt() {
       if over { return }
+      if until == 0 { until = Radio.now() + Int64(Radio.dialTime); later(Radio.dialTime) { self.fail("timeout", "Das Gerät antwortet nicht.") } }
       guard let p = radio.seen.device(id, Radio.now()) else { return fail("unseen", "Das Gerät ist nicht mehr in der Nähe.") } // vielleicht inzwischen unter neuer Adresse gesehen
       tries += 1
       central = Central(radio, p, self)
