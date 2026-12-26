@@ -6,13 +6,13 @@ import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
+import * as favorites from './favorites.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
 import * as game from './game.js';
 import * as group from './group.js';
 import * as home from './home.js';
 import * as info from './info.js';
-import * as interests from './interests.js';
 import { loadLang, t } from './lang.js';
 import * as media from './media.js';
 import { NamedMessenger } from './names.js';
@@ -34,7 +34,7 @@ const ROUTES = [
   [/^search$/, search, []],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
-  [/^interests$/, interests, []],
+  [/^favorites$/, favorites, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
 ];

@@ -1,11 +1,11 @@
 // Lokaler Speicher (IndexedDB). Gleiche Schnittstelle wie MemoryStore, damit native Apps ihn austauschen können.
-export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', outbox: 'id', seen: 'id', near: 'id', blobs: 'id' };
+export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', outbox: 'id', seen: 'id', near: 'id', blobs: 'id' };
 
 const result = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
 export class IdbStore {
   static async open(name = 'accanto') {
-    const req = indexedDB.open(name, 3);
+    const req = indexedDB.open(name, 4);
     // Fassung 1 war der Probebetrieb mit öffentlichem Konto; ihre Daten passen nicht mehr.
     req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;

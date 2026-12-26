@@ -45,3 +45,6 @@ export async function inject(server, m, K, ...events) {
   for (const e of events) assert.ok((await relay.publish(channel.seal(e.sig ? e : nostr.signEvent(e, sk), K))).ok);
   relay.close();
 }
+
+/** Legt je Kategorie ein Lieblingsstück an; daraus ergeben sich die Interessen am Feuer. */
+export const like = async (m, ...ids) => { for (const id of ids) if (!m.topics().some(x => x.id === id)) await m.saveFavorite({ title: `Mein ${id}`, topic: { id, text: id } }); };

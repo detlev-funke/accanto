@@ -1,4 +1,4 @@
-// Interessen und Sprachen fürs Lagerfeuer. Die ids gehen in den Abgleich mit anderen ein und bleiben deshalb für immer gleich;
+// Kategorien für Vorlieben und Sprachen fürs Lagerfeuer. Die ids gehen in den Abgleich mit anderen ein und bleiben deshalb für immer gleich;
 // Texte dürfen sich ändern. Freie Einträge haben als id „x:“ und den vereinheitlichten Text.
 
 const GROUPS = {
@@ -7,11 +7,11 @@ const GROUPS = {
     canoeing: 'Kanu und Kajak', sailing: 'Segeln', fishing: 'Angeln', stargazing: 'Sterne beobachten', birdwatching: 'Vögel beobachten', geocaching: 'Geocaching', mushrooms: 'Pilze sammeln', forest: 'Wald',
   },
   'Sport und Bewegung': {
-    football: 'Fußball', running: 'Laufen', swimming: 'Schwimmen', yoga: 'Yoga', fitness: 'Fitness', basketball: 'Basketball', volleyball: 'Volleyball', handball: 'Handball', 'table-tennis': 'Tischtennis',
+    sports: 'Sport', football: 'Fußball', running: 'Laufen', swimming: 'Schwimmen', yoga: 'Yoga', fitness: 'Fitness', basketball: 'Basketball', volleyball: 'Volleyball', handball: 'Handball', 'table-tennis': 'Tischtennis',
     tennis: 'Tennis', badminton: 'Badminton', 'martial-arts': 'Kampfsport', skiing: 'Skifahren', snowboarding: 'Snowboarden', skateboarding: 'Skateboarden', surfing: 'Surfen', 'horse-riding': 'Reiten', motorsport: 'Motorsport',
   },
   'Musik und Tanz': {
-    'making-music': 'Musik machen', singing: 'Singen', guitar: 'Gitarre', piano: 'Klavier', drums: 'Schlagzeug', concerts: 'Konzerte', festivals: 'Festivals', dancing: 'Tanzen', vinyl: 'Schallplatten', rock: 'Rock',
+    music: 'Musik', 'making-music': 'Musik machen', singing: 'Singen', guitar: 'Gitarre', piano: 'Klavier', drums: 'Schlagzeug', concerts: 'Konzerte', festivals: 'Festivals', dancing: 'Tanzen', vinyl: 'Schallplatten', rock: 'Rock',
     metal: 'Metal', punk: 'Punk', pop: 'Pop', 'hip-hop': 'Hip-Hop', techno: 'Techno', jazz: 'Jazz', classical: 'Klassische Musik', opera: 'Oper', musicals: 'Musicals',
   },
   'Kunst und Handwerk': {
@@ -19,26 +19,26 @@ const GROUPS = {
     design: 'Design', architecture: 'Architektur', museums: 'Museen', 'street-art': 'Street-Art', diy: 'Heimwerken', upcycling: 'Upcycling', tattoos: 'Tattoos', fashion: 'Mode',
   },
   'Bücher und Sprache': {
-    reading: 'Lesen', writing: 'Schreiben', poetry: 'Gedichte', 'poetry-slam': 'Poetry-Slam', fantasy: 'Fantasy', 'science-fiction': 'Science-Fiction', 'crime-novels': 'Krimis', comics: 'Comics', manga: 'Manga',
+    books: 'Bücher', reading: 'Lesen', writing: 'Schreiben', poetry: 'Gedichte', 'poetry-slam': 'Poetry-Slam', fantasy: 'Fantasy', 'science-fiction': 'Science-Fiction', 'crime-novels': 'Krimis', comics: 'Comics', manga: 'Manga',
     'learning-languages': 'Sprachen lernen', journaling: 'Tagebuch schreiben',
   },
   'Filme, Serien und Bühne': {
-    cinema: 'Kino', series: 'Serien', documentaries: 'Dokumentarfilme', anime: 'Anime', 'horror-films': 'Horrorfilme', animation: 'Trickfilme', filmmaking: 'Filme machen', theatre: 'Theater', improv: 'Improtheater', cabaret: 'Kabarett',
+    films: 'Filme', cinema: 'Kino', series: 'Serien', documentaries: 'Dokumentarfilme', anime: 'Anime', 'horror-films': 'Horrorfilme', animation: 'Trickfilme', filmmaking: 'Filme machen', theatre: 'Theater', improv: 'Improtheater', cabaret: 'Kabarett',
     'stand-up': 'Stand-up-Comedy', podcasts: 'Podcasts',
   },
   'Spiele und Rätsel': {
-    'board-games': 'Brettspiele', 'card-games': 'Kartenspiele', chess: 'Schach', 'video-games': 'Videospiele', 'retro-games': 'Retrospiele', 'role-playing': 'Pen-and-Paper-Rollenspiele', larp: 'Live-Rollenspiele', 'escape-rooms': 'Escape-Rooms',
+    games: 'Spiele', 'board-games': 'Brettspiele', 'card-games': 'Kartenspiele', chess: 'Schach', 'video-games': 'Videospiele', 'retro-games': 'Retrospiele', 'role-playing': 'Pen-and-Paper-Rollenspiele', larp: 'Live-Rollenspiele', 'escape-rooms': 'Escape-Rooms',
     puzzles: 'Puzzles', quiz: 'Quizabende', billiards: 'Billard', darts: 'Darts', 'model-building': 'Modellbau', lego: 'Klemmbausteine', magic: 'Zaubern',
   },
   'Essen und Trinken': {
-    cooking: 'Kochen', baking: 'Backen', 'bread-baking': 'Brot backen', barbecue: 'Grillen', coffee: 'Kaffee', tea: 'Tee', wine: 'Wein', beer: 'Bier', fermenting: 'Fermentieren', 'street-food': 'Streetfood',
+    food: 'Essen', cooking: 'Kochen', baking: 'Backen', 'bread-baking': 'Brot backen', barbecue: 'Grillen', coffee: 'Kaffee', tea: 'Tee', wine: 'Wein', beer: 'Bier', fermenting: 'Fermentieren', 'street-food': 'Streetfood',
     'eating-out': 'Essen gehen', spicy: 'Scharfes Essen',
   },
   'Natur, Tiere und Garten': {
     gardening: 'Gärtnern', houseplants: 'Zimmerpflanzen', dogs: 'Hunde', cats: 'Katzen', aquariums: 'Aquarien', beekeeping: 'Imkern', wildlife: 'Wildtiere', 'nature-conservation': 'Naturschutz', weather: 'Wetter',
   },
   'Reisen und Orte': {
-    travelling: 'Reisen', backpacking: 'Backpacking', 'train-travel': 'Zugreisen', 'van-life': 'Reisen im Camper', 'city-trips': 'Städtereisen', 'sea-side': 'Meer', mountains: 'Berge', 'lost-places': 'Verlassene Orte', railways: 'Eisenbahn', aviation: 'Fliegen', cars: 'Autos', motorcycles: 'Motorräder',
+    places: 'Orte', travelling: 'Reisen', backpacking: 'Backpacking', 'train-travel': 'Zugreisen', 'van-life': 'Reisen im Camper', 'city-trips': 'Städtereisen', 'sea-side': 'Meer', mountains: 'Berge', 'lost-places': 'Verlassene Orte', railways: 'Eisenbahn', aviation: 'Fliegen', cars: 'Autos', motorcycles: 'Motorräder',
   },
   'Wissen und Technik': {
     programming: 'Programmieren', electronics: 'Elektronik', '3d-printing': '3D-Druck', robotics: 'Robotik', 'artificial-intelligence': 'Künstliche Intelligenz', 'open-source': 'Freie Software', astronomy: 'Astronomie', 'space-travel': 'Raumfahrt',
@@ -49,7 +49,12 @@ const GROUPS = {
     investing: 'Geldanlage', startups: 'Unternehmen gründen', 'four-day-week': 'Vier-Tage-Woche', 'social-media': 'Soziale Medien', 'digital-detox': 'Offline sein', parenting: 'Leben mit Kindern', 'true-crime': 'Wahre Kriminalfälle',
   },
 };
-export const CATALOG = Object.freeze(Object.entries(GROUPS).flatMap(([group, items]) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group }))));
+/** Grobe Bereiche: Nur sie vergleicht das Lagerfeuer vor dem Herz. Die ids bleiben für immer gleich. */
+export const AREAS = Object.freeze(Object.keys(GROUPS).map((text, i) => Object.freeze({ id: ['outdoors', 'sport', 'music', 'arts', 'books', 'screen', 'games', 'food', 'nature', 'travel', 'science', 'life'][i], text })));
+export const CATALOG = Object.freeze(Object.values(GROUPS).flatMap((items, i) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group: AREAS[i].text, area: AREAS[i].id }))));
+const areaOf = new Map(CATALOG.map(c => [c.id, c.area]));
+/** Kategorien → ihre Bereiche. Freie Einträge gehören zu keinem, sie bleiben bis zum Herz ganz verborgen. */
+export const areasOf = topics => [...new Set(topics.map(x => areaOf.get(x.id)).filter(Boolean))].sort();
 
 export const LANGUAGES = Object.freeze(Object.entries({
   de: 'Deutsch', en: 'Englisch', gsg: 'Deutsche Gebärdensprache', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', uk: 'Ukrainisch', pl: 'Polnisch', fr: 'Französisch', es: 'Spanisch', it: 'Italienisch', pt: 'Portugiesisch',
@@ -78,4 +83,11 @@ export function suggest(query, taken = [], limit = 8, list = CATALOG) {
   if (!q) return [];
   const rank = text => { const at = text.indexOf(q); return at <= 0 ? at : text.includes(` ${q}`) ? 1 : 2; };
   return list.filter(c => !skip.has(c.id)).map(c => [rank(fold(c.text)), c]).filter(([r]) => r >= 0).sort((a, b) => a[0] - b[0]).slice(0, limit).map(([, c]) => c);
+}
+
+/** Kategorien, die im Namen einer Vorliebe stehen: „Schach im Park“ → Schach. Dahinter die allgemeinen, für alles andere. */
+const BASIC = ['books', 'music', 'places', 'sports', 'films', 'food', 'travelling', 'games'];
+export function guess(title, list = CATALOG) {
+  const text = ` ${fold(title).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  return [...list.filter(c => text.includes(` ${fold(c.text)} `)).sort((a, b) => b.text.length - a.text.length).slice(0, 2), ...BASIC.map(id => list.find(c => c.id === id))];
 }

@@ -8,8 +8,8 @@
 import { secp256k1, secp256k1_hasher } from '../../vendor/noble/curves/secp256k1.js';
 import { bytesToHex, concatBytes, randomBytes, utf8ToBytes } from './bytes.js';
 
-const { Point } = secp256k1, SIZE = 33, DST = 'accanto/feuer1';
-export const OFFERS = 32, ASKS = 40;
+const { Point } = secp256k1, SIZE = 33, DST = 'accanto/feuer2';
+export const OFFERS = 20, ASKS = 20;
 const scalar = () => Point.Fn.fromBytes(secp256k1.utils.randomSecretKey());
 const hashed = new Map(); // eigene Begriffe kommen immer wieder dran
 function hash(text) {

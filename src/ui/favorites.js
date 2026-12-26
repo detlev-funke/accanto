@@ -1,0 +1,192 @@
+// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, am Lagerfeuer zählen vor dem Herz nur grobe Bereiche.
+// Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
+import { guess, suggest, toInterest } from '../core/interests.js';
+import { confirmSheet, h, icon, sheet, toast } from './dom.js';
+import { t, tk, tn } from './lang.js';
+import { catalog, interestName, languages, storedInterest } from './names.js';
+import { guard, live, page, section, topBar } from './parts.js';
+
+const LISTS = [
+  { key: 'doubts', max: 8, title: tk('Da lasse ich mich gern herausfordern'), hint: tk('Themen, bei denen du skeptisch bist und über die du gern mit jemandem redest, der dafür brennt.'), add: tk('Thema hinzufügen'), placeholder: tk('Zum Beispiel Oper'), browse: tk('In Themen stöbern') },
+  { key: 'languages', max: 8, title: tk('Sprachen, in denen ich mich unterhalte'), hint: tk('So seht ihr vorher, ob ihr euch versteht.'), add: tk('Sprache hinzufügen'), placeholder: tk('Zum Beispiel Deutsch'), browse: tk('Alle Sprachen zeigen'), spoken: true },
+];
+const FEW = 12;
+
+export function render(root, _params, ctx) {
+  const { m } = ctx, chosen = {}, spoken = new Map(languages().map(l => [l.id, l]));
+  let saving = 0, last = Promise.resolve();
+  const read = () => { for (const { key, spoken: tongue } of LISTS) chosen[key] = tongue ? (m.settings[key] ?? []).map(id => spoken.get(id)).filter(Boolean) : [...m.settings[key] ?? []]; };
+  read();
+
+  /** Nacheinander speichern: Schnelles Antippen darf nichts verlieren. */
+  function save({ key, spoken: tongue }) {
+    const value = chosen[key].map(x => tongue ? x.id : storedInterest(x));
+    saving++;
+    last = last.then(() => m.setSettings({ [key]: value })).catch(e => toast(t(e.message))).finally(() => { if (!--saving) refresh(); });
+  }
+  const refresh = () => { if (saving) return; read(); pickers.forEach(p => p.draw()); };
+  const pickers = LISTS.map(l => picker(l, chosen, () => save(l), () => m.topics())), mine = collection(m);
+
+  root.append(topBar(ctx, t('Dafür brenne ich')), page(
+    mine.el,
+    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide ein Herz gegeben habt.'))),
+    pickers.map(p => p.el)));
+  const off = [live(ctx, ['settings'], refresh), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
+  return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
+}
+
+/** Vorlieben mit Kategorien zum Filtern. pick(f): antippen erlaubt. view.only: gewählte Kategorie */
+export function favoriteList(m, source, pick) {
+  const view = { only: null }; let all = false;
+  const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Kategorien') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { all = true; draw(); } });
+  const chip = (id, name, n) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view.only === id), onclick: () => { view.only = view.only === id ? null : id; all = false; draw(); filters.querySelector('[aria-pressed=true]')?.focus(); } }, h('span', { class: 'ellipsis' }, name), h('span', { class: 'count' }, n));
+  function draw() {
+    const items = source(), topics = m.topics(items);
+    if (!topics.some(x => x.id === view.only)) view.only = null;
+    const seen = items.filter(f => !view.only || f.topic.id === view.only);
+    filters.hidden = topics.length < 2;
+    filters.replaceChildren(chip(null, t('Alle'), items.length), ...topics.map(x => chip(x.id, interestName(x), x.n)));
+    list.replaceChildren(...(all ? seen : seen.slice(0, FEW)).map(f => h('li', {}, h(pick ? 'button' : 'div', { ...(pick && { type: 'button', onclick: () => pick(f) }), class: 'favorite' },
+      h('span', { class: 'favorite-title' }, f.title), h('span', { class: 'favorite-topic' }, interestName(f.topic)), f.why && h('span', { class: 'favorite-why' }, f.why)))));
+    more.hidden = all || seen.length <= FEW; more.textContent = t('Noch {n} zeigen', { n: seen.length - FEW });
+  }
+  draw();
+  return Object.assign(view, { draw, el: h('div', { class: 'stack' }, filters, list, more) });
+}
+function collection(m) {
+  const none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, h('strong', { class: 'block' }, t('Wofür brennst du?')), t('Klettern, ein Buch, ein Ort, Kochen für Freunde: Schreib es auf, wenn dir etwas einfällt, und such dir eine Kategorie dazu aus.')));
+  const list = favoriteList(m, () => m.favorites(), f => edit(m, f)), draw = () => { list.draw(); none.hidden = !!m.favorites().length; };
+  draw();
+  return { draw, el: h('section', { class: 'stack' }, none, list.el, h('button', { type: 'button', class: 'btn primary wide', onclick: () => edit(m, list.only && { topic: m.topics().find(x => x.id === list.only) }) }, icon('plus'), t('Etwas hinzufügen'))) };
+}
+
+/** Anlegen oder ändern */
+function edit(m, f) {
+  let topic = f?.topic ?? null;
+  const list = catalog(), title = h('input', { class: 'input', maxLength: 80, autocomplete: 'off', enterkeyhint: 'next', value: f?.title ?? '', oninput: hints }), why = h('textarea', { class: 'input', rows: 2, maxLength: 300, value: f?.why ?? '' });
+  const field = h('input', { class: 'input', maxLength: 40, autocomplete: 'off', placeholder: t('Zum Beispiel Bücher'), 'aria-label': t('Kategorie'), oninput: hints }), found = h('div', { class: 'tags' });
+  const picked = h('div', { class: 'picked' }), browseBtn = h('button', { type: 'button', class: 'btn', onclick: () => browseTopics(list, choose) }, icon('search'), t('In Kategorien stöbern'));
+  const choose = c => { topic = c; field.value = ''; draw(); (c ? picked.firstChild : field).focus(); };
+  const chip = (c, label = interestName(c)) => h('button', { type: 'button', class: 'chip', onclick: () => choose(c) }, h('span', { class: 'ellipsis' }, label));
+  function hints() {
+    if (topic) return found.replaceChildren();
+    const text = field.value, hits = suggest(text, [], 8, list), item = toInterest(text, list);
+    // Noch nichts getippt: was im Namen steht, was ich schon benutze, dann die allgemeinen
+    const [named, basic] = [guess(title.value, list), guess('', list)], ideas = text.trim() ? hits : [...named.slice(0, -basic.length), ...m.topics().slice(0, 4), ...basic].filter((c, i, l) => l.findIndex(x => x.id === c.id) === i).slice(0, 8);
+    found.replaceChildren(...ideas.map(c => chip(c)), ...item && !hits.some(c => c.id === item.id) ? [chip(item, t('„{text}“ so übernehmen', { text: item.text }))] : []);
+    found.hidden = !found.children.length;
+  }
+  function draw() {
+    picked.replaceChildren(...topic ? [h('button', { type: 'button', class: 'chip', 'aria-label': t('{name} entfernen', { name: interestName(topic) }), onclick: () => choose(null) }, h('span', { class: 'ellipsis' }, interestName(topic)), icon('close'))] : []);
+    picked.hidden = !topic; field.hidden = browseBtn.hidden = !!topic;
+    hints();
+  }
+  const save = guard(async () => {
+    const kind = topic ?? toInterest(field.value, list);
+    if (!title.value.trim()) title.focus(); else if (!kind) field.focus();
+    await m.saveFavorite({ id: f?.id, title: title.value, why: why.value, topic: kind && storedInterest(kind) });
+    s.close();
+  });
+  const remove = guard(async () => {
+    if (!await confirmSheet({ title: t('„{name}“ löschen?', { name: f.title }), text: t('Es verschwindet auf allen deinen Geräten und bei deinen Kontakten.'), ok: t('Löschen'), danger: true })) return;
+    await m.removeFavorite(f.id); s.close();
+  });
+  const label = (text, input) => h('label', { class: 'field' }, h('span', {}, text), input);
+  const s = sheet(h('form', { class: 'stack favorite-form', onsubmit: save }, label(t('Was ist es?'), title),
+    h('div', { class: 'field', role: 'group', 'aria-label': t('Kategorie') }, h('span', {}, t('Kategorie')), picked, field, found, browseBtn),
+    label(t('Warum ist es großartig? (freiwillig)'), why),
+    h('button', { class: 'btn primary wide' }, t('Speichern')), f?.id && h('button', { type: 'button', class: 'btn wide danger', onclick: remove }, t('Löschen'))), { title: f?.id ? t('Bearbeiten') : t('Wofür brennst du?') });
+  draw();
+  if (!f?.id) title.focus();
+}
+/** Alle Kategorien nach Gruppen; ein Tipp wählt aus und schließt. */
+function browseTopics(list, choose) {
+  const groups = list.reduce((map, c) => map.set(c.group, [...map.get(c.group) ?? [], c]), new Map());
+  const s = sheet(h('div', {}, [...groups].map(([name, items]) => h('details', { class: 'topic', name: 'kategorie' }, h('summary', {}, h('span', { class: 'grow' }, name), icon('down')),
+    h('div', { class: 'tags' }, items.map(c => h('button', { type: 'button', class: 'chip', onclick: () => { s.close(); choose(c); } }, c.text)))))), { title: t('Kategorie') });
+  s.el.classList.add('browse-sheet');
+}
+
+function picker(cfg, chosen, save, liked) {
+  const { key, max } = cfg, free = !cfg.spoken, list = free ? catalog() : languages(), name = x => free ? interestName(x) : x.text;
+  const mine = () => chosen[key], theirs = () => free ? liked() : [];
+  const count = h('span', { class: 'muted small' }), picked = h('ul', { class: 'picked', 'aria-label': t(cfg.title) }), found = h('div', { class: 'tags' });
+  const said = h('p', { class: 'visually-hidden', role: 'status' }), full = h('p', { class: 'muted small' }, t('Mehr als {max} passen nicht hinein. Nimm etwas heraus, um Platz zu schaffen.', { max }));
+  const field = h('input', { class: 'input', maxLength: 40, autocomplete: 'off', enterkeyhint: 'done', placeholder: t(cfg.placeholder), 'aria-label': t(cfg.add), oninput: hints });
+  const form = h('form', { class: 'inline', onsubmit: e => { e.preventDefault(); submit(); } }, field, h('button', { class: 'btn', 'aria-label': t(cfg.add) }, icon('plus')));
+  let open = null;
+
+  function submit() {
+    const item = free ? toInterest(field.value, list) : suggest(field.value, [], 1, list)[0];
+    if (!item) return field.value.trim() ? toast(t('Diese Sprache kennt Accanto noch nicht')) : field.focus();
+    if (add(item)) { field.value = ''; hints(); }
+    field.focus();
+  }
+  function add(item) {
+    if (mine().some(i => i.id === item.id)) { toast(t('{name} steht schon da', { name: name(item) })); return true; }
+    if (theirs().some(i => i.id === item.id)) { toast(t('{name} steht schon oben auf deiner Liste', { name: name(item) })); return false; }
+    if (mine().length >= max) { toast(t('Mehr als {max} passen nicht hinein', { max })); return false; }
+    chosen[key] = [...mine(), { id: item.id, text: item.text }];
+    said.textContent = t('{name} hinzugefügt', { name: name(item) });
+    draw(); save();
+    return true;
+  }
+  function remove(id) {
+    const at = mine().findIndex(i => i.id === id);
+    if (at < 0) return;
+    said.textContent = t('{name} entfernt', { name: name(mine()[at]) });
+    chosen[key] = mine().filter(i => i.id !== id);
+    draw(); save();
+    return at;
+  }
+  function hints() {
+    const text = field.value, item = free && toInterest(text, list), hits = suggest(text, [...mine(), ...theirs()], 8, list);
+    const own = item && !hits.some(c => c.id === item.id) && ![...mine(), ...theirs()].some(c => c.id === item.id);
+    const chip = (c, label = c.text) => h('button', { type: 'button', class: 'chip', onclick: () => { if (add(c)) { field.value = ''; hints(); field.focus(); } } }, icon('plus'), h('span', { class: 'ellipsis' }, label));
+    found.replaceChildren(...hits.map(c => chip(c)), ...own ? [chip(item, t('„{text}“ so übernehmen', { text: item.text }))] : []);
+    found.hidden = !found.children.length;
+    if (text.trim()) said.textContent = tn(hits.length, 'Ein Vorschlag', '{n} Vorschläge');
+  }
+  function draw() {
+    const focus = picked.contains(document.activeElement) ? [...picked.children].findIndex(li => li.contains(document.activeElement)) : -1;
+    count.textContent = t('{n} von {max}', { n: mine().length, max });
+    picked.hidden = !mine().length;
+    picked.replaceChildren(...mine().map(i => h('li', {}, h('button', { type: 'button', class: 'chip', 'aria-label': t('{name} entfernen', { name: name(i) }), onclick: () => remove(i.id) }, h('span', { class: 'ellipsis' }, name(i)), icon('close')))));
+    const was = form.hidden;
+    form.hidden = mine().length >= max; full.hidden = !form.hidden;
+    if (was !== form.hidden || !form.hidden) hints();
+    if (form.hidden) found.hidden = true;
+    if (focus >= 0) (picked.children[Math.min(focus, picked.children.length - 1)]?.firstChild ?? field).focus();
+    open?.draw();
+  }
+
+  function browse() {
+    const chips = new Map(), sums = [], rest = h('span', { class: 'block muted small', role: 'status' });
+    const tags = items => h('div', { class: 'tags' }, items.map(c => {
+      const chip = h('button', { type: 'button', class: 'chip', onclick: () => mine().some(i => i.id === c.id) ? remove(c.id) : add(c) }, c.text);
+      chips.set(c.id, chip);
+      return chip;
+    }));
+    const groups = free && list.reduce((map, c) => map.set(c.group, [...map.get(c.group) ?? [], c]), new Map());
+    const body = groups ? [...groups].map(([name, items]) => {
+      const sum = h('span', { class: 'badge' });
+      sums.push([sum, items]);
+      return h('details', { class: 'topic' }, h('summary', {}, h('span', { class: 'grow' }, name), sum, icon('down')), tags(items));
+    }) : tags(list);
+    const s = sheet(h('div', {}, body), { title: t(cfg.title), onclose: () => { open = null; } });
+    s.el.classList.add('browse-sheet'); s.el.querySelector('h2').append(rest);
+    open = { close: s.close, draw() {
+      const ids = new Set(mine().map(i => i.id)), taken = new Set(theirs().map(i => i.id));
+      rest.textContent = t('{n} von {max} ausgewählt', { n: mine().length, max });
+      for (const [id, chip] of chips) { chip.setAttribute('aria-pressed', String(ids.has(id))); chip.disabled = taken.has(id); chip.title = taken.has(id) ? t('Das steht schon oben auf deiner Liste') : ''; }
+      for (const [sum, items] of sums) { const n = items.filter(i => ids.has(i.id)).length; sum.hidden = !n; sum.textContent = n; sum.setAttribute('aria-label', tn(n, '{n} ausgewählt', '{n} ausgewählt')); }
+    } };
+    open.draw();
+  }
+
+  const el = section(null, h('div', { class: 'picker-head' }, h('h2', {}, t(cfg.title)), count), h('p', { class: 'muted small' }, t(cfg.hint)), picked, full, form, found, said,
+    h('button', { type: 'button', class: 'btn', onclick: browse }, icon('search'), t(cfg.browse)));
+  el.classList.add('picker');
+  draw();
+  return { el, draw, close: () => open?.close() };
+}

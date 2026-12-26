@@ -1,6 +1,7 @@
 // Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als Funke. Läuft über die verschlüsselten Verbindungen von near.js.
 //
-// Begegnung: Beide zeigen den Wegwerfschlüssel ihres Feuers und vergleichen geheim ihre Interessen (psi.js). Keiner erfährt Namen, Konto oder Liste.
+// Begegnung: Beide zeigen den Wegwerfschlüssel ihres Feuers und vergleichen geheim ihre Sprachen und groben Bereiche wie Musik oder Sport (psi.js).
+// Einzelne Kategorien kommen hier gar nicht vor: Auch eine veränderte App kann sie nicht erraten. Sie reisen erst nach zwei Herzen mit dem Namen.
 // Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, solange beide Feuer brennen.
 // Danach vergleichen sie alle zwei Sekunden geheim, ob beide ein Herz gegeben haben. Der Takt ist immer derselbe, sonst verriete er, wer gerade
 // auf das Herz getippt hat. Erst bei zwei Herzen tauschen sie ihre Konten aus. Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
@@ -17,7 +18,7 @@ export const warmth = x => x?.rssi === undefined ? null : Math.round(Math.min(1,
 
 export class Fire {
   #sk; #compared = new Map(); #opened = []; #queue = new Set(); #updates = []; #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1; #looked = null;
-  /** near: Near; profile() → { interests, doubts: [{id, text}], languages: [id] }; people() → Kontakte in der Nähe; onchange(); onmatch(spark, link, out); onrefused(); onend() */
+  /** near: Near; profile() → { areas: [id], languages: [id] }; people() → Kontakte in der Nähe; onchange(); onmatch(spark, link, out); onrefused(); onend() */
   constructor({ near, profile, people, onchange, onmatch, onrefused, onend }) {
     Object.assign(this, { near, profile, people, onchange, onmatch, onrefused, onend });
     this.#renew(); this.until = 0; this.feed();
@@ -28,13 +29,13 @@ export class Fire {
   #renew() { this.#sk = generateKey(); this.me = getPublicKey(this.#sk); }
   get size() { return this.#sparks.size; }
   stop() { clearInterval(this.#timer); clearTimeout(this.changing); clearTimeout(this.serving); this.#queue.clear(); for (const t of this.#talks.values()) { clearTimeout(t.timer); clearTimeout(t.beat); } this.#talks.clear(); this.#sparks.clear(); this.stopped = true; }
-  /** Interessen geändert: kurz warten, ob noch etwas dazukommt, dann noch einmal treffen und neu vergleichen. Danach höchstens einmal in der Minute, siehe #allowed. */
+  /** Bereiche oder Sprachen geändert: kurz warten, ob noch etwas dazukommt, dann noch einmal treffen und neu vergleichen. Danach höchstens einmal in der Minute, siehe #allowed. */
   update() {
     clearTimeout(this.changing);
     this.changing = setTimeout(() => { this.#updates = [Date.now()]; this.#version++; for (const t of this.#talks.values()) if (t.held) this.#anew(t); }, Math.max(SETTLE, this.#updates.length ? this.#updates[0] + MINUTE - Date.now() : 0));
     this.changing.unref?.();
   }
-  /** Jeder Vergleich beantwortet 40 Fragen. Ohne Grenze fragte eine veränderte App in Sekunden alles durch und hielte das Gerät beschäftigt. */
+  /** Jeder Vergleich kostet Rechenzeit. Ohne Grenze hielte eine veränderte App das Gerät dauernd beschäftigt. */
   #recent(p) { const list = (this.#compared.get(p) ?? []).filter(x => Date.now() - x < MINUTE); if (list.length) this.#compared.set(p, list); else this.#compared.delete(p); return list; }
   /** Zählt erst, wenn ich geantwortet habe. Ein Funkabriss davor kostet nichts. */
   #count(p) { for (const k of [...this.#compared.keys()]) this.#recent(k); this.#compared.set(p, [...this.#recent(p), Date.now()]); }
@@ -147,15 +148,14 @@ export class Fire {
   }
   #greet(t) { if (t.greeted) return; t.greeted = true; this.near.sendTo(t.l.link, { t: 'feuer', id: this.near.id, p: t.me, s: this.near.prove(t.l.link, t.sk) }); }
   async #compare(t) {
-    const { interests = [], doubts = [], languages = [] } = this.profile(), version = this.#version;
-    const mine = [...interests.map(x => LIKE + x.id), ...languages.map(x => TALK + x)], ask = [...mine, ...doubts.map(x => LIKE + x.id)];
-    t.compare = new Compare(t.me, t.theirs, mine, [...new Set(ask)]); t.version = version; t.profile = { interests, doubts, languages };
+    const { areas, languages } = this.profile(), mine = [...areas.map(x => LIKE + x), ...languages.map(x => TALK + x)];
+    t.compare = new Compare(t.me, t.theirs, mine, mine); t.version = this.#version; t.profile = { areas, languages };
     const opening = await t.compare.open(() => t.gone);
     if (!t.gone && !t.spark) this.#opened.push(Date.now()); // wer gleich wieder auflegt, zählt nicht
     if (!t.gone) this.near.sendTo(t.l.link, { t: 'offen' }, opening);
   }
   #light(t, hits) {
-    const got = new Set(hits), { interests, doubts, languages } = t.profile;
+    const got = new Set(hits), { areas, languages } = t.profile;
     let spark = t.spark ?? [...this.#sparks.values()].find(s => s.p === t.theirs), old = null;
     if (spark && spark.me !== t.me) { old = spark; spark = null; this.#sparks.delete(old.id); } // kennt mich inzwischen unter neuem Schlüssel
     if (!spark) {
@@ -165,8 +165,7 @@ export class Fire {
       spark = { id, p: t.theirs, sk: t.sk, me: t.me, K: deriveKey(sharedSecret(t.sk, t.theirs), 'accanto/feuer'), heart: !!old?.heart, hidden: !!old?.hidden };
       this.#sparks.set(id, spark);
     }
-    const warm = interests.filter(x => got.has(LIKE + x.id));
-    Object.assign(spark, { version: t.version, later: 0, seen: Date.now(), radio: this.near.idOf(t.l.link) ?? t.radio ?? spark.radio, warm, cold: doubts.filter(x => got.has(LIKE + x.id) && !warm.some(w => w.id === x.id)), languages: languages.filter(x => got.has(TALK + x)) });
+    Object.assign(spark, { version: t.version, later: 0, seen: Date.now(), radio: this.near.idOf(t.l.link) ?? t.radio ?? spark.radio, areas: areas.filter(x => got.has(LIKE + x)), languages: languages.filter(x => got.has(TALK + x)) });
     t.lit = true; t.spark = spark;
     this.onchange();
     if (!t.ready && !t.gone) this.#ready(t);
@@ -175,7 +174,7 @@ export class Fire {
   #finish(t) {
     t.spark.seen = t.round = Date.now(); t.spark.radio = this.near.idOf(t.l.link) ?? t.radio ?? t.spark.radio;
     if (t.greeted && !t.lit && !t.later) return;
-    if (t.spark.version !== this.#version && Date.now() >= (t.spark.later ?? 0)) return this.#anew(t); // inzwischen andere Interessen
+    if (t.spark.version !== this.#version && Date.now() >= (t.spark.later ?? 0)) return this.#anew(t); // inzwischen etwas geändert
     if (!t.held && this.#held().length < this.#room()) t.held = true;
     if (t.held || t.spark.id === this.#looked) clearTimeout(t.timer); else this.near.pause(t.l.link);
   }
@@ -206,9 +205,9 @@ export class Fire {
   #alive(s) { return !s.hidden && !s.done && Date.now() - Math.max(s.seen, this.near.signal(s.radio)?.at ?? 0) < FRESH; }
   view() {
     const heat = radio => warmth(this.near.signal(radio));
-    const known = this.people().map(p => ({ id: p.id, contact: true, name: p.name, heat: heat(p.radio), warm: 0, cold: 0, languages: [], heart: false }));
-    const strangers = [...this.#sparks.values()].filter(s => this.#alive(s)).map(s => ({ id: s.id, contact: false, name: null, heat: heat(s.radio), warm: s.warm.length, cold: s.cold.length, languages: s.languages, heart: s.heart }))
-      .sort((a, b) => b.heart - a.heart || b.warm + b.cold - a.warm - a.cold || (b.heat ?? 0) - (a.heat ?? 0));
+    const known = this.people().map(p => ({ id: p.id, contact: true, name: p.name, heat: heat(p.radio), areas: [], languages: [], heart: false }));
+    const strangers = [...this.#sparks.values()].filter(s => this.#alive(s)).map(s => ({ id: s.id, contact: false, name: null, heat: heat(s.radio), areas: s.areas, languages: s.languages, heart: s.heart }))
+      .sort((a, b) => b.heart - a.heart || b.areas.length - a.areas.length || (b.heat ?? 0) - (a.heat ?? 0));
     return { on: true, until: this.until, people: [...known, ...strangers].slice(0, SHOWN) };
   }
   #tick() {

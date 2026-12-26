@@ -26,6 +26,7 @@ export function render(root, _params, ctx) {
 
   root.append(topBar(ctx, t('Einstellungen')), page(
     section(t('Mein Name'), h('p', { class: 'muted small' }, t('Nur deine Kontakte und Gruppen sehen ihn.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save)),
+    section(t('Dafür brenne ich'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Ansehen und ergänzen'), h('span', { class: 'block muted small' }, t('Was du gern tust und magst. Deine Kontakte können es sehen.'))), icon('next')))),
     section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Konto. Mit ihm meldest du dich auf weiteren Geräten an, Kontakte und Gruppen kommen dann von selbst. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),

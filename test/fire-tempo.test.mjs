@@ -3,10 +3,10 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../dev/server.mjs';
 import { Air } from './radio.mjs';
-import { pause, until, user } from './helpers.mjs';
+import { like, pause, until, user } from './helpers.mjs';
 
-const server = () => startServer({ port: 0 }), items = (...ids) => ids.map(id => ({ id, text: id }));
-const atFire = async (air, m, { likes = [] } = {}) => { await m.setSettings({ interests: items(...likes) }); await m.useRadio(air.radio()); await m.lightFire(); };
+const server = () => startServer({ port: 0 });
+const atFire = async (air, m, { likes = [] } = {}) => { await like(m, ...likes); await m.useRadio(air.radio()); await m.lightFire(); };
 const sparks = m => m.fire().people.filter(p => !p.contact), finish = (air, ...users) => { users.forEach(m => m.stop()); air.close(); };
 
 describe('Tempo am Feuer', () => {

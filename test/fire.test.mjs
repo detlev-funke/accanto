@@ -7,11 +7,11 @@ import { randomBytes } from '../src/core/bytes.js';
 import { Fire } from '../src/core/fire.js';
 import { generateKey, getPublicKey } from '../src/core/nostr.js';
 import { Air } from './radio.mjs';
-import { got, pair, pause, until, user } from './helpers.mjs';
+import { got, like, pair, pause, until, user } from './helpers.mjs';
 
 const items = (...ids) => ids.map(id => ({ id, text: id }));
 const server = () => startServer({ port: 0 });
-const atFire = async (air, m, { likes = [], doubts = [], languages = [] } = {}) => { await m.setSettings({ interests: items(...likes), doubts: items(...doubts), languages }); await m.useRadio(air.radio()); await m.lightFire(); };
+const atFire = async (air, m, { likes = [], doubts = [], languages = [] } = {}) => { await like(m, ...likes); await m.setSettings({ doubts: items(...doubts), languages }); await m.useRadio(air.radio()); await m.lightFire(); };
 const sparks = m => m.fire().people.filter(p => !p.contact);
 const finish = (air, ...users) => { users.forEach(m => m.stop()); air.close(); };
 const contain = (big, text) => Buffer.from(big).includes(Buffer.from(text));
@@ -34,16 +34,16 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   test('Zwei Fremde sehen, wie viel sie teilen; zwei Herzen machen sie zu Kontakten, ganz ohne Netz', async () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(), found = []; await s.close(); air.rssi = -60;
     for (const m of [a, b]) m.addEventListener('change', e => { if (e.detail.type === 'sparked') found.push([m.me.name, e.detail]); });
-    await atFire(air, a, { likes: ['jazz', 'schach'], doubts: ['oper'], languages: ['de', 'en'] }); await atFire(air, b, { likes: ['schach', 'oper'], languages: ['de'] });
-    await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.deepEqual([x.warm, x.cold, x.languages, x.name, x.heart], [1, 1, ['de'], null, false]); assert.deepEqual([y.warm, y.cold], [1, 0]); await until(() => sparks(a)[0].heat > .5, 'Wärme'); assert.equal(a.conversations().length + b.conversations().length, 0);
+    await atFire(air, a, { likes: ['jazz', 'chess'], doubts: ['opera'], languages: ['de', 'en'] }); await atFire(air, b, { likes: ['chess', 'opera', 'x:geheim'], languages: ['de'] });
+    await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.deepEqual([x.areas, x.languages, x.name, x.heart], [['games', 'music'], ['de'], null, false]); assert.deepEqual(y.areas, ['games', 'music']); await until(() => sparks(a)[0].heat > .5, 'Wärme'); assert.equal(a.conversations().length + b.conversations().length, 0);
     a.giveHeart(x.id, true); a.near.hurry(); b.near.hurry(); await pause(700); assert.equal(found.length, 0); assert.equal(sparks(b)[0].heart, false); b.giveHeart(y.id, true); for (let i = 0; i < 8 && found.length < 2; i++) { a.near.hurry(); b.near.hurry(); await pause(400); }
-    await until(() => found.length === 2, 'gefunkt'); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].warm, ['schach']); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].cold, ['oper']); assert.equal(a.displayName(b.me.pubkey), 'Ben'); assert.equal(b.displayName(a.me.pubkey), 'Anna');
+    await until(() => found.length === 2, 'gefunkt'); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].warm, ['chess']); assert.deepEqual(found.find(f => f[0] === 'Anna')[1].cold, ['opera']); assert.equal(a.displayName(b.me.pubkey), 'Ben'); assert.equal(b.displayName(a.me.pubkey), 'Anna');
     const m = await a.send(b.me.pubkey, { text: 'Hallo du' }); await got(b, m.id); await until(() => a.fire().people.some(p => p.contact && p.name === 'Ben') && !sparks(a).length, 'sitzt mit Namen da'); assert.ok(!air.frames.some(f => contain(f, 'schach') || contain(f, 'Anna'))); finish(air, a, b);
   });
 
   test('Nach dem Wechsel der Kennung bleibt es derselbe Funke; geänderte Interessen zählen neu; Ausblenden und Löschen', async () => {
-    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await atFire(air, a); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.equal(x.warm, 0);
-    await a.setSettings({ interests: items('jazz') }); a.near.turn(); b.near.turn(); for (let i = 0; i < 8 && !(sparks(a)[0]?.warm && sparks(b)[0]?.warm); i++) { a.near.hurry(); b.near.hurry(); await pause(400); } assert.deepEqual([sparks(a).map(p => [p.id, p.warm]), sparks(b).map(p => [p.id, p.warm])], [[[x.id, 1]], [[y.id, 1]]]);
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await atFire(air, a); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.deepEqual(x.areas, []);
+    await like(a, 'jazz'); a.near.turn(); b.near.turn(); for (let i = 0; i < 8 && !(sparks(a)[0]?.areas.length && sparks(b)[0]?.areas.length); i++) { a.near.hurry(); b.near.hurry(); await pause(400); } assert.deepEqual([sparks(a).map(p => [p.id, p.areas.length]), sparks(b).map(p => [p.id, p.areas.length])], [[[x.id, 1]], [[y.id, 1]]]);
     a.hideSpark(x.id); assert.equal(sparks(a).length, 0); assert.equal(sparks(b).length, 1); b.giveHeart(y.id, true); a.near.hurry(); b.near.hurry(); await pause(600); assert.equal(sparks(a).length, 0); assert.equal(b.contacts().length, 0);
     await a.leaveFire(); assert.deepEqual(a.fire(), { on: false, until: 0, people: [] }); assert.equal(a.near, null); assert.equal(a.settings.near, false); await s.close(); finish(air, a, b);
   });
@@ -81,14 +81,14 @@ describe('Am Feuer', { concurrency: 6 }, () => {
 
   test('Großer Andrang: danach geht es langsam weiter, aber niemand wird ausgesperrt', async () => {
     const opened = [], near = { id: '0'.repeat(12), proven: () => true, prove: () => '', called: () => false, peers: () => [], signal: () => undefined, rest() {}, sendTo: async (l, head) => { if (head.t === 'offen') opened.push(l); return true; } };
-    const fire = new Fire({ near, profile: () => ({}), people: () => [], onchange() {}, onend() {} }), knock = async link => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p: getPublicKey(generateKey()), s: '' }); };
+    const fire = new Fire({ near, profile: () => ({ areas: [], languages: [] }), people: () => [], onchange() {}, onend() {} }), knock = async link => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p: getPublicKey(generateKey()), s: '' }); };
     for (let i = 0; i < 60; i++) { await knock(`neu${i}`); await until(() => i >= 40 || opened.length > i, 'Antwort'); if (i >= 40) fire.lost(`neu${i}`); } assert.equal(opened.length, 40);
     await knock('Clara'); await until(() => opened.includes('Clara'), 'Clara kommt dran', 4000); assert.ok(opened.length <= 42); fire.stop();
   });
 
   test('Funkabriss beim ersten Treffen: gleich noch einmal', async () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); let cut = 0;
-    for (const m of [a, b]) { await m.setSettings({ interests: items('jazz') }); await m.useRadio(air.radio()); const { radio } = m, send = radio.send; radio.send = async (link, data) => { if (data.length > 2300 && cut < 1) { cut++; air.setDown(true); air.setDown(false); throw new Error('Abriss'); } return send(link, data); }; }
+    for (const m of [a, b]) { await like(m, 'jazz'); await m.useRadio(air.radio()); const { radio } = m, send = radio.send; radio.send = async (link, data) => { if (data.length > 1300 && cut < 1) { cut++; air.setDown(true); air.setDown(false); throw new Error('Abriss'); } return send(link, data); }; }
     const t = Date.now(); await a.lightFire(); await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotz Abriss', 8000); assert.equal(cut, 1); assert.ok(Date.now() - t < 5000, `${Date.now() - t} ms`); finish(air, a, b);
   });
 
@@ -126,6 +126,6 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   });
 
   test('Viele am Feuer: alle finden sich, Verbindungen bleiben nicht stehen', async () => {
-    const s = await server(), all = await Promise.all(['A', 'B', 'C', 'D', 'E'].map(n => user(s, n))), air = new Air(); for (const m of all) await atFire(air, m, { likes: ['jazz'] }); await until(() => all.every(m => sparks(m).length === 4 && sparks(m).every(p => p.warm === 1)), 'alle da', 25_000); await until(() => all.every(m => m.radio.ends.size <= 4), 'Platz bleibt'); await pause(2500); assert.ok(all.every(m => m.radio.ends.size <= 4)); await s.close(); finish(air, ...all);
+    const s = await server(), all = await Promise.all(['A', 'B', 'C', 'D', 'E'].map(n => user(s, n))), air = new Air(); for (const m of all) await atFire(air, m, { likes: ['jazz'] }); await until(() => all.every(m => sparks(m).length === 4 && sparks(m).every(p => p.areas.length === 1)), 'alle da', 25_000); await until(() => all.every(m => m.radio.ends.size <= 4), 'Platz bleibt'); await pause(2500); assert.ok(all.every(m => m.radio.ends.size <= 4)); await s.close(); finish(air, ...all);
   });
 });

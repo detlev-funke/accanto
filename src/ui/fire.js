@@ -1,7 +1,8 @@
 // Lagerfeuer: Wer in Bluetooth-Reichweite auch am Feuer sitzt, erscheint als Funke. Näher heißt wärmer, mehr Gemeinsames heißt heller.
 // Dazu die Karte für den Startbildschirm und das Blatt „Es hat gefunkt“.
+import { AREAS } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
-import { capital, list, t, tn, tnx, tx } from './lang.js';
+import { capital, list, t, tn, tx } from './lang.js';
 import { interestName, languageName } from './names.js';
 import { guard, live, page, plural, topBar } from './parts.js';
 
@@ -14,7 +15,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const PATHS = {
   heart: 'M12 19.5C7 15.8 4 12.9 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3c0 3.6-3 6.5-8 10.2z',
   flame: 'M12 3.5c.6 3.4 5.7 5.6 5.7 10.7a5.7 5.7 0 0 1-11.4 0c0-2 .9-3.5 2.1-4.7.3 1.5 1 2.3 1.9 2.7-.3-3.3.2-6.3 1.7-8.7z',
-  bolt: 'M13.5 3.5L6 13.5h5l-1.5 7 8-10.5h-5.2z', talk: 'M6 5h12a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 16h-6.5L7 19.5V16H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 5zM8.5 9h7M8.5 12h4.5',
+  talk: 'M6 5h12a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 16h-6.5L7 19.5V16H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 5zM8.5 9h7M8.5 12h4.5',
   hidden: 'M4 12c2-3.7 4.7-5.5 8-5.5s6 1.8 8 5.5c-2 3.7-4.7 5.5-8 5.5S6 15.7 4 12zM12 9.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM5 5l14 14',
 };
 function sign(name) {
@@ -25,20 +26,19 @@ function sign(name) {
 }
 
 // --- Was man über einen Funken sagen kann ---
-const shared = n => n ? plural(n, 'gemeinsames Interesse', 'gemeinsame Interessen') : t('Noch nichts Gemeinsames gefunden');
-const dares = n => tn(n, 'brennt für ein Thema, das dich herausfordert', 'brennt für {n} Themen, die dich herausfordern');
+const shared = n => n ? plural(n, 'gemeinsamer Bereich', 'gemeinsame Bereiche') : t('Noch nichts Gemeinsames gefunden');
 const speaks = ids => { const names = (ids ?? []).map(languageName).filter(Boolean); return names.length ? t('ihr sprecht beide {languages}', { languages: list(names) }) : ''; };
 const near = heat => heat == null || heat < .25 ? 0 : heat < .7 ? 1 : 2;
 const sparkAt = heat => [t('Funke am Rand'), t('Funke in der Nähe'), t('Funke ganz in der Nähe')][near(heat)];
 const friendAt = ({ name, heat }) => [t('{name}, dein Kontakt, am Rand. Chat öffnen', { name }), t('{name}, dein Kontakt, in der Nähe. Chat öffnen', { name }), t('{name}, dein Kontakt, ganz in der Nähe. Chat öffnen', { name })][near(heat)];
 const warmth = heat => heat == null ? t('Kaum zu spüren') : heat < .25 ? t('Kühl') : heat < .5 ? t('Lau') : heat < .75 ? t('Warm') : t('Ganz warm');
 const describe = p => p.contact ? friendAt(p)
-  : [sparkAt(p.heat), p.warm ? shared(p.warm) : t('nichts Gemeinsames'), p.cold && dares(p.cold), speaks(p.languages), p.heart && t('du hast ein Herz gegeben')].filter(Boolean).join(', ');
+  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast ein Herz gegeben')].filter(Boolean).join(', ');
 const crowd = n => n ? tn(n, 'Ein Mensch an deinem Feuer', '{n} Menschen an deinem Feuer') : t('Noch niemand da');
-/** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Interessen. */
+/** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Bereiche. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
-const look = p => ({ class: `spark-flame ${p.warm ? '' : 'faint'} ${p.cold ? 'daring' : ''}`, vars: { '--size': `${flameSize(p.warm)}px`, '--glow': String(Math.min(1, .4 + p.warm * .1)) } });
-const flame = p => h('span', look(p), p.warm > 0 && h('span', {}, String(p.warm)));
+const look = p => ({ class: `spark-flame ${p.warm ? '' : 'faint'}`, vars: { '--size': `${flameSize(p.warm)}px`, '--glow': String(Math.min(1, .4 + p.warm * .1)) } });
+const flame = p => h('span', look({ warm: p.areas.length }), p.areas.length > 0 && h('span', {}, String(p.areas.length)));
 
 // --- Startbildschirm ---
 /** Schmale Karte. Ohne die Android-App bleibt sie verborgen, denn dort gibt es kein Feuer. */
@@ -81,7 +81,7 @@ const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong',
 /** Nachtbild mit kaltem Holz, für alles, was noch nicht brennt. */
 function hero() {
   const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood,
-    [[16, 34, 3], [80, 26, 1], [82, 60, 5], [9, 70, 0]].map(([x, y, warm]) => h('span', { class: 'fire-sample', vars: { '--x': `${x}%`, '--y': `${y}%` } }, h('span', look({ warm, cold: x === 80 })))));
+    [[16, 34, 3], [80, 26, 1], [82, 60, 5], [9, 70, 0]].map(([x, y, warm]) => h('span', { class: 'fire-sample', vars: { '--x': `${x}%`, '--y': `${y}%` } }, h('span', look({ warm })))));
   const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); createFire(wood, .8).draw(0, 0); } });
   watch.observe(el);
   return { el, destroy: () => watch.disconnect() };
@@ -106,18 +106,18 @@ function unlit(root, ctx, draw) {
     h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Gebt ihr euch beide ein Herz, werdet ihr Kontakte und könnt euch schreiben.'))),
     mine,
     h('section', {}, h('h2', {}, t('Was andere erfahren')), h('ul', { class: 'fire-points' },
-      point(icon('user'), t('Deinen Namen nicht'), t('Fremde sehen nur, wie viele Interessen ihr teilt und welche Sprachen ihr beide sprecht. Nur deine Kontakte erkennen dich.')),
+      point(icon('user'), t('Deinen Namen nicht'), t('Fremde erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Nur deine Kontakte erkennen dich.')),
       point(sign('heart'), t('Dein Herz bleibt geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch eins gibt.')),
       point(sign('flame'), t('Nur solange dein Feuer brennt'), t('So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.'))))),
   h('div', { class: 'footer' }, light, h('p', { class: 'muted small center' }, t('Es brennt zwei Stunden. Löschen geht jederzeit.'))));
   return { destroy: picture.destroy, update() {
-    const likes = m.settings.interests?.length ?? 0, talks = m.settings.languages?.length ?? 0;
+    const likes = m.topics().length, talks = m.settings.languages?.length ?? 0;
     if (shown === `${likes} ${talks}`) return;
     shown = `${likes} ${talks}`;
-    mine.replaceChildren(likes ? h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/interests' }, icon('edit'), h('span', { class: 'grow' }, t('Meine Interessen'),
-      h('span', { class: 'block muted small' }, [plural(likes, 'Interesse', 'Interessen'), talks ? plural(talks, 'Sprache', 'Sprachen') : t('noch keine Sprache')].join(', '))), icon('next')))
-      : h('div', { class: 'fire-first' }, h('strong', {}, t('Erzähl dem Feuer, was du magst')), h('p', { class: 'small' }, t('Du hast noch keine Interessen gewählt. Ohne sie findet ihr nicht heraus, was euch verbindet, und du bleibst für andere ein blasser Funke.')),
-        h('a', { class: 'btn primary wide', href: '#/interests' }, t('Interessen wählen'))));
+    mine.replaceChildren(likes ? h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Dafür brenne ich'),
+      h('span', { class: 'block muted small' }, [plural(likes, 'Kategorie', 'Kategorien'), talks ? plural(talks, 'Sprache', 'Sprachen') : t('noch keine Sprache')].join(', '))), icon('next')))
+      : h('div', { class: 'fire-first' }, h('strong', {}, t('Erzähl dem Feuer, was du magst')), h('p', { class: 'small' }, t('Ob Klettern, ein Buch oder ein Ort: Daraus ergibt sich, was euch verbindet. Ohne das bleibst du für andere ein blasser Funke. Es geht auch später.')),
+        h('a', { class: 'btn wide', href: '#/favorites' }, t('Etwas hinzufügen'))));
   } };
 }
 
@@ -132,7 +132,7 @@ function lit(root, ctx, draw) {
   const trouble = h('p', { class: 'fire-trouble small', role: 'alert', hidden: true });
   const act = (label, run, cls = '', ...signs) => h('button', { class: `btn ${cls}`, onclick: guard(async () => { await run(); draw(); }) }, signs, label);
   root.append(h('div', { class: 'fire-screen' },
-    h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis', tabIndex: -1 }, t('Lagerfeuer')), status), iconBtn('edit', t('Meine Interessen'), () => ctx.go('interests'))),
+    h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis', tabIndex: -1 }, t('Lagerfeuer')), status), iconBtn('star', t('Dafür brenne ich'), () => ctx.go('favorites'))),
     trouble, stage,
     h('div', { class: 'fire-foot' }, left, h('div', { class: 'actions' },
       act(t('Holz nachlegen'), async () => { await m.feedFire(); flare = 1; paint?.burst(18); toast(t('Dein Feuer brennt wieder zwei Stunden')); }, 'primary', sign('flame')), act(t('Feuer löschen'), () => m.leaveFire())))));
@@ -181,12 +181,12 @@ function lit(root, ctx, draw) {
         nodes.set(p.id, n); people.append(n.el);
       }
       n.p = p;
-      const sig = JSON.stringify([p.contact, p.name, p.warm, p.cold, p.heart]), label = describe(p);
+      const sig = JSON.stringify([p.contact, p.name, p.areas, p.heart]), label = describe(p);
       if (sig !== n.sig) {
         n.sig = sig;
         n.el.classList.toggle('known', p.contact);
         const box = footprint(p);
-        n.el.style.setProperty('--size', `${flameSize(p.warm)}px`); n.el.style.width = `${box.w}px`; n.el.style.height = `${box.h}px`;
+        n.el.style.setProperty('--size', `${flameSize(p.areas.length)}px`); n.el.style.width = `${box.w}px`; n.el.style.height = `${box.h}px`;
         n.el.replaceChildren(...p.contact ? [avatar(p.id, p.name), h('span', { class: 'spark-name ellipsis' }, p.name.split(' ')[0])] : [flame(p), p.heart ? h('span', { class: 'spark-heart' }, sign('heart')) : '']);
       }
       if (n.el.getAttribute('aria-label') !== label) n.el.setAttribute('aria-label', label);
@@ -203,7 +203,7 @@ function lit(root, ctx, draw) {
   function tap(id) { const p = nodes.get(id)?.p; if (p) p.contact ? ctx.go(`chat/${id}`) : sparkSheet(ctx, id); }
   function crowdSheet() {
     const s = sheet(h('div', { class: 'rows' }, rest.map(p => h('button', { class: 'row', onclick: () => { s.close(); tap(p.id); } }, p.contact ? avatar(p.id, p.name, { small: true }) : h('span', { class: 'fire-row-sign' }, flame(p)),
-      h('span', { class: 'grow' }, p.contact ? p.name : shared(p.warm), !p.contact && h('span', { class: 'block muted small' }, sparkAt(p.heat)))))), { title: t('Auch am Feuer') });
+      h('span', { class: 'grow' }, p.contact ? p.name : shared(p.areas.length), !p.contact && h('span', { class: 'block muted small' }, sparkAt(p.heat)))))), { title: t('Auch am Feuer') });
     s.el.classList.add('fire-sheet');
   }
 
@@ -234,7 +234,7 @@ function lit(root, ctx, draw) {
 
 // --- Plätze am Feuer ---
 function hash(text) { let n = 2166136261; for (const c of String(text)) n = Math.imul(n ^ c.codePointAt(0), 16777619); n = Math.imul(n ^ n >>> 15, 2246822507); return (n ^ n >>> 13) >>> 0; }
-const footprint = p => p.contact ? { w: 80, h: 70 } : { w: Math.max(48, flameSize(p.warm) + 12), h: Math.max(48, flameSize(p.warm) + 14) };
+const footprint = p => p.contact ? { w: 80, h: 70 } : { w: Math.max(48, flameSize(p.areas.length) + 12), h: Math.max(48, flameSize(p.areas.length) + 14) };
 
 /** Jede id hat ihren festen Winkel, die Wärme bestimmt den Abstand. Ist der Platz besetzt, gilt der nächste freie. Ohne Platz fehlt der Eintrag. */
 function seats(people, size, gap = 5) {
@@ -262,7 +262,7 @@ function seats(people, size, gap = 5) {
 }
 
 /** Jemand hat ein Herz gegeben, sich danach aber nicht zu erkennen gegeben. */
-export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen kennt sie jetzt vielleicht.'), 9000); });
+export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen und deine Kategorien kennt sie jetzt vielleicht.'), 9000); });
 
 // --- Ein Funke ---
 let openSpark = null;
@@ -286,13 +286,12 @@ function sparkSheet(ctx, id) {
     if (lost) { lost = false; box.replaceChildren(sign1, warm, facts, heart, note, hide); }
     const feel = warmth(p.heat);
     if (warm.textContent !== feel) warm.textContent = feel;
-    const sig = JSON.stringify([p.warm, p.cold, p.languages, p.heart]);
+    const sig = JSON.stringify([p.areas, p.languages, p.heart]);
     if (sig === shown) return;
     shown = sig;
-    sign1.replaceChildren(h('span', look(p)));
+    sign1.replaceChildren(h('span', look({ warm: p.areas.length })));
     const talk = speaks(p.languages);
-    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, p.warm ? tnx(p.warm, '{n} gemeinsames Interesse', '{n} gemeinsame Interessen', { n: h('strong', {}, String(p.warm)) }) : shared(0))),
-      p.cold ? h('li', { class: 'daring' }, sign('bolt'), h('span', {}, capital(dares(p.cold)))) : '',
+    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, shared(p.areas.length), p.areas.length > 0 && h('span', { class: 'block muted small' }, p.areas.map(id => t(AREAS.find(a => a.id === id).text)).join(', ')))),
       h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : t('Keine gemeinsame Sprache angegeben'))));
     heart.setAttribute('aria-pressed', String(!!p.heart));
     heartText.textContent = p.heart ? t('Herz gegeben') : t('Herz geben');

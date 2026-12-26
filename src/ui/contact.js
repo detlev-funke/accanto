@@ -1,10 +1,21 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
+import { favoriteList } from './favorites.js';
 import { t } from './lang.js';
+import { interestName } from './names.js';
 import { guard, live, page, topBar } from './parts.js';
 
 export function render(root, { pubkey }, ctx) {
   const { m, go } = ctx;
+  let only = null;
+  /** Wofür die Person brennt; die gewählte Kategorie bleibt beim Neuzeichnen stehen. */
+  const loves = name => {
+    const items = m.theirFavorites(pubkey);
+    if (!items.length) return null;
+    const mine = new Set(m.topics().map(x => x.id)), both = m.topics(items).filter(x => mine.has(x.id)), list = favoriteList(m, () => items);
+    list.only = only; list.draw(); list.el.addEventListener('click', () => { only = list.only; });
+    return h('section', { class: 'stack' }, h('h2', {}, t('Dafür brennt {name}', { name })), both.length > 0 && h('p', { class: 'muted' }, t('Das mögt ihr beide: {topics}.', { topics: both.map(interestName).join(', ') })), list.el);
+  };
   const draw = () => {
     if (!/^[0-9a-f]{64}$/.test(pubkey) || pubkey === m.me.pubkey || !(m.contact(pubkey) || m.theirName(pubkey))) return root.replaceChildren(topBar(ctx, t('Kontakt')), page(h('div', { class: 'empty' }, h('p', {}, t('Diesen Kontakt gibt es nicht.')))));
     const contact = m.contact(pubkey), status = contact?.status, name = m.displayName(pubkey), profile = m.theirName(pubkey);
@@ -18,6 +29,7 @@ export function render(root, { pubkey }, ctx) {
       (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
+      loves(name),
       h('div', { class: 'rows' },
         !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} bekommt deine Anfrage', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Noch einmal anfragen'), h('span', { class: 'block muted small' }, t('Deine Anfrage ist unterwegs'))] : t('Als Kontakt anfragen')))),
         status === 'blocked'
