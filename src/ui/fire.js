@@ -88,6 +88,23 @@ export function render(root, _params, ctx) {
 
 const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong', { class: 'block' }, title), h('span', { class: 'muted small' }, text)));
 
+/** Nachtbild mit brennendem Feuer für die Einführung. Es bewegt sich nur, solange man es sieht. */
+export function burningHero(...extra) {
+  const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero lit', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood, extra);
+  let paint = null, frame = 0, last = 0, inView = false;
+  const tick = time => {
+    frame = 0;
+    if (!paint || !inView || document.hidden) return;
+    if (calm.matches) return paint.draw(4.2, .9);
+    frame = requestAnimationFrame(tick);
+    if (time - last >= FRAME) { last = time; paint.draw(time / 1000, .9); }
+  };
+  const wake = () => { frame ||= requestAnimationFrame(tick); };
+  const size = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); paint = createFire(wood, .8); wake(); } }), sight = new IntersectionObserver(([e]) => { inView = e.isIntersecting; wake(); });
+  size.observe(el); sight.observe(el); document.addEventListener('visibilitychange', wake);
+  return { el, destroy() { cancelAnimationFrame(frame); size.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
+}
+
 /** Nachtbild mit kaltem Holz, für alles, was noch nicht brennt. */
 function hero() {
   const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood);

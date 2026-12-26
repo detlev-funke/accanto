@@ -1,0 +1,60 @@
+// „Über Accanto“ und Datenschutz. Jede Aussage hier ist am Code belegt; Fundstellen stehen in docs/ARCHITEKTUR.md unter „Datenschutzseite“.
+import { h, icon, sheet } from './dom.js';
+import { date, t } from './lang.js';
+import { logo, page, section, topBar } from './parts.js';
+
+/** App: Fassung der Hülle. Browser: wann die geladene Seite veröffentlicht wurde; sagt der Server es nicht, nennt der Browser die Ladezeit, dann lieber nichts. */
+function version(ctx) {
+  const { native } = ctx.platform;
+  if (native) return native.version ? t('Version {version}', { version: native.version }) : '';
+  const built = Date.parse(document.lastModified);
+  return built && built < performance.timeOrigin - 60_000 ? t('Stand: {date}', { date: date(built / 1000, { dateStyle: 'long' }) }) : '';
+}
+
+export function render(root, _params, ctx) {
+  root.append(topBar(ctx, t('Über Accanto')), page(
+    h('div', { class: 'stack' }, h('div', { class: 'wordmark about-mark' }, logo(), h('h2', {}, 'Accanto')),
+      h('p', {}, t('„Accanto“ ist italienisch und heißt „nebenan“. Die App ist für Menschen, die dir nah sind oder es werden könnten: private Chats, in denen jede Nachricht ihre eigene Schrift haben darf.')),
+      h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Dein Konto ist ein Schlüssel, der nur dir gehört.')),
+      h('p', { class: 'muted small' }, version(ctx))),
+    h('div', { class: 'rows' },
+      h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
+      h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next'))),
+    h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).'))));
+}
+
+export function renderPrivacy(root, _params, ctx) { root.append(topBar(ctx, t('Datenschutz')), page(privacy(ctx.platform))); }
+/** Vor der Anmeldung gibt es keine Bildschirme, deshalb als Blatt. */
+export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' }, privacy(platform)), { title: t('Datenschutz') });
+
+/** Bluetooth und Galerie gibt es so nur in der App; der Browser bekommt dafür, was für ihn gilt. */
+function privacy({ native }) {
+  const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
+  return [
+    part(t('Kurz gesagt'), t('Lesen kannst deine Nachrichten nur du und wem du schreibst. Accanto fragt weder nach Telefonnummer noch nach E-Mail-Adresse, zeigt keine Werbung und wertet nicht aus, was du tust.')),
+    part(t('Auf deinem Gerät'),
+      t('Dein Schlüssel, deine Kontakte und dein Verlauf liegen auf diesem Gerät. Accanto verschlüsselt sie dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.'),
+      native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
+        : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
+      native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
+      native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy.')),
+    part(t('Auf den Servern'),
+      t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Auch deine Kontakte und Gruppen liegen dort, verschlüsselt, damit du sie auf einem neuen Gerät wiederbekommst.'),
+      t('Bilder, Aufnahmen und Dateien verschlüsselt dein Gerät, bevor sie auf einen Datei-Server gehen.'),
+      t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
+      !native && t('Die App selbst lädt dein Browser von der Adresse, unter der du sie öffnest. Auch dieser Server sieht deine IP-Adresse.')),
+    native && part(t('In deiner Nähe'),
+      t('Ist Bluetooth in Accanto eingeschaltet, sendet dein Handy eine Zufallszahl, die alle 15 Minuten wechselt. Wer danach sucht, merkt, dass hier jemand Accanto nutzt, aber nicht, wer. Was ihr euch über Bluetooth schickt, ist verschlüsselt.'),
+      t('Zeigst du dich Leuten in der Nähe, erfahren Fremde höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Deine genauen Kategorien sehen sie nur, wenn du das bei „Dafür brenne ich“ einschaltest. Bis du aufhörst, kann ein Gerät, das dich schon gesehen hat, dich wiedererkennen.'),
+      t('Eure Namen und Kategorien tauscht ihr erst aus, wenn ihr euch beide zugewunken habt, eure Nostr-Kontakte erst auf Knopfdruck.')),
+    part(t('Dein Standort'),
+      t('Deinen groben Ort bekommt nur, für wen du ihn beim Kontakt einschaltest. Die Person erfährt die Mitte eines etwa 11 Kilometer großen Feldes, und nach sieben Tagen ohne neue Angabe gilt er nicht mehr.'),
+      t('Genau siehst du andere und sie dich nur bei „Zueinander finden“, solange du mitmachst. Accanto speichert diese Orte nicht. Auch dein Standort reist verschlüsselt.')),
+    part(t('Wer dir schreiben kann'), native
+      ? t('Nur wer eine Einladung von dir hat, mit dir in einer Gruppe ist oder dir zugewunken hat und du zurück. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')
+      : t('Nur wer eine Einladung von dir hat oder mit dir in einer Gruppe ist. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')),
+    part(t('Löschen'),
+      t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
+      t('Meldest du dich ab, löscht Accanto Schlüssel, Kontakte und Verlauf von diesem Gerät. Deine Bilder bleiben in der Galerie, und auf den Servern bleibt Verschlüsseltes, bis die Betreiber es entfernen.')),
+  ].filter(Boolean);
+}

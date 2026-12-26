@@ -1,19 +1,29 @@
 // Erster Start: neues Konto oder vorhandener Schlüssel. Nach der Anmeldung zeigt app.js die Adresse, mit der man kam.
+import { privacySheet } from './about.js';
 import { h, icon, sheet } from './dom.js';
+import { introPages, pager, seen, sawIt } from './intro.js';
 import { t } from './lang.js';
 import { guard, langName, logo, pickLang } from './parts.js';
 
-export function render(root, _params, { m }) {
+export function render(root, _params, { m, platform }) {
   const invited = location.hash.startsWith('#/add/');
   const name = h('input', { class: 'input', name: 'name', required: true, maxLength: 60, autocomplete: 'nickname', placeholder: t('Wie sollen dich andere sehen?') });
-  root.append(h('div', { class: 'scroll' }, h('div', { class: 'welcome-page' },
-    h('div', { class: 'wordmark' }, logo(), h('h1', {}, 'Accanto')),
+  const intro = introPages(platform.native), title = h('h1', { tabIndex: -1 }, 'Accanto');
+  // Die Namenseingabe ist die letzte Seite der Einführung. Eingeladene und alle, die sie schon kennen, fangen gleich dort an.
+  const page = h('div', { class: 'welcome-page' },
+    h('div', { class: 'wordmark' }, logo(), title),
     h('p', { class: 'lead' }, invited ? t('Du bist eingeladen. Sag kurz, wie du heißt. Das sieht nur, wen du als Kontakt hast.') : t('Schreib den Menschen, die dir nah sind – privat und in der Schrift, die zu dir passt.')),
     h('form', { class: 'stack', onsubmit: guard(() => name.value.trim() && m.createAccount(name.value)) },
       h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name),
       h('button', { class: 'btn primary wide' }, t('Loslegen'))),
     h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('Ich habe schon ein Accanto-Konto')),
-    h('button', { class: 'btn plain small lang-btn', onclick: pickLang }, icon('globe', t('Sprache')), langName()))));
+    h('div', { class: 'welcome-more' },
+      h('button', { class: 'btn plain small', onclick: () => view.go(0) }, t('Einführung')),
+      h('button', { class: 'btn plain small', onclick: () => privacySheet(platform) }, t('Datenschutz')),
+      h('button', { class: 'btn plain small lang-btn', onclick: pickLang }, icon('globe', t('Sprache')), langName())));
+  const view = pager([...intro.pages, { el: page, bare: true, title, seen: sawIt }], { start: invited || seen() ? intro.pages.length : 0 });
+  root.append(view.el); view.begin();
+  return () => { view.destroy(); intro.destroy(); };
 }
 
 function importKey(m) {

@@ -5,7 +5,7 @@
 // Neue Datei in der App? Hier eintragen – test/sw.test.mjs prüft die Liste. „./“ ist index.html.
 const FILES = [
   './', 'manifest.webmanifest',
-  'css/base.css', 'css/chat.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/screens.css', 'css/styles.css',
+  'css/base.css', 'css/chat.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/intro.css', 'css/screens.css', 'css/styles.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
   'fonts/bricolage-700-ext.woff2', 'fonts/bricolage-700.woff2', 'fonts/herzlich-ext.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde-ext.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung-ext.woff2', 'fonts/schwung-kyrillisch.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
@@ -16,9 +16,9 @@ const FILES = [
   'src/lang/en.js', 'src/lang/es.js', 'src/lang/fr.js', 'src/lang/it.js', 'src/lang/nl.js', 'src/lang/pl.js', 'src/lang/pt.js', 'src/lang/tr.js', 'src/lang/uk.js',
   'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/native.js', 'src/platform/place.js', 'src/platform/qr.js',
   'src/platform/recorder.js', 'src/platform/store.js',
-  'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/area.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
+  'src/ui/about.js', 'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/area.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
   'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
-  'src/ui/info.js', 'src/ui/lang.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/names.js', 'src/ui/nap.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
+  'src/ui/info.js', 'src/ui/intro.js', 'src/ui/lang.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/names.js', 'src/ui/nap.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/style.js', 'src/ui/uploads.js', 'src/ui/viewer.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',
   'vendor/noble/curves/abstract/curve.js', 'vendor/noble/curves/abstract/der.js', 'vendor/noble/curves/abstract/fft.js',

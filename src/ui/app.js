@@ -7,6 +7,7 @@ import { h, preview, toast } from './dom.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
 import { startTrail, watchState } from './trail.js';
+import * as about from './about.js';
 import * as add from './add.js';
 import * as area from './area.js';
 import * as chat from './chat.js';
@@ -18,6 +19,7 @@ import * as game from './game.js';
 import * as group from './group.js';
 import * as home from './home.js';
 import * as info from './info.js';
+import * as intro from './intro.js';
 import { loadLang, t } from './lang.js';
 import * as media from './media.js';
 import { NamedMessenger } from './names.js';
@@ -42,6 +44,9 @@ const ROUTES = [
   [/^favorites$/, favorites, []],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
+  [/^about$/, about, []],
+  [/^privacy$/, { render: about.renderPrivacy }, []],
+  [/^intro$/, intro, []],
 ];
 
 const ctx = {

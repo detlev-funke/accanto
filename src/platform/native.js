@@ -66,7 +66,7 @@ export const native = bridge ? {
   radio: createRadio(), place: createPlace(), on, visible: true,
   /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.state = info.radio; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
+  async ready() { const info = await call('ready'); native.radio.state = info.radio; native.version = info.version; native.debug = !!info.debug; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
   /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); },
   share: text => call('share', { text }),
