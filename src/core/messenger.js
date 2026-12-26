@@ -23,7 +23,7 @@ export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, imageQuality: 'hd', styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
@@ -1235,12 +1235,12 @@ export class Messenger extends EventTarget {
   async #nearFetch({ file, from }) {
     const { x } = file ?? {}, own = from === this.me.pubkey;
     if (own && this.blobs.some(b => b.id === x)) return blossom.unpack(file, (await this.store.get('blobs', x)).data);
-    if (!x || own || !this.near?.has(from)) throw new Error(NOT_NEAR);
+    if (!x || own || !this.near?.has(from)) throw blossom.passing(new Error(NOT_NEAR));
     return this.#pending.get(x) ?? this.#pending.set(x, this.#nearLoad(file, from).finally(() => this.#pending.delete(x))).get(x);
   }
   /** Hat der Kontakt mehrere Geräte dabei, liegt die Datei vielleicht nur auf einem. */
   async #nearLoad(file, from) {
-    let last = new Error(NOT_NEAR);
+    let last = blossom.passing(new Error(NOT_NEAR));
     for (const { link } of this.near.peers().filter(l => l.conv === from)) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { last = e; }
     throw last;
   }
@@ -1251,12 +1251,12 @@ export class Messenger extends EventTarget {
     return turn;
   }
   #nearGetNow(x, link) {
-    if (!this.near?.peers().some(l => l.link === link)) return Promise.reject(new Error(NOT_NEAR));
+    if (!this.near?.peers().some(l => l.link === link)) return Promise.reject(blossom.passing(new Error(NOT_NEAR)));
     return new Promise((resolve, reject) => {
       const key = `${link} ${x}`, parts = [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = 0, timer;
-      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, new Error(torn)), 30_000); timer.unref?.(); };
+      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, blossom.passing(new Error(torn))), 30_000); timer.unref?.(); };
       this.#fetches.set(key, (head, body) => {
-        if (!head || head.t === 'none') return end(reject, new Error(head ? 'Die Datei ist auch in der Nähe nicht mehr da' : torn));
+        if (!head || head.t === 'none') return end(reject, head ? new Error('Die Datei ist auch in der Nähe nicht mehr da') : blossom.passing(new Error(torn)));
         size += body.length;
         if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('Die Übertragung in der Nähe ist fehlerhaft'));
         parts.push(body); wait();
@@ -1267,8 +1267,8 @@ export class Messenger extends EventTarget {
   }
 
   // --- Lagerfeuer (fire.js) ---
-  /** { on, until, people: [{ id, contact, name, heat, areas, languages, heart }] } */
-  fire() { return this.#fire?.view() ?? { on: false, until: 0, people: [] }; }
+  /** { on, until, burn: Sekunden, people: [{ id, contact, name, heat, areas, languages, heart }] } */
+  fire() { return this.#fire?.view() ?? { on: false, until: 0, burn: 0, people: [] }; }
   async lightFire() {
     if (this.#fire) return this.feedFire();
     if (!this.radio) throw new Error('Das Lagerfeuer gibt es nur in der Android-App');
@@ -1276,7 +1276,7 @@ export class Messenger extends EventTarget {
     try { await this.#nearSwitch(); } catch (e) { this.burning = false; throw e; }
     if (this.#fire || !this.near) return;
     this.#fire = new Fire({
-      near: this.near, profile: () => this.#profile(),
+      near: this.near, minutes: () => this.settings.fireMinutes, profile: () => this.#profile(),
       people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); }, name: id => this.displayName(id),
       onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
       onmatch: (spark, link, out) => { this.#matches.set(link, { spark, out }); this.near?.sendTo(link, { t: 'karte', ...this.#myCard(link), topics: this.topics().slice(0, 40).map(({ id, text }) => ({ id, text })) }); },
@@ -1312,7 +1312,7 @@ export class Messenger extends EventTarget {
     this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
   }
   async #onPairing(head, link) {
-    if (head.t === 'karte') { // Lagerfeuer: Beide haben gewinkt
+    if (head.t === 'karte') { // Lagerfeuer: Beide haben gewunken
       const match = this.#matches.get(link);
       if (!match || match.card) return;
       match.card = head;

@@ -35,6 +35,7 @@ final class Pipe extends Transport {
 
   @Override public int max() { return max; }
   @Override public boolean fast() { return true; }
+  @Override public void drop() { close(); }
   @Override public void send(byte[] p) { outbox.add(PacketStream.wrap(p)); }
 
   void close() {

@@ -45,7 +45,7 @@ describe('Am Feuer', { concurrency: 6 }, () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await atFire(air, a); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); const [x] = sparks(a), [y] = sparks(b); assert.deepEqual(x.areas, []);
     await like(a, 'jazz'); a.near.turn(); b.near.turn(); for (let i = 0; i < 8 && !(sparks(a)[0]?.areas.length && sparks(b)[0]?.areas.length); i++) { a.near.hurry(); b.near.hurry(); await pause(400); } assert.deepEqual([sparks(a).map(p => [p.id, p.areas.length]), sparks(b).map(p => [p.id, p.areas.length])], [[[x.id, 1]], [[y.id, 1]]]);
     a.hideSpark(x.id); assert.equal(sparks(a).length, 0); assert.equal(sparks(b).length, 1); b.giveHeart(y.id, true); a.near.hurry(); b.near.hurry(); await pause(600); assert.equal(sparks(a).length, 0); assert.equal(b.contacts().length, 0);
-    await a.leaveFire(); assert.deepEqual(a.fire(), { on: false, until: 0, people: [] }); assert.equal(a.near, null); assert.equal(a.settings.near, false); await s.close(); finish(air, a, b);
+    await a.leaveFire(); assert.deepEqual(a.fire(), { on: false, until: 0, burn: 0, people: [] }); assert.equal(a.near, null); assert.equal(a.settings.near, false); await s.close(); finish(air, a, b);
   });
 
   const seated = async () => { const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); await atFire(air, a, { likes: ['jazz'] }); await atFire(air, b, { likes: ['jazz'] }); await until(() => sparks(a).length && sparks(b).length, 'Funken'); return [air, a, b]; };
@@ -114,6 +114,14 @@ describe('Am Feuer', { concurrency: 6 }, () => {
     a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true);
     await until(() => a.near.has(b.me.pubkey) && b.near.has(a.me.pubkey), 'Funk als Kontakte', 9000); clearInterval(watch);
     assert.equal(mute.size, 1); assert.ok(air.links > links); assert.equal(empty, 0); finish(air, a, b);
+  });
+
+  test('Wie lange ich sichtbar bin, ist einstellbar und zählt bei jeder Wahl neu', async () => {
+    const s = await server(), a = await user(s, 'Anna'), air = new Air(); await a.useRadio(air.radio()); const left = () => Math.round((a.fire().until - Date.now() / 1000) / 60);
+    a.feedFire(); assert.equal(a.fire().on, false); // eine Dauer zu wählen macht noch nicht sichtbar
+    await a.lightFire(); assert.equal(left(), 120); assert.equal(a.fire().burn, 7200);
+    for (const [minutes, want] of [[15, 15], [480, 480], [100_000, 480], ['quatsch', 120]]) { await a.setSettings({ fireMinutes: minutes }); a.feedFire(); assert.equal(left(), want); }
+    await s.close(); finish(air, a);
   });
 
   test('Anwählen scheitert zweimal: gleich noch einmal, ohne auf ein neues Signal zu warten', async () => {

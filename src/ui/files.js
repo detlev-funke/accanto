@@ -29,6 +29,16 @@ async function load(ctx, msg) {
 }
 // null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server.
 const fromGallery = async (ctx, msg) => msg.saved ? ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
+/** Ruft fn einmal auf, sobald wieder ein Relay oder ein Kontakt in der Nähe da ist. alive() → false meldet ab. */
+export function onceReachable(ctx, error, fn, alive = () => true) {
+  if (!error.passing) return;
+  const heard = ({ detail }) => {
+    if (!alive()) return ctx.m.removeEventListener('change', heard);
+    if (!(detail.type === 'near' && ctx.m.near?.peers().length || detail.type === 'relays' && [...ctx.m.relayMap.values()].some(r => r.connected))) return;
+    ctx.m.removeEventListener('change', heard); setTimeout(() => { if (alive()) fn(); }, 1000);
+  };
+  ctx.m.addEventListener('change', heard);
+}
 /** Selbst Gesendetes sofort zeigen, ohne es wieder herunterzuladen. */
 export const primeFile = (id, blob) => cache.set(id, Promise.resolve(URL.createObjectURL(blob)));
 
@@ -49,10 +59,10 @@ export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
 
 /** Empfangene Bilder von Kontakten landen automatisch im Galerie-Ordner. */
 export function startAutoSave(ctx) {
-  let queue = Promise.resolve();
+  let queue = Promise.resolve(); const tries = new Map();
   const save = msg => { queue = queue.then(async () => {
     if (msg.type !== 'image' || msg.mine || msg.saved || msg.deleted || !trusted(ctx, msg) || await ctx.platform.gallery.state() !== 'ready') return;
-    try { await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); }
+    try { await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
   }); };
   ctx.m.addEventListener('change', e => { if (e.detail.type === 'message' && e.detail.isNew) save(e.detail.message); });
   /** Nach Auswahl oder Freigabe des Ordners alles Offene nachholen. */

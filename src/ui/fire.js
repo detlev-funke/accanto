@@ -1,15 +1,15 @@
 // Lagerfeuer: Wer in Bluetooth-Reichweite auch am Feuer sitzt, erscheint als Funke. Näher heißt wärmer, mehr Gemeinsames heißt heller.
-// Dazu die Karte für den Startbildschirm und das Blatt „Ihr habt euch gefunden“.
+// Wer kein Bild möchte, hat dasselbe als Liste auf dem Startbildschirm (nearby.js). Dazu das Blatt „Ihr habt euch gefunden“.
 import { AREAS } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
-import { capital, list, t, tn, tx } from './lang.js';
+import { capital, list, num, t, tn, tx } from './lang.js';
 import { interestName, languageName } from './names.js';
 import { guard, live, page, plural, topBar } from './parts.js';
 
-const HOURS = 2 * 3600, FRAME = 30; // volle Brenndauer in Sekunden, Mindestabstand zweier Bilder in Millisekunden
+const FRAME = 30; // Mindestabstand zweier Bilder in Millisekunden
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const now = () => Date.now() / 1000;
-const burning = fire => fire.on && fire.until > now();
+export const burning = fire => fire.on && fire.until > now();
 
 const SVG = 'http://www.w3.org/2000/svg';
 const PATHS = {
@@ -18,7 +18,7 @@ const PATHS = {
   talk: 'M6 5h12a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 16h-6.5L7 19.5V16H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 5zM8.5 9h7M8.5 12h4.5',
   hidden: 'M4 12c2-3.7 4.7-5.5 8-5.5s6 1.8 8 5.5c-2 3.7-4.7 5.5-8 5.5S6 15.7 4 12zM12 9.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM5 5l14 14',
 };
-function sign(name) {
+export function sign(name) {
   const svg = document.createElementNS(SVG, 'svg'), path = document.createElementNS(SVG, 'path');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', `icon sign-${name}`); svg.setAttribute('aria-hidden', 'true');
   path.setAttribute('d', PATHS[name]); svg.append(path);
@@ -27,33 +27,41 @@ function sign(name) {
 
 // --- Was man über einen Funken sagen kann ---
 const shared = n => n ? plural(n, 'gemeinsamer Bereich', 'gemeinsame Bereiche') : t('Noch nichts Gemeinsames gefunden');
-const speaks = ids => { const names = (ids ?? []).map(languageName).filter(Boolean); return names.length ? t('ihr sprecht beide {languages}', { languages: list(names) }) : ''; };
+export const speaks = ids => { const names = (ids ?? []).map(languageName).filter(Boolean); return names.length ? t('ihr sprecht beide {languages}', { languages: list(names) }) : ''; };
 const near = heat => heat == null || heat < .25 ? 0 : heat < .7 ? 1 : 2;
 const sparkAt = heat => [t('Funke am Rand'), t('Funke in der Nähe'), t('Funke ganz in der Nähe')][near(heat)];
 const friendAt = ({ name, heat }) => [t('{name}, dein Kontakt, am Rand. Chat öffnen', { name }), t('{name}, dein Kontakt, in der Nähe. Chat öffnen', { name }), t('{name}, dein Kontakt, ganz in der Nähe. Chat öffnen', { name })][near(heat)];
 const warmth = heat => heat == null ? t('Kaum zu spüren') : heat < .25 ? t('Kühl') : heat < .5 ? t('Lau') : heat < .75 ? t('Warm') : t('Ganz warm');
 const describe = p => p.contact ? friendAt(p)
-  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast zugewinkt')].filter(Boolean).join(', ');
+  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast zugewunken')].filter(Boolean).join(', ');
 const crowd = n => n ? tn(n, 'Ein Mensch an deinem Feuer', '{n} Menschen an deinem Feuer') : t('Noch niemand da');
 /** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Bereiche. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
 const look = p => ({ class: `spark-flame ${p.warm ? '' : 'faint'}`, vars: { '--size': `${flameSize(p.warm)}px`, '--glow': String(Math.min(1, .4 + p.warm * .1)) } });
 const flame = p => h('span', look({ warm: p.areas.length }), p.areas.length > 0 && h('span', {}, String(p.areas.length)));
 
-// --- Startbildschirm ---
-/** Schmale Karte. Ohne die Android-App bleibt sie verborgen, denn dort gibt es kein Feuer. */
-export function homeCard(ctx) {
-  const title = h('strong', { class: 'block' }), text = h('span', { class: 'block small' });
-  const el = h('a', { class: 'fire-card', href: '#/fire', hidden: !ctx.platform.native }, h('span', { class: 'fire-card-sign' }, sign('flame')), h('span', { class: 'grow' }, title, text), icon('next'));
-  function draw() {
-    const fire = ctx.m.fire(), on = burning(fire);
-    el.classList.toggle('lit', on);
-    title.textContent = on ? t('Dein Lagerfeuer brennt') : t('Ans Lagerfeuer setzen');
-    text.textContent = on ? crowd(fire.people.length) : t('Schau, wer in deiner Nähe ist');
-  }
+// --- Auch für die Liste auf dem Startbildschirm (nearby.js) ---
+export const areaNames = ids => list(ids.map(id => t(AREAS.find(a => a.id === id).text)));
+export const distance = heat => heat == null ? t('In der Nähe') : [t('Weiter weg'), t('In der Nähe'), t('Ganz nah')][near(heat)];
+export const trouble = native => ({ off: t('Bluetooth ist aus. Schalte es ein, sonst findet dich niemand.'), denied: t('Accanto darf Bluetooth gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.') })[native.radio.state];
+export function timeLeft(fire) {
+  const minutes = Math.max(1, Math.ceil((fire.until - now()) / 60)), hours = Math.floor(minutes / 60);
+  return list([hours && plural(hours, 'Stunde', 'Stunden'), minutes % 60 && plural(minutes % 60, 'Minute', 'Minuten')].filter(Boolean));
+}
+/** Sichtbar werden. false, wenn Bluetooth nicht darf. */
+export async function light({ m, platform: { native } }) {
+  if (!await native.radio.permit()) { toast(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'), 5000); return false; }
+  await m.lightFire();
+  return true;
+}
+const TIMES = [15, 60, 120, 240, 480];
+const brief = minutes => num(minutes < 60 ? minutes : minutes / 60, { style: 'unit', unit: minutes < 60 ? 'minute' : 'hour' }); // „15 Min.“, „2 Std.“
+/** Wie lange ich sichtbar bin. Bin ich es schon, zählt die neue Dauer ab jetzt. */
+export function timeChips({ m }, label) {
+  const chips = TIMES.map(minutes => h('button', { class: 'chip', onclick: guard(async () => { await m.setSettings({ fireMinutes: minutes }); m.feedFire(); draw(); }) }, brief(minutes)));
+  const draw = () => chips.forEach((chip, i) => chip.setAttribute('aria-pressed', String(m.settings.fireMinutes === TIMES[i])));
   draw();
-  const off = live(ctx, ['fire'], draw), timer = setInterval(draw, 60_000);
-  return { el, destroy() { off(); clearInterval(timer); } };
+  return { el: h('div', { class: 'time-chips' }, h('p', { class: 'small muted' }, label), h('div', { role: 'group', 'aria-label': label }, chips)), draw };
 }
 
 // --- Bildschirm ---
@@ -82,7 +90,7 @@ const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong',
 function hero() {
   const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood,
     [[16, 34, 3], [80, 26, 1], [82, 60, 5], [9, 70, 0]].map(([x, y, warm]) => h('span', { class: 'fire-sample', vars: { '--x': `${x}%`, '--y': `${y}%` } }, h('span', look({ warm })))));
-  const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); createFire(wood, .8).draw(0, 0); } });
+  const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); createFire(wood, .8, .3).draw(0, 0); } });
   watch.observe(el);
   return { el, destroy: () => watch.disconnect() };
 }
@@ -95,13 +103,9 @@ function missing(root, ctx) {
 }
 
 function unlit(root, ctx, draw) {
-  const { m, platform: { native } } = ctx, picture = hero(), mine = h('div');
+  const { m } = ctx, picture = hero(), mine = h('div');
   let shown = '';
-  const light = h('button', { class: 'btn primary wide', onclick: guard(async () => {
-    if (!await native.radio.permit()) return toast(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'), 5000);
-    await m.lightFire();
-    draw();
-  }) }, sign('flame'), t('Feuer anzünden'));
+  const start = h('button', { class: 'btn primary wide', onclick: guard(async () => { if (await light(ctx)) draw(); }) }, sign('flame'), t('Feuer anzünden')), times = timeChips(ctx, t('So lange brennt es'));
   root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el,
     h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Winkt ihr euch beide zu, werdet ihr Kontakte und könnt euch schreiben.'))),
     mine,
@@ -109,8 +113,9 @@ function unlit(root, ctx, draw) {
       point(icon('user'), t('Deinen Namen nicht'), t('Fremde erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Nur deine Kontakte erkennen dich.')),
       point(sign('hand'), t('Dein Winken bleibt erst geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch zuwinkt.')),
       point(sign('flame'), t('Nur solange dein Feuer brennt'), t('So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.'))))),
-  h('div', { class: 'footer' }, light, h('p', { class: 'muted small center' }, t('Es brennt zwei Stunden. Löschen geht jederzeit.'))));
+  h('div', { class: 'footer' }, times.el, start, h('p', { class: 'muted small center' }, t('Löschen geht jederzeit.'))));
   return { destroy: picture.destroy, update() {
+    times.draw();
     const likes = m.topics().length, talks = m.settings.languages?.length ?? 0;
     if (shown === `${likes} ${talks}`) return;
     shown = `${likes} ${talks}`;
@@ -129,13 +134,13 @@ function lit(root, ctx, draw) {
   const people = h('div', { class: 'fire-people', role: 'group', 'aria-label': t('Menschen an deinem Feuer') });
   const more = h('button', { class: 'chip fire-more', hidden: true, onclick: () => crowdSheet() });
   const stage = h('div', { class: 'fire-stage' }, sky, glow, canvas, h('span', { class: 'fire-me' }, t('Du')), alone, people, more);
-  const trouble = h('p', { class: 'fire-trouble small', role: 'alert', hidden: true });
+  const problem = h('p', { class: 'fire-trouble small', role: 'alert', hidden: true });
   const act = (label, run, cls = '', ...signs) => h('button', { class: `btn ${cls}`, onclick: guard(async () => { await run(); draw(); }) }, signs, label);
   root.append(h('div', { class: 'fire-screen' },
     h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis', tabIndex: -1 }, t('Lagerfeuer')), status), iconBtn('star', t('Dafür brenne ich'), () => ctx.go('favorites'))),
-    trouble, stage,
+    problem, stage,
     h('div', { class: 'fire-foot' }, left, h('div', { class: 'actions' },
-      act(t('Holz nachlegen'), async () => { await m.feedFire(); flare = 1; paint?.burst(18); toast(t('Dein Feuer brennt wieder zwei Stunden')); }, 'primary', sign('flame')), act(t('Feuer löschen'), () => m.leaveFire())))));
+      act(t('Holz nachlegen'), async () => { await m.feedFire(); flare = 1; paint?.burst(18); toast(t('Brennt noch {time}', { time: timeLeft(m.fire()) })); }, 'primary', sign('flame')), act(t('Feuer löschen'), () => m.leaveFire())))));
 
   let fire = m.fire(), paint = null, size = null, rest = [], frame = 0, last = 0, flare = 1, level = 1;
 
@@ -191,13 +196,13 @@ function lit(root, ctx, draw) {
       }
       if (n.el.getAttribute('aria-label') !== label) n.el.setAttribute('aria-label', label);
     }
-    const n = fire.people.length, text = crowd(n), minutes = Math.max(1, Math.ceil((fire.until - now()) / 60)), hrs = Math.floor(minutes / 60);
+    const n = fire.people.length, text = crowd(n);
     if (status.textContent !== text) status.textContent = text;
     alone.hidden = n > 0;
-    left.textContent = t('Brennt noch {time}', { time: list([hrs && plural(hrs, 'Stunde', 'Stunden'), minutes % 60 && plural(minutes % 60, 'Minute', 'Minuten')].filter(Boolean)) });
-    level = .68 + .32 * Math.min(1, (fire.until - now()) / HOURS); // brennt langsam herunter
-    const why = { off: t('Bluetooth ist aus. Schalte es ein, sonst findet dein Feuer niemanden.'), denied: t('Accanto darf Bluetooth gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.') }[native.radio.state];
-    trouble.hidden = !why; if (why && trouble.textContent !== why) trouble.textContent = why;
+    left.textContent = t('Brennt noch {time}', { time: timeLeft(fire) });
+    level = .68 + .32 * Math.min(1, (fire.until - now()) / fire.burn); // brennt langsam herunter
+    const why = trouble(native);
+    problem.hidden = !why; if (why && problem.textContent !== why) problem.textContent = why;
     settle(); wake();
   }
   function tap(id) { const p = nodes.get(id)?.p; if (p) p.contact ? ctx.go(`chat/${id}`) : sparkSheet(ctx, id); }
@@ -261,16 +266,18 @@ function seats(people, size, gap = 5) {
   return spots.size < people.length && gap ? seats(people, size, 0) : spots; // notfalls enger zusammenrücken
 }
 
-/** Jemand hat gewinkt, sich danach aber nicht zu erkennen gegeben. */
-export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat zurückgewinkt, ist aber kein Kontakt geworden. Deinen Namen und deine Kategorien kennt sie jetzt vielleicht.'), 9000); });
+/** Jemand hat gewunken, sich danach aber nicht zu erkennen gegeben. */
+export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat zurückgewunken, ist aber kein Kontakt geworden. Deinen Namen und deine Kategorien kennt sie jetzt vielleicht.'), 9000); });
 
 // --- Ein Funke ---
 let openSpark = null;
-function sparkSheet(ctx, id) {
+/** plain: aus der Liste geöffnet, also ohne Feuer */
+export function sparkSheet(ctx, id, plain) {
   const { m } = ctx, box = h('div', { class: 'stack' }), find = () => { const fire = m.fire(); return burning(fire) ? fire.people.find(p => p.id === id) : null; };
-  const sign1 = h('div', { class: 'spark-big', 'aria-hidden': 'true' }), warm = h('p', { class: 'spark-warmth', role: 'status' }), facts = h('ul', { class: 'spark-facts' }), note = h('p', { class: 'small muted' });
+  const figure = warm => plain ? h('span', { class: 'avatar plain' }, icon('user')) : h('span', look({ warm }));
+  const sign1 = h('div', { class: `spark-big ${plain ? 'plain' : ''}`, 'aria-hidden': 'true' }), warm = h('p', { class: 'spark-warmth', role: 'status' }), facts = h('ul', { class: 'spark-facts' }), note = h('p', { class: 'small muted' });
   const heartText = h('span'), heart = h('button', { class: 'btn wide wave-btn', onclick: guard(async () => { await m.giveHeart(id, !find()?.heart); draw(); }) }, sign('hand'), heartText);
-  const hide = h('button', { class: 'btn plain wide', onclick: guard(async () => { await m.hideSpark(id); s.close(); toast(t('Dieser Funke ist ausgeblendet')); }) }, sign('hidden'), t('Ausblenden'));
+  const hide = h('button', { class: 'btn plain wide', onclick: guard(async () => { await m.hideSpark(id); s.close(); toast(t('Diese Person ist ausgeblendet')); }) }, sign('hidden'), t('Ausblenden'));
   box.append(sign1, warm, facts, heart, note, hide);
   let shown = '', lost = false;
   function draw() {
@@ -279,39 +286,39 @@ function sparkSheet(ctx, id) {
     if (!p) {
       if (lost) return;
       lost = true; shown = '';
-      box.replaceChildren(h('div', { class: 'spark-big', 'aria-hidden': 'true' }, h('span', look({ warm: 0 }))), h('p', { class: 'center', role: 'status' }, h('strong', { class: 'block' }, t('Der Funke ist weitergezogen.')), t('Vielleicht ist die Person aufgestanden oder gerade etwas zu weit weg. Kommt sie zurück, siehst du sie wieder am Feuer.')),
-        h('button', { class: 'btn primary wide', onclick: () => s.close() }, t('Zurück ans Feuer')));
+      box.replaceChildren(h('div', { class: 'spark-big', 'aria-hidden': 'true' }, figure(0)), h('p', { class: 'center', role: 'status' }, h('strong', { class: 'block' }, t('Gerade nicht in der Nähe')), t('Vielleicht ist die Person weitergegangen. Kommt sie zurück, siehst du sie hier wieder.')),
+        h('button', { class: 'btn primary wide', onclick: () => s.close() }, t('Schließen')));
       return;
     }
     if (lost) { lost = false; box.replaceChildren(sign1, warm, facts, heart, note, hide); }
-    const feel = warmth(p.heat);
+    const feel = plain ? distance(p.heat) : warmth(p.heat);
     if (warm.textContent !== feel) warm.textContent = feel;
     const sig = JSON.stringify([p.areas, p.languages, p.heart]);
     if (sig === shown) return;
     shown = sig;
-    sign1.replaceChildren(h('span', look({ warm: p.areas.length })));
+    sign1.replaceChildren(figure(p.areas.length));
     const talk = speaks(p.languages);
-    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, shared(p.areas.length), p.areas.length > 0 && h('span', { class: 'block muted small' }, p.areas.map(id => t(AREAS.find(a => a.id === id).text)).join(', ')))),
+    facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, shared(p.areas.length), p.areas.length > 0 && h('span', { class: 'block muted small' }, areaNames(p.areas)))),
       h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : t('Keine gemeinsame Sprache angegeben'))));
     heart.setAttribute('aria-pressed', String(!!p.heart));
-    heartText.textContent = p.heart ? t('Zugewinkt') : t('Zuwinken');
+    heartText.textContent = p.heart ? t('Zugewunken') : t('Zuwinken');
     note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann findet ihr euch in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
       : t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann werdet ihr Kontakte und könnt euch schreiben.');
   }
   const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
-  const s = sheet(box, { title: t('Jemand am Feuer'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
-  s.el.classList.add('fire-sheet');
+  const s = sheet(box, { title: t('Jemand in der Nähe'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
+  s.el.classList.add(plain ? 'spark-plain' : 'fire-sheet');
   openSpark = s; m.lookAtSpark?.(id);
   draw();
 }
 
-/** Beide haben sich zugewinkt: festliches Blatt mit den gemeinsamen Themen. */
+/** Beide haben sich zugewunken: festliches Blatt mit den gemeinsamen Themen. */
 export function celebrate(ctx, { conv, warm = [], cold = [] }) {
   openSpark?.close();
   const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(x => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, interestName(x)))));
   const s = sheet(h('div', { class: 'stack fire-joy' }, iconBtn('close', t('Schließen'), () => s.close()),
     h('div', { class: 'joy-art', 'aria-hidden': 'true' }, [...Array(18).keys()].map(i => h('i', { vars: { '--a': `${i * 20 + (i % 3) * 7}deg`, '--r': `${56 + (i * 37) % 32}px`, '--d': `${(i % 4) * 60}ms` } })), h('span', { class: 'spark-flame one' }), h('span', { class: 'spark-flame two' })),
-    h('h2', { class: 'fire-title' }, t('Ihr habt euch gefunden')), h('p', {}, tx('Du und {name} habt euch beide zugewinkt. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
+    h('h2', { class: 'fire-title' }, t('Ihr habt euch gefunden')), h('p', {}, tx('Du und {name} habt euch beide zugewunken. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
     warm.length > 0 && [h('h3', {}, t('Das mögt ihr beide')), tags(warm)], cold.length > 0 && [h('h3', {}, t('Hier könnt ihr euch herausfordern')), tags(cold)],
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); ctx.go(`chat/${conv}`); } }, icon('send'), t('Schreiben|Knopf'))));
   s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', t('Ihr habt euch gefunden'));
@@ -376,15 +383,15 @@ const COLORS = (() => {
 })();
 
 const WIDE = 220, HIGH = 330, BASE = 268; // Fläche und Höhe der Glut in Bildpunkten bei Größe 1
-function createFire(canvas, scale) {
-  const c = prepare(canvas, WIDE * scale, HIGH * scale), dots = [], rnd = random(41);
+function createFire(canvas, scale, lit = 1) {
+  const c = prepare(canvas, WIDE * scale, HIGH * scale), dots = [];
   c.scale(scale, scale);
   const low = document.createElement('canvas'), W = low.width = 80, H = low.height = 120, lc = low.getContext('2d'), image = lc.createImageData(W, H), px = image.data;
-  const back = document.createElement('canvas'), front = document.createElement('canvas');
-  for (const [cv, logs] of [[back, [[52, 20, 168, -14, 11], [164, 26, 54, -10, 11]]], [front, [[38, 38, 128, 14, 12.5], [184, 40, 96, 18, 12.5]]]]) {
-    const lctx = prepare(cv, WIDE * scale, HIGH * scale); lctx.scale(scale, scale);
-    for (const l of logs) log(lctx, l, rnd);
-  }
+  const [back, front, glow] = [0, 1, 2].map(() => document.createElement('canvas')), layer = cv => { const l = prepare(cv, WIDE * scale, HIGH * scale); l.scale(scale, scale); return l; };
+  const lb = layer(back), lf = layer(front), lg = layer(glow);
+  bed(lb, lg, lit);
+  // x1, y1, x2, y2, Dicke, Krümmung, Lage des Asts
+  [[lb, [47, 24, 172, -18, 11, -4, .3]], [lb, [171, 30, 50, -13, 10, 3, .62]], [lf, [34, 40, 136, 13, 13, 3, .55]], [lf, [189, 42, 90, 19, 12, -3, .36]]].forEach(([l, spec], i) => log(l, lg, spec, 3.7 + i * 11.3, lit));
   const stamp = cv => c.drawImage(cv, 0, 0, WIDE, HIGH);
 
   function flames(t, power) {
@@ -418,7 +425,8 @@ function createFire(canvas, scale) {
       c.clearRect(0, 0, WIDE, HIGH);
       stamp(back); embers(power ? 1 : .35, t);
       if (power) flames(t, Math.min(1.08, power * .92));
-      stamp(front); embers(power ? .55 : .12, t);
+      stamp(front); embers(power ? .08 : .03, t);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = power ? .72 + .2 * Math.sin(t * 1.7) + .08 * Math.sin(t * 4.3) : .35; stamp(glow); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       if (!power) return;
       if (dt && dots.length < 40 && Math.random() < dt * 5 * power) spawn(1);
       c.globalCompositeOperation = 'lighter';
@@ -435,19 +443,72 @@ function createFire(canvas, scale) {
   };
 }
 
-/** Ein Holzscheit von (x1, y1) nach (x2, y2), Höhen ab der Glut; das erste Ende zeigt die Schnittfläche. */
-function log(c, [x1, y1, x2, y2, r], rnd) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  c.save(); c.translate(x1, BASE + y1); c.rotate(Math.atan2(y2 - y1, x2 - x1));
-  const flip = x2 < x1 ? -1 : 1; c.scale(1, flip); // Licht kommt immer von oben
-  const bark = c.createLinearGradient(0, -r, 0, r);
-  for (const [at, color] of [[0, '#a4552f'], [.22, '#6b3626'], [.6, '#3a1d1d'], [1, '#1b0e14']]) bark.addColorStop(at, color);
-  c.fillStyle = bark; c.beginPath(); c.roundRect(0, -r, len, r * 2, [0, r * .7, r * .7, 0]); c.fill();
-  c.lineWidth = 1; c.lineCap = 'round';
-  for (let i = 0; i < 11; i++) { const x = 6 + rnd() * (len - 26), y = (rnd() * 1.6 - .8) * r; c.strokeStyle = i % 3 ? 'rgb(20 8 14 / .5)' : 'rgb(224 130 74 / .28)'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 7, y + rnd() * 2 - 1, x + 9 + rnd() * 12, y); c.stroke(); }
-  const cut = c.createRadialGradient(0, 0, 1, 0, 0, r);
-  cut.addColorStop(0, '#d59a63'); cut.addColorStop(.75, '#a5663f'); cut.addColorStop(1, '#5b2f24');
-  c.fillStyle = cut; c.beginPath(); c.ellipse(0, 0, r * .55, r, 0, 0, 7); c.fill();
-  c.strokeStyle = 'rgb(82 38 26 / .55)'; for (const k of [.68, .38]) { c.beginPath(); c.ellipse(0, 0, r * .55 * k, r * k, 0, 0, 7); c.stroke(); }
-  c.restore();
+const ramp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+/** Wie smooth, aber körniger und mit mehr Kontrast */
+const grit = (x, y) => Math.max(0, Math.min(1, (smooth(x * 6, y * 6) - .5) * 1.7 + .5));
+const ridge = (x, y) => Math.abs(grit(x, y) * 2 - 1); // nahe 0 entlang feiner Linien: Risse
+
+/** Malt einen Ausschnitt Punkt für Punkt: shape füllt Höhe und Stoff, danach fällt Feuerlicht darauf. glow bekommt die glimmenden Risse. */
+function carve(c, glow, [x0, y0, x1, y1], lit, shape) {
+  const k = c.getTransform().a, w = Math.ceil((x1 - x0) * k), h = Math.ceil((y1 - y0) * k), tile = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+  const a = tile(), b = tile(), ca = a.getContext('2d'), cb = b.getContext('2d'), ia = ca.createImageData(w, h), ib = cb.createImageData(w, h), high = new Float32Array(w * h), dots = new Array(w * h);
+  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) { const d = shape(x0 + i / k, y0 + j / k); if (d) { dots[o] = d; high[o] = d.high; } }
+  for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o++) {
+    const d = dots[o]; if (!d) continue;
+    const X = x0 + i / k, Y = y0 + j / k, right = i + 1 < w && dots[o + 1] ? high[o + 1] : d.high, down = j + 1 < h && dots[o + w] ? high[o + w] : d.high;
+    let nx = d.nx - (right - d.high) * k * d.rough, ny = d.ny - (down - d.high) * k * d.rough, nz = d.nz; const n = Math.hypot(nx, ny, nz); nx /= n; ny /= n; nz /= n;
+    const lx = WIDE / 2 - X, ly = BASE - 26 - Y, far = Math.hypot(lx, ly, 24), warm = Math.max(0, (nx * lx + ny * ly + nz * 24) / far) * lit * 3 / (1 + (far / 84) ** 2), sky = .3 + .2 * Math.max(0, -ny) + .16 * nz;
+    const p = o * 4, shade = d.shade;
+    ia.data[p] = d.r * (sky + warm) * shade; ia.data[p + 1] = d.g * (sky * .82 + warm * .6) * shade; ia.data[p + 2] = d.b * (sky * 1.05 + warm * .34) * shade; ia.data[p + 3] = 255 * d.alpha;
+    if (d.hot > 0) { ib.data[p] = 255; ib.data[p + 1] = 60 + 105 * d.hot * d.hot; ib.data[p + 2] = 22 + 30 * d.hot * d.hot; ib.data[p + 3] = 255 * Math.min(1, d.hot) * d.alpha; }
+  }
+  ca.putImageData(ia, 0, 0); cb.putImageData(ib, 0, 0);
+  // Was vorne liegt, verdeckt auch die Glut dahinter
+  glow.globalCompositeOperation = 'destination-out'; glow.drawImage(a, x0, y0, w / k, h / k); glow.globalCompositeOperation = 'source-over';
+  c.drawImage(a, x0, y0, w / k, h / k); glow.drawImage(b, x0, y0, w / k, h / k);
+}
+
+/** Asche und Kohlestücke unter den Scheiten */
+function bed(c, glow, lit) {
+  const cx = WIDE / 2, cy = BASE + 22, rx = 74, ry = 17;
+  carve(c, glow, [cx - rx, cy - ry, cx + rx, cy + ry], lit, (x, y) => {
+    const u = (x - cx) / rx, v = (y - cy) / ry, out = Math.hypot(u, v) + (grit(x * .16, y * .3) - .5) * .5;
+    if (out > .95) return null;
+    const lump = ridge(x * .15 + 7, y * .28 + 3), fine = grit(x * .9, y * 1.3), ash = ramp(.45, .8, grit(x * .08 + 20, y * .2));
+    const gap = 1 - ramp(.02, .22, lump), hot = gap * ramp(.75, .1, out) * (.5 + fine);
+    return { high: ramp(0, .5, lump) * 2.4 + fine * .7, nx: 0, ny: -.5, nz: .85, rough: .8, r: mix(46, 150, ash * fine), g: mix(38, 138, ash * fine), b: mix(38, 132, ash * fine), shade: .45 + .55 * ramp(0, .3, lump), alpha: ramp(.95, .7, out), hot };
+  });
+}
+
+/** Ein rohes Scheit von (x1, y1) nach (x2, y2), Höhen ab der Glut: krumm, mit rissiger Rinde, Ast, abgeplatzten Stellen und verkohlter Mitte. Das erste Ende ist abgesägt, das andere gebrochen. */
+function log(c, glow, [x1, y1, x2, y2, r, bend, knot], seed, lit) {
+  const len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len, side = dx < 0 ? -1 : 1, ax = -dy * side, ay = dx * side, m = r * 1.9; // (ax, ay) zeigt quer zum Scheit nach unten
+  const top = BASE + Math.min(y1, y2) - m, bottom = BASE + Math.max(y1, y2) + m;
+  carve(c, glow, [Math.min(x1, x2) - m, top, Math.max(x1, x2) + m, bottom], lit, (x, y) => {
+    const px = x - x1, py = y - y1 - BASE, u = px * dx + py * dy, at = Math.max(0, Math.min(1, u / len));
+    const stub = Math.exp(-(((u - knot * len) / (r * .42)) ** 2)), w = px * ax + py * ay - bend * Math.sin(at * Math.PI) - (grit(u * .06 + seed, 1) - .5) * 4;
+    const R = r * (1.05 - .16 * at + (grit(u * .11 + seed, 5) - .5) * .34 + (grit(u * .5 + seed, w > 0 ? 9 : 14) - .5) * .12 + (w < 0 ? stub * .36 : 0)), v = w / R;
+    // Sägefläche
+    const turn = Math.atan2(v, u / (R * .5)), rim = Math.hypot(u / (R * .5), v) / (1 + (grit(turn * 1.7 + seed + 9, 2) - .5) * .16);
+    if (rim < 1) {
+      const heart = Math.hypot(u / (R * .5) - .12, v + .14) * R, ring = .5 + .5 * Math.sin(heart * 2.1 + grit(turn * 1.2 + 4, heart * .2 + seed) * 5), split = ramp(.1, 0, ridge(turn * 1.25 + seed * 2, heart * .06)) * ramp(.12, .45, rim), saw = grit(u * .8 + v * 5, v * R * 1.9 + seed), skin = ramp(.8, .9, rim);
+      const tone = (.62 + .24 * ring + .28 * saw) * (1 - split * .8);
+      return { high: saw * .7 - split * 1.6 + skin * .8, nx: -dx * .5, ny: -dy * .5 - .12, nz: .8, rough: .5, r: mix(228, 80, skin) * tone, g: mix(168, 54, skin) * tone, b: mix(112, 42, skin) * tone, shade: 1.15 - .3 * ramp(-.2, 1, v), alpha: ramp(1, .93, rim), hot: 0 };
+    }
+    if (u < 0 || Math.abs(v) >= 1 || u > len - 9 * grit(v * 5 + seed, 3) - 5 * grit(v * 17, seed)) return null;
+    const q = Math.asin(v) * r, warp = (grit(u * .09, q * .12 + seed) - .5) * 3.4;
+    const long = Math.min(ridge((q + warp) * .42 + seed * 3, u * .06 + seed), .12 + ridge((q + warp * .6) * .95 + seed, u * .13 + 21)), across = ridge(u * .26 + warp * .4 + seed, q * .3 + 30), fine = grit(u * .7 + seed, q * 1.5), grain = grit(u * .12, q * 3.1 + seed);
+    const near = Math.hypot(x - WIDE / 2, (y - BASE - 6) * 1.5), char = ramp(62, 30, near + (grit(x * .12 + seed, y * .12) - .5) * 34);
+    const bare = ramp(.6, .68, grit(u * .055 + seed * 5, q * .11 + 8) + (fine - .5) * .12) * (1 - char);
+    const crack = Math.min(ramp(0, .24, long), ramp(0, .15, across) * .75 + .25), scale = ramp(0, .26, Math.min(ridge(u * .42 + seed + warp * .2, q * .3), ridge(u * .16 + 40, q * .62 + seed)));
+    const plate = mix(crack, scale, char), old = grit(u * .05 + 60, q * .15 + seed), hole = stub * ramp(.55, .1, Math.abs(v + .45));
+    let R1 = mix(44, 160, plate * (.55 + fine * .5)), G1 = mix(30, 118, plate * (.55 + fine * .5)), B1 = mix(26, 92, plate * (.55 + fine * .5));
+    const grey = ramp(.5, .8, old) * .5 * plate; R1 = mix(R1, 122, grey); G1 = mix(G1, 116, grey); B1 = mix(B1, 106, grey);
+    const wood = .6 + .5 * grain; R1 = mix(R1, 188 * wood, bare); G1 = mix(G1, 132 * wood, bare); B1 = mix(B1, 84 * wood, bare);
+    const ash = ramp(.72, .95, fine) * .5, coal = 12 + 20 * plate + 70 * ash; R1 = mix(R1, coal, char); G1 = mix(G1, coal * .92, char); B1 = mix(B1, coal * .92, char);
+    const dark = 1 - hole * .6 * (.4 + .6 * Math.abs(Math.sin((u - knot * len) * 1.6)));
+    const z = Math.sqrt(1 - v * v), hot = (1 - ramp(0, .34, scale)) * ramp(.45, 1, char) * ramp(.2, .6, grit(x * .11 + seed, y * .14));
+    return { high: mix(plate * 2.3 + fine * .5, grain * .9 - 1, bare), nx: ax * v, ny: ay * v, nz: z, rough: .75, r: R1 * dark, g: G1 * dark, b: B1 * dark, shade: (.5 + .5 * z) * (.6 + .4 * plate), alpha: ramp(1, .93, Math.abs(v)), hot };
+  });
 }

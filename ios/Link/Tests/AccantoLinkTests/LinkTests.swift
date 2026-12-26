@@ -104,7 +104,7 @@ final class LinkTests: XCTestCase {
     let p = Pair(244, 244, 13).open(), o = Outcome()
     p.ab.stuck = true
     p.a.link.send(Bytes(repeating: 0, count: 10), o.done)
-    p.w.run(12_500)
+    p.w.run(8_000)
     XCTAssertTrue(p.a.closes == 1 && o.error != nil, "hängt")
   }
 
@@ -136,6 +136,38 @@ final class LinkTests: XCTestCase {
     p.a.link.send(bytes(5000, 1), o.done)
     p.w.run(20_000)
     XCTAssertTrue(o.ok && p.a.closes == 0, "nicht zurückgefallen")
+  }
+
+  /// So auf echten Handys gesehen (WLAN aus): Der schnelle Weg endet nur auf einer Seite, die andere schreibt weiter hinein.
+  func testSchnellerWegEndetEinseitig() {
+    for way in 0..<2 {
+      let p = Pair(244, 244, 30 + way).open(), (x, y) = p.fast(70 + way)
+      p.exchange(3000, 500)
+      let here = way == 0 ? p.a : p.b, there = way == 0 ? p.b : p.a, had = here.got.count, o = Outcome(), big = Outcome()
+      x.loss = 1; y.loss = 1
+      here.link.detach(way == 0 ? x : y); p.w.run(300)
+      there.link.send(bytes(200, 1), o.done); p.w.run(200)
+      XCTAssertTrue(o.ok && here.got.count == had + 1, "stockt")
+      there.link.send(bytes(20_000, 1), big.done); p.w.run(1500)
+      XCTAssertTrue(big.ok && !there.link.isFast, "Großes stockt")
+      p.exchange(3000, 300, 4000)
+    }
+  }
+
+  func testSchnellerWegVerschlucktAlles() {
+    for way in 0..<3 {
+      let p = Pair(244, 244, 40 + way).open(), (x, y) = p.fast(80 + way)
+      p.exchange(3000, 500)
+      if way != 1 { x.loss = 1 }
+      if way != 0 { y.loss = 1 }
+      p.exchange(200, 300); p.exchange(4900, 20_000)
+    }
+  }
+
+  func testGrundwegVerschlucktEineRichtung() {
+    let p = Pair(244, 244, 46).open(), o = Outcome()
+    p.ba.loss = 1; p.b.link.send(bytes(200, 1), o.done); p.w.run(8000)
+    XCTAssertTrue(p.b.closes == 1 && o.calls == 1 && o.error != nil, "hängt noch")
   }
 
   func testAusweis() {

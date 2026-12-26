@@ -13,4 +13,7 @@ protocol Transport: AnyObject {
   var fast: Bool { get }
   /// Schickt ein Paket; danach muss genau einmal `Link.sent` oder `Link.detach` folgen.
   func send(_ packet: Bytes)
+  /// Die Verbindung nutzt diesen Weg nicht mehr.
+  func drop()
 }
+extension Transport { func drop() {} }

@@ -1,7 +1,7 @@
-// Startbildschirm und linke Spalte: Gespräche, darunter Kontakte ohne Nachrichten.
+// Startbildschirm und linke Spalte: Menschen in der Nähe, Gespräche, darunter Kontakte ohne Nachrichten.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
-import { homeCard } from './fire.js';
 import { t, tn } from './lang.js';
+import { nearbyPanel } from './nearby.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -13,14 +13,14 @@ export function render(root, _params, ctx) {
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
   notices.append(offline, gallery);
-  const fire = ctx.platform.native && homeCard(ctx);
+  const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
       iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
-      fire?.el, notices, list),
+      notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
       { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }]) }, icon('plus')));
 
@@ -69,5 +69,5 @@ export function render(root, _params, ctx) {
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();
-  return () => { offs.forEach(off => off()); fire?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
+  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

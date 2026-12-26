@@ -11,7 +11,7 @@ mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich
 **Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte.
 **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
 
-**In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und das Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als namenloser Funke.
+**In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und Menschen in der Nähe finden: Mach dich auf dem Startbildschirm für eine Weile sichtbar, dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am Lagerfeuer.
 Ihr seht nur, welche groben Bereiche wie Musik oder Sport ihr teilt, und lernt euch erst kennen, wenn beide winken. Wofür du brennst, Tätigkeiten, Orte, Bücher, sammelst du auf einer Liste, die nur deine Kontakte sehen.
 
 **Unsichtbar:** Dein Schlüssel und dein Name stehen auf keinem Server. Jedes Kontaktpaar und jede Gruppe hat eine eigene geheime Adresse.

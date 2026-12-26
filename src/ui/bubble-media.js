@@ -1,6 +1,6 @@
 // Bilder, Sprachnachrichten und Dateien in einer Blase. Geladen wird erst, wenn es nötig ist.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
-import { fileUrl, saveFile, trusted } from './files.js';
+import { fileUrl, onceReachable, saveFile, trusted } from './files.js';
 import { num, t } from './lang.js';
 
 /** Platz vorab reservieren, damit beim Laden nichts springt. */
@@ -13,7 +13,9 @@ export function imageBox(el, w, h) {
 
 export function imageNode(msg, view) {
   const box = imageBox(h('div', { class: 'image' }), msg.file.w, msg.file.h);
+  let turn = 0;
   const load = async () => {
+    const mine = ++turn;
     box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Bild wird geladen') }));
     const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, t('Nochmal versuchen'))));
     try {
@@ -21,7 +23,7 @@ export function imageNode(msg, view) {
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Das Bild lässt sich nicht anzeigen')); });
       view.loaded.add(msg.id);
       box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('Bild groß ansehen'), onclick: () => view.viewImage(msg) }, img));
-    } catch (e) { retry(t(e.message)); }
+    } catch (e) { retry(t(e.message)); if (mine < 10) onceReachable(view.ctx, e, load, () => box.isConnected && mine === turn); }
   };
   if (trusted(view.ctx, msg) || view.loaded.has(msg.id)) view.observe(box, load);
   else box.append(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('image'), h('b', {}, t('Bild laden')), msg.file.size && h('span', {}, fmtSize(msg.file.size))));

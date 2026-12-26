@@ -61,9 +61,11 @@ export async function download(file) {
   for (const url of [file.url, ...(file.fallback ?? [])]) try { return await unpack(file, await get(url)); } catch (e) { last ??= e; }
   throw last;
 }
+/** Fehler, der vergeht, sobald Netz oder Funk wieder da sind; eine gelöschte oder kaputte Datei bleibt es dagegen. */
+export const passing = error => Object.assign(error, { passing: true });
 async function get(url) {
   let res;
-  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw new Error('Datei-Server nicht erreichbar'); }
+  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw passing(new Error('Datei-Server nicht erreichbar')); }
   if (!res.ok) throw new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }

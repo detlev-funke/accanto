@@ -7,10 +7,13 @@
 /// er lückenlos hat, der Sender setzt dort neu an.
 final class Link {
   static let maxFrame = 256 * 1024, maxWaiting: Int64 = 4 * 1024 * 1024, maxFrames = 256, minPacket = 20
-  static let HELLO: UInt8 = 1, DATA: UInt8 = 2, ACK: UInt8 = 3, NAK: UInt8 = 4, PING: UInt8 = 5, PONG: UInt8 = 6, WANT: UInt8 = 7, BYE: UInt8 = 8, JOIN: UInt8 = 9
+  static let HELLO: UInt8 = 1, DATA: UInt8 = 2, ACK: UInt8 = 3, NAK: UInt8 = 4, PING: UInt8 = 5, PONG: UInt8 = 6, WANT: UInt8 = 7, BYE: UInt8 = 8, JOIN: UInt8 = 9, SLOW: UInt8 = 10
   static let version: UInt8 = 1, dataHead = 5, heavyAt: Int64 = 8 * 1024, framesPerSecond = 1000
   static let window: Int64 = 8 * 1024, fastWindow: Int64 = 64 * 1024 // unbestätigt unterwegs; der Empfänger bestätigt je Viertel
-  static let pingAfter: Int64 = 8_000, deadAfter: Int64 = 25_000, stuckAfter: Int64 = 10_000, helloEvery: Int64 = 2_000, resendAfter: Int64 = 5_000, resendMax: Int64 = 20_000
+  static let pingAfter: Int64 = 8_000, deadAfter: Int64 = 25_000, helloEvery: Int64 = 2_000, resendAfter: Int64 = 2_000
+
+  /// Ohne jede Bestätigung: so lange gilt der schnelle Weg noch als lebendig, so lange der Grundweg. Funk kann in einer Richtung lautlos verstummen.
+  static let fastStall: Int64 = 2_000, stall: Int64 = 6_000 // reicht für zwei Wiederholungen
 
   protocol Owner: AnyObject {
     func up()
@@ -33,21 +36,22 @@ final class Link {
   private let clock: Clock
   private let hello: Bytes
   private var peerHello: Bytes?
-  private var base: Transport?, fast: Transport?
+  private let base: Transport
+  private var fast: Transport?
   private(set) var isUp = false, isClosed = false
   private var pumping = false, bye = false, heavy = false
 
   // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle. Nicht privat, damit die Tests den Überlauf prüfen können.
   private var queue: [Out] = []
   var una: Int64 = 0, next: Int64 = 0, sent: Int64 = 0, end: Int64 = 0
-  private var progressAt: Int64 = 0, resend = Link.resendAfter
+  private var progressAt: Int64 = 0, movedAt: Int64 = 0
   // Empfangen
   var got: Int64 = 0
   private var head: Bytes = [], need = -1, body: Bytes = []
   private var unacked = 0, frames = 0, nakFor: Int64 = -1, nakAt: Int64 = 0, frameSecond: Int64 = 0
 
   private var heardAt: Int64, pingAt: Int64 = 0, helloAt: Int64
-  private var helloDue: Bool, ackDue = false, nakDue = false, pingDue = false, pongDue = false, wantDue = false
+  private var helloDue: Bool, ackDue = false, nakDue = false, pingDue = false, pongDue = false, wantDue = false, slowDue = false
 
   /// - Parameters:
   ///   - nonce: 8 zufällige Byte
@@ -80,6 +84,7 @@ final class Link {
     if data.isEmpty || data.count > Link.maxFrame { return done("Der Rahmen ist leer oder zu groß.") }
     if queue.count >= Link.maxFrames || end - una + Int64(data.count) > Link.maxWaiting { return done("Es warten zu viele Rahmen.") }
     let o = Out(data: data, start: end, done: done)
+    if queue.isEmpty { movedAt = clock() }
     queue.append(o); end = o.end
     if !heavy, end - una >= Link.heavyAt { heavy = true; if !out, fast == nil { wantDue = true }; owner?.load(true) }
     pump()
@@ -88,27 +93,40 @@ final class Link {
   /// Der Weg ist für das nächste Paket frei.
   func sent(_ t: Transport) { t.free = true; pump() }
 
-  private var active: Transport? { fast ?? base }
+  /// Nur Großes nimmt den schnellen Weg. Alles andere bleibt auf dem Grundweg, denn der schnelle kann unbemerkt tot sein.
+  private var rushing: Bool { heavy && fast != nil }
 
   private func pump() {
     if pumping { return }
     pumping = true
     defer { pumping = false }
-    while let t = active, t.free, let p = packet(t) {
-      t.free = false; t.since = clock()
-      t.send(p)
+    while true {
+      var way = base, p = base.free ? control() : nil
+      if p == nil {
+        if rushing, let fast { way = fast }
+        if way.free { p = data(way) }
+      }
+      guard let p else { return }
+      way.free = false; way.since = clock()
+      way.send(p)
     }
   }
 
-  private func packet(_ t: Transport) -> Bytes? {
+  private func control() -> Bytes? {
     if bye { bye = false; return [Link.BYE] }
     if isClosed { return nil }
     if helloDue { helloDue = false; helloAt = clock(); return hello }
     if !isUp { return nil }
+    if slowDue { slowDue = false; return [Link.SLOW] }
     if nakDue || ackDue { let type = nakDue ? Link.NAK : Link.ACK; nakDue = false; ackDue = false; unacked = 0; return Link.numbered(type, got) }
     if pongDue { pongDue = false; return [Link.PONG] }
     if pingDue { pingDue = false; return [Link.PING] }
     if wantDue { wantDue = false; return [Link.WANT] }
+    return nil
+  }
+
+  private func data(_ t: Transport) -> Bytes? {
+    if !isUp || isClosed { return nil }
     let n = Int(min(min(end, una + (t.fast ? Link.fastWindow : Link.window)) - next, Int64(max(t.max, Link.minPacket) - Link.dataHead)))
     if n <= 0 { return nil }
     if next == una { progressAt = clock() }
@@ -146,6 +164,7 @@ final class Link {
     case Link.BYE: return close("Die Gegenseite hat aufgelegt.", polite: false)
     case Link.PING: pongDue = true
     case Link.WANT: if isUp, out { owner?.load(true) }
+    case Link.SLOW: if isUp, fast != nil { slow(tell: false) }
     case Link.DATA: if isUp, p.count > Link.dataHead { data(t, p, now) }
     case Link.ACK, Link.NAK: if isUp, p.count >= Link.dataHead { acked(Link.near(una, p), gap: type == Link.NAK, now) }
     default: break // PONG zählt nur als Lebenszeichen, Unbekanntes stammt von neueren Fassungen
@@ -159,7 +178,7 @@ final class Link {
     if !out { helloDue = true }
     if isUp { return }
     peerHello = Bytes(p.prefix(12))
-    isUp = true
+    isUp = true; movedAt = clock()
     if !out { pump() } // erst zurückgrüßen, dann Daten
     owner?.up()
   }
@@ -205,7 +224,7 @@ final class Link {
 
   private func acked(_ pos: Int64, gap: Bool, _ now: Int64) {
     if pos < una || pos > sent { return } // veraltet oder erfunden
-    if pos > una { una = pos; progressAt = now; resend = Link.resendAfter; next = max(next, una) }
+    if pos > una { una = pos; progressAt = now; movedAt = now; next = max(next, una) }
     if gap { next = una }
     while let o = queue.first, o.end <= una { queue.removeFirst(); o.done(nil) }
     if heavy, queue.isEmpty, !isClosed { heavy = false; owner?.load(false) }
@@ -213,13 +232,22 @@ final class Link {
 
   // MARK: Wege und Zeit
 
-  /// Schneller Weg steht: ab jetzt darüber senden.
-  func attachFast(_ t: Transport) { if isClosed { return }; fast = t; pump() }
+  /// Schneller Weg steht: ab jetzt geht Großes darüber.
+  func attachFast(_ t: Transport) { if isClosed { return }; fast = t; movedAt = clock(); pump() }
 
   /// Ein Weg ist weg. Der schnelle ist ersetzbar, der Grundweg nicht.
   func detach(_ t: Transport) {
     if isClosed { return }
-    if t === fast { fast = nil; next = una; pump() } else if t === base { close("Die Verbindung ist abgerissen.", polite: false) }
+    if t === fast { slow(tell: true) } else if t === base { close("Die Verbindung ist abgerissen.", polite: false) }
+  }
+
+  /// Zurück auf den Grundweg.
+  /// - Parameter tell: Gegenseite Bescheid geben, sie merkt es sonst vielleicht nicht
+  private func slow(tell: Bool) {
+    let old = fast
+    fast = nil; next = una; movedAt = clock(); slowDue = tell
+    old?.drop()
+    pump()
   }
 
   /// Etwa jede Sekunde aufrufen.
@@ -227,10 +255,13 @@ final class Link {
     if isClosed { return }
     let now = clock()
     if now - heardAt > Link.deadAfter { return close("Die Gegenseite antwortet nicht mehr.", polite: true) }
-    if let t = active, !t.free, now - t.since > Link.stuckAfter { return detach(t) }
+    if let f = fast, (!f.free && now - f.since >= Link.fastStall) || (rushing && now - movedAt >= Link.fastStall) { return slow(tell: true) }
+    if !base.free, now - base.since >= Link.stall { return detach(base) }
+    if isUp, !rushing, !queue.isEmpty, now - movedAt >= Link.stall { return close("Es kommt nichts mehr an.", polite: true) }
+    if unacked > 0 { ackDue = true } // auch Angefangenes bestätigen, damit drüben Fortschritt zu sehen ist
     if !isUp { if out, now - helloAt >= Link.helloEvery { helloDue = true } } else {
       if now - heardAt >= Link.pingAfter, now - pingAt >= Link.pingAfter / 2 { pingAt = now; pingDue = true }
-      if next > una, now - progressAt > resend { next = una; progressAt = now; resend = min(resend * 2, Link.resendMax) }
+      if next > una, now - progressAt >= Link.resendAfter { next = una; progressAt = now }
     }
     pump()
   }

@@ -29,7 +29,7 @@ export function render(root, _params, ctx) {
 
   root.append(topBar(ctx, t('Dafür brenne ich')), page(
     mine.el,
-    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide zugewinkt habt.'))),
+    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide zugewunken habt.'))),
     pickers.map(p => p.el)));
   const off = [live(ctx, ['settings'], refresh), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };

@@ -16,7 +16,7 @@ import org.accanto.link.Transport;
 @SuppressLint("MissingPermission")
 @SuppressWarnings("deprecation") // vor Android 13 gibt es nur die alten Aufrufe
 final class Central extends Transport {
-  private static final long CONNECT_TIME = 7_000, STEP_TIME = 4_000;
+  private static final long CONNECT_TIME = 4_000, STEP_TIME = 4_000;
 
   final BluetoothDevice device;
   private final Radio radio;

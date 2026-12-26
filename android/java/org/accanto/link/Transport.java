@@ -11,4 +11,6 @@ public abstract class Transport {
   public boolean fast() { return false; }
   /** Schickt ein Paket; danach muss genau einmal {@link Link#sent} oder {@link Link#detach} folgen. */
   public abstract void send(byte[] packet);
+  /** Die Verbindung nutzt diesen Weg nicht mehr. */
+  public void drop() {}
 }

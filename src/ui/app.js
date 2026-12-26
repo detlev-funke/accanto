@@ -116,7 +116,7 @@ async function startNative(native) {
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type !== 'sparked') return;
     if (native.visible && !document.hidden) return fire.celebrate(ctx, e);
-    native.notify(e.conv, t('Ihr habt euch gefunden'), t('{name} hat dir auch zugewinkt.', { name: m.displayName(e.conv) }), `chat/${e.conv}`).catch(() => {});
+    native.notify(e.conv, t('Ihr habt euch gefunden'), t('{name} hat dir auch zugewunken.', { name: m.displayName(e.conv) }), `chat/${e.conv}`).catch(() => {});
   });
   await native.ready();
   await m.useRadio(native.radio);

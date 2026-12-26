@@ -256,7 +256,7 @@ public final class LinkTest {
 
     test("hängender Funkauftrag fällt auf", () -> {
       Pair p = new Pair(new World(), 244, 244, 13).open();
-      p.ab.stuck = true; Outcome o = new Outcome(); p.a.link.send(new byte[10], o); p.w.run(12_500);
+      p.ab.stuck = true; Outcome o = new Outcome(); p.a.link.send(new byte[10], o); p.w.run(8_000);
       check(p.a.closes == 1 && o.error != null, "hängt");
     });
 
@@ -283,6 +283,31 @@ public final class LinkTest {
       Pair p = new Pair(new World(), 244, 244, 16).open(); Wire[] f = p.fast(60);
       f[0].stuck = true; Outcome o = new Outcome(); p.a.link.send(bytes(5000, 1), o); p.w.run(20_000);
       check(o.ok() && p.a.closes == 0, "nicht zurückgefallen");
+    });
+
+    // So auf echten Handys gesehen (S24 Ultra und S20, WLAN aus): Der schnelle Weg endet nur auf einer Seite, die andere schreibt weiter hinein, ohne dass etwas ankommt.
+    test("schneller Weg endet nur auf einer Seite: Die andere stockt nicht", () -> {
+      for (int way = 0; way < 2; way++) {
+        Pair p = new Pair(new World(), 244, 244, 30 + way).open(); Wire[] f = p.fast(70 + way); exchange(p, 3000, 500);
+        Side here = way == 0 ? p.a : p.b, there = way == 0 ? p.b : p.a; int had = here.got.size();
+        f[0].loss = f[1].loss = 1; here.link.detach(f[way]); p.w.run(300);
+        Outcome o = new Outcome(), big = new Outcome(); there.link.send(bytes(200, 1), o); p.w.run(200); check(o.ok() && here.got.size() == had + 1, "stockt");
+        there.link.send(bytes(20_000, 1), big); p.w.run(1500); check(big.ok() && !there.link.isFast(), "Großes stockt"); exchange(p, 3000, 300, 4000);
+      }
+    });
+    test("schneller Weg verschluckt alles, ohne dass es jemand merkt: weiter in unter 5 s", () -> {
+      for (int way = 0; way < 3; way++) {
+        Pair p = new Pair(new World(), 244, 244, 40 + way).open(); Wire[] f = p.fast(80 + way); exchange(p, 3000, 500);
+        if (way != 1) f[0].loss = 1; if (way != 0) f[1].loss = 1;
+        exchange(p, 200, 300); exchange(p, 4900, 20_000);
+      }
+    });
+    test("schneller Weg klemmt beim Schreiben: weiter in unter 5 s", () -> {
+      Pair p = new Pair(new World(), 244, 244, 45).open(); Wire[] f = p.fast(90); f[1].stuck = true; exchange(p, 200, 300); exchange(p, 4900, 20_000);
+    });
+    test("Grundweg verschluckt eine Richtung: nach spätestens 8 s zu, damit neu verbunden wird", () -> {
+      Pair p = new Pair(new World(), 244, 244, 46).open(); p.ba.loss = 1; Outcome o = new Outcome(); p.b.link.send(bytes(200, 1), o); p.w.run(8000);
+      check(p.b.closes == 1 && o.calls == 1 && o.error != null, "hängt noch");
     });
 
     test("Ausweis für den schnellen Weg gilt nur für die eigene Verbindung", () -> {

@@ -15,10 +15,13 @@ import java.util.function.LongSupplier;
 public final class Link {
   public static final int MAX_FRAME = 256 * 1024, MAX_WAITING = 4 * 1024 * 1024, MAX_FRAMES = 256;
   public static final int MIN_PACKET = 20;
-  public static final byte HELLO = 1, DATA = 2, ACK = 3, NAK = 4, PING = 5, PONG = 6, WANT = 7, BYE = 8, JOIN = 9;
+  public static final byte HELLO = 1, DATA = 2, ACK = 3, NAK = 4, PING = 5, PONG = 6, WANT = 7, BYE = 8, JOIN = 9, SLOW = 10;
   static final int VERSION = 1, DATA_HEAD = 5, HEAVY = 8 * 1024, FRAMES_PER_SECOND = 1000;
   static final int WINDOW = 8 * 1024, FAST_WINDOW = 64 * 1024; // unbestätigt unterwegs; der Empfänger bestätigt je Viertel
-  static final long PING_AFTER = 8_000, DEAD_AFTER = 25_000, STUCK_AFTER = 10_000, HELLO_EVERY = 2_000, RESEND = 5_000, RESEND_MAX = 20_000;
+  static final long PING_AFTER = 8_000, DEAD_AFTER = 25_000, HELLO_EVERY = 2_000, RESEND = 2_000;
+
+  /** Ohne jede Bestätigung: so lange gilt der schnelle Weg noch als lebendig, so lange der Grundweg. Funk kann in einer Richtung lautlos verstummen. */
+  static final long FAST_STALL = 2_000, STALL = 6_000; // reicht für zwei Wiederholungen
 
   public interface Owner {
     void up();
@@ -46,7 +49,7 @@ public final class Link {
 
   // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle
   private final ArrayDeque<Out> queue = new ArrayDeque<>();
-  private long una, next, sent, end, progressAt, resend = RESEND;
+  private long una, next, sent, end, progressAt, movedAt;
   // Empfangen
   private final byte[] head = new byte[4];
   private int headLen, need = -1, have, unacked, frames;
@@ -54,7 +57,7 @@ public final class Link {
   private long got, nakFor = -1, nakAt, frameSecond;
 
   private long heardAt, pingAt, helloAt;
-  private boolean helloDue, ackDue, nakDue, pingDue, pongDue, wantDue;
+  private boolean helloDue, ackDue, nakDue, pingDue, pongDue, wantDue, slowDue;
 
   /** @param nonce 8 zufällige Byte @param psm L2CAP-Kanal, auf dem wir annehmen, 0 = keiner */
   public Link(boolean out, byte[] nonce, int psm, Transport base, Owner owner, LongSupplier clock) {
@@ -88,6 +91,7 @@ public final class Link {
     if (data.length == 0 || data.length > MAX_FRAME) { done.done("Der Rahmen ist leer oder zu groß."); return; }
     if (queue.size() >= MAX_FRAMES || end - una + data.length > MAX_WAITING) { done.done("Es warten zu viele Rahmen."); return; }
     Out o = new Out(data, end, done);
+    if (queue.isEmpty()) movedAt = clock.getAsLong();
     queue.add(o); end = o.end;
     if (!heavy && end - una >= HEAVY) { heavy = true; if (!out && fast == null) wantDue = true; owner.load(true); }
     pump();
@@ -96,32 +100,41 @@ public final class Link {
   /** Der Weg ist für das nächste Paket frei. */
   public void sent(Transport t) { t.free = true; pump(); }
 
-  private Transport active() { return fast != null ? fast : base; }
+  /** Nur Großes nimmt den schnellen Weg. Alles andere bleibt auf dem Grundweg, denn der schnelle kann unbemerkt tot sein. */
+  private boolean rushing() { return heavy && fast != null; }
 
   private void pump() {
     if (pumping) return;
     pumping = true;
     try {
       for (;;) {
-        Transport t = active();
-        if (t == null || !t.free) return;
-        byte[] p = packet(t);
-        if (p == null) return;
+        Transport t = base;
+        byte[] p = t.free ? control() : null;
+        if (p == null) {
+          t = rushing() ? fast : base;
+          if (!t.free || (p = data(t)) == null) return;
+        }
         t.free = false; t.since = clock.getAsLong();
         t.send(p);
       }
     } finally { pumping = false; }
   }
 
-  private byte[] packet(Transport t) {
+  private byte[] control() {
     if (bye) { bye = false; return new byte[]{BYE}; }
     if (closed) return null;
     if (helloDue) { helloDue = false; helloAt = clock.getAsLong(); return hello; }
     if (!up) return null;
+    if (slowDue) { slowDue = false; return new byte[]{SLOW}; }
     if (nakDue || ackDue) { byte type = nakDue ? NAK : ACK; nakDue = ackDue = false; unacked = 0; return numbered(type, got, 0); }
     if (pongDue) { pongDue = false; return new byte[]{PONG}; }
     if (pingDue) { pingDue = false; return new byte[]{PING}; }
     if (wantDue) { wantDue = false; return new byte[]{WANT}; }
+    return null;
+  }
+
+  private byte[] data(Transport t) {
+    if (!up || closed) return null;
     int n = (int) Math.min(Math.min(end, una + (t.fast() ? FAST_WINDOW : WINDOW)) - next, Math.max(t.max(), MIN_PACKET) - DATA_HEAD);
     if (n <= 0) return null;
     if (next == una) progressAt = clock.getAsLong();
@@ -163,6 +176,7 @@ public final class Link {
       case BYE: close("Die Gegenseite hat aufgelegt.", false); return;
       case PING: pongDue = true; break;
       case WANT: if (up && out) owner.load(true); break;
+      case SLOW: if (up && fast != null) slow(false); break;
       case DATA: if (up && p.length > DATA_HEAD) data(t, p, now); break;
       case ACK: case NAK: if (up && p.length >= DATA_HEAD) acked(near(una, p), p[0] == NAK, now); break;
       default: // PONG zählt nur als Lebenszeichen, Unbekanntes stammt von neueren Fassungen
@@ -176,7 +190,7 @@ public final class Link {
     if (!out) helloDue = true;
     if (up) return;
     peerHello = Arrays.copyOf(p, 12);
-    up = true;
+    up = true; movedAt = clock.getAsLong();
     if (!out) pump(); // erst zurückgrüßen, dann Daten
     owner.up();
   }
@@ -223,7 +237,7 @@ public final class Link {
 
   private void acked(long pos, boolean gap, long now) {
     if (pos < una || pos > sent) return; // veraltet oder erfunden
-    if (pos > una) { una = pos; progressAt = now; resend = RESEND; next = Math.max(next, una); }
+    if (pos > una) { una = pos; progressAt = movedAt = now; next = Math.max(next, una); }
     if (gap) next = una;
     while (!queue.isEmpty() && queue.peek().end <= una) queue.poll().done.done(null);
     if (heavy && queue.isEmpty() && !closed) { heavy = false; owner.load(false); }
@@ -231,13 +245,21 @@ public final class Link {
 
   // ---- Wege und Zeit ----
 
-  /** Schneller Weg steht: ab jetzt darüber senden. */
-  public void attachFast(Transport t) { if (closed) return; fast = t; pump(); }
+  /** Schneller Weg steht: ab jetzt geht Großes darüber. */
+  public void attachFast(Transport t) { if (closed) return; fast = t; movedAt = clock.getAsLong(); pump(); }
 
   /** Ein Weg ist weg. Der schnelle ist ersetzbar, der Grundweg nicht. */
   public void detach(Transport t) {
     if (closed) return;
-    if (t == fast) { fast = null; next = una; pump(); } else if (t == base) close("Die Verbindung ist abgerissen.", false);
+    if (t == fast) slow(true); else if (t == base) close("Die Verbindung ist abgerissen.", false);
+  }
+
+  /** Zurück auf den Grundweg. @param tell Gegenseite Bescheid geben, sie merkt es sonst vielleicht nicht */
+  private void slow(boolean tell) {
+    Transport old = fast;
+    fast = null; next = una; movedAt = clock.getAsLong(); slowDue = tell;
+    old.drop();
+    pump();
   }
 
   /** Etwa jede Sekunde aufrufen. */
@@ -245,12 +267,14 @@ public final class Link {
     if (closed) return;
     long now = clock.getAsLong();
     if (now - heardAt > DEAD_AFTER) { close("Die Gegenseite antwortet nicht mehr.", true); return; }
-    Transport t = active();
-    if (t != null && !t.free && now - t.since > STUCK_AFTER) { detach(t); return; }
+    if (fast != null && (!fast.free && now - fast.since >= FAST_STALL || rushing() && now - movedAt >= FAST_STALL)) { slow(true); return; }
+    if (!base.free && now - base.since >= STALL) { detach(base); return; }
+    if (up && !rushing() && !queue.isEmpty() && now - movedAt >= STALL) { close("Es kommt nichts mehr an.", true); return; }
+    if (unacked > 0) ackDue = true; // auch Angefangenes bestätigen, damit drüben Fortschritt zu sehen ist
     if (!up) { if (out && now - helloAt >= HELLO_EVERY) helloDue = true; }
     else {
       if (now - heardAt >= PING_AFTER && now - pingAt >= PING_AFTER / 2) { pingAt = now; pingDue = true; }
-      if (next > una && now - progressAt > resend) { next = una; progressAt = now; resend = Math.min(resend * 2, RESEND_MAX); }
+      if (next > una && now - progressAt >= RESEND) { next = una; progressAt = now; }
     }
     pump();
   }

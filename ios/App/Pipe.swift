@@ -23,6 +23,7 @@ import CoreBluetooth
     for s in [input, output] as [Stream?] { s?.delegate = self; s?.schedule(in: .main, forMode: .common); s?.open() }
   }
 
+  func drop() { close() }
   func send(_ p: Bytes) { outbox += PacketStream.wrap(p); sending = true; flush() }
 
   private func flush() {
