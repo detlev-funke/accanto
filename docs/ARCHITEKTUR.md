@@ -45,7 +45,9 @@ Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschw
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays, an einzelne Kontakte auch `likes`: wofür ich brenne, höchstens 24 kB),
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
-1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk).
+1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort.
+
+**Entfernung** (`geo.js` `region`, `src/ui/area.js`): Je Kontakt einschaltbar und nur von diesem Gerät geht die Mitte eines etwa 11 km großen Feldes an diese Person (Kind 1022, leer = beendet). Den genauen Standort behält die App nicht. Geortet wird ohne GPS, nur bei sichtbarer App und höchstens alle 30 Minuten; gesendet, wenn sich das Feld ändert oder nach 20 Stunden. Nach 7 Tagen verfällt der Ort. An der Feldgrenze bleibt er beim alten Feld, sonst verriete das Springen die genaue Lage. Wer nur empfängt, vergleicht auf dem eigenen Gerät.
 
 **Quittungen** (Kind 1015, Inhalt `1` angekommen, `2` gelesen) nennen bis zu 100 Nachrichten per `e` und werden gebündelt verschickt. Dieselben Quittungen sagen auch den eigenen Geräten, was gelesen ist. Ohne Lesebestätigung steht „gelesen“ nur in den eigenen Notizen (mit `c` = Gespräch, `still`), und zwar für immer: Was still gelesen wurde, wird auch später nicht verraten. Die Einstellung gilt auf allen eigenen Geräten. Anfragen, nicht angenommene Gruppen und Gruppen über 20 Mitglieder bekommen keine.
 
@@ -119,7 +121,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `edit(id, {text, style})`, `remove(id, {everyone})`, `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
 `search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
-`offerSwap(conv, an)`, `setSaved(id, name)`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
+`offerSwap(conv, an)`, `shareArea(id, an)`, `sharesArea(id)`, `wantsArea()`, `setArea(ort)`, `distanceTo(id)` (`{at, distance: Meter oder null}` oder null), `setSaved(id, name)`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
 `message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `find` (`{conv}`), `fire`, `sparked` (`{conv, warm: [Text], cold: [Text], on}`, beide haben gewunken; on: Bluetooth-Chat wurde dabei eingeschaltet), `swap` (`{conv}`, möchte austauschen), `moved` (`{from, to}`, aus der Bekanntschaft ist ein Kontakt geworden; `m.movedTo(id)`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.

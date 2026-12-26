@@ -5,6 +5,7 @@ import * as blossom from './blossom.js';
 import * as channel from './channel.js';
 import { Finder, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
+import { distance, isPlace, region } from './geo.js';
 import { Near } from './near.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
@@ -18,12 +19,12 @@ import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021;
+const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022;
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
@@ -38,6 +39,7 @@ const tagValue = (tags, name) => tags.find(t => t[0] === name)?.[1];
 const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';
 const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
+const AREA_AGAIN = DAY * 5 / 6, AREA_OLD = 7 * DAY; // groben Ort auch unverändert auffrischen; so lange gilt er
 const MAX_LIKES = 24_000; // Byte; muss mit allen Hüllen in eine Nachricht passen
 const shown = ({ title, why, topic }) => ({ title, why, topic });
 const cleanLikes = list => list.slice(0, 500).map(x => ({ title: printable(x?.title).trim().slice(0, 80), why: printable(x?.why ?? '').trim().slice(0, 300), topic: cleanInterests([x?.topic].filter(Boolean), 1)[0] })).filter(x => x.title && x.topic);
@@ -51,7 +53,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #getting = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #sk = null; #vault = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -63,7 +65,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0;
+    this.typers = new Map(); this.typed = new Map(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -79,7 +81,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
-    this.blobs = (await this.#kv('blobs')) ?? []; await this.#tidyNear();
+    this.area = (await this.#kv('area')) ?? null; this.blobs = (await this.#kv('blobs')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -120,7 +122,7 @@ export class Messenger extends EventTarget {
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear();
+    this.stopped = true; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -239,6 +241,7 @@ export class Messenger extends EventTarget {
   }
   async #keep(table, row) {
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
+    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region)) row = { ...row, _area: undefined, _region: undefined }; // nach dem Wiederverbinden beginnt das Teilen nicht von selbst
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // Erst trennen, dann Feuerschlüssel und Funkkennung wechseln: Über die alte Verbindung erführe die Person die neue Kennung.
@@ -704,6 +707,7 @@ export class Messenger extends EventTarget {
     if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
     if (mine) return; // den Rest gleicht die Ablage ab
     if (kind === SWAP && !group) return this.#onSwap(event, conv);
+    if (kind === AREA && !group) return this.#onArea(event, conv);
     if (kind === INTRO) return this.#onIntro(event, { conv, group });
     if (kind === GROUP && !group) return this.#onGroup(event);
     if (kind === OFFER && group) return this.#onOffer(event);
@@ -849,6 +853,44 @@ export class Messenger extends EventTarget {
   openFind(conv) { return this.#list(conv).filter(m => m.type === 'find' && !m.deleted && !m.gone && m.until > nostr.now() + 60).sort((a, b) => b.until - a.until)[0]; }
   stopFind(conv) { this.#finder?.stop(conv); }
   /** Mein Ort { lat, lon, acc } oder null; gilt für alle Gespräche, in denen ich teile. */
+  // --- Entfernung: Mein grober Ort (geo.js, region) geht nur an Kontakte, bei denen ich es eingeschaltet habe, und nur von diesem Gerät ---
+  sharesArea(pubkey) { return this.isContact(pubkey) && !!this.contact(pubkey)._area; }
+  async shareArea(pubkey, on) {
+    if (!this.isContact(pubkey) || this.nearOnly(pubkey)) throw new Error('Das geht erst, wenn ihr eure Nostr-Kontakte ausgetauscht habt');
+    if (on === this.sharesArea(pubkey)) return;
+    await this.#keep('contacts', { ...this.contact(pubkey), _area: on ? { at: 0 } : undefined });
+    if (on) await this.#sendArea(pubkey); else await this.#postArea(pubkey, '');
+  }
+  /** Braucht die App gerade meinen groben Ort? */
+  wantsArea() { return !!this.me && this.contacts().some(c => c._area || (this.settings.distance && this.#regionOf(c))); }
+  /** Genauer Standort hinein, behalten wird nur das grobe Feld. */
+  async setArea(fix) {
+    if (!isPlace(fix) || !this.wantsArea()) return;
+    this.area = { ...region(fix, this.area), at: nostr.now() }; await this.#setKv('area', this.area);
+    for (const c of this.contacts()) if (c._area) await this.#sendArea(c.id);
+    this.#emit('contacts');
+  }
+  async #sendArea(pubkey) {
+    const row = this.contact(pubkey), { lat, lon, at } = this.area ?? {}, now = nostr.now();
+    if (!row?._area || !at || (row._area.lat === lat && row._area.lon === lon && now - row._area.at < AREA_AGAIN)) return;
+    await this.#keep('contacts', { ...row, _area: { lat, lon, at: now } });
+    await this.#postArea(pubkey, JSON.stringify({ lat, lon }));
+  }
+  async #postArea(conv, content) {
+    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === AREA) await this.#drop(id); // überholt
+    await this.#dispatch(conv, { kind: AREA, content, created_at: this.#introTime() });
+  }
+  async #onArea({ content, created_at }, conv) {
+    const row = this.contact(conv), at = Math.min(created_at, nostr.now() + 60), x = parse(content);
+    if (row?.status !== 'contact' || at <= (row._region?.at ?? 0)) return;
+    await this.#keep('contacts', { ...row, _region: { at, ...(isPlace(x) && region(x)) } });
+  }
+  #regionOf(row) { return isPlace(row?._region) && row._region.at > nostr.now() - AREA_OLD ? row._region : null; }
+  /** null: Die Person teilt nichts mit mir. distance null: Mein eigener Ort fehlt. at: Stand der Person */
+  distanceTo(pubkey) {
+    const theirs = this.isContact(pubkey) && this.#regionOf(this.contact(pubkey)), mine = this.area?.at > nostr.now() - DAY && this.wantsArea() ? this.area : null;
+    return theirs ? { at: theirs.at, distance: mine ? distance(mine, theirs) : null } : null;
+  }
   setPlace(fix) { this.#finder?.place(fix); }
 
   // --- Spiele: Die Einladung ist eine Nachricht, jeder Zug eine Nachricht dazu ---
@@ -1220,7 +1262,8 @@ export class Messenger extends EventTarget {
       if (!this.#lane(link, 'datei', async () => {
         const data = this.blobs.some(b => b.id === head.x) && (await this.store.get('blobs', head.x))?.data, n = data ? Math.ceil(data.length / PART) : 0;
         if (!n) return none();
-        for (let i = 0; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
+        const from = Number.isInteger(head.from) && head.from > 0 && head.from < n ? head.from : 0;
+        for (let i = from; i < n; i++) if (!await this.near?.sendTo(link, { t: 'part', x: head.x, i, n }, data.subarray(i * PART, (i + 1) * PART))) return;
       })) none();
     } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${link} ${head.x}`)?.(head, body);
   }
@@ -1282,16 +1325,20 @@ export class Messenger extends EventTarget {
   #nearGetNow(x, link) {
     if (!this.near?.peers().some(l => l.link === link)) return Promise.reject(blossom.passing(new Error(NOT_NEAR)));
     return new Promise((resolve, reject) => {
-      const key = `${link} ${x}`, parts = [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = 0, timer;
-      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => end(reject, blossom.passing(new Error(torn))), 30_000); timer.unref?.(); };
+      const key = `${link} ${x}`, parts = this.#halves.get(x) ?? [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = parts.reduce((n, p) => n + p.length, 0), timer;
+      this.#halves.delete(x);
+      const keep = () => { if (!parts.length || size > MAX_BLOB / 10) return; this.#halves.set(x, parts); if (this.#halves.size > 3) this.#halves.delete(this.#halves.keys().next().value); }; // nach einem Abriss dort weitermachen
+      const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => { keep(); end(reject, blossom.passing(new Error(torn))); }, 30_000); timer.unref?.(); };
       this.#fetches.set(key, (head, body) => {
+        if (!head) keep();
         if (!head || head.t === 'none') return end(reject, head ? new Error('Die Datei ist auch in der Nähe nicht mehr da') : blossom.passing(new Error(torn)));
+        if (head.i === 0 && parts.length) { parts.length = 0; size = 0; }
         size += body.length;
         if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('Die Übertragung in der Nähe ist fehlerhaft'));
         parts.push(body); wait();
         if (parts.length === head.n) end(resolve, concatBytes(...parts));
       });
-      wait(); this.near.sendTo(link, { t: 'get', x });
+      wait(); this.near.sendTo(link, { t: 'get', x, ...(parts.length && { from: parts.length }) });
     });
   }
 
@@ -1469,8 +1516,8 @@ export class Messenger extends EventTarget {
     const ways = [() => blossom.download(msg.file), () => this.#nearFetch(msg)];
     if (![...this.relayMap.values()].some(r => r.connected)) ways.reverse();
     let last;
-    for (const way of ways) try { return await way(); } catch (e) { last = way === ways[0] || e.message !== NOT_NEAR ? e : last; }
-    throw last;
+    for (const way of ways) try { return await way(); } catch (e) { if (!last || (e.message !== NOT_NEAR && !(last.passing && last.message !== NOT_NEAR))) last = e; } // ein Abriss in der Nähe sagt mehr als „nicht auf dem Server“
+    throw msg.ts > nostr.now() - DAY ? blossom.passing(last) : last; // frisch verschickt: Vielleicht lädt die andere Seite sie gerade noch hoch
   }
   async setSaved(id, name) { const m = this.msgs.get(id); if (m && !m.gone) { m.saved = name; await this.store.put('messages', m); this.#emit('message', { message: m, isNew: false }); } }
 

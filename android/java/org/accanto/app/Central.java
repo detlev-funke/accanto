@@ -17,7 +17,7 @@ import org.accanto.link.Transport;
 @SuppressLint("MissingPermission")
 @SuppressWarnings("deprecation") // vor Android 13 gibt es nur die alten Aufrufe
 final class Central extends Transport {
-  private static final long CONNECT_TIME = 4_000, STEP_TIME = 4_000;
+  private static final long STEP_TIME = 4_000;
 
   final BluetoothDevice device;
   private final Radio radio;
@@ -38,8 +38,9 @@ final class Central extends Transport {
   String address() { return device.getAddress(); }
   @Override public int max() { return Math.min(mtu - 3, 512); }
 
-  void open() {
-    expect(CONNECT_TIME);
+  /** @param patience So lange darf die Gegenseite schweigen. Solange Android verbindet, hört es keine neuen Adressen. */
+  void open(long patience) {
+    expect(patience);
     gatt = device.connectGatt(radio.context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, radio.h);
     if (gatt == null) lost(-3);
   }

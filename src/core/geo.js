@@ -11,3 +11,8 @@ export function bearing(a, b) {
   const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat)), x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
   return (deg(Math.atan2(y, x)) + 360) % 360;
 }
+/** Grober Ort: Mitte eines Feldes von etwa 11 km. An der Grenze bleibt es beim alten Feld, sonst verriete das Springen den genauen Ort. */
+export function region({ lat, lon }, old) {
+  const y = Math.round(lat * 10) / 10, step = 0.1 / Math.max(.1, Math.cos(rad(y))), cell = { lat: Number(y.toFixed(1)), lon: Number(Math.max(-180, Math.min(180, Math.round(lon / step) * step)).toFixed(2)) };
+  return isPlace(old) && distance({ lat, lon }, old) < 10_000 ? { lat: old.lat, lon: old.lon } : cell;
+}

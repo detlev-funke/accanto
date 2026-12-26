@@ -7,12 +7,12 @@ import UIKit
     func place(_ lat: Double, _ lon: Double, _ acc: Double, _ at: Int64)
     func heading(_ deg: Double)
   }
-  private static let maxAge = 10.0
+  private static let maxAge = 10.0, roughAge = 1800.0
 
   private weak var events: Events?
   private let manager = CLLocationManager()
   private var track = Track()
-  private var wanted = false, visible = false, running = false
+  private var wanted = false, visible = false, running = false, rough = false
   private var asked: [Answer<(ok: Bool, blocked: Bool)>] = []
 
   init(events: Events) {
@@ -27,8 +27,10 @@ import UIKit
 
   /// Fragt beim ersten Mal nach dem Recht. blocked: schon früher abgelehnt, iOS fragt nicht noch einmal.
   /// Fehlt das Recht oder ist der Standort aus, geht es los, sobald sich das ändert.
-  func start(_ then: @escaping Answer<(ok: Bool, blocked: Bool)>) {
-    wanted = true
+  /// rough: Der ungefähre Ort genügt, ohne GPS und Kompass.
+  func start(rough: Bool, _ then: @escaping Answer<(ok: Bool, blocked: Bool)>) {
+    wanted = true; self.rough = rough
+    manager.desiredAccuracy = rough ? kCLLocationAccuracyThreeKilometers : kCLLocationAccuracyBest
     Task {
       let on = await Task.detached { CLLocationManager.locationServicesEnabled() }.value // kann dauern, deshalb nebenher
       if !on { return then(.failure(Fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen unter „Datenschutz & Sicherheit“ ein."))) }
@@ -41,7 +43,7 @@ import UIKit
     if permitted, wanted { // sonst inzwischen beendet
       pause(); resume()
       // Mit „ungefährem“ Standort findet man niemanden: für dieses Mal um den genauen bitten
-      if manager.accuracyAuthorization == .reducedAccuracy { manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Freunde") }
+      if !rough, manager.accuracyAuthorization == .reducedAccuracy { manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Freunde") }
     }
     then(.success((permitted, !permitted && !fresh)))
   }
@@ -52,7 +54,7 @@ import UIKit
     if !wanted || !visible || running || !permitted { return }
     running = true; track = Track()
     manager.startUpdatingLocation()
-    if CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
+    if !rough, CLLocationManager.headingAvailable() { manager.startUpdatingHeading() }
   }
   private func pause() {
     if !running { return }
@@ -76,7 +78,7 @@ extension Place: @preconcurrency CLLocationManagerDelegate {
     if permitted { resume() } else { pause() }
   }
   func locationManager(_ m: CLLocationManager, didUpdateLocations all: [CLLocation]) {
-    guard running, let l = all.last, l.horizontalAccuracy >= 0, -l.timestamp.timeIntervalSinceNow < Self.maxAge else { return } // Altes aus dem Speicher
+    guard running, let l = all.last, l.horizontalAccuracy >= 0, -l.timestamp.timeIntervalSinceNow < (rough ? Self.roughAge : Self.maxAge) else { return } // Altes aus dem Speicher
     let acc = max(1, l.horizontalAccuracy)
     if track.fix(l.coordinate.latitude, l.coordinate.longitude, acc, Radio.now()) { events?.place(l.coordinate.latitude, l.coordinate.longitude, acc, Int64(l.timestamp.timeIntervalSince1970 * 1000)) }
   }

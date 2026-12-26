@@ -8,7 +8,7 @@ Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüssel
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich verschlüsselt ab).
 
-**Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte.
+**Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.
 **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
 
 **In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und Menschen in der Nähe finden: Mach dich auf dem Startbildschirm für eine Weile sichtbar, dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am Lagerfeuer.

@@ -90,8 +90,7 @@ const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong',
 
 /** Nachtbild mit kaltem Holz, für alles, was noch nicht brennt. */
 function hero() {
-  const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood,
-    [[16, 34, 3], [80, 26, 1], [82, 60, 5], [9, 70, 0]].map(([x, y, warm]) => h('span', { class: 'fire-sample', vars: { '--x': `${x}%`, '--y': `${y}%` } }, h('span', look({ warm })))));
+  const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood);
   const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); createFire(wood, .8, .3).draw(0, 0); } });
   watch.observe(el);
   return { el, destroy: () => watch.disconnect() };
@@ -109,7 +108,7 @@ function unlit(root, ctx, draw) {
   let shown = '';
   const start = h('button', { class: 'btn primary wide', onclick: guard(async () => { if (await light(ctx)) draw(); }) }, sign('flame'), t('Feuer anzünden')), times = timeChips(ctx, t('So lange brennt es'));
   root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el,
-    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Winkt ihr euch beide zu, werdet ihr Kontakte und könnt euch schreiben.'))),
+    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Winkt ihr euch beide zu, könnt ihr euch über Bluetooth schreiben.'))),
     mine,
     h('section', {}, h('h2', {}, t('Was andere erfahren')), h('ul', { class: 'fire-points' },
       point(icon('user'), t('Deinen Namen nicht'), t('Fremde erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Nur deine Kontakte erkennen dich.')),

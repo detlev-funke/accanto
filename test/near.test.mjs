@@ -41,6 +41,12 @@ describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
     finish(air, a, b);
   });
 
+  test('Reißt der Funk mitten in einem Bild ab, geht es danach dort weiter; auch wenn das Relay noch da ist, wird erneut versucht', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), air = new Air(); await radioOn(air, a, b); await together(a, b); await offline(s, a, b); const bytes = new Uint8Array(900_000).map((_, i) => i * 7 + (i >> 8)), pic = await a.sendFile(toB, { bytes, mime: 'image/png' }), there = await got(b, pic.id);
+    const send = a.near.sendTo.bind(a.near), parts = []; a.near.sendTo = (link, head, body) => { if (head.t === 'part') { parts.push(head.i); if (parts.length === 9) { air.setDown(true); return Promise.resolve(false); } } return send(link, head, body); };
+    const e = await b.fetchFile(there).then(() => null, e => e); assert.ok(e?.passing, 'darf es wieder versuchen'); air.setDown(false); await until(() => b.near.has(fromA), 'wieder da'); parts.length = 9; const n = parts.length; assert.deepEqual(await b.fetchFile(there), bytes); assert.ok(parts[n] >= 7, `weiter bei Teil ${parts[n]}`); assert.equal(parts.at(-1), 13); finish(air, a, b);
+  });
+
   test('Bild ohne Netz verschickt: landet später auf dem Server', async () => {
     const s = await server(), [a, b, toB] = await pair(s), air = new Air(), port = s.port; await radioOn(air, a, b); await together(a, b); await offline(s, a, b); const bytes = randomBytes(5000), pic = await a.sendFile(toB, { bytes, mime: 'image/png' }), there = await got(b, pic.id); air.setDown(true); await until(() => !b.near.has(a.me.pubkey), 'weg');
     await assert.rejects(b.fetchFile(there)); const again = await startServer({ port }); await a.wake(); await until(async () => { a.retry(); return !a.blobs.some(x => x.late); }, 'hochgeladen', 15_000); assert.deepEqual(await b.fetchFile(there), bytes); finish(air, a, b); await again.close();

@@ -354,20 +354,29 @@ final class Radio {
     final List<Result<Integer>> results = new ArrayList<>();
     private Central central;
     private Conn conn;
-    private int tries; private long triedAt;
+    private int tries; private long triedAt, waiting; // waiting: Nummer des Wartens auf ein frisches Signal, 0 = keins
     private boolean over;
     Dial(String id) { this.id = id; }
 
     void attempt() {
       if (over) return;
-      BluetoothDevice d = seen.device(id, now()); // vielleicht inzwischen unter neuer Adresse gesehen
+      // Die gemerkte Adresse kann tot sein. Nach einem Fehlschlag oder wenn sie alt ist, erst das nächste Signal abwarten.
+      long at = seen.at(id), wait = tries > 0 && at <= triedAt ? 4_500 : tries == 0 && now() - at > 3_000 ? 2_500 : 0;
+      if (wait == 0) { call(); return; }
+      long turn = waiting = ++waits;
+      later(wait, () -> { if (waiting == turn) { waiting = 0; call(); } });
+    }
+    private void call() {
+      if (over) return;
+      BluetoothDevice d = seen.device(id, now());
       if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
       tries++; triedAt = Radio.this.now();
       central = new Central(Radio.this, d, this);
-      central.open();
+      central.open(tries < 3 ? 2_500 : 4_000);
     }
-    /** Das Gerät wirbt inzwischen unter neuer Adresse: Die alte nimmt niemand mehr an. */
+    /** Gerade gesehen. Wirbt es inzwischen unter neuer Adresse, nimmt die alte niemand mehr an. */
     void moved(BluetoothDevice now) {
+      if (waiting != 0) { waiting = 0; call(); return; }
       if (over || central == null || !central.connecting() || Radio.this.now() - triedAt < 800 || central.address().equals(now.getAddress())) return;
       Log.i(TAG, "Anwahl " + tries + ": neue Adresse");
       Central old = central; central = null; old.close(true);
@@ -437,7 +446,7 @@ final class Radio {
   /** Jemand wartet auf Antwort: nicht erst beim nächsten Sekundentakt nachsehen. */
   private void soon() { if (tickAt - now() > 500 || tickAt < now()) tickIn(500); } // nicht hinausschieben, sonst käme bei dauerndem Senden nie einer
   private void tickIn(long ms) { h.removeCallbacks(ticking); tickAt = now() + ms; h.postDelayed(ticking, ms); }
-  private long tickAt;
+  private long tickAt, waits;
 
   final class Conn implements Link.Owner {
     final int number = nextLink++;

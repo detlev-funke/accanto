@@ -5,6 +5,7 @@ import { swapTold } from './bond.js';
 import { h, preview, toast } from './dom.js';
 import { startAutoSave } from './files.js';
 import * as add from './add.js';
+import * as area from './area.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
 import * as favorites from './favorites.js';
@@ -94,7 +95,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx);
+  startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();

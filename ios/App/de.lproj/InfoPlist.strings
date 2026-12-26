@@ -2,5 +2,5 @@ NSBluetoothAlwaysUsageDescription = "Accanto findet deine Kontakte in der Nähe 
 NSCameraUsageDescription = "Mit der Kamera scannst du Einladungen und machst Bilder zum Verschicken.";
 NSMicrophoneUsageDescription = "Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst.";
 NSPhotoLibraryUsageDescription = "Accanto legt empfangene Bilder in deine Fotos und zeigt sie von dort. „Eingeschränkter Zugriff“ genügt.";
-NSLocationWhenInUseUsageDescription = "Dein Standort hilft Freunden, dich auf Events zu finden, wenn du ihn teilst. Nur solange Accanto offen ist.";
+NSLocationWhenInUseUsageDescription = "Dein Standort hilft Freunden, dich auf Events zu finden, und zeigt grob, wie weit ihr voneinander entfernt seid, wenn du ihn teilst. Nur solange Accanto offen ist.";
 Freunde = "Mit dem ungefähren Standort lässt sich im Gedränge niemand finden.";

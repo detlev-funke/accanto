@@ -35,7 +35,7 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
   const heard = ({ detail }) => {
     if (!alive()) return ctx.m.removeEventListener('change', heard);
     if (!(detail.type === 'near' && ctx.m.near?.peers().length || detail.type === 'relays' && [...ctx.m.relayMap.values()].some(r => r.connected))) return;
-    ctx.m.removeEventListener('change', heard); setTimeout(() => { if (alive()) fn(); }, 1000);
+    ctx.m.removeEventListener('change', heard); setTimeout(() => { if (alive()) fn(); }, 300);
   };
   ctx.m.addEventListener('change', heard);
 }

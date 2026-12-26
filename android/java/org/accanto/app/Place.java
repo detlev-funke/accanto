@@ -18,13 +18,15 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
+import java.util.List;
 import org.accanto.link.Track;
 
 /** Standort und Blickrichtung, nur solange die Seite sie will und die App zu sehen ist. Ohne Play-Dienste. Alles auf dem Haupt-Thread. */
 @SuppressLint("MissingPermission") // geprüft in permitted(); entzogene Rechte fängt resume() ab
 final class Place implements LocationListener, SensorEventListener {
   static final String[] RIGHTS = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
-  private static final long MAX_AGE = 10_000;
+  static final String[] ROUGH = {Manifest.permission.ACCESS_COARSE_LOCATION};
+  private static final long MAX_AGE = 10_000, ROUGH_AGE = 1_800_000;
 
   interface Events { void place(double lat, double lon, double acc, long at); void heading(double deg); }
 
@@ -33,7 +35,7 @@ final class Place implements LocationListener, SensorEventListener {
   private final LocationManager places;
   private final SensorManager sensors;
   private Track track = new Track();
-  private boolean wanted, visible, running;
+  private boolean wanted, visible, running, rough;
   private float declination; // Missweisung am Ort: magnetisch → geografisch Nord
 
   Place(Context context, Events events) {
@@ -46,7 +48,8 @@ final class Place implements LocationListener, SensorEventListener {
   boolean on() { return places != null && places.isLocationEnabled(); }
 
   /** Fehlt das Recht oder ist der Standort aus, geht es los, sobald die App danach wieder zu sehen ist. */
-  void start() { wanted = true; again(); }
+  /** Dazu reicht bei rough das Funknetz, ohne GPS und Kompass. */
+  void start(boolean rough) { wanted = true; this.rough = rough; again(); }
   void again() { pause(); resume(); }
   void stop() { wanted = false; pause(); }
   void visible(boolean on) { visible = on; if (on) resume(); else pause(); }
@@ -55,13 +58,17 @@ final class Place implements LocationListener, SensorEventListener {
     if (!wanted || !visible || running || places == null || !permitted()) return;
     running = true; track = new Track();
     try {
-      for (String p : new String[]{LocationManager.GPS_PROVIDER, "fused"}) {
-        if (!places.getAllProviders().contains(p)) continue;
+      List<String> all = places.getAllProviders();
+      boolean net = rough && (all.contains("fused") || all.contains(LocationManager.NETWORK_PROVIDER));
+      for (String p : net ? new String[]{"fused", LocationManager.NETWORK_PROVIDER} : new String[]{LocationManager.GPS_PROVIDER, "fused"}) {
+        if (!all.contains(p)) continue;
         if (p.equals(LocationManager.GPS_PROVIDER) && context.checkSelfPermission(RIGHTS[0]) != PackageManager.PERMISSION_GRANTED) continue;
+        Location known = rough ? places.getLastKnownLocation(p) : null;
+        if (known != null) { onLocationChanged(known); if (!running) return; }
         places.requestLocationUpdates(p, 2_000, 0, this, Looper.getMainLooper());
       }
     } catch (SecurityException | IllegalArgumentException e) { Log.w("Accanto", "Standort abgelehnt: " + e.getClass().getSimpleName()); }
-    Sensor s = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+    Sensor s = sensors == null || rough ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
     if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
   }
   private void pause() {
@@ -73,7 +80,7 @@ final class Place implements LocationListener, SensorEventListener {
 
   @Override public void onLocationChanged(Location l) {
     long now = SystemClock.elapsedRealtime();
-    if (!running || !l.hasAccuracy() || now - l.getElapsedRealtimeNanos() / 1_000_000 > MAX_AGE) return; // Altes aus dem Speicher
+    if (!running || !l.hasAccuracy() || now - l.getElapsedRealtimeNanos() / 1_000_000 > (rough ? ROUGH_AGE : MAX_AGE)) return; // Altes aus dem Speicher
     if (!track.fix(l.getLatitude(), l.getLongitude(), Math.max(1, l.getAccuracy()), now)) return;
     declination = new GeomagneticField((float) l.getLatitude(), (float) l.getLongitude(), (float) l.getAltitude(), System.currentTimeMillis()).getDeclination();
     events.place(l.getLatitude(), l.getLongitude(), l.getAccuracy(), l.getTime());

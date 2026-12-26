@@ -22,7 +22,7 @@
   <key>NSCameraUsageDescription</key><string>Mit der Kamera scannst du Einladungen und machst Bilder zum Verschicken.</string>
   <key>NSMicrophoneUsageDescription</key><string>Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst.</string>
   <key>NSPhotoLibraryUsageDescription</key><string>Accanto legt empfangene Bilder in deine Fotos und zeigt sie von dort. „Eingeschränkter Zugriff“ genügt.</string>
-  <key>NSLocationWhenInUseUsageDescription</key><string>Dein Standort hilft Freunden, dich auf Events zu finden, wenn du ihn teilst. Nur solange Accanto offen ist.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Dein Standort hilft Freunden, dich auf Events zu finden, und zeigt grob, wie weit ihr voneinander entfernt seid, wenn du ihn teilst. Nur solange Accanto offen ist.</string>
   <key>NSLocationTemporaryUsageDescriptionDictionary</key>
   <dict><key>Freunde</key><string>Mit dem ungefähren Standort lässt sich im Gedränge niemand finden.</string></dict>
 

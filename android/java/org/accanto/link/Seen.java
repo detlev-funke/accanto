@@ -31,5 +31,8 @@ public final class Seen<D> {
     return e == null || now - e.at > KEEP ? null : e.device;
   }
 
+  /** Zuletzt gesehen, 0 = nie */
+  public long at(String id) { Entry<D> e = entries.get(id); return e == null ? 0 : e.at; }
+
   public void clear() { entries.clear(); }
 }

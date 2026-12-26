@@ -1,4 +1,5 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
+import { areaRows, farText } from './area.js';
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { favoriteList } from './favorites.js';
 import { t } from './lang.js';
@@ -18,7 +19,7 @@ export function render(root, { pubkey }, ctx) {
   };
   const draw = () => {
     const to = !m.contact(pubkey) && m.movedTo(pubkey);
-    if (to) return go(`info/${to}`, { replace: true });
+    if (to) return go(`contact/${to}`, { replace: true });
     if (!/^[0-9a-f]{64}$/.test(pubkey) || pubkey === m.me.pubkey || !(m.contact(pubkey) || m.theirName(pubkey))) return root.replaceChildren(topBar(ctx, t('Kontakt')), page(h('div', { class: 'empty' }, h('p', {}, t('Diesen Kontakt gibt es nicht.')))));
     const contact = m.contact(pubkey), status = contact?.status, name = m.displayName(pubkey), profile = m.theirName(pubkey);
     const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: contact?.name ?? '', placeholder: profile || t('Name'), 'aria-label': t('Name bei dir') });
@@ -28,12 +29,14 @@ export function render(root, { pubkey }, ctx) {
       h('div', { class: 'person' }, avatar(pubkey, name), h('h2', {}, name),
         profile && profile !== name && h('p', { class: 'muted small' }, t('Nennt sich „{name}“', { name: profile })),
         status === 'blocked' ? h('p', { class: 'danger small' }, t('Blockiert – Nachrichten kommen nicht an')) : !status && h('p', { class: 'muted small' }, t('Nicht in deinen Kontakten')),
+        farText(m, pubkey) && h('p', { class: 'muted small' }, farText(m, pubkey)),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Nur über Bluetooth, nur auf diesem Gerät. Im Chat könnt ihr die Nostr-Kontakte austauschen.'))),
       (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
       loves(name),
       h('div', { class: 'rows' },
+        status === 'contact' && !m.nearOnly(pubkey) && areaRows(ctx, pubkey, name),
         !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} bekommt deine Anfrage', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Noch einmal anfragen'), h('span', { class: 'block muted small' }, t('Deine Anfrage ist unterwegs'))] : t('Als Kontakt anfragen')))),
         status === 'blocked'
           ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, t('Nicht mehr blockieren'), h('span', { class: 'block muted small' }, t('Auch Nachrichten aus der Zwischenzeit können dann erscheinen'))))

@@ -210,15 +210,15 @@ final class Shell {
   }
   private void radioAnswer(Radio.Result<Object> r) { radio.refresh(); r.ok(Bridge.json("radio", radio.state(), "blocked", blocked(Radio.permissions()))); }
 
-  void startPlace(Radio.Result<Object> r) {
-    place.start();
-    if (place.permitted()) place(r); else queue(new Question(Place.RIGHTS, null, x -> place(r)));
+  void startPlace(boolean rough, Radio.Result<Object> r) {
+    place.start(rough);
+    if (place.permitted()) place(r); else queue(new Question(rough ? Place.ROUGH : Place.RIGHTS, null, x -> place(r)));
   }
   private void place(Radio.Result<Object> r) {
     boolean ok = place.permitted();
     place.again();
     if (ok && !place.on()) { r.fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Handys ein."); return; }
-    r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.RIGHTS)));
+    r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.ROUGH)));
   }
 
   void permitNotes(Radio.Result<Object> r) {

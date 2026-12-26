@@ -357,6 +357,7 @@ public final class LinkTest {
     test("Sichtungen: gedrosselt, begrenzt, jüngstes Gerät", () -> {
       Seen<String> s = new Seen<>();
       check(s.hit("a", "g1", 0) && !s.hit("a", "g2", 1999) && s.hit("a", "g3", 2000) && "g3".equals(s.device("a", 2000)), "Drosselung");
+      check(s.at("a") == 2000 && s.at("b") == 0, "zuletzt gesehen " + s.at("a"));
       check(s.device("a", 2000 + Seen.KEEP + 1) == null && s.device("b", 0) == null, "Verfall");
       int told = 0; for (int i = 0; i < 10_000; i++) if (s.hit("x" + i, "g", 5000)) told++;
       check(told == Seen.REPORTS && s.device("a", 5000) == null && s.device("x9999", 5000) != null, "Flut: " + told);

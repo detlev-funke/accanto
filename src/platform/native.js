@@ -47,7 +47,8 @@ function createRadio() {
 function createPlace() {
   const place = {
     onfix: null, onheading: null, // ({lat, lon, acc, at}), (Grad)
-    start: () => call('place.start'), stop: () => call('place.stop'),
+    /** rough: Der ungefähre Ort genügt. */
+    start: (rough = false) => call('place.start', { rough }), stop: () => call('place.stop'),
   };
   on('place', ({ lat, lon, acc, at }) => place.onfix?.({ lat, lon, acc, at }));
   on('heading', ({ deg }) => place.onheading?.(deg));

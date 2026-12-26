@@ -9,6 +9,7 @@ export function render(root, { id }, ctx) {
   let token = 0;
   async function draw() {
     const mine = ++token, conv = m.conversation(id);
+    if (!conv && m.movedTo(id)) return ctx.go(`info/${m.movedTo(id)}`, { replace: true });
     if (!conv) return root.replaceChildren(topBar(ctx, t('Info')), page(h('div', { class: 'empty' }, h('p', {}, t('Dieses Gespräch gibt es nicht mehr.')))));
     const [messages, ...counts] = await Promise.all([m.messages(id), ...['image', 'link', 'file', 'audio'].map(type => m.media({ conv: id, type }))]);
     if (mine !== token) return;

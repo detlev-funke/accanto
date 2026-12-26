@@ -182,8 +182,8 @@ export class Near {
     if (this.id > id && !this.#pairing && !besieged && now - x.first < ESCALATE) return;
     if (!this.#within(this.#dialed, DIALS_PER_MINUTE)) return; // ein Gerät mit ständig neuer Kennung soll keinen Akku kosten
     x.busy = true; this.#dials++;
-    const turn = this.id, done = ok => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
-    this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, () => { if (this.on && turn) done(false); });
+    const turn = this.id, done = (ok, unseen) => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (unseen) x.next = now + 1000; else if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
+    this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, e => { if (this.on && turn) done(false, e?.code === 'unseen'); });
   }
   /** Neu anwählen, sobald die Pause um ist, ohne auf das nächste Signal zu warten */
   #retry(id, x, ms) {

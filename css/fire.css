@@ -71,7 +71,7 @@ dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20
 
 /* Vor dem Anzünden */
 .fire-hero { --scale: .8; position: relative; height: clamp(200px, 34dvh, 280px); overflow: hidden; border-radius: 24px; background: #0c0814; } .fire-hero .fire-light { opacity: .45; }
-.fire-hero > .fire-canvas { top: calc(68% - 268px * var(--scale)); } .fire-hero .fire-light { top: 72%; } .fire-sample { position: absolute; left: var(--x); top: var(--y); }
+.fire-hero > .fire-canvas { top: calc(68% - 268px * var(--scale)); } .fire-hero .fire-light { top: 72%; }
 .fire-points { display: grid; gap: 16px; } .fire-points li { display: flex; gap: 14px; } .fire-points .icon { color: var(--brand); margin-top: 1px; }
 .fire-first { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius); background: var(--thread-soft); color: var(--thread); } .fire-first .btn { margin-top: 4px; }
 .fire-screen ~ .footer, .footer .center { text-align: center; } .footer .center { padding-top: 8px; }

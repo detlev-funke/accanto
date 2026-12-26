@@ -1,4 +1,5 @@
 // Chat-Bildschirm: Kopf, Thread-Leiste, Verlauf und Eingabe. Dieselbe Ansicht zeigt den ganzen Chat oder einen Hashtag-Thread.
+import { farText } from './area.js';
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
@@ -159,13 +160,13 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near}`;
+    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far}`;
     if (!force && sig === headSig) return;
     headSig = sig;
     if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
     head.replaceChildren(iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('In der Nähe')) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder')))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('In der Nähe')) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder')))),
       iconBtn('search', t('In diesem Chat suchen'), () => search.open()),
       iconBtn('more', t('Mehr'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },

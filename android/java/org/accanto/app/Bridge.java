@@ -108,7 +108,7 @@ final class Bridge implements Radio.Events, Place.Events {
       case "radio.connect": radio.connect(radioId(a), as("link", r)); break;
       case "radio.send": radio.send(a.getInt("link"), data(a), r); break;
       case "radio.close": radio.close(a.getInt("link"), () -> r.ok(null)); break;
-      case "place.start": ui(r, () -> shell.startPlace(r)); break;
+      case "place.start": ui(r, () -> shell.startPlace(a.optBoolean("rough"), r)); break;
       case "place.stop": ui(r, () -> { shell.place.stop(); r.ok(null); }); break;
       case "gallery.save": {
         String name = a.optString("name"), mime = a.optString("mime");
