@@ -25,7 +25,7 @@ export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
@@ -526,13 +526,18 @@ export class Messenger extends EventTarget {
     return '';
   }
   displayName(pubkey) { return pubkey === this.me?.pubkey ? this.me.name || 'Ich' : this.contact(pubkey)?.name || this.theirName(pubkey) || 'Ohne Namen'; }
+  // Stummschalten: gilt auf allen eigenen Geräten, Nachrichten kommen weiter an
+  mutedUntil(conv) { const until = (this.#group(conv) ?? this.contact(conv))?.muted ?? 0; return until > nostr.now() ? until : 0; }
+  isMuted(conv) { return !!this.mutedUntil(conv); }
+  /** until: Zeitpunkt in Sekunden, 0 hebt es auf */
+  mute(conv, until) { return this.#change(this.#group(conv) ? 'groups' : 'contacts', conv, { muted: Math.max(0, Math.floor(until) || 0) }); }
   renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
   /** Vergessen: Geheimnis und Verlauf weg. Die Person erreicht mich nicht mehr und erfährt nichts davon. */
   async removeContact(pubkey) {
     this.stopFind(pubkey); // solange die anderen mich noch hören
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
-    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null }, { dead });
+    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0 }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
     if (this.rows.likes.has(pubkey)) await this.#change('likes', pubkey, { status: 'gone', items: [] });
   }
@@ -684,7 +689,7 @@ export class Messenger extends EventTarget {
     const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
       id, group: !!group, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
-      last, ts: last ? when(last) : 0, typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.has(id), unread: list.filter(m => m.unread && !m.deleted).length,
+      last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.has(id), unread: list.filter(m => m.unread && !m.deleted).length,
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen
       nearOnly: !!contact?._funk, swap: { mine: !!contact?._funk?.mine, theirs: !!contact?._funk?.theirs }, // siehe offerSwap
@@ -1658,7 +1663,7 @@ export class Messenger extends EventTarget {
     await this.store.put('contacts', this.rows.contacts.get(to));
     for (const [table, x] of moved) if ({ messages: this.msgs, ops: this.ops, outbox: this.outbox, near: this.recent }[table].get(x.id) === x) await (table === 'messages' ? this.#store(x) : this.store.put(table, x));
     await this.store.delete('contacts', from); await this.store.delete('likes', from);
-    await this.#change('contacts', to, { met: true, ...(spark && { spark }), ...(name && !row.name && { name }) });
+    await this.#change('contacts', to, { met: true, ...(old.muted && { muted: old.muted }), ...(spark && { spark }), ...(name && !row.name && { name }) });
     await this.#closeInvites(from);
     // Was bisher nur hier lag, darf jetzt auf einen Server, dann kommt es auch ohne Nähe an.
     const files = new Set(this.#list(to).map(m => m.file?.x)); if (this.blobs.some(b => b.only && files.has(b.id))) { for (const b of this.blobs) if (b.only && files.has(b.id)) { b.late = b.only; delete b.only; } await this.#setKv('blobs', this.blobs); }

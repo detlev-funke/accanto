@@ -4,6 +4,7 @@ import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { favoriteList } from './favorites.js';
 import { t } from './lang.js';
 import { interestName } from './names.js';
+import { muteRow } from './notices.js';
 import { guard, live, page, topBar } from './parts.js';
 
 export function render(root, { pubkey }, ctx) {
@@ -36,6 +37,7 @@ export function render(root, { pubkey }, ctx) {
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
       loves(name),
       h('div', { class: 'rows' },
+        status === 'contact' && muteRow(ctx, pubkey, draw),
         status === 'contact' && !m.nearOnly(pubkey) && areaRows(ctx, pubkey, name),
         !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} bekommt deine Anfrage', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Noch einmal anfragen'), h('span', { class: 'block muted small' }, t('Deine Anfrage ist unterwegs'))] : t('Als Kontakt anfragen')))),
         status === 'blocked'

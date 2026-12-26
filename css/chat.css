@@ -155,3 +155,4 @@
 /* Mitlesezeile: Das Ende, also das gerade Getippte, bleibt sichtbar. */
 .readable { display: flex; justify-content: flex-end; overflow: hidden; margin: 0 16px 6px; color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .readable span { margin-right: auto; }
+.starters { margin-top: 18px; display: grid; gap: 10px; } .starters .tags { justify-content: center; }

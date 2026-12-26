@@ -16,8 +16,8 @@ export function render(root, _params, ctx) {
   const save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
   name.addEventListener('input', () => { save.disabled = !name.value.trim() || name.value.trim() === m.me.name; });
 
-  const toggle = (key, label, hint) => {
-    const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: () => m.setSettings({ [key]: box.checked }).catch(e => toast(t(e.message))) });
+  const toggle = (key, label, hint, also) => {
+    const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: () => m.setSettings({ [key]: box.checked }).then(() => also?.(box.checked)).catch(e => toast(t(e.message))) });
     return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box);
   };
   const quality = platform.QUALITIES.map(q => h('label', { class: 'row pick' },
@@ -31,6 +31,10 @@ export function render(root, _params, ctx) {
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),
     platform.native && section(t('Bluetooth und Hintergrund'), boxes.native),
+    platform.native && section(t('Benachrichtigungen'), h('div', { class: 'rows' },
+      toggle('notes', t('Neues melden'), t('Einzelne Chats kannst du beim Kontakt oder in der Gruppe stummschalten.'), on => on && platform.native.allowNotify()),
+      toggle('noteText', t('Text in der Meldung zeigen'), t('Ausgeschaltet steht dort nur, von wem etwas kam.')),
+      toggle('noteNew', t('Neue Leute in der Nähe'), t('Meldet sich, wenn jemand auftaucht, während du sichtbar bist und die App im Hintergrund läuft.')))),
     section(t('Galerie'), boxes.gallery),
     section(t('Darstellung'), h('div', { class: 'rows' },
       h('button', { class: 'row', onclick: pickLang }, icon('globe'), h('span', { class: 'grow' }, t('Sprache'), h('span', { class: 'block muted small' }, langName()))),

@@ -10,6 +10,7 @@ import { trusted } from './files.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { interestName } from './names.js';
+import { starters } from './starters.js';
 import { plural, typingText, whenSeen } from './parts.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
@@ -109,6 +110,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.'))]
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
         sparkHint(m.contact(conv.id)?.spark),
+        !notes && !conv.group && conv.accepted && starters(m, conv, text => composer?.suggest(text)),
         conv.waiting && h('p', {}, t('{name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.', { name: conv.name }))]);
 
   let size = '';

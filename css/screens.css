@@ -138,3 +138,4 @@ a.btn { text-decoration: none; }
 .searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
 @media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } }
+.muted-bell { color: var(--muted); display: inline-flex; } .muted-bell .icon { width: 16px; height: 16px; } .badge.quiet { background: var(--line); color: var(--ink); }

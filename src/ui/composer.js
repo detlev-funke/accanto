@@ -64,6 +64,12 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (drawerKind) drawer.replaceChildren(kind === 'emoji' ? panel ??= emojiPanel(insert) : styleBar.el);
     if (drawerKind === 'emoji') touch.matches ? field.blur() : drawer.querySelector('input').focus();
   }
+  let idea = '';
+  /** Ein Vorschlag ersetzt nur den vorigen, nie etwas Eigenes. */
+  function suggest(text) {
+    const own = field.value.trim() && field.value !== idea ? `${field.value.trimEnd()} ` : '';
+    field.value = own + text; idea = field.value; grow(); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
+  }
   const insert = emoji => { field.setRangeText(emoji, field.selectionStart, field.selectionEnd, 'end'); grow(); };
 
   // --- Antworten und Bearbeiten ---
@@ -163,7 +169,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   restore(drafts.get(key));
   const mine = writing = () => !!(field.value || replyTo || editing || recorder);
   return {
-    el, reply, edit, addFiles, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
+    el, reply, edit, addFiles, suggest, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {

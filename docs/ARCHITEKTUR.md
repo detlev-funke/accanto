@@ -177,3 +177,9 @@ Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://loc
 
 `sw.js` hält immer eine vollständige Fassung der App vor und sucht bei jedem Öffnen im Hintergrund nach einer neuen; sie gilt ab dem
 nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
+
+### Benachrichtigungen, Stummschalten, Gesprächseinstiege
+- `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.
+- Stumm ist ein Zeitpunkt (`muted`) in der Kontakt- oder Gruppenzeile und gleicht sich deshalb zwischen den eigenen Geräten ab. Nachrichten kommen an und zählen in der Liste, aber nicht im App-Symbol. Die andere Seite erfährt nichts.
+- „Jemand Neues ist in der Nähe“ gibt es nur, solange man selbst sichtbar ist: höchstens alle zehn Minuten und je Person einmal. Funken behalten ihre id auch, wenn die Funkkennung wechselt.
+- `ui/starters.js` schlägt im leeren Chat Sätze zu Gemeinsamem vor. Ein Tipp füllt nur das Eingabefeld, gesendet wird nichts von selbst.

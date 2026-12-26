@@ -1,11 +1,11 @@
 // Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
-import { cut, log } from '../core/trace.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
 import { h, preview, toast } from './dom.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
+import { startNotices } from './notices.js';
 import { startTrail, watchState } from './trail.js';
 import * as add from './add.js';
 import * as area from './area.js';
@@ -76,7 +76,7 @@ function route() {
 }
 
 function updateBadge() {
-  const unread = ctx.m.me ? ctx.m.conversations().filter(c => c.accepted).reduce((n, c) => n + c.unread, 0) : 0;
+  const unread = ctx.m.me ? ctx.m.conversations().filter(c => c.accepted && !c.muted).reduce((n, c) => n + c.unread, 0) : 0;
   document.title = unread ? `(${unread}) Accanto` : 'Accanto';
   unread ? navigator.setAppBadge?.(unread).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
 }
@@ -116,25 +116,13 @@ async function startNative(native) {
   native.on('radio', () => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
-  m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
-    if (type !== 'message') return;
-    await up; // vorher ist nicht klar, ob jemand hinsieht
-    if (!msg.unread || msg.gone || (native.visible && !document.hidden) || !(isNew || msg.game) || !m.conversation(msg.conv)?.accepted) return;
-    const conv = m.conversation(msg.conv), who = m.displayName(msg.from);
-    log('Meldung', () => `für ${cut(msg.id)}`);
-    native.notify(msg.conv, conv.name, `${conv.group ? `${who}: ` : ''}${preview(msg, m)}`, `chat/${msg.conv}`).catch(() => {});
-  });
+  startNotices(ctx, native, up);
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {
-    if (e.type !== 'sparked') return;
-    if (native.visible && !document.hidden) return fire.celebrate(ctx, e);
-    native.notify(e.conv, t('Ihr habt euch gefunden'), t('{name} hat dir auch zugewunken.', { name: m.displayName(e.conv) }), `chat/${e.conv}`).catch(() => {});
-  });
-  m.addEventListener('change', ({ detail: e }) => {
-    if (e.type !== 'swap' || (native.visible && !document.hidden && open() === e.conv)) return;
-    const name = m.displayName(e.conv), text = t('{name} möchte die Nostr-Kontakte austauschen. Dann schreibt ihr euch auch übers Internet.', { name });
-    if (native.visible && !document.hidden) toast(text, 5000); else native.notify(e.conv, name, text, `chat/${e.conv}`).catch(() => {});
+    if (!native.visible || document.hidden) return; // dann meldet es notices.js
+    if (e.type === 'sparked') fire.celebrate(ctx, e);
+    if (e.type === 'swap' && open() !== e.conv) toast(t('{name} möchte die Nostr-Kontakte austauschen. Dann schreibt ihr euch auch übers Internet.', { name: m.displayName(e.conv) }), 5000);
   });
   m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
   if ((await up).debug) { startTrail(native.log); watchState(m); }
