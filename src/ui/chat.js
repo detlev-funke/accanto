@@ -10,7 +10,7 @@ import { trusted } from './files.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { interestName } from './names.js';
-import { plural, typingText } from './parts.js';
+import { plural, typingText, whenSeen } from './parts.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
 
@@ -150,7 +150,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
   }
   // Viele Ereignisse auf einmal (Nachladen) ergeben einen einzigen Durchlauf.
-  const schedule = () => { planned ||= setTimeout(refresh, 16); };
+  const seenRefresh = whenSeen(() => refresh()), schedule = () => { planned ||= setTimeout(() => { planned = 0; seenRefresh(); }, 16); };
   function markRead() {
     if (!document.hidden) m.markRead(id, tag); // im Thread gilt nur dessen Inhalt als gelesen
   }
@@ -255,7 +255,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
 
   return () => {
-    dead = true; clearTimeout(planned);
+    dead = true; clearTimeout(planned); seenRefresh.off();
     composer?.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); vv?.removeEventListener('resize', onKeyboard);
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);

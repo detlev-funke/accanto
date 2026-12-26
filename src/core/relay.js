@@ -1,10 +1,10 @@
 // Verbindung zu einem Relay (NIP-01) mit Wiederverbinden und Anmeldung (NIP-42).
-const RETRY_MAX = 60_000;
+const RETRY_MAX = 60_000, CALM_MAX = 300_000;
 
 export class Relay {
-  /** signAuth(url, challenge) → signiertes Kind-22242-Event. persistent: verbindet sich immer wieder neu. */
-  constructor(url, { signAuth, persistent = false, onstate } = {}) {
-    Object.assign(this, { url, signAuth, persistent, onstate });
+  /** calm(): Niemand sieht hin, seltener versuchen. signAuth(url, challenge) → signiertes Kind-22242-Event. persistent: verbindet sich immer wieder neu. */
+  constructor(url, { signAuth, persistent = false, onstate, calm } = {}) {
+    Object.assign(this, { url, signAuth, persistent, onstate, calm });
     this.subs = new Map(); this.pending = new Map(); this.count = 0; this.retryDelay = 1000; this.lastUsed = Date.now();
   }
   get connected() { return this.ws?.readyState === 1; }
@@ -40,7 +40,7 @@ export class Relay {
     if (!this.persistent) for (const [id, sub] of this.subs) { this.subs.delete(id); sub.onclosed?.(); }
     if (this.persistent && !this.closed) {
       this.retryTimer = setTimeout(() => this.connect().catch(() => {}), this.retryDelay);
-      this.retryDelay = Math.min(this.retryDelay * 2, RETRY_MAX);
+      this.retryDelay = Math.min(this.retryDelay * 2, this.calm?.() ? CALM_MAX : RETRY_MAX);
     }
     this.onstate?.(this);
   }

@@ -39,12 +39,21 @@ export const guard = fn => {
   };
 };
 
+/** Solange niemand hinsieht, wird nicht gezeichnet; beim Zurückkommen einmal. Mit off() abmelden. */
+export function whenSeen(draw) {
+  let missed = false;
+  const run = () => { if (document.hidden) missed = true; else draw(); }, back = () => { if (!document.hidden && missed) { missed = false; draw(); } };
+  document.addEventListener('visibilitychange', back);
+  return Object.assign(run, { off() { missed = false; document.removeEventListener('visibilitychange', back); } });
+}
+/** Alle ms neu zeichnen, solange es jemand sieht. Liefert Abmeldefunktion. */
+export function every(ms, draw) { const run = whenSeen(draw), timer = setInterval(run, ms); return () => { clearInterval(timer); run.off(); }; }
 /** Zeichnet bei passenden Änderungen neu, gebündelt (beim Nachladen kommen viele auf einmal). Liefert Abmeldefunktion. */
 export function live(ctx, types, draw, ms = 80) {
   let timer;
-  const on = e => { if (types.includes(e.detail.type)) timer ??= setTimeout(() => { timer = null; draw(); }, ms); };
+  const run = whenSeen(draw), on = e => { if (types.includes(e.detail.type)) timer ??= setTimeout(() => { timer = null; run(); }, ms); };
   ctx.m.addEventListener('change', on);
-  return () => { clearTimeout(timer); ctx.m.removeEventListener('change', on); };
+  return () => { clearTimeout(timer); run.off(); ctx.m.removeEventListener('change', on); };
 }
 
 /** Lange Listen stückweise anhängen, sobald man sich dem Ende nähert. render(teil) → Knoten. Liefert Abmeldefunktion. */

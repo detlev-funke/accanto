@@ -57,6 +57,8 @@ final class Radio {
 
   interface Events {
     void radio(String state);
+    /** Es gibt wieder Internet */
+    void net();
     void seen(String id, int rssi);
     void link(int link, String id, boolean out);
     void data(int link, byte[] data);
@@ -105,7 +107,7 @@ final class Radio {
       }
     }, f, null, h);
     context.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
-      @Override public void onAvailable(Network n) { guard(() -> shaken("Netz da")); }
+      @Override public void onAvailable(Network n) { guard(() -> { events.net(); shaken("Netz da"); }); }
       @Override public void onLost(Network n) { guard(() -> shaken("Netz weg")); }
     }, h);
   }
@@ -141,7 +143,8 @@ final class Radio {
   String state() { return adapter == null ? "unsupported" : !permitted() ? "denied" : !on() ? "off" : id == null ? "ready" : "running"; }
   void report() { String s = state(); if (!s.equals(told)) { told = s; events.radio(s); } }
 
-  void stayAwake() { wake.acquire(10_000); }
+  /** Kurz genug, dass das Handy zwischen zwei Nachrichten schlafen kann. */
+  void stayAwake() { wake.acquire(visible ? 10_000 : 5_000); }
 
   /** Schaltet das WLAN um, verstummt auf manchen Handys (S20, S24) die Senderichtung bestehender Verbindungen. Deshalb mehrmals nachfragen, bis sich der Funk beruhigt hat. */
   private void shaken(String why) {
@@ -165,7 +168,7 @@ final class Radio {
     post(() -> { if (id == null) { r.fail("stopped", "Der Funk läuft nicht."); return; } id = newId; r.ok(state()); converge(); });
   }
   void stop(Runnable done) { post(() -> { id = null; park(); down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
-  void visible(boolean on) { post(() -> { visible = on; if (id != null) later(3_000, this::converge); }); }
+  void visible(boolean on) { post(() -> { visible = on; seen.calm = !on; if (id != null) later(3_000, this::converge); }); }
   void refresh() { post(this::converge); }
 
   void connect(String target, Result<Integer> r) {
@@ -175,7 +178,7 @@ final class Radio {
       for (Dial d : dials) if (target.equals(d.id)) { d.results.add(r); return; }
       if (seen.device(target, now()) == null) { r.fail("unseen", "Das Gerät ist gerade nicht in der Nähe."); return; }
       if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "Es sind schon zu viele Verbindungen offen."); return; }
-      stayAwake();
+      wake.acquire(DIAL_TIME);
       Dial d = new Dial(target); d.results.add(r); dials.add(d);
       later(DIAL_TIME, () -> d.fail("timeout", "Das Gerät antwortet nicht."));
       if (dials.size() == 1) d.attempt();
@@ -441,7 +444,7 @@ final class Radio {
     for (Conn c : new ArrayList<>(conns)) c.link.tick();
     boolean waiting = false;
     for (Conn c : conns) waiting |= c.link.waiting();
-    if (!conns.isEmpty()) tickIn(waiting ? 500 : 1000);
+    if (!conns.isEmpty()) tickIn(waiting ? 500 : visible ? 1000 : 2000);
   }
   /** Jemand wartet auf Antwort: nicht erst beim nächsten Sekundentakt nachsehen. */
   private void soon() { if (tickAt - now() > 500 || tickAt < now()) tickIn(500); } // nicht hinausschieben, sonst käme bei dauerndem Senden nie einer

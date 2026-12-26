@@ -4,7 +4,7 @@ import { AREAS } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { capital, list, num, t, tn, tx } from './lang.js';
 import { interestName, languageName } from './names.js';
-import { guard, live, page, plural, topBar } from './parts.js';
+import { every, guard, live, page, plural, topBar } from './parts.js';
 
 const FRAME = 30; // Mindestabstand zweier Bilder in Millisekunden
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -81,9 +81,9 @@ export function render(root, _params, ctx) {
     view.update?.(fire);
   }
   draw();
-  const off = live(ctx, ['fire', 'contacts', 'settings'], draw), timer = setInterval(draw, 15_000);
+  const off = live(ctx, ['fire', 'contacts', 'settings'], draw), halt = every(15_000, draw);
   if (native) native.radio.onstate = draw;
-  return () => { off(); clearInterval(timer); view.destroy(); if (native) native.radio.onstate = null; };
+  return () => { off(); halt(); view.destroy(); if (native) native.radio.onstate = null; };
 }
 
 const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong', { class: 'block' }, title), h('span', { class: 'muted small' }, text)));
@@ -307,8 +307,8 @@ export function sparkSheet(ctx, id, plain) {
     note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann findet ihr euch in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
       : t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann seht ihr eure Namen und könnt euch über Bluetooth schreiben.');
   }
-  const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
-  const s = sheet(box, { title: t('Jemand in der Nähe'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
+  const off = live(ctx, ['fire', 'contacts'], draw), halt = every(15_000, draw);
+  const s = sheet(box, { title: t('Jemand in der Nähe'), onclose: () => { off(); halt(); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
   s.el.classList.add(plain ? 'spark-plain' : 'fire-sheet');
   openSpark = s; m.lookAtSpark?.(id);
   draw();

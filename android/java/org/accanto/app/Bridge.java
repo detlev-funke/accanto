@@ -60,6 +60,7 @@ final class Bridge implements Radio.Events, Place.Events {
   }
   void open(String path) { emit(json("t", "open", "path", path), true); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
+  @Override public void net() { emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
   // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
   @Override public void seen(String id, int rssi) { emit(json("t", "seen", "id", id, "rssi", rssi), false); }

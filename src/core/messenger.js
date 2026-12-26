@@ -264,7 +264,8 @@ export class Messenger extends EventTarget {
     if (this.#private(table, row)) return;
     let event;
     try { event = this.#vault.seal(table, row); } catch (e) { return console.error('Abgleich', table, e); } // eine kaputte Zeile darf die übrigen nicht aufhalten
-    for (const relay of relays) relay.publish(event).then(({ ok }) => { if (!ok && relay.connected) this.#later(() => this.#live(relay) && this.#syncRows(relay), RETRY_ROWS); });
+    const d = tagValue(event.tags, 'd');
+    for (const relay of relays) relay.publish(event).then(({ ok }) => { if (ok) relay.rowsAt?.set(d, Math.max(relay.rowsAt.get(d) ?? 0, row.v)); else if (relay.connected) this.#later(() => this.#live(relay) && this.#syncRows(relay), RETRY_ROWS); });
     // Ein neues Gerät kennt nur die üblichen Relays: Dort muss stehen, wo der Rest liegt.
     if (table === 'self') for (const url of this.defaults.relays) if (!this.relayMap.has(url) && !this.settings.relays.includes(url)) this.#relay(url).publish(event);
   }
@@ -282,14 +283,20 @@ export class Messenger extends EventTarget {
       const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote;
       if (!local || !rows.same(row, local) || row.v !== local.v) await this.#keep(table, { ...local, ...row });
       if (row.v !== remote.v) this.#publishRow(table, row, rows.same(row, local) ? [relay] : undefined);
+      else if (row.v !== local?.v) this.#later(() => this.#spread(table, row.id), 1000);
     }).catch(e => console.error('Abgleich', e));
+  }
+  /** Neues kam von einem Relay: Was ein anderes, schon abgeglichenes Relay danach nicht auch hat, bekommt es von mir. */
+  #spread(table, id) {
+    const row = this.#vault && this.rows[table].get(id), d = row && this.#vault.tag(table, id), behind = row ? [...this.relayMap.values()].filter(r => this.#live(r) && r.rowsLoaded && (r.rowsAt?.get(d) ?? 0) < row.v) : [];
+    if (behind.length) this.#publishRow(table, row, behind);
   }
   /** Holt die Ablage dieses Relays und ergänzt, was dort fehlt. Vorher wird dort nichts geschrieben: Es könnte Ungesehenes ersetzen. */
   #syncRows(relay) {
     relay.stopRows?.();
     const filter = { kinds: [VAULT], authors: [this.#vault.pubkey] }, present = new Map();
     let oldest;
-    relay.rowsLoaded = false;
+    relay.rowsLoaded = false; relay.rowsAt = present;
     const onevent = e => { oldest = Math.min(oldest ?? Infinity, e.created_at); const d = tagValue(e.tags, 'd'); present.set(d, Math.max(present.get(d) ?? 0, e.created_at)); this.#receiveRow(e, relay); };
     const stop = relay.stopRows = relay.subscribe(filter, {
       onevent, onclosed: () => this.#again(relay),
@@ -315,7 +322,7 @@ export class Messenger extends EventTarget {
     for (const [url, relay] of this.relayMap) if (!urls.includes(url)) { relay.close(); this.relayMap.delete(url); }
     for (const url of urls) {
       if (this.relayMap.has(url)) continue;
-      const relay = new Relay(url, { persistent: true, signAuth: this.#authOnce(), onstate: r => { this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
+      const relay = new Relay(url, { persistent: true, calm: () => this.calm, signAuth: this.#authOnce(), onstate: r => { this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
       this.relayMap.set(url, relay);
       relay.connect().catch(() => {});
     }
@@ -393,6 +400,8 @@ export class Messenger extends EventTarget {
     });
   }
   /** Nach dem Aufwachen des Geräts oder „online“. */
+  /** true, solange niemand auf die App schaut: Takte strecken. Nachrichten kommen genauso schnell. */
+  calm = false;
   async wake() { if (this.me) { await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
   /** Eigene Relays bleiben verbunden; fremde nur kurz. */
@@ -1352,7 +1361,7 @@ export class Messenger extends EventTarget {
     try { await this.#nearSwitch(); } catch (e) { this.burning = false; throw e; }
     if (this.#fire || !this.near) return;
     this.#fire = new Fire({
-      near: this.near, minutes: () => this.settings.fireMinutes, profile: () => this.#profile(),
+      near: this.near, calm: () => this.calm, minutes: () => this.settings.fireMinutes, profile: () => this.#profile(),
       people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); }, name: id => this.displayName(id),
       onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
       onmatch: (spark, link) => { this.#matches.set(link, { spark }); this.near?.sendTo(link, { t: 'karte', name: this.me.name, topics: this.topics().slice(0, 40).map(({ id, text }) => ({ id, text })) }); },

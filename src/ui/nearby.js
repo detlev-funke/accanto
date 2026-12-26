@@ -2,7 +2,7 @@
 import { avatar, h, icon, iconBtn } from './dom.js';
 import { areaNames, burning, distance, light, sign, sparkSheet, speaks, timeChips, timeLeft, topicNames, trouble } from './fire.js';
 import { capital, t } from './lang.js';
-import { guard, live } from './parts.js';
+import { every, guard, live } from './parts.js';
 
 const FRESH = 86_400; // so lange gilt ein Kontakt als gerade gefunden
 
@@ -61,7 +61,7 @@ export function nearbyPanel(ctx) {
     none.hidden = !on || people.length > 0; secret.hidden = !people.some(p => !p.contact); tell.hidden = !on || m.topics().length > 0;
   }
   draw();
-  const off = live(ctx, ['fire', 'contacts', 'settings'], draw), timer = setInterval(draw, 5000);
-  return { el, destroy() { off(); clearInterval(timer); } };
+  const off = live(ctx, ['fire', 'contacts', 'settings'], draw), halt = every(5000, draw);
+  return { el, destroy() { off(); halt(); } };
 }
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };

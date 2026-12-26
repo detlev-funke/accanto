@@ -23,6 +23,11 @@ export function fileUrl(ctx, msg) {
   }
   return cache.get(msg.id);
 }
+/** Im Hintergrund: Bilder, die gerade nirgends zu sehen sind, aus dem Speicher nehmen. */
+export function freeFiles() {
+  const shown = new Set([...document.querySelectorAll('img, audio')].map(x => x.src));
+  for (const [id, job] of cache) job.then(url => { if (!shown.has(url) && cache.get(id) === job && !document.querySelector('dialog[open]')) { cache.delete(id); URL.revokeObjectURL(url); } }, () => {});
+}
 async function load(ctx, msg) {
   const type = msg.type === 'file' ? 'application/octet-stream' : msg.file.mime;
   return URL.createObjectURL(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));

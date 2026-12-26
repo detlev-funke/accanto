@@ -12,7 +12,7 @@ import { CATALOG } from './interests.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 import { Compare, Secretly } from './psi.js';
 
-const TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12, FOUND = 15_000;
+const TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, BEAT = 2000, CALM_BEAT = 4000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12, FOUND = 15_000;
 const LIKE = 'mag:', TALK = 'spricht:', OPEN = 40;
 const catalog = new Map(CATALOG.map(({ id, text }) => [id, { id, text }]));
 const topicIds = list => Array.isArray(list) ? [...new Set(list.slice(0, OPEN).filter(x => typeof x === 'string' && x.length <= 60))] : [];
@@ -23,8 +23,8 @@ export const warmth = x => x?.rssi === undefined ? null : Math.round(Math.min(1,
 export class Fire {
   #sk; #compared = new Map(); #opened = []; #queue = new Set(); #updates = []; #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1; #looked = null;
   /** near: Near; minutes() → wie lange es brennt; profile() → { areas: [id], languages: [id], topics: [{id, text}], open: zeige ich topics allen? }; people() → Kontakte in der Nähe; name(Kontakt); onchange(); onmatch(spark, link, out); onrefused(); onend() */
-  constructor({ near, minutes = () => 120, profile, people, name, onchange, onmatch, onrefused, onend }) {
-    Object.assign(this, { near, minutes, profile, people, name, onchange, onmatch, onrefused, onend });
+  constructor({ near, minutes = () => 120, profile, people, name, onchange, onmatch, onrefused, onend, calm = () => false }) {
+    Object.assign(this, { near, minutes, profile, people, name, onchange, onmatch, onrefused, onend, calm });
     this.#renew(); this.until = 0; this.feed();
     this.#timer = setInterval(() => this.#tick(), TICK); this.#timer.unref?.();
   }
@@ -153,7 +153,7 @@ export class Fire {
   #beat(t) {
     if (t.gone || t.matched) return;
     if (!t.vow || t.vowed) { t.vowed = false; t.vow = this.#vow(t.spark); this.near.sendTo(t.l.link, { t: 'herz' }, t.vow.first()); }
-    t.beat = setTimeout(() => this.#beat(t), BEAT); t.beat.unref?.();
+    t.beat = setTimeout(() => this.#beat(t), this.calm() ? CALM_BEAT : BEAT); t.beat.unref?.();
   }
   /** ids der Kategorien, die ich allen zeige */
   #open() { const { topics, open } = this.profile(); return open ? topics.slice(0, OPEN).map(x => x.id) : []; }
@@ -232,6 +232,7 @@ export class Fire {
     for (const [link, t] of this.#talks) if (t.round && !t.matched && Date.now() - t.round > STALL) this.near.rest(link, true);
     for (const [link, t] of this.#held().slice(this.#room())) { t.held = false; if (t.spark.id !== this.#looked) this.near.rest(link, true); }
     this.#reach();
+    if (this.calm()) return;
     const now = JSON.stringify(this.view().people);
     if (now !== this.#last) { this.#last = now; this.onchange(); }
   }

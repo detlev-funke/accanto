@@ -3,7 +3,7 @@ import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
 import { h, preview, toast } from './dom.js';
-import { startAutoSave } from './files.js';
+import { freeFiles, startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as area from './area.js';
 import * as chat from './chat.js';
@@ -96,7 +96,8 @@ async function start() {
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
   startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.m.wake(); });
+  const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
+  document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
   updateBadge(); route();
   if (ctx.platform.native) return startNative(ctx.platform.native);
@@ -107,6 +108,7 @@ async function start() {
 async function startNative(native) {
   const { m } = ctx, open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
   native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) location.hash = `#/${path}`; });
+  native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   m.addEventListener('change', ({ detail: { type, message: msg, isNew } }) => {
     if (type !== 'message' || !msg.unread || msg.gone || (native.visible && !document.hidden) || !(isNew || msg.game) || !m.conversation(msg.conv)?.accepted) return;

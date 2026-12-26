@@ -6,22 +6,24 @@ import java.util.LinkedHashMap;
 /** Zuletzt gesehene Kennungen mit ihrem Gerät. Begrenzt, damit erfundene Kennungen weder Speicher noch Oberfläche fluten. */
 public final class Seen<D> {
   static final int MAX = 256, REPORTS = 50;
-  static final long EVERY = 2_000, KEEP = 180_000;
+  static final long EVERY = 2_000, CALM = 8_000, KEEP = 180_000;
 
   private static final class Entry<D> { D device; long at, told; }
   private final LinkedHashMap<String, Entry<D>> entries = new LinkedHashMap<>(16, .75f, true);
   private final Budget reports = new Budget(REPORTS, 1_000);
 
+  public boolean calm; // Niemand sieht hin: Bekannte seltener melden, Neue sofort
+
   /** Merkt sich das Gerät; true, wenn die Sichtung gemeldet werden soll. */
   public boolean hit(String id, D device, long now) {
     Entry<D> e = entries.get(id);
     if (e == null) {
-      e = new Entry<>(); e.told = now - EVERY;
+      e = new Entry<>(); e.told = now - CALM;
       if (entries.size() >= MAX) { Iterator<?> i = entries.values().iterator(); i.next(); i.remove(); }
       entries.put(id, e);
     }
     e.device = device; e.at = now;
-    if (now - e.told < EVERY || !reports.take(now)) return false;
+    if (now - e.told < (calm ? CALM : EVERY) || !reports.take(now)) return false;
     e.told = now;
     return true;
   }
