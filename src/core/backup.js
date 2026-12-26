@@ -58,7 +58,7 @@ const row = (id, fields, own = {}) => {
   };
 };
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
-const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark }, {
+const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -86,7 +86,7 @@ const TABLES = {
   },
   ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool }),
   contacts: contact,
-  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts }),
+  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
   self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), shared: str(64) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
@@ -95,7 +95,7 @@ const TABLES = {
 };
 const KV = {
   account: obj({ sk: secret, since: ts }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, imageQuality: one('sd', 'hd', 'full', 'original'), fireMinutes: num(1440), styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'full', 'original'), fireMinutes: num(1440), styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
 };
 /**
  * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
