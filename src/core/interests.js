@@ -49,11 +49,11 @@ const GROUPS = {
     investing: 'Geldanlage', startups: 'Unternehmen gründen', 'four-day-week': 'Vier-Tage-Woche', 'social-media': 'Soziale Medien', 'digital-detox': 'Offline sein', parenting: 'Leben mit Kindern', 'true-crime': 'Wahre Kriminalfälle',
   },
 };
-/** Grobe Bereiche: Nur sie vergleicht das Lagerfeuer vor dem Herz. Die ids bleiben für immer gleich. */
+/** Grobe Bereiche: Nur sie vergleicht das Lagerfeuer vor dem Winken. Die ids bleiben für immer gleich. */
 export const AREAS = Object.freeze(Object.keys(GROUPS).map((text, i) => Object.freeze({ id: ['outdoors', 'sport', 'music', 'arts', 'books', 'screen', 'games', 'food', 'nature', 'travel', 'science', 'life'][i], text })));
 export const CATALOG = Object.freeze(Object.values(GROUPS).flatMap((items, i) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group: AREAS[i].text, area: AREAS[i].id }))));
 const areaOf = new Map(CATALOG.map(c => [c.id, c.area]));
-/** Kategorien → ihre Bereiche. Freie Einträge gehören zu keinem, sie bleiben bis zum Herz ganz verborgen. */
+/** Kategorien → ihre Bereiche. Freie Einträge gehören zu keinem, sie bleiben bis zum Winken ganz verborgen. */
 export const areasOf = topics => [...new Set(topics.map(x => areaOf.get(x.id)).filter(Boolean))].sort();
 
 export const LANGUAGES = Object.freeze(Object.entries({

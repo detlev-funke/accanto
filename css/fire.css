@@ -32,8 +32,8 @@
   background: radial-gradient(circle at 42% 58%, #fff3cf 8%, #ffd57f 42%, #f3a04a 72%, #e0643a); box-shadow: 0 0 calc(var(--size) * .5) rgb(255 170 80 / var(--glow)), 0 0 calc(var(--size) * 1.3) rgb(240 120 60 / calc(var(--glow) * .55)); }
 .spark-flame > span { transform: rotate(45deg); font: 700 calc(var(--size) * .27 + 6px)/1 var(--display); }
 .spark-flame.faint { background: radial-gradient(circle at 42% 58%, #f0a36a 6%, #c9603f 50%, #93384a); }
-.spark-heart { position: absolute; left: calc(50% + var(--size) * .5 - 11px); top: calc(50% + var(--size) * .5 - 12px); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2a1026; }
-.sign-heart { fill: currentColor; stroke-width: 0; } .spark-heart .icon { width: 17px; height: 17px; color: #ff9fc9; }
+.spark-wave { position: absolute; left: calc(50% + var(--size) * .5 - 11px); top: calc(50% + var(--size) * .5 - 12px); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2a1026; }
+.sign-hand { transform: rotate(-12deg); } .spark-wave .icon { width: 17px; height: 17px; color: #ffd27a; }
 .spark.known { align-content: space-between; border-radius: 16px; } .spark .avatar { width: 44px; height: 44px; font-size: 1rem; box-shadow: 0 0 0 2px #f3bd58, 0 0 22px rgb(243 160 80 / .55); }
 .spark-name { max-width: 100%; padding: 1px 8px; border-radius: 10px; font-size: .8rem; font-weight: 600; color: #fff0e2; background: rgb(20 9 20 / .78); }
 
@@ -42,15 +42,15 @@ dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20
 .spark-big { display: grid; place-items: center; height: 98px; } .spark-big .spark-flame { --grow: 1.7; width: calc(var(--size) * var(--grow)); height: calc(var(--size) * var(--grow)); }
 .spark-warmth { text-align: center; font: 700 1.3rem/1.2 var(--display); color: #ffd99a; }
 .spark-facts, .fire-points, .picked { list-style: none; margin: 0; padding: 0; } .spark-facts { display: grid; gap: 10px; } .spark-facts li { display: flex; align-items: center; gap: 12px; } .spark-facts .icon { color: #ffc46b; }
-.fire-sheet .heart-btn { min-height: 60px; font-size: 1.1rem; background: #ffc3de; color: #4a0f33; } .heart-btn .icon { width: 28px; height: 28px; }
-.fire-sheet .heart-btn[aria-pressed=true] { background: #54203f; color: #ffc3de; box-shadow: inset 0 0 0 2px #ff9fc9; } .heart-btn[aria-pressed=true] .icon { animation: heart .45s ease-out; } @keyframes heart { 40% { transform: scale(1.5); } }
+.fire-sheet .wave-btn { min-height: 60px; font-size: 1.1rem; background: #ffc46b; color: #3a1c06; } .wave-btn .icon { width: 28px; height: 28px; }
+.fire-sheet .wave-btn[aria-pressed=true] { background: #4a2c17; color: #ffd99a; box-shadow: inset 0 0 0 2px #ffc46b; } .wave-btn[aria-pressed=true] .icon { animation: wave .8s ease-in-out; } @keyframes wave { 20%, 60% { transform: rotate(-32deg) scale(1.15); } 40%, 80% { transform: rotate(14deg) scale(1.15); } }
 .fire-row-sign { display: grid; place-items: center; width: 52px; height: 52px; flex: none; }
 
-/* Es hat gefunkt: Zwei Flammen finden zusammen */
+/* Ihr habt euch gefunden: Zwei Flammen finden zusammen */
 .fire-joy { position: relative; text-align: center; } .fire-joy > .btn { position: sticky; bottom: 0; } .fire-joy > .icon-btn { position: absolute; right: -8px; top: -8px; z-index: 1; } .fire-joy .tags { justify-content: center; } .fire-joy .tags .chip { min-height: 36px; background: #4a2341; border-color: transparent; } .fire-joy .fire-title { font-size: 2rem; color: #ffd99a; } .fire-joy h3 { margin-top: 4px; }
 .joy-art { position: relative; height: 176px; margin-top: -12px; overflow: hidden; background: radial-gradient(closest-side, rgb(250 160 80 / .32), rgb(180 60 90 / .16) 60%, transparent); }
-.joy-art .spark-flame { --size: 78px; --glow: .8; position: absolute; top: 54px; } .joy-art .one { left: calc(50% - 69px); animation: joy-left 1s cubic-bezier(.3, 1.4, .5, 1); } .joy-art .two { right: calc(50% - 69px); mix-blend-mode: screen; background: radial-gradient(circle at 42% 58%, #ffe3f3 6%, #ee8fc8 48%, #b1408a); animation: joy-right 1s cubic-bezier(.3, 1.4, .5, 1); }
-.joy-art i { position: absolute; left: calc(50% - 3px); top: 90px; width: 6px; height: 6px; border-radius: 50%; background: #ffd27a; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)); animation: joy-burst 1.1s ease-out calc(.35s + var(--d)) backwards; } .joy-art i:nth-child(3n) { background: #ff9fc9; width: 8px; height: 8px; } .joy-art i:nth-child(4n) { width: 4px; height: 4px; }
+.joy-art .spark-flame { --size: 78px; --glow: .8; position: absolute; top: 54px; } .joy-art .one { left: calc(50% - 69px); animation: joy-left 1s cubic-bezier(.3, 1.4, .5, 1); } .joy-art .two { right: calc(50% - 69px); mix-blend-mode: screen; background: radial-gradient(circle at 42% 58%, #ffe9cf 6%, #ff8f57 48%, #bf3f24); animation: joy-right 1s cubic-bezier(.3, 1.4, .5, 1); }
+.joy-art i { position: absolute; left: calc(50% - 3px); top: 90px; width: 6px; height: 6px; border-radius: 50%; background: #ffd27a; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)); animation: joy-burst 1.1s ease-out calc(.35s + var(--d)) backwards; } .joy-art i:nth-child(3n) { background: #ff9d62; width: 8px; height: 8px; } .joy-art i:nth-child(4n) { width: 4px; height: 4px; }
 @keyframes joy-left { from { transform: translateX(-130px) rotate(-70deg); opacity: 0; } } @keyframes joy-right { from { transform: translateX(130px) rotate(-20deg); opacity: 0; } }
 @keyframes joy-burst { from { transform: rotate(var(--a)) translateY(0) scale(2.4); opacity: 0; } }
 

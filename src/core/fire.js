@@ -1,10 +1,10 @@
 // Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als Funke. Läuft über die verschlüsselten Verbindungen von near.js.
 //
 // Begegnung: Beide zeigen den Wegwerfschlüssel ihres Feuers und vergleichen geheim ihre Sprachen und groben Bereiche wie Musik oder Sport (psi.js).
-// Einzelne Kategorien kommen hier gar nicht vor: Auch eine veränderte App kann sie nicht erraten. Sie reisen erst nach zwei Herzen mit dem Namen.
+// Einzelne Kategorien kommen hier gar nicht vor: Auch eine veränderte App kann sie nicht erraten. Sie reisen erst nach beidseitigem Winken mit dem Namen.
 // Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, solange beide Feuer brennen.
-// Danach vergleichen sie alle zwei Sekunden geheim, ob beide ein Herz gegeben haben. Der Takt ist immer derselbe, sonst verriete er, wer gerade
-// auf das Herz getippt hat. Erst bei zwei Herzen tauschen sie ihre Konten aus. Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
+// Danach vergleichen sie alle zwei Sekunden geheim, ob beide gewinkt haben. Der Takt ist immer derselbe, sonst verriete er, wer gerade
+// auf „Zuwinken“ getippt hat. Erst wenn beide winken, tauschen sie ihre Konten aus. Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
 // treffen sich alle halbe Minute kurz, und sofort, wenn sich jemand einen Funken ansieht.
 import { bytesToHex, randomBytes } from './bytes.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
@@ -77,7 +77,7 @@ export class Fire {
       if (typeof head.p !== 'string' || !/^[0-9a-f]{64}$/.test(head.p) || !isPoint(head.p) || head.p === t.me || !this.near.proven(link, head.p, head.s) || (t.spark && t.spark.p !== head.p)) throw new Error('Feuer');
       if (this.#recent(head.p).length >= COMPARES) {
         if (!t.spark) { this.near.rest(link, true); return true; }
-        t.theirs = head.p; t.later = true; this.near.sendTo(link, { t: 'spaeter' }); if (!t.ready) this.#ready(t); // mit dem alten Stand weiter: Am Herzen darf das nichts ändern
+        t.theirs = head.p; t.later = true; this.near.sendTo(link, { t: 'spaeter' }); if (!t.ready) this.#ready(t); // mit dem alten Stand weiter: Am Winken darf das nichts ändern
         return true;
       }
       t.theirs = head.p; if (this.near.called(link, head.id)) t.radio = head.id; // legt die andere Seite gleich auf, weiß ich trotzdem, wessen Signal das ist
@@ -170,7 +170,7 @@ export class Fire {
     this.onchange();
     if (!t.ready && !t.gone) this.#ready(t);
   }
-  /** Eine Runde ist um: Verbindung halten oder Platz machen? Herzen zählen dabei nicht, das wäre von außen zu sehen. */
+  /** Eine Runde ist um: Verbindung halten oder Platz machen? Winken zählt dabei nicht, das wäre von außen zu sehen. */
   #finish(t) {
     t.spark.seen = t.round = Date.now(); t.spark.radio = this.near.idOf(t.l.link) ?? t.radio ?? t.spark.radio;
     if (t.greeted && !t.lit && !t.later) return;
@@ -195,9 +195,9 @@ export class Fire {
   hide(id) { const s = this.#sparks.get(id); if (s) { s.hidden = true; s.heart = false; this.onchange(); } }
   /** Aus dem Funken ist ein Kontakt geworden. Er bleibt gemerkt, falls die andere Seite es wegen eines Abrisses noch nicht weiß. true beim ersten Mal. */
   done(id, account) { const s = this.#sparks.get(id), first = !!s && !s.done; if (s) { s.done = true; s.account = account; this.onchange(); } return first; }
-  /** Zwei Herzen, Karte da, aber noch kein Kontakt */
+  /** Beide haben gewinkt, Karte da, aber noch kein Kontakt */
   waiting(account) { return [...this.#sparks.values()].find(s => s.account === account && !s.done); }
-  /** Kontakt entfernt oder blockiert: Das alte Herz zählt nicht mehr, und an diesem Feuer erkennt man mich nicht wieder. */
+  /** Kontakt entfernt oder blockiert: Das alte Winken zählt nicht mehr, und an diesem Feuer erkennt man mich nicht wieder. */
   forget(account) {
     for (const [id, s] of this.#sparks) if (s.account === account) { this.near.part(id); this.#sparks.delete(id); }
     this.#renew();

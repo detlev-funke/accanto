@@ -48,7 +48,7 @@ describe('Chat ganz ohne Netz', { concurrency: 4 }, () => {
 describe('Wer erfährt was', { concurrency: 4 }, () => {
   test('Fremde und Blockierte werden nicht erkannt, Entfernte auch nicht; Entsperrte wieder', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'), air = new Air(); await radioOn(air, a, b, c); await together(a, b); await pause(200); assert.deepEqual(c.near.peers(), []); assert.deepEqual(a.near.peers().map(l => l.conv), [toB]);
-    await b.block(fromA); await until(() => !a.conversation(toB).near, 'getrennt'); await pause(300); assert.equal(a.conversation(toB).near, false); await b.unblock(fromA); await together(a, b);
+    await b.block(fromA); await until(() => !a.conversation(toB).near, 'getrennt'); await pause(1500); assert.equal(a.conversation(toB).near, false); await b.unblock(fromA); await together(a, b);
     await a.removeContact(toB); await until(() => !b.near.has(fromA), 'entfernt'); await s.close(); finish(air, a, b, c);
   });
 

@@ -12,7 +12,7 @@ mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich
 **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
 
 **In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und das Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als namenloser Funke.
-Ihr seht nur, welche groben Bereiche wie Musik oder Sport ihr teilt, und lernt euch erst kennen, wenn beide ein Herz geben. Wofür du brennst, Tätigkeiten, Orte, Bücher, sammelst du auf einer Liste, die nur deine Kontakte sehen.
+Ihr seht nur, welche groben Bereiche wie Musik oder Sport ihr teilt, und lernt euch erst kennen, wenn beide winken. Wofür du brennst, Tätigkeiten, Orte, Bücher, sammelst du auf einer Liste, die nur deine Kontakte sehen.
 
 **Unsichtbar:** Dein Schlüssel und dein Name stehen auf keinem Server. Jedes Kontaktpaar und jede Gruppe hat eine eigene geheime Adresse.
 Schreiben kann dir nur, wer eine Einladung (QR-Code oder Link) von dir hat, und jede Einladung lässt sich einzeln zurückziehen.

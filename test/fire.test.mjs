@@ -89,7 +89,13 @@ describe('Am Feuer', { concurrency: 6 }, () => {
   test('Funkabriss beim ersten Treffen: gleich noch einmal', async () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await s.close(); let cut = 0;
     for (const m of [a, b]) { await like(m, 'jazz'); await m.useRadio(air.radio()); const { radio } = m, send = radio.send; radio.send = async (link, data) => { if (data.length > 1300 && cut < 1) { cut++; air.setDown(true); air.setDown(false); throw new Error('Abriss'); } return send(link, data); }; }
-    const t = Date.now(); await a.lightFire(); await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotz Abriss', 8000); assert.equal(cut, 1); assert.ok(Date.now() - t < 5000, `${Date.now() - t} ms`); finish(air, a, b);
+    const t = Date.now(); await a.lightFire(); await b.lightFire(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotz Abriss', 8000); assert.equal(cut, 1); assert.ok(Date.now() - t < 1500, `${Date.now() - t} ms`); finish(air, a, b);
+  });
+
+  test('Anwählen scheitert zweimal: gleich noch einmal, ohne auf ein neues Signal zu warten', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 1000 }); await s.close(); let failed = 0;
+    for (const m of [a, b]) { await m.useRadio(air.radio()); const { radio } = m, connect = radio.connect; radio.connect = async id => { if (failed++ < 2) throw new Error('133'); return connect(id); }; }
+    await a.lightFire(); await b.lightFire(); await until(() => failed, 'erster Versuch', 4000); const t = Date.now(); await until(() => sparks(a).length && sparks(b).length, 'Funken trotzdem', 4000); assert.ok(Date.now() - t < 2200, `${Date.now() - t} ms`); finish(air, a, b);
   });
 
   test('Entfernt oder blockiert: Das alte Herz holt niemanden zurück, es bleibt keine Einladung offen', async () => {

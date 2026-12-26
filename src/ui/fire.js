@@ -1,5 +1,5 @@
 // Lagerfeuer: Wer in Bluetooth-Reichweite auch am Feuer sitzt, erscheint als Funke. Näher heißt wärmer, mehr Gemeinsames heißt heller.
-// Dazu die Karte für den Startbildschirm und das Blatt „Es hat gefunkt“.
+// Dazu die Karte für den Startbildschirm und das Blatt „Ihr habt euch gefunden“.
 import { AREAS } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { capital, list, t, tn, tx } from './lang.js';
@@ -13,7 +13,7 @@ const burning = fire => fire.on && fire.until > now();
 
 const SVG = 'http://www.w3.org/2000/svg';
 const PATHS = {
-  heart: 'M12 19.5C7 15.8 4 12.9 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3c0 3.6-3 6.5-8 10.2z',
+  hand: 'M8.3 13V6.6a1.4 1.4 0 0 1 2.8 0V11.3M11.1 11V4.9a1.4 1.4 0 0 1 2.8 0V11.3M13.9 11.3V6a1.4 1.4 0 0 1 2.8 0v5.9M16.7 9a1.4 1.4 0 0 1 2.8 0v5.6a6.2 6.2 0 0 1-6.2 6.2h-1a6.2 6.2 0 0 1-4.9-2.4L4.3 14.3a1.45 1.45 0 0 1 2.1-2L8.3 14',
   flame: 'M12 3.5c.6 3.4 5.7 5.6 5.7 10.7a5.7 5.7 0 0 1-11.4 0c0-2 .9-3.5 2.1-4.7.3 1.5 1 2.3 1.9 2.7-.3-3.3.2-6.3 1.7-8.7z',
   talk: 'M6 5h12a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 16h-6.5L7 19.5V16H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 5zM8.5 9h7M8.5 12h4.5',
   hidden: 'M4 12c2-3.7 4.7-5.5 8-5.5s6 1.8 8 5.5c-2 3.7-4.7 5.5-8 5.5S6 15.7 4 12zM12 9.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM5 5l14 14',
@@ -33,7 +33,7 @@ const sparkAt = heat => [t('Funke am Rand'), t('Funke in der Nähe'), t('Funke g
 const friendAt = ({ name, heat }) => [t('{name}, dein Kontakt, am Rand. Chat öffnen', { name }), t('{name}, dein Kontakt, in der Nähe. Chat öffnen', { name }), t('{name}, dein Kontakt, ganz in der Nähe. Chat öffnen', { name })][near(heat)];
 const warmth = heat => heat == null ? t('Kaum zu spüren') : heat < .25 ? t('Kühl') : heat < .5 ? t('Lau') : heat < .75 ? t('Warm') : t('Ganz warm');
 const describe = p => p.contact ? friendAt(p)
-  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast ein Herz gegeben')].filter(Boolean).join(', ');
+  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast zugewinkt')].filter(Boolean).join(', ');
 const crowd = n => n ? tn(n, 'Ein Mensch an deinem Feuer', '{n} Menschen an deinem Feuer') : t('Noch niemand da');
 /** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Bereiche. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
@@ -103,11 +103,11 @@ function unlit(root, ctx, draw) {
     draw();
   }) }, sign('flame'), t('Feuer anzünden'));
   root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el,
-    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Gebt ihr euch beide ein Herz, werdet ihr Kontakte und könnt euch schreiben.'))),
+    h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Winkt ihr euch beide zu, werdet ihr Kontakte und könnt euch schreiben.'))),
     mine,
     h('section', {}, h('h2', {}, t('Was andere erfahren')), h('ul', { class: 'fire-points' },
       point(icon('user'), t('Deinen Namen nicht'), t('Fremde erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Nur deine Kontakte erkennen dich.')),
-      point(sign('heart'), t('Dein Herz bleibt geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch eins gibt.')),
+      point(sign('hand'), t('Dein Winken bleibt erst geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch zuwinkt.')),
       point(sign('flame'), t('Nur solange dein Feuer brennt'), t('So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.'))))),
   h('div', { class: 'footer' }, light, h('p', { class: 'muted small center' }, t('Es brennt zwei Stunden. Löschen geht jederzeit.'))));
   return { destroy: picture.destroy, update() {
@@ -187,7 +187,7 @@ function lit(root, ctx, draw) {
         n.el.classList.toggle('known', p.contact);
         const box = footprint(p);
         n.el.style.setProperty('--size', `${flameSize(p.areas.length)}px`); n.el.style.width = `${box.w}px`; n.el.style.height = `${box.h}px`;
-        n.el.replaceChildren(...p.contact ? [avatar(p.id, p.name), h('span', { class: 'spark-name ellipsis' }, p.name.split(' ')[0])] : [flame(p), p.heart ? h('span', { class: 'spark-heart' }, sign('heart')) : '']);
+        n.el.replaceChildren(...p.contact ? [avatar(p.id, p.name), h('span', { class: 'spark-name ellipsis' }, p.name.split(' ')[0])] : [flame(p), p.heart ? h('span', { class: 'spark-wave' }, sign('hand')) : '']);
       }
       if (n.el.getAttribute('aria-label') !== label) n.el.setAttribute('aria-label', label);
     }
@@ -261,15 +261,15 @@ function seats(people, size, gap = 5) {
   return spots.size < people.length && gap ? seats(people, size, 0) : spots; // notfalls enger zusammenrücken
 }
 
-/** Jemand hat ein Herz gegeben, sich danach aber nicht zu erkennen gegeben. */
-export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat dein Herz erwidert, ist aber kein Kontakt geworden. Deinen Namen und deine Kategorien kennt sie jetzt vielleicht.'), 9000); });
+/** Jemand hat gewinkt, sich danach aber nicht zu erkennen gegeben. */
+export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('Das hat nicht geklappt: Die andere Person hat zurückgewinkt, ist aber kein Kontakt geworden. Deinen Namen und deine Kategorien kennt sie jetzt vielleicht.'), 9000); });
 
 // --- Ein Funke ---
 let openSpark = null;
 function sparkSheet(ctx, id) {
   const { m } = ctx, box = h('div', { class: 'stack' }), find = () => { const fire = m.fire(); return burning(fire) ? fire.people.find(p => p.id === id) : null; };
   const sign1 = h('div', { class: 'spark-big', 'aria-hidden': 'true' }), warm = h('p', { class: 'spark-warmth', role: 'status' }), facts = h('ul', { class: 'spark-facts' }), note = h('p', { class: 'small muted' });
-  const heartText = h('span'), heart = h('button', { class: 'btn wide heart-btn', onclick: guard(async () => { await m.giveHeart(id, !find()?.heart); draw(); }) }, sign('heart'), heartText);
+  const heartText = h('span'), heart = h('button', { class: 'btn wide wave-btn', onclick: guard(async () => { await m.giveHeart(id, !find()?.heart); draw(); }) }, sign('hand'), heartText);
   const hide = h('button', { class: 'btn plain wide', onclick: guard(async () => { await m.hideSpark(id); s.close(); toast(t('Dieser Funke ist ausgeblendet')); }) }, sign('hidden'), t('Ausblenden'));
   box.append(sign1, warm, facts, heart, note, hide);
   let shown = '', lost = false;
@@ -294,9 +294,9 @@ function sparkSheet(ctx, id) {
     facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, shared(p.areas.length), p.areas.length > 0 && h('span', { class: 'block muted small' }, p.areas.map(id => t(AREAS.find(a => a.id === id).text)).join(', ')))),
       h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : t('Keine gemeinsame Sprache angegeben'))));
     heart.setAttribute('aria-pressed', String(!!p.heart));
-    heartText.textContent = p.heart ? t('Herz gegeben') : t('Herz geben');
-    note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann funkt es in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
-      : t('Die Person erfährt davon nur, wenn sie dir auch eins gibt. Dann werdet ihr Kontakte und könnt euch schreiben.');
+    heartText.textContent = p.heart ? t('Zugewinkt') : t('Zuwinken');
+    note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann findet ihr euch in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
+      : t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann werdet ihr Kontakte und könnt euch schreiben.');
   }
   const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
   const s = sheet(box, { title: t('Jemand am Feuer'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
@@ -305,16 +305,16 @@ function sparkSheet(ctx, id) {
   draw();
 }
 
-/** Beide haben sich ein Herz gegeben: festliches Blatt mit den gemeinsamen Themen. */
+/** Beide haben sich zugewinkt: festliches Blatt mit den gemeinsamen Themen. */
 export function celebrate(ctx, { conv, warm = [], cold = [] }) {
   openSpark?.close();
   const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(x => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, interestName(x)))));
   const s = sheet(h('div', { class: 'stack fire-joy' }, iconBtn('close', t('Schließen'), () => s.close()),
     h('div', { class: 'joy-art', 'aria-hidden': 'true' }, [...Array(18).keys()].map(i => h('i', { vars: { '--a': `${i * 20 + (i % 3) * 7}deg`, '--r': `${56 + (i * 37) % 32}px`, '--d': `${(i % 4) * 60}ms` } })), h('span', { class: 'spark-flame one' }), h('span', { class: 'spark-flame two' })),
-    h('h2', { class: 'fire-title' }, t('Es hat gefunkt')), h('p', {}, tx('Du und {name} habt euch beide ein Herz gegeben. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
+    h('h2', { class: 'fire-title' }, t('Ihr habt euch gefunden')), h('p', {}, tx('Du und {name} habt euch beide zugewinkt. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
     warm.length > 0 && [h('h3', {}, t('Das mögt ihr beide')), tags(warm)], cold.length > 0 && [h('h3', {}, t('Hier könnt ihr euch herausfordern')), tags(cold)],
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); ctx.go(`chat/${conv}`); } }, icon('send'), t('Schreiben|Knopf'))));
-  s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', t('Es hat gefunkt'));
+  s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', t('Ihr habt euch gefunden'));
   return s;
 }
 

@@ -16,6 +16,8 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 20_000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const RHYTHM = 30_000, HELD = 25_000;
+/** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
+const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
 const label = utf8ToBytes('accanto/funk1');
 const digest = (...parts) => sha256(concatBytes(label, ...parts));
 
@@ -178,8 +180,13 @@ export class Near {
     if (this.id > id && !this.#pairing && !besieged && now - x.first < ESCALATE) return;
     if (!this.#within(this.#dialed, DIALS_PER_MINUTE)) return; // ein Gerät mit ständig neuer Kennung soll keinen Akku kosten
     x.busy = true; this.#dials++;
-    const turn = this.id, done = ok => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (!ok) { x.tries++; x.next = Date.now() + Math.min(1500 * 2 ** x.tries, 60_000); } };
+    const turn = this.id, done = ok => { this.#dials = Math.max(0, this.#dials - 1); x.busy = false; if (!ok) { this.#retry(id, x, Math.min(pauseBefore(++x.tries, 3000), 60_000)); } };
     this.radio.connect(id).then(link => { if (this.on) { this.#opened({ link, id, out: true }); done(true); } else this.radio.close(link); }, () => { if (this.on && turn) done(false); });
+  }
+  /** Neu anwählen, sobald die Pause um ist, ohne auf das nächste Signal zu warten */
+  #retry(id, x, ms) {
+    x.next = Date.now() + ms;
+    this.#later(() => { if (this.on && this.#ids.get(id) === x && x.at && Date.now() - x.at < 15_000) this.#dial(id, x); }, ms + 5);
   }
   #within(times, limit) {
     const now = Date.now();
@@ -207,10 +214,10 @@ export class Near {
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
     if (l.id && l.meeting && !l.rested && !l.double) { // Fremde am Feuer: War das ein Abriss, gleich noch einmal. Wer kein Feuer hat, legt erst nach zwei Sekunden auf.
       const x = this.#ids.get(l.id), torn = l.fire || now - l.meeting < STRANGER - 300;
-      if (x) { x.torn = (x.torn ?? 0) + 1; if (torn) x.next = now + Math.min(500 * 2 ** x.torn, RHYTHM); else x.stranger = true; }
-    } else if (l.id && l.spark && !l.rested && !l.double && l.soon === undefined && l.spark !== 'kontakt') { const x = this.#ids.get(l.id); if (x) { x.tries++; x.next = now + Math.min(500 * 2 ** x.tries, RHYTHM); } }
+      if (x) { x.torn = (x.torn ?? 0) + 1; if (torn) this.#retry(l.id, x, Math.min(pauseBefore(x.torn), RHYTHM)); else x.stranger = true; }
+    } else if (l.id && l.spark && !l.rested && !l.double && l.soon === undefined && l.spark !== 'kontakt') { const x = this.#ids.get(l.id); if (x) this.#retry(l.id, x, Math.min(pauseBefore(++x.tries), RHYTHM)); }
     else if (l.id && (l.rested || l.spark) && !l.double && l.spark !== 'kontakt') { const x = this.#ids.get(l.id), next = now + (l.soon ?? RHYTHM * Math.max(1, (this.fire?.size ?? 0) / 10)); if (x) Object.assign(x, { stranger: false, resting: true, tries: 0, first: next, next }); }
-    else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; if (l.conv) x.first = now; x.next = now + Math.min(l.conv && !l.spark ? 500 * 2 ** flaps : 750 * 2 ** x.tries, 60_000); } }
+    else if (l.id && !l.stranger && !l.double) { const x = this.#ids.get(l.id); if (x) { if (!l.conv || l.spark) x.tries++; if (l.conv) x.first = now; this.#retry(l.id, x, Math.min(pauseBefore(l.conv && !l.spark ? flaps : x.tries, l.conv && !l.spark ? 500 : 750), 60_000)); } }
     if (l.conv && !l.spark) this.onpeer(l.conv, false, l.link);
     this.fire?.lost(l.link);
     if (l.pair) { this.#ids.delete(l.id); this.onpair(); }

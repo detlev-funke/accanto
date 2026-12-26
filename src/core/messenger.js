@@ -238,6 +238,7 @@ export class Messenger extends EventTarget {
       // Erst trennen, dann Feuerschlüssel und Funkkennung wechseln: Über die alte Verbindung erführe die Person die neue Kennung.
       this.near?.part(row.id); this.#fire?.forget(row.id); this.near?.turn();
     }
+    if (table === 'contacts' && known?.status === 'blocked' && alive(row) && row.status !== 'blocked') this.#later(() => this.near?.turn(), 50); // die Person hat mein Gerät als fremd abgehakt
     // Auf dem anderen Gerät entfernt und gleich neu verbunden: Der alte Verlauf muss auch hier weg.
     if (alive(row) && known?.keys?.some(k => row.dead?.includes(k.id))) await this.#forget();
     await this.store.put(table, row);
@@ -442,7 +443,7 @@ export class Messenger extends EventTarget {
     await this.#onIntro(event, { conv: from }, row && !alive(row));
     if (invite.for) await this.#closeInvites(from);
     const spark = invite.for && this.isContact(from) && this.#fire?.waiting(from);
-    if (spark) await this.#paired({ pubkey: from, match: { spark } }); // die Antwort auf zwei Herzen, vielleicht über ein Relay
+    if (spark) await this.#paired({ pubkey: from, match: { spark } }); // die Antwort auf beidseitiges Winken, vielleicht über ein Relay
     if (this.isContact(from)) await this.#introduce(from); // bestätigt der Gegenseite das neue Geheimnis
   }
 
@@ -1311,7 +1312,7 @@ export class Messenger extends EventTarget {
     this.near?.sendTo(link, { t: 'invite', code: this.inviteCode(id) });
   }
   async #onPairing(head, link) {
-    if (head.t === 'karte') { // Lagerfeuer: Beide haben ein Herz gegeben
+    if (head.t === 'karte') { // Lagerfeuer: Beide haben gewinkt
       const match = this.#matches.get(link);
       if (!match || match.card) return;
       match.card = head;

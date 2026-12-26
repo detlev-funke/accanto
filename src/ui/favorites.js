@@ -1,4 +1,4 @@
-// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, am Lagerfeuer zählen vor dem Herz nur grobe Bereiche.
+// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, am Lagerfeuer zählen vor dem Winken nur grobe Bereiche.
 // Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
 import { guess, suggest, toInterest } from '../core/interests.js';
 import { confirmSheet, h, icon, sheet, toast } from './dom.js';
@@ -29,7 +29,7 @@ export function render(root, _params, ctx) {
 
   root.append(topBar(ctx, t('Dafür brenne ich')), page(
     mine.el,
-    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide ein Herz gegeben habt.'))),
+    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide zugewinkt habt.'))),
     pickers.map(p => p.el)));
   const off = [live(ctx, ['settings'], refresh), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
