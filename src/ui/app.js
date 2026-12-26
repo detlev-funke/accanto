@@ -12,7 +12,9 @@ import * as add from './add.js';
 import * as area from './area.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
+import * as diary from './diary.js';
 import * as favorites from './favorites.js';
+import * as todos from './todos.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
 import * as game from './game.js';
@@ -42,6 +44,8 @@ const ROUTES = [
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
   [/^favorites$/, favorites, []],
+  [/^todos(?:\/(\w+))?$/, todos, ['id']],
+  [/^diary(?:\/(\w+))?$/, diary, ['id']],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
   [/^about$/, about, []],

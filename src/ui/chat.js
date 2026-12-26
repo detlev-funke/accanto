@@ -9,9 +9,10 @@ import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from
 import { trusted } from './files.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
+import { tabs } from './mine.js';
 import { interestName } from './names.js';
 import { starters } from './starters.js';
-import { plural, typingText, whenSeen } from './parts.js';
+import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { openViewer } from './viewer.js';
 
@@ -42,7 +43,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
   const bond = createBond(ctx, id, tag);
-  root.append(head, threads, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
+  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -257,15 +258,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   // Tastatur, wachsendes Eingabefeld, nachgeladene Schriften: Wer unten war, bleibt unten.
   const sizes = new ResizeObserver(settle);
   sizes.observe(scroller); sizes.observe(timeline);
-  const vv = window.visualViewport;
-  // iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg.
-  const onKeyboard = () => {
-    if (vv.scale > 1.01) return;
-    const open = window.innerHeight - vv.height > 100;
-    root.style.height = open ? `${vv.height}px` : '';
-    if (open) window.scrollTo(0, 0);
-  };
-  vv?.addEventListener('resize', onKeyboard);
+  const unfit = fitKeyboard(root);
 
   showHead();
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
@@ -275,9 +268,9 @@ export function render(root, { id, tag, msgId }, ctx) {
     // Bilder, die noch auf Netz warten, halten die Ansicht am Leben, aber nicht den Verlauf
     dead = true; all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
     composer?.destroy(); stopAudio(); offUploads();
-    m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); vv?.removeEventListener('resize', onKeyboard);
+    m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
-    seen.disconnect(); sight.disconnect(); sizes.disconnect(); root.style.height = '';
+    seen.disconnect(); sight.disconnect(); sizes.disconnect();
     previous = { id, tag }; setTimeout(() => { previous = null; });
   };
 }

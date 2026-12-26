@@ -3,6 +3,7 @@
 // Beim Einspielen gilt jede Zeile als fremd: Was nicht hier beschrieben ist, bleibt draußen. Wer der Datenbank ein Feld hinzufügt, trägt es unten ein.
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import { safeUrl } from './blossom.js';
+import { ENTRY_BYTES, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { marksOf, wayOf } from './rows.js';
 import { cleanStyle } from './styles.js';
@@ -90,6 +91,8 @@ const TABLES = {
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
   self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), shared: str(64) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
+  todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
+  diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts }) }),
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500) }),
   outbox: entry,
 };

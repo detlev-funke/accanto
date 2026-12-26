@@ -44,8 +44,8 @@ a.btn { text-decoration: none; }
 /* Startbildschirm */
 #list { position: relative; }
 .home-bar .wordmark { font-size: 1.55rem; } .home-bar h1 { font-size: 1em; letter-spacing: -.03em; }
-.shelf { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 8px 8px; }
-.shelf a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 60px; border-radius: 14px; font-size: .82rem; color: var(--muted); text-decoration: none; }
+.shelf { display: flex; padding: 0 8px 8px; }
+.shelf a { flex: 1 1 auto; white-space: nowrap; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 60px; border-radius: 14px; font-size: .82rem; color: var(--muted); text-decoration: none; }
 .shelf a .icon { color: var(--brand); }
 .conv-list { padding-bottom: calc(96px + var(--safe-b)); }
 .conv { min-height: 72px; }
@@ -99,6 +99,7 @@ a.btn { text-decoration: none; }
 .tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .tabs button[aria-selected=true] { color: var(--brand); font-weight: 650; border-color: var(--brand); }
 .tabs button:focus-visible { outline-offset: -3px; }
+.tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 479px) { .tabs .icon { display: none; } }
 .month { padding: 20px 16px 10px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 3px; }
@@ -139,3 +140,24 @@ a.btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
 @media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } }
 .muted-bell { color: var(--muted); display: inline-flex; } .muted-bell .icon { width: 16px; height: 16px; } .badge.quiet { background: var(--line); color: var(--ink); }
+
+/* Für mich: To-dos und Tagebuch */
+.todos { list-style: none; margin: 0 -8px 0 -10px; padding: 0; }
+.todo { display: flex; align-items: flex-start; border-radius: 14px; } .todo .grow { flex: 1; min-width: 0; padding: 11px 0; } .todo > .icon-btn { color: var(--muted); }
+.todo-text { overflow-wrap: anywhere; white-space: pre-wrap; } .done .todo-text, .hit.done .hit-text { color: var(--muted); text-decoration: line-through; }
+.todo-check { display: grid; place-items: center; width: 48px; height: 44px; flex: none; border-radius: 12px; }
+.todo-check .tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); color: transparent; } .todo-check .icon { width: 17px; height: 17px; stroke-width: 3; }
+.todo-check[aria-checked=true] .tick { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.todo-from { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 24px; color: var(--muted); text-decoration: none; } .todo-from .icon { width: 15px; height: 15px; }
+.todo.found { background: var(--thread-soft); }
+.diary-new { display: flex; align-items: center; gap: 10px; min-height: 56px; text-align: left; } .diary-new .icon { color: var(--brand); }
+.diary { display: grid; gap: 10px; } .diary > * { min-width: 0; } .diary-day { margin-top: 18px; } .diary-day:first-child { margin-top: 0; }
+.page-entry { padding: 14px 16px 4px; } .page-entry .icon-btn { margin-right: -10px; } .page-entry .meta-btn { min-height: 44px; }
+.entry-foot { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); } .entry-foot .grow { flex: 1; }
+.diary-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; } .diary-title h1 { font-size: 1.25rem; } .diary-date { min-height: 44px; min-width: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+.diary-done { color: var(--brand); }
+.diary-paper { flex: 1; min-height: 0; display: flex; width: 100%; max-width: 720px; margin: 0 auto; padding: 4px 12px; }
+.diary-field { flex: 1; width: 100%; min-height: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); resize: none; outline: none; overflow-y: auto; } .diary-field:focus { border-color: var(--brand); }
+.diary-tools { flex: none; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 8px calc(8px + var(--safe-b)); }
+.only-me { display: flex; align-items: center; gap: 6px; } .only-me .icon { width: 17px; height: 17px; }
+@media (max-width: 380px) { .shelf { padding-inline: 4px; } .shelf a { font-size: .76rem; } }

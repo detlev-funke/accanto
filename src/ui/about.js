@@ -40,7 +40,7 @@ function privacy({ native }) {
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy.')),
     part(t('Auf den Servern'),
-      t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Auch deine Kontakte und Gruppen liegen dort, verschlüsselt, damit du sie auf einem neuen Gerät wiederbekommst.'),
+      t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Auch deine Kontakte, Gruppen, To-dos und dein Tagebuch liegen dort, verschlüsselt, damit du sie auf einem neuen Gerät wiederbekommst.'),
       t('Bilder, Aufnahmen und Dateien verschlüsselt dein Gerät, bevor sie auf einen Datei-Server gehen.'),
       t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
       !native && t('Die App selbst lädt dein Browser von der Adresse, unter der du sie öffnest. Auch dieser Server sieht deine IP-Adresse.')),

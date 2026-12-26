@@ -18,6 +18,7 @@ export function openActions(view, msg, on) {
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Antworten'), run: () => on.reply(msg) },
     text && { icon: 'copy', label: t('Text kopieren'), run: () => copyText(msg.text) },
+    text && { icon: 'todo', label: t('Als To-do merken'), run: () => m.addTodo({ text: msg.text, from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('Steht auf deiner To-do-Liste')), e => toast(t(e.message))) },
     text && msg.mine && { icon: 'edit', label: t('Bearbeiten'), run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Im Stil zeigen') : t('Klar lesen'), run: () => view.togglePlain(msg) },
     msg.file && { icon: 'download', label: { image: t('Bild sichern'), audio: t('Aufnahme sichern'), file: t('Datei sichern') }[msg.type], run: () => saveFile(ctx, msg) },
