@@ -51,6 +51,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
 
   init(events: Events) {
     self.events = events
+    super.init()
     net.pathUpdateHandler = { [weak self] _ in Task { @MainActor in self?.shaken() } }
     net.start(queue: .main)
   }
