@@ -1,6 +1,7 @@
 // Messenger-Logik: Konto, Kontakte, Gruppen, Nachrichten, Zustellung, Abgleich eigener Geräte. Kein DOM.
 // Im Arbeitsspeicher liegen je Gespräch die neuesten Nachrichten (nur Text und Links, nie Dateien); ältere schlafen im Store, siehe „Gedächtnis“.
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
+import * as backup from './backup.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
 import { Finder, cleanUntil } from './find.js';
@@ -74,6 +75,7 @@ export class Messenger extends EventTarget {
 
   // --- Start und Konto ---
   async start() {
+    await backup.tidy(this.store);
     const load = async (table, map) => { for (const row of await this.store.getAll(table)) map.set(row.id, row); };
     await Promise.all([this.#remind(), load('ops', this.ops), load('outbox', this.outbox), load('near', this.recent), ...SHARED.map(t => load(t, this.rows[t]))]);
     // Quittungen und Züge zu Nachrichten, die nie kamen
@@ -104,13 +106,31 @@ export class Messenger extends EventTarget {
   }
   async #enter(sk) { const account = { sk, since: nostr.now() }; this.#setAccount(account); await this.#setKv('account', account); }
 
+  /** Alles außer Bildern und Dateien, mit dem Kennwort verschlüsselt → Bytes. Siehe backup.js */
+  backup(password) { return backup.pack(this.store, password); }
+  /** Nur solange hier noch kein Konto ist. Das alte Gerät darf weiterlaufen: Dann sind es zwei eigene Geräte. */
+  async restore(bytes, password) {
+    this.#vacant(); this.restoring = true;
+    try {
+      await backup.unpack(this.store, bytes, password);
+      this.#reset(); await this.start();
+    } finally { this.restoring = false; }
+    this.#emit('account');
+  }
+  #vacant() {
+    if (this.restoring) throw new Error('Deine Sicherung wird gerade eingespielt.');
+    if (this.me) throw new Error('Auf diesem Gerät ist schon ein Konto.');
+  }
+
   async createAccount(name) {
+    this.#vacant();
     await this.#enter(nostr.generateKey());
     await this.#change('self', ME, { name: cleanName(name) });
     this.#connect(); this.#emit('account');
   }
   /** Vorhandenes Konto: Name und Relays kommen aus der verschlüsselten Ablage, Kontakte und Gruppen folgen nach dem Verbinden. */
   async importAccount(nsec) {
+    this.#vacant();
     const sk = nostr.decodeSecret(nsec), vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
     this.stopped = false;
     const answers = await Promise.allSettled(this.defaults.relays.map(url => this.#relay(url).query(filter, 5000)));
@@ -1681,7 +1701,7 @@ export class Messenger extends EventTarget {
     for (const way of ways) try { return await way(); } catch (e) { if (!last || (e.message !== NOT_NEAR && !(last.passing && last.message !== NOT_NEAR))) last = e; } // ein Abriss in der Nähe sagt mehr als „nicht auf dem Server“
     throw msg.ts > nostr.now() - DAY ? blossom.passing(last) : last; // frisch verschickt: Vielleicht lädt die andere Seite sie gerade noch hoch
   }
-  async setSaved(id, name) { const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
+  async setSaved(id, name) { const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; delete m.moved; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
 
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */

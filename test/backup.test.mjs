@@ -1,0 +1,102 @@
+// Sicherungsdatei: alles zurück, nichts Unbekanntes hinein, nur mit dem richtigen Kennwort und nur in eine leere App
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
+import { startServer } from '../dev/server.mjs';
+import { pack, unpack } from '../src/core/backup.js';
+import { bytesToHex, concatBytes, randomBytes, utf8ToBytes } from '../src/core/bytes.js';
+import { Messenger } from '../src/core/messenger.js';
+import * as nostr from '../src/core/nostr.js';
+import { marksOf, wayOf } from '../src/core/rows.js';
+import { fileUrl } from '../src/ui/files.js';
+import { MemoryStore } from './memory-store.mjs';
+import { Air } from './radio.mjs';
+import { connect, known, like, pair, pause, until, user } from './helpers.mjs';
+
+const PASS = 'Drei grüne Äpfel', id = n => n.toString(16).padStart(64, '0');
+/** Bricht ab, wenn beim Sichern ein Feld unter den Tisch fällt: Dann fehlt es in backup.js. */
+const packed = async store => { const warn = console.warn, said = []; console.warn = (...a) => said.push(a.join(' ')); try { const bytes = await pack(store, PASS); assert.deepEqual(said.filter(x => /Sicherung/.test(x)), []); return bytes; } finally { console.warn = warn; } };
+const empty = store => Object.values(store.tables).every(t => !t.size);
+const restored = async (s, bytes) => { const store = new MemoryStore(), m = await new Messenger({ store, defaults: { relays: [s.relay], blossom: [s.http] } }).start(); await m.restore(bytes, PASS); m.mem = store; return m; };
+/** Eine Datei mit beliebigem Inhalt, wie sie jemand von Hand bauen könnte. Beschreibt zugleich das Format. */
+async function forge(lines, { rounds = 600_000, version = 1, gzip = 1 } = {}) {
+  const salt = randomBytes(16), nonce = randomBytes(12), n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, rounds);
+  const base = await crypto.subtle.importKey('raw', utf8ToBytes(PASS), 'PBKDF2', false, ['deriveBits']), master = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, base, 256));
+  const head = concatBytes(utf8ToBytes('accanto-sicherung'), Uint8Array.of(version, gzip), n, salt, nostr.deriveKey(master, 'accanto/probe').slice(0, 8), nonce);
+  const key = await crypto.subtle.importKey('raw', nostr.deriveKey(master, 'accanto/sicherung'), 'AES-GCM', false, ['encrypt']), text = utf8ToBytes(lines.map(l => `${typeof l === 'string' ? l : JSON.stringify(l)}\n`).join(''));
+  return concatBytes(head, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, key, gzip ? gzipSync(text) : text)));
+}
+const sk = nostr.generateKey(), account = ['account', { sk: bytesToHex(sk), since: 1 }], me = nostr.getPublicKey(sk);
+const msg = (more = {}) => ({ id: id(1), conv: me, from: me, mine: true, ts: 5, kind: 'text', type: 'text', text: 'Hallo', ...more });
+
+describe('Sicherung', { concurrency: 4 }, () => {
+  test('Hin und zurück: Kontakte, Gruppe, Verlauf, Spiele, Vorlieben, Wartendes; danach schreibt das neue Gerät weiter', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'); await connect(a, c);
+    await like(a, 'jazz'); await like(b, 'jazz'); await a.setSettings({ styleTweaks: { ring: { size: 150, ink: 'rot', paper: 'nacht' } }, imageQuality: 'full', near: true, languages: ['de'], doubts: [{ id: 'golf', text: 'Golf' }] }); await a.renameContact(toB, 'Benni'); await a.newInvite('Oma');
+    const one = await a.send(toB, { text: 'Hallo https://a.example #see', style: { id: 'ring' } }), gone = await a.send(toB, { text: 'weg' }), off = await a.send(toB, { text: 'falsch' }), pic = await a.sendFile(toB, { bytes: new Uint8Array(900), mime: 'image/png', name: 'x.png' });
+    await until(() => b.message(pic.id), 'angekommen'); await b.react(one.id, '❤️'); const back = await b.send(fromA, { text: 'zurück', replyTo: one.id }); await until(() => a.message(back.id) && a.message(one.id).reactions[toB], 'Antwort'); await a.react(back.id, '👍'); await a.edit(one.id, { text: 'Hallo #see und https://b.example' }); await a.remove(gone.id, { everyone: false }); await a.remove(off.id, { everyone: true }); await a.setSaved(pic.id, 'content://1'); await a.markRead(toB);
+    const g = await a.createGroup([toB, c.me.pubkey], 'Runde'); await until(() => b.conversation(g), 'Gruppe'); await a.send(g, { text: 'an alle' }); await a.send(a.me.pubkey, { text: 'Notiz' }); const play = await a.invitePlay(toB, 'ttt'); await until(() => b.game(play.id)?.turn, 'Partie'); await b.playMove(play.id, b.game(play.id).engine.moves(b.game(play.id).state, 0)[0]); await until(() => a.game(play.id).turn, 'Zug');
+    await until(() => !a.outbox.size, 'alles raus'); await pause(2500); s.reject = true; const wait = await a.send(toB, { text: 'wartet noch' }); await until(() => a.message(wait.id).status === 'failed', 'hängt'); a.stop();
+    const bytes = await packed(a.mem), raw = new MemoryStore(); await unpack(raw, bytes, PASS);
+    for (const t of ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', 'ops', 'outbox']) { const [x, y] = await Promise.all([a.mem.getAll(t), raw.getAll(t)]), sorted = list => list.map(r => JSON.parse(JSON.stringify(r))).sort((p, q) => p.id < q.id ? -1 : 1); assert.ok(x.length, t); assert.deepEqual(sorted(y), sorted(x), t); }
+    const before = await a.mem.getAll('messages'), after = new Map((await raw.getAll('messages')).map(m => [m.id, m])); assert.equal(after.size, before.length);
+    for (const x of before) { const { moved, ...y } = after.get(x.id); assert.deepEqual(JSON.parse(JSON.stringify(y)), JSON.parse(JSON.stringify(x)), x.text); assert.equal(!!moved, !!x.saved); }
+    for (const t of ['seen', 'near', 'blobs']) assert.equal((await raw.getAll(t)).length, 0); assert.deepEqual((await raw.getAll('kv')).map(x => x.k).sort(), ['account', 'settings']);
+
+    s.reject = false; const d = await restored(s, bytes); assert.equal(d.me.pubkey, a.me.pubkey); assert.equal(d.me.name, 'Anna'); assert.equal(d.displayName(toB), 'Benni'); assert.equal(d.settings.imageQuality, 'full'); assert.equal(d.settings.near, false, 'Bluetooth braucht hier erst eine Erlaubnis'); assert.deepEqual(d.settings.languages, ['de']);
+    await until(() => b.message(wait.id), 'Wartendes geht vom neuen Gerät raus'); await until(() => d.relays()[0].connected && [...d.relayMap.values()][0].synced, 'abgeglichen'); await pause(300);
+    const list = await d.messages(toB), old = before.filter(m => m.conv === toB && !m.gone); assert.equal(list.length, old.length, 'nichts doppelt, Entferntes bleibt weg'); assert.ok(!d.message(gone.id)); assert.ok(d.message(off.id).deleted); assert.equal(d.game(play.id).moves.length, 1);
+    await d.setSaved(pic.id, 'content://2'); assert.equal(d.message(pic.id).moved, undefined); await d.send(toB, { text: 'vom neuen' }); await until(() => b.byConv.get(fromA).at(-1).text === 'vom neuen', 'schreibt weiter');
+    // Das alte Gerät läuft weiter: zwei eigene Geräte
+    const e = await user(s, '', { store: a.mem }); await until(() => e.byConv.get(toB)?.at(-1).text === 'vom neuen', 'altes Gerät'); await b.send(fromA, { text: 'an beide' }); await until(() => [d, e].every(m => m.byConv.get(toB).at(-1).text === 'an beide'), 'beide'); [b, c, d, e].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Bekanntschaften nur über Bluetooth kommen mit; beide Geräte schreiben weiter', async () => {
+    const s = await startServer({ port: 0 }), air = new Air(), [a, b] = await Promise.all(['Anna', 'Ben'].map(n => user(s, n))); await s.close();
+    for (const m of [a, b]) { await like(m, 'jazz'); await m.useRadio(air.radio()); await m.lightFire(); } const sparks = m => m.fire().people.filter(p => !p.contact); await until(() => [a, b].every(m => sparks(m).length), 'Funken');
+    for (const m of [a, b]) m.giveHeart(sparks(m)[0].id, true); await until(() => a.near.has(known(a, b)) && b.near.has(known(b, a)), 'gefunden'); const ben = known(a, b), anna = known(b, a); await a.send(ben, { text: 'eins' }); await until(() => b.byConv.get(anna)?.length, 'eins');
+    const d = await restored(s, await packed(a.mem)); assert.ok(d.nearOnly(ben)); assert.equal(d.displayName(ben), 'Ben'); await d.setSettings({ near: true }); await d.useRadio(air.radio()); await until(() => d.near.has(ben), 'neues Gerät in der Nähe');
+    await d.send(ben, { text: 'zwei' }); await until(() => b.byConv.get(anna).at(-1).text === 'zwei', 'zwei'); assert.equal(b.byConv.get(anna).at(-1).from, anna); await b.send(anna, { text: 'drei' }); await until(() => [a, d].every(m => m.byConv.get(ben).some(x => x.text === 'drei')), 'beide'); [a, b, d].forEach(m => m.stop()); air.close();
+  });
+
+  test('Falsches Kennwort, fremde, beschädigte, abgeschnittene und neuere Datei', async () => {
+    const good = await forge([account]), store = new MemoryStore(), fails = (bytes, re, pass = PASS) => assert.rejects(unpack(store, bytes, pass), re);
+    await fails(good, /Kennwort stimmt nicht/, 'Drei grüne Birnen'); await fails(utf8ToBytes('hallo'), /keine Sicherung/); await fails(new Uint8Array(500), /keine Sicherung/); await fails(new Uint8Array(0), /keine Sicherung/); await fails(good.slice(0, 40), /beschädigt/); await fails(good.slice(0, -5), /beschädigt/);
+    const bent = good.slice(); bent[bent.length - 3] ^= 1; await fails(bent, /beschädigt/); const head = good.slice(); head[52] ^= 1; await fails(head, /beschädigt/); await fails(await forge([account], { version: 2 }), /neueren Fassung/); for (const rounds of [1000, 4_000_000_000]) { const x = good.slice(); new DataView(x.buffer).setUint32(19, rounds); await fails(x, /beschädigt/); }
+    await fails(await forge([['contacts', { id: id(1), v: 1 }]]), /beschädigt/); await fails(await forge([account, 'kein json']), /beschädigt/); await fails(await forge([account, `["messages","${'x'.repeat(1_100_000)}`]), /beschädigt/); await fails(await forge([['account', { sk: '0'.repeat(64), since: 1 }]]), /beschädigt/);
+    assert.ok(empty(store), 'nach Fehlern bleibt nichts zurück'); await unpack(store, await forge([account], { gzip: 0 }), PASS); assert.equal((await store.get('kv', 'account')).v.since, 1); await unpack(new MemoryStore(), good, PASS.normalize('NFD')); await assert.rejects(pack(store, 'zu kurz'), /10 Zeichen/);
+  });
+
+  test('Eingespieltes ist fremde Eingabe: Unbekanntes und Kaputtes bleibt draußen', async () => {
+    const store = new MemoryStore(), c = { id: id(7), v: 3, at: { status: 2, name: 2, böse: 3, evil: 9 }, status: 'contact', name: 'x'.repeat(5000), evil: 1, _area: { at: 0 }, keys: [] };
+    await unpack(store, await forge([account, ['kv', { k: 'x', v: 1 }], ['__proto__', { id: id(1) }], ['constructor', {}], ['seen', { id: id(1), ts: 1 }], ['blobs', { id: id(1), data: 'x' }], null, 7, ['messages'], ['messages', null],
+      ['contacts', c], ['contacts', { id: 'nein', v: 1 }], ['contacts', { id: id(8), v: 1, _funk: { me: 'x', sk: 'y' }, theirs: 'Da' }], ['settings', { near: true, plainStyles: 'ja', fireMinutes: 60, relays: ['x'], styleTweaks: { ring: { size: 9999, ink: 'url(x)' } } }],
+      ['messages', msg({ links: ['javascript:alert(1)'], text: 'Hallo https://a.example', tags: ['<b>'], file: { url: 'javascript:alert(1)' }, way: 'falsch', marks: ['wach', 'böse'], evil: 1, reactions: { __proto__: 'x', a: 'b' } })],
+      ['messages', msg({ id: id(2), text: 5 })], ['messages', msg({ id: id(3), ts: -1 })], ['messages', msg({ id: 'kurz' })], ['messages', msg({ id: id(4), kind: 'file', type: 'image', text: '', mine: false, file: { url: 'https://a.example/x', mime: 'text/html', key: id(1), nonce: 'ab' } })], ['messages', { id: id(5), conv: me, ts: 1, gone: true, text: 'Rest' }],
+      ['ops', { id: id(6), conv: me, kind: 99, from: me, ts: 1, targets: [], content: '' }], ['outbox', { id: id(6), conv: me, event: { id: id(6), kind: 14, content: 'gefälscht', tags: [], pubkey: me, created_at: 1, sig: id(1) + id(1) } }]]), PASS);
+    const m = await store.get('messages', id(1)); assert.deepEqual(m.links, ['https://a.example/']); assert.deepEqual([m.tags, m.file, m.reactions, m.evil], [[], null, {}, undefined]); assert.equal(m.way, wayOf(m)); assert.deepEqual(m.marks, marksOf(m, true));
+    assert.equal((await store.get('messages', id(4))).type, 'file', 'der Typ folgt der Datei'); assert.deepEqual((await store.getAll('messages')).map(x => x.id).sort(), [id(1), id(4), id(5)]); assert.equal((await store.get('messages', id(5))).text, undefined);
+    assert.deepEqual(await store.get('contacts', id(7)), { id: id(7), v: 3, at: { status: 2 }, status: 'contact', keys: [] }); assert.deepEqual(await store.get('contacts', id(8)), { id: id(8), v: 1, at: {}, theirs: 'Da' });
+    for (const t of ['ops', 'outbox', 'seen', 'blobs']) assert.equal((await store.getAll(t)).length, 0, t); const { v } = await store.get('kv', 'settings'); assert.deepEqual(Object.keys(v).sort(), ['fireMinutes', 'styleTweaks']); assert.ok(v.styleTweaks.ring.size < 1000); assert.equal((await store.getAll('kv')).length, 2);
+  });
+
+  test('Nur in eine leere App; ein abgebrochenes Einspielen hinterlässt nichts', async () => {
+    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), bytes = await forge([account]); await assert.rejects(a.restore(bytes, PASS), /schon ein Konto/); assert.equal(a.me.name, 'Anna'); assert.ok(await a.mem.get('kv', 'account'));
+    const store = new MemoryStore(), m = await new Messenger({ store, defaults: { relays: [s.relay], blossom: [] } }).start(), job = m.restore(bytes, PASS); await assert.rejects(m.createAccount('Neu'), /gerade eingespielt/); await assert.rejects(m.restore(bytes, PASS), /gerade eingespielt/); await job; assert.equal(m.me.pubkey, me);
+    const half = new MemoryStore(); await half.put('kv', { k: 'halb', v: true }); await half.put('contacts', { id: id(1), v: 1, at: {}, status: 'contact' }); const n = await new Messenger({ store: half, defaults: { relays: [s.relay], blossom: [] } }).start(); assert.equal(n.me, null); assert.ok(empty(half)); assert.equal(n.contacts().length, 0);
+    const bad = new MemoryStore(), o = await new Messenger({ store: bad, defaults: { relays: [s.relay], blossom: [] } }).start(); await assert.rejects(o.restore(bytes, 'falsches Kennwort')); await o.createAccount('Doch neu'); assert.equal(o.me.name, 'Doch neu'); [a, m, n, o].forEach(x => x.stop()); await s.close();
+  });
+
+  test('Verweis in die Galerie: Trifft er hier ein anderes Bild oder keines, kommt es vom Server', async () => {
+    const right = new Uint8Array(900).fill(1), show = async (found, moved) => { const x = { id: `${Math.random()}`, type: 'image', saved: 'content://1', file: { mime: 'image/png', size: 900 }, moved }, ctx = { platform: { gallery: { read: async () => { if (found instanceof Error) throw found; return found; } } }, m: { fetchFile: async () => right } }; return (await (await fetch(await fileUrl(ctx, x))).arrayBuffer()).byteLength + ''; };
+    assert.equal(await show(new Blob([new Uint8Array(5)]), true), '900'); assert.equal(await show(new Error('nicht deins'), true), '900'); assert.equal(await show(null, true), '900'); assert.equal(await show(new Blob([new Uint8Array(5)])), '5', 'selbst Bearbeitetes auf demselben Gerät bleibt');
+  });
+
+  test('20 000 Nachrichten: zügig und ohne lange Pause für die Oberfläche', async () => {
+    const store = new MemoryStore(); await store.put('kv', { k: 'account', v: { sk, since: 1 } }); const base = msg({ file: null, style: null, tags: [], replyTo: null, links: [], reactions: {}, editedAt: null, deleted: false, saved: null, status: 'sent', unread: false });
+    for (let i = 1; i <= 20_000; i++) { const m = { ...base, id: bytesToHex(randomBytes(32)), ts: i, text: `Satz ${i} `.repeat(8) }; store.tables.messages.set(m.id, { ...m, way: wayOf(m), marks: [] }); }
+    const fast = Object.assign(Object.create(store), { rows: [...store.tables.messages.values()].sort((x, y) => x.id < y.id ? -1 : 1), at: 0, async part(t, after, n) { if (t !== 'messages') return store.part(t, after, n); await pause(0); return this.rows.slice(this.at, this.at += n); } });
+    let last = performance.now(), longest = 0; const watch = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 5), t = Date.now(); const bytes = await pack(fast, PASS), out = new MemoryStore(); await unpack(out, bytes, PASS); clearInterval(watch);
+    assert.equal((await out.ids(me)).length, 20_000); assert.ok(bytes.length < 4_000_000, `${bytes.length} Bytes`); assert.ok(Date.now() - t < 20_000); assert.ok(longest < 1000, `${Math.round(longest)} ms Pause`); console.log(`# ${bytes.length} Bytes, ${Date.now() - t} ms, längste Pause ${Math.round(longest)} ms`);
+  });
+});

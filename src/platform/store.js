@@ -29,6 +29,10 @@ export class IdbStore {
   getAll(table) { return result(this.#table(table, 'readonly').getAll()); }
   put(table, value) { return result(this.#table(table, 'readwrite').put(value)); }
   delete(table, key) { return result(this.#table(table, 'readwrite').delete(key)); }
+  /** Die nächsten Zeilen nach dieser Kennung, höchstens n */
+  part(table, after, n) { return result(this.#table(table, 'readonly').getAll(after === undefined ? undefined : IDBKeyRange.lowerBound(after, true), n)); }
+  /** Viele Zeilen auf einmal */
+  fill(table, rows) { return new Promise((resolve, reject) => { const tx = this.db.transaction(table, 'readwrite'), t = tx.objectStore(table); tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error); for (const row of rows) t.put(row); }); }
   /** Alles bisher Geschriebene liegt sicher auf der Platte. */
   settled() { return new Promise((resolve, reject) => { const tx = this.db.transaction(Object.keys(TABLES), 'readwrite'); tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error); }); }
   // --- Nur Nachrichten: Jede Zeile nennt ihren Weg (way: Gespräch und Geheimnisse) und trägt vielleicht Marken (marks) ---

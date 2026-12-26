@@ -32,8 +32,11 @@ async function load(ctx, msg) {
   const type = msg.type === 'file' ? 'application/octet-stream' : msg.file.mime;
   return URL.createObjectURL(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));
 }
-// null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server.
-const fromGallery = async (ctx, msg) => msg.saved ? ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
+// null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server. moved: Der Verweis kam mit einer Sicherung und trifft hier vielleicht ein anderes Bild.
+const fromGallery = async (ctx, msg) => {
+  const file = msg.saved ? await ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
+  return file && msg.moved && file.size !== msg.file.size ? null : file;
+};
 /** Ruft fn einmal auf, sobald wieder ein Relay oder ein Kontakt in der Nähe da ist. alive() → false meldet ab. */
 export function onceReachable(ctx, error, fn, alive = () => true) {
   if (!error.passing) return;
