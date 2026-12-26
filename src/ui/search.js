@@ -1,8 +1,8 @@
 // Suche über alles. Der Zustand bleibt erhalten, damit man aus einem Treffer zur Liste zurückkommt.
 import { noonOf } from '../core/jots.js';
 import { normalize, words } from '../core/text.js';
-import { avatar, fmtDay, fmtDuration, fmtWhen, h, icon, iconBtn, sheet } from './dom.js';
-import { list as listed, t, tk, tn } from './lang.js';
+import { avatar, copyText, fmtDay, fmtDuration, fmtWhen, h, icon, iconBtn, sheet } from './dom.js';
+import { date, list as listed, t, tk, tn } from './lang.js';
 import { chunked, live, plural } from './parts.js';
 import { thumbnails } from './media.js';
 import { highlight, snippet } from './richtext.js';
@@ -20,7 +20,9 @@ export function render(root, _params, ctx) {
   if (state.account !== m.me.pubkey) resetSearch({ conv: state.account ? null : state.conv, account: m.me.pubkey });
   const input = h('input', { class: 'input', type: 'search', value: state.query, placeholder: t('Nachrichten, Namen, #Threads'), 'aria-label': t('Suchen'), enterkeyhint: 'search', autocomplete: 'off', autocapitalize: 'off' });
   const filters = h('div', { class: 'chips filters', role: 'group', 'aria-label': t('Filter') }), count = h('p', { class: 'muted small count', role: 'status' }), results = h('div', { class: 'results' });
-  const scroller = h('div', { class: 'scroll' }, count, results);
+  let copy = null;
+  const copyBtn = h('button', { class: 'btn plain small', hidden: true, onclick: () => copy?.() }, icon('copy'), t('Alle Treffer kopieren')), summary = h('div', { class: 'found-line' }, count, copyBtn);
+  const scroller = h('div', { class: 'scroll' }, summary, results);
   root.append(h('header', { class: 'bar search-bar' }, iconBtn('back', t('Zurück'), () => ctx.back()), h('form', { class: 'grow', role: 'search', onsubmit: e => { e.preventDefault(); input.blur(); } }, input)), filters, scroller);
   const tiles = thumbnails(ctx);
 
@@ -50,6 +52,7 @@ export function render(root, _params, ctx) {
     count.textContent = !asked && !type ? '' : listed([
       conversations.length && plural(conversations.length, 'Chat', 'Chats'), !type && found.todos.length && plural(found.todos.length, 'To-do', 'To-dos'), !type && found.diary.length && plural(found.diary.length, 'Tagebucheintrag', 'Tagebucheinträge'),
       messages.length && (groups.size > 1 ? tn(groups.size, '{what} in {n} Chat', '{what} in {n} Chats', { what: some }) : some)].filter(Boolean));
+    const lines = asText(messages, own); copyBtn.hidden = !lines.n; copy = () => copyText(lines.text(), tn(lines.n, 'Ein Treffer kopiert', '{n} Treffer kopiert'));
     if (!messages.length && !conversations.length && !own.length) { results.replaceChildren(nothing(asked, query, type, conv)); return; }
     const parts = [conversations.length > 0 && people(conversations, query), ...own.map(x => mine(...x, query)), ...[...groups].map(([id, list]) => group(id, list, query))].filter(Boolean);
     results.replaceChildren(); stopChunks();
@@ -66,6 +69,18 @@ export function render(root, _params, ctx) {
         : conv ? t('Nichts gefunden für „{query}“ in diesem Chat.', words) : t('Nichts gefunden für „{query}“.', words);
     return h('div', { class: 'empty' }, h('p', {}, text),
       type || conv ? h('button', { class: 'btn', onclick: () => change({ type: '', conv: null }) }, t('Überall suchen')) : h('p', { class: 'small' }, t('Versuch es mit einem kürzeren Wortteil.')));
+  }
+  /** Alle Treffer als Text, auch die noch zugeklappten: je Chat eine Überschrift, darin von alt nach neu, wie man sie liest. */
+  function asText(messages, own) {
+    const at = ts => date(ts, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const line = x => {
+      const kind = { audio: t('Sprachnachricht'), image: t('Bild'), file: t('Datei') }[x.type], tags = x.tags.filter(tag => !normalize(x.text).includes(`#${normalize(tag)}`)).map(tag => ` #${tag}`).join('');
+      return `${at(x.ts)} ${x.mine ? t('Du') : m.displayName(x.from)}: ${kind ? `[${kind}${x.file?.name ? `: ${x.file.name}` : ''}]` : x.text}${tags}`;
+    };
+    const useful = messages.filter(x => x.text || x.file), byChat = Map.groupBy(useful, x => x.conv);
+    return { n: useful.length + own.reduce((n, x) => n + x[3].length, 0), text: () => [
+      ...own.map(([path, , title, list]) => [title, ...(path === 'diary' ? list.toReversed() : list).map(x => x.day ? `${fmtDay(noonOf(x.day))}: ${x.text}` : `${x.done ? '☑' : '☐'} ${x.text}`)]),
+      ...[...byChat].map(([id, list]) => [m.conversation(id).name, ...list.toReversed().map(line)])].map(x => x.join('\n')).join('\n\n') };
   }
   const people = (list, query) => {
     const all = state.open.has('people') ? list : list.slice(0, 5);

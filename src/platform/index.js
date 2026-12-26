@@ -1,5 +1,5 @@
 // Alles, was am Gerät hängt. In der nativen Hülle kommen Galerie, Funk und Benachrichtigungen über native.js dazu.
-import { QUALITIES, encodeImage } from './image.js';
+import { QUALITIES, encodeImage, isMoving } from './image.js';
 import { startRecording } from './recorder.js';
 import { gallery, safeName, saveManually } from './gallery.js';
 import { native, nativeGallery } from './native.js';
@@ -11,4 +11,4 @@ const keep = async (name, bytes, mime) => { await nativeGallery.save(safeName(na
 const share = native ? native.share : navigator.share && (text => navigator.share({ title: 'Accanto', text }));
 const home = native?.home ?? `${location.origin}${location.pathname}`;
 
-export const platform = { QUALITIES, encodeImage, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, native, place, share, home, qrSvg, canScan, scan };
+export const platform = { QUALITIES, encodeImage, isMoving, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, native, place, share, home, qrSvg, canScan, scan };

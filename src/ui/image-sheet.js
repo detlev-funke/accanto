@@ -32,10 +32,13 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     const input = h('input', { type: 'radio', name: 'quality', value: q.id, onchange: () => { quality = q.id; show(); } }), size = h('span', { class: 'quality-size' });
     return { q, input, size, el: h('label', { class: 'quality' }, input, h('b', {}, t(q.label)), size) };
   });
+  // Bewegte Bilder gehen immer unverändert raus, für sie gibt es nichts auszusuchen
+  const moving = new Set(); Promise.all(files.map(async f => { if (await platform.isMoving(f)) moving.add(f); })).then(() => { if (!closed) update(); });
+  const choices = h('fieldset', { class: 'qualities' }), still = () => list.some(f => !moving.has(f));
   const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => {
     sent = true;
     const chosen = quality;
-    m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
+    if (still()) m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
     onSend(list, file => encode(file, chosen), chosen);
   } });
@@ -57,14 +60,16 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     }
     const { error } = sizeOf(quality);
     if (error && quality !== 'original') { quality = 'original'; return update(); }
-    hint.textContent = t(platform.QUALITIES.find(q => q.id === quality).hint);
-    send.textContent = tn(list.length, 'Bild senden', '{n} Bilder senden');
+    choices.hidden = !still();
+    hint.textContent = !still() ? t('Bewegt, {size}', { size: fmtSize(list.reduce((n, f) => n + f.size, 0)) }) : [t(platform.QUALITIES.find(q => q.id === quality).hint), moving.size > 0 && t('Bewegte Bilder bleiben, wie sie sind.')].filter(Boolean).join('. ').replace('..', '.');
+    send.textContent = list.length === 1 && list[0].type === 'image/gif' ? t('GIF senden') : tn(list.length, 'Bild senden', '{n} Bilder senden');
   }
 
-  const s = sheet(h('div', { class: 'stack' }, strip, h('fieldset', { class: 'qualities' }, h('legend', { class: 'muted small' }, list.length > 1 ? t('Qualität für alle Bilder') : t('Qualität')), options.map(o => o.el)), hint, send), {
+  const s = sheet(h('div', { class: 'stack' }, strip, choices, hint, send), {
     title: list.length > 1 ? t('Bilder senden') : t('Bild senden'),
     onclose: () => { closed = true; if (!sent) onClose?.(); urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
   });
+  choices.append(h('legend', { class: 'muted small' }, list.length > 1 ? t('Qualität für alle Bilder') : t('Qualität')), ...options.map(o => o.el));
   show();
   // Die gewählte Stufe zuerst, damit sie beim Senden meist schon fertig ist.
   (async () => {

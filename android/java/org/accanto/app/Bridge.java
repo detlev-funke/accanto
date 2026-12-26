@@ -65,6 +65,8 @@ final class Bridge implements Radio.Events, Place.Events {
   /** Jemand hat in der Daueranzeige auf „Stopp“ getippt. Schläft die Seite, erfährt sie es beim nächsten ready. */
   void stopped() { emit(json("t", "background", "on", false), true); }
   void open(String path) { emit(json("t", "open", "path", path), true); }
+  /** Bild aus der Tastatur; ohne data ließ es sich nicht lesen */
+  void content(String mime, String data) { emit(data == null ? json("t", "content", "mime", mime) : json("t", "content", "mime", mime, "data", data), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }

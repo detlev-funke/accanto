@@ -27,6 +27,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Pages`, `Assets`, `Requests`, `Camera` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
+| `Keyboard` | GIFs und Bilder aus der Tastatur an die Seite geben (Ereignis `{t:'content', mime, data}`) |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
@@ -84,6 +85,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
 - [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
 - [ ] Foto aufnehmen und senden: liegt einmal in „Bilder/Accanto“. In der Kamera abbrechen, das Bildblatt schließen, das Recht ablehnen: Dort bleibt nichts, und die App erklärt das fehlende Recht
+- [ ] In der Tastatur ein GIF aussuchen (Gboard, Samsung): Das Sendeblatt öffnet sich, das GIF kommt bewegt an
 - [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch

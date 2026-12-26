@@ -140,6 +140,7 @@ async function startNative(native) {
   native.on('radio', () => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
+  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
   startNotices(ctx, native, up);
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist

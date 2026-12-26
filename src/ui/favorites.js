@@ -1,16 +1,17 @@
 // Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, Fremde vor dem Winken nur gemeinsame grobe Bereiche oder, wenn ich will, die genauen Kategorien.
 // Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
 import { guess, suggest, toInterest } from '../core/interests.js';
+import { normalize, words } from '../core/text.js';
 import { confirmSheet, h, icon, sheet, toast } from './dom.js';
 import { t, tk, tn } from './lang.js';
 import { catalog, interestName, languages, storedInterest } from './names.js';
 import { guard, live, page, section, topBar } from './parts.js';
 
 const LISTS = [
-  { key: 'doubts', max: 8, title: tk('Da lasse ich mich gern herausfordern'), hint: tk('Themen, bei denen du skeptisch bist und über die du gern mit jemandem redest, der dafür brennt.'), add: tk('Thema hinzufügen'), placeholder: tk('Zum Beispiel Oper'), browse: tk('In Themen stöbern') },
+  { key: 'doubts', max: 500, free: true, title: tk('Da lasse ich mich gern herausfordern'), hint: tk('Themen, bei denen du skeptisch bist und über die du gern mit jemandem redest, der dafür brennt.'), add: tk('Thema hinzufügen'), placeholder: tk('Zum Beispiel Oper'), browse: tk('In Themen stöbern') },
   { key: 'languages', max: 8, title: tk('Sprachen, in denen ich mich unterhalte'), hint: tk('So seht ihr vorher, ob ihr euch versteht.'), add: tk('Sprache hinzufügen'), placeholder: tk('Zum Beispiel Deutsch'), browse: tk('Alle Sprachen zeigen'), spoken: true },
 ];
-const FEW = 12;
+const FEW = 12, MORE = 100;
 
 export function render(root, _params, ctx) {
   const { m } = ctx, chosen = {}, spoken = new Map(languages().map(l => [l.id, l]));
@@ -45,21 +46,25 @@ export function render(root, _params, ctx) {
 
 /** Vorlieben mit Kategorien zum Filtern. pick(f): antippen erlaubt. view.only: gewählte Kategorie */
 export function favoriteList(m, source, pick) {
-  const view = { only: null }; let all = false;
-  const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Kategorien') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { all = true; draw(); } });
-  const chip = (id, name, n) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view.only === id), onclick: () => { view.only = view.only === id ? null : id; all = false; draw(); filters.querySelector('[aria-pressed=true]')?.focus(); } }, h('span', { class: 'ellipsis' }, name), h('span', { class: 'count' }, n));
+  const view = { only: null }; let many = FEW;
+  const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Kategorien') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { many += MORE; draw(); } });
+  const search = h('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: t('In der Liste suchen'), 'aria-label': t('In der Liste suchen'), oninput: () => { many = FEW; draw(); } });
+  const none = h('p', { class: 'muted' }, t('Nichts gefunden.'));
+  const chip = (id, name, n) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view.only === id), onclick: () => { view.only = view.only === id ? null : id; many = FEW; draw(); filters.querySelector('[aria-pressed=true]')?.focus(); } }, h('span', { class: 'ellipsis' }, name), h('span', { class: 'count' }, n));
   function draw() {
     const items = source(), topics = m.topics(items);
     if (!topics.some(x => x.id === view.only)) view.only = null;
-    const seen = items.filter(f => !view.only || f.topic.id === view.only);
+    const terms = words(search.value), has = f => { const s = normalize(`${f.title} ${f.why ?? ''} ${interestName(f.topic)}`); return terms.every(x => s.includes(x)); };
+    const seen = items.filter(f => (!view.only || f.topic.id === view.only) && has(f));
+    search.hidden = items.length <= FEW && !search.value;
     filters.hidden = topics.length < 2;
     filters.replaceChildren(chip(null, t('Alle'), items.length), ...topics.map(x => chip(x.id, interestName(x), x.n)));
-    list.replaceChildren(...(all ? seen : seen.slice(0, FEW)).map(f => h('li', {}, h(pick ? 'button' : 'div', { ...(pick && { type: 'button', onclick: () => pick(f) }), class: 'favorite' },
+    list.replaceChildren(...seen.slice(0, many).map(f => h('li', {}, h(pick ? 'button' : 'div', { ...(pick && { type: 'button', onclick: () => pick(f) }), class: 'favorite' },
       h('span', { class: 'favorite-title' }, f.title), h('span', { class: 'favorite-topic' }, interestName(f.topic)), f.why && h('span', { class: 'favorite-why' }, f.why)))));
-    more.hidden = all || seen.length <= FEW; more.textContent = t('Noch {n} zeigen', { n: seen.length - FEW });
+    none.hidden = seen.length > 0 || !items.length; more.hidden = seen.length <= many; more.textContent = seen.length - many > MORE ? t('{n} weitere zeigen (von {all})', { n: MORE, all: seen.length }) : t('Noch {n} zeigen', { n: seen.length - many });
   }
   draw();
-  return Object.assign(view, { draw, el: h('div', { class: 'stack' }, filters, list, more) });
+  return Object.assign(view, { draw, el: h('div', { class: 'stack' }, search, filters, list, none, more) });
 }
 function collection(m) {
   const none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, h('strong', { class: 'block' }, t('Wofür brennst du?')), t('Klettern, ein Buch, ein Ort, Kochen für Freunde: Schreib es auf, wenn dir etwas einfällt, und such dir eine Kategorie dazu aus.')));
@@ -157,7 +162,7 @@ function picker(cfg, chosen, save, liked) {
   }
   function draw() {
     const focus = picked.contains(document.activeElement) ? [...picked.children].findIndex(li => li.contains(document.activeElement)) : -1;
-    count.textContent = t('{n} von {max}', { n: mine().length, max });
+    count.textContent = cfg.free ? '' : t('{n} von {max}', { n: mine().length, max });
     picked.hidden = !mine().length;
     picked.replaceChildren(...mine().map(i => h('li', {}, h('button', { type: 'button', class: 'chip', 'aria-label': t('{name} entfernen', { name: name(i) }), onclick: () => remove(i.id) }, h('span', { class: 'ellipsis' }, name(i)), icon('close')))));
     const was = form.hidden;
@@ -185,7 +190,7 @@ function picker(cfg, chosen, save, liked) {
     s.el.classList.add('browse-sheet'); s.el.querySelector('h2').append(rest);
     open = { close: s.close, draw() {
       const ids = new Set(mine().map(i => i.id)), taken = new Set(theirs().map(i => i.id));
-      rest.textContent = t('{n} von {max} ausgewählt', { n: mine().length, max });
+      rest.textContent = cfg.free ? tn(mine().length, '{n} ausgewählt', '{n} ausgewählt') : t('{n} von {max} ausgewählt', { n: mine().length, max });
       for (const [id, chip] of chips) { chip.setAttribute('aria-pressed', String(ids.has(id))); chip.disabled = taken.has(id); chip.title = taken.has(id) ? t('Das steht schon oben auf deiner Liste') : ''; }
       for (const [sum, items] of sums) { const n = items.filter(i => ids.has(i.id)).length; sum.hidden = !n; sum.textContent = n; sum.setAttribute('aria-label', tn(n, '{n} ausgewählt', '{n} ausgewählt')); }
     } };

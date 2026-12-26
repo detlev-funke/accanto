@@ -18,6 +18,8 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.ValueCallback;
@@ -106,7 +108,7 @@ final class Shell {
 
   @SuppressLint("SetJavaScriptEnabled")
   private WebView build() {
-    WebView w = new Page(context);
+    WebView w = new Page(context, bridge);
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
     s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false);
@@ -120,7 +122,9 @@ final class Shell {
 
   /** Eine unsichtbare Seite friert Chromium nach einer Minute ein, dann käme im Hintergrund nichts mehr an. Sie gilt ihm deshalb immer als sichtbar; ob jemand hinsieht, sagt ihr {@link Bridge#visible}. */
   private static final class Page extends WebView {
-    Page(Context c) { super(c); }
+    private final Bridge bridge;
+    Page(Context c, Bridge bridge) { super(c); this.bridge = bridge; }
+    @Override public InputConnection onCreateInputConnection(EditorInfo info) { return Keyboard.wrap(super.onCreateInputConnection(info), info, getContext().getApplicationContext(), bridge); }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(VISIBLE); }
   }
 

@@ -45,7 +45,8 @@ Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschw
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays, an einzelne Kontakte auch `likes`: wofür ich brenne, höchstens 24 kB),
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
-1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort.
+1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort, 1030 weitere Seite der Liste „Dafür brenne ich“.
+Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste steckt in der Vorstellung (1011, `pages` = Anzahl), verschickt wird nur, was sich geändert hat. Beim Kontakt liegt jede Seite in einer eigenen Zeile von `likes`.
 
 **Im Hintergrund** (`messenger.calm`, gesetzt in `app.js`): Unsichtbar wird nichts gezeichnet (`parts.js` `whenSeen`, `every`), beim Zurückkommen einmal alles. Der Winken-Vergleich läuft alle 4 statt 2 Sekunden, ein Treffer bleibt damit unter 5 Sekunden. Relays werden ohne Netz höchstens alle 5 Minuten versucht; kommt Internet zurück, meldet die Hülle `net` und es geht sofort los. Bilder, die nirgends zu sehen sind, verlassen den Speicher. In der Android-Hülle: schmalere Suche, Bekannte nur alle 8 Sekunden gemeldet, Wachhalter 5 statt 10 Sekunden.
 

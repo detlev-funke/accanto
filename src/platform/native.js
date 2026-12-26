@@ -75,6 +75,8 @@ export const native = bridge ? {
   look: mode => call('look', { mode }),
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
   words: words => call('words', words),
+  /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
+  onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Bild'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
   /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
