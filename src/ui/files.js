@@ -71,6 +71,6 @@ export function startAutoSave(ctx) {
   }); };
   ctx.m.addEventListener('change', e => { if (e.detail.type === 'message' && e.detail.isNew) save(e.detail.message); });
   /** Nach Auswahl oder Freigabe des Ordners alles Offene nachholen. */
-  ctx.saveOpenImages = async () => { if (ctx.m.me) for (const msg of await ctx.m.media({ type: 'image' })) save(msg); };
+  ctx.saveOpenImages = async () => { if (ctx.m.me && await ctx.platform.gallery.state() === 'ready') for (const msg of await ctx.m.unsaved()) save(msg); };
   ctx.saveOpenImages();
 }

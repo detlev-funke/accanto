@@ -31,6 +31,13 @@ describe('Bekanntschaften', { concurrency: 4 }, () => {
     await a.offerSwap(ben, false); await until(() => !b.conversation(anna).swap.theirs, 'zurück'); await b.offerSwap(anna); await pause(600); assert.ok(a.nearOnly(ben) && b.nearOnly(anna)); assert.equal(a.contact(b.me.pubkey), undefined); assert.equal(open(a) + open(b), 0); await end();
   });
 
+  test('Auch ein langer Verlauf zieht ganz um, samt dem, was gerade nicht im Speicher liegt', async () => {
+    const { a, b, ben, anna, end } = await found(); const first = await a.send(ben, { text: 'Nr 0' }), gone = await a.send(ben, { text: 'weg' }); for (let i = 1; i < 260; i++) await a.send(ben, { text: `Nr ${i}` }); await until(() => texts(b, anna).length === 261, 'Texte', 20_000); await a.remove(gone.id, { everyone: false }); await b.markRead(anna);
+    a.calm = b.calm = true; await until(() => a.hasOlder(ben) && (b.calm = true, b.hasOlder(anna)), 'eingeschlafen', 12_000); await a.offerSwap(ben); await b.offerSwap(anna); await until(() => a.contact(b.me.pubkey) && !a.contact(ben) && b.contact(a.me.pubkey) && !b.contact(anna), 'ausgetauscht');
+    assert.equal((await a.messages(b.me.pubkey)).length, 260); assert.equal((await b.messages(a.me.pubkey)).length, 261); assert.equal(b.message(first.id).from, a.me.pubkey); assert.ok(a.msgs.get(gone.id).gone);
+    for (const [m, id] of [[a, ben], [b, anna]]) { await pause(100); assert.ok(![...m.msgs.values()].some(x => x.conv === id)); assert.ok(![...m.mem.tables.messages.values()].some(x => x.conv === id || x.way.includes(id))); } await end();
+  });
+
   for (const net of [true, false]) test(`Wollen beide, werden sie Kontakte mit Konto, der Verlauf zieht mit (${net ? 'mit' : 'ohne'} Internet)`, async () => {
     const { a, b, ben, anna, end } = await found({ net }), moved = []; for (const m of [a, b]) m.addEventListener('change', e => { if (e.detail.type === 'moved') moved.push([m.me.name, e.detail.from, e.detail.to]); });
     const one = await a.send(ben, { text: 'eins' }), two = await b.send(anna, { text: 'zwei' }); await until(() => texts(a, ben).length === 2 && texts(b, anna).length === 2, 'Texte'); await b.react(one.id, '👍'); await until(() => a.message(one.id).reactions[ben], 'Reaktion'); await a.renameContact(ben, 'Benni');

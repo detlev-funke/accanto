@@ -31,7 +31,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const toChat = () => fromChat ? history.back() : ctx.go(`chat/${id}`, { replace: true });
   const notes = conv.peers[0] === m.me.pubkey;
 
-  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null;
+  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null;
   const nodes = new Map(), versions = new Map(), media = new Map();
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
   const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? t('Thread {tag}', { tag }) : t('Nachrichten') });
@@ -66,7 +66,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   // --- Verlauf ---
   /** Gleicht den sichtbaren Ausschnitt mit den Nachrichten ab; nur Geändertes wird neu gebaut. */
   function paint() {
-    const at = anchor ? all.indexOf(anchor) : -1, recent = Math.max(0, all.length - PAGE);
+    const at = anchor ? all.findIndex(x => x.id === anchor.id) : -1, recent = Math.max(0, all.length - PAGE);
     from = at >= 0 ? Math.min(at, recent) : recent; // was vor der ersten gezeigten einsortiert wird (fremde Uhr geht nach), gehört mit ins Bild
     anchor = all[from] ?? null;
     const wanted = []; let day = '';
@@ -143,11 +143,25 @@ export function render(root, { id, tag, msgId }, ctx) {
 
   async function refresh() {
     planned = 0;
-    everything = await m.messages(id);
+    if (!release) release = m.hold(id);
+    // Lange Verläufe: das Neueste sofort, Älteres gleich danach
+    const first = !nodes.size && !msgId && m.hasOlder(id) && await m.messages(id, { now: true });
+    if (first && first.length >= PAGE) { everything = first; all = tag ? first.filter(x => x.tags.includes(tag)) : first; if (all.length >= PAGE) paint(); }
+    const now = await m.messages(id);
     if (dead) return;
+    everything = now;
+    if (first) { const had = new Set(first.map(x => x.id)); for (const x of first) if (x.replyTo && !had.has(x.replyTo)) touch(x.id); }
     all = tag ? everything.filter(x => x.tags.includes(tag)) : everything;
     paint(); showThreads(); markRead();
     if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
+    if (document.hidden) rest();
+  }
+  /** Niemand sieht hin: nur den gezeigten Ausschnitt behalten, beim Zurückkommen den Rest wieder holen. */
+  function rest() {
+    if (!document.hidden) { if (!release) schedule(); return; }
+    release?.(); release = null;
+    if (from) { all = all.slice(from); from = 0; }
+    everything = all;
   }
   // Viele Ereignisse auf einmal (Nachladen) ergeben einen einzigen Durchlauf.
   const seenRefresh = whenSeen(() => refresh()), schedule = () => { planned ||= setTimeout(() => { planned = 0; seenRefresh(); }, 16); };
@@ -236,7 +250,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };
   root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);
   m.addEventListener('change', onChange);
-  document.addEventListener('visibilitychange', markRead);
+  document.addEventListener('visibilitychange', markRead); document.addEventListener('visibilitychange', rest);
   const offUploads = onUploads(schedule);
   // Tastatur, wachsendes Eingabefeld, nachgeladene Schriften: Wer unten war, bleibt unten.
   const sizes = new ResizeObserver(settle);
@@ -256,9 +270,9 @@ export function render(root, { id, tag, msgId }, ctx) {
 
   document.addEventListener('radio', bond.draw);
   return () => {
-    dead = true; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
+    dead = true; all = everything = []; anchor = null; clearTimeout(planned); // Bilder, die noch auf Netz warten, halten die Ansicht am Leben, aber nicht den Verlauf document.removeEventListener('radio', bond.draw); seenRefresh.off();
     composer?.destroy(); stopAudio(); offUploads();
-    m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); vv?.removeEventListener('resize', onKeyboard);
+    m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); vv?.removeEventListener('resize', onKeyboard);
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
     seen.disconnect(); sight.disconnect(); sizes.disconnect(); root.style.height = '';
     previous = { id, tag }; setTimeout(() => { previous = null; });
