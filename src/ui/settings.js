@@ -52,6 +52,9 @@ export function render(root, _params, ctx) {
     section(t('Relays'), h('p', { class: 'muted small' }, t('Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie. Entfernst du ein Relay, liest Accanto dort noch 30 Tage mit, damit nichts verloren geht.')), boxes.relays, adder('relays', 'wss://…', t('Relay hinzufügen'))),
     section(t('Datei-Server'), h('p', { class: 'muted small' }, t('Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.')), boxes.blossom, adder('blossom', 'https://…', t('Datei-Server hinzufügen'))),
     boxes.blocked,
+    section(t('Über Accanto'), h('div', { class: 'rows' },
+      h('a', { class: 'row', href: '#/about' }, icon('info'), h('span', { class: 'grow' }, t('Was Accanto ist'), h('span', { class: 'block muted small' }, t('Einführung und Version'))), icon('next')),
+      h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz'), h('span', { class: 'block muted small' }, t('Was auf deinem Gerät bleibt und was Server sehen'))), icon('next')))),
     h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, t('Abmelden'))))));
 
   function adder(key, placeholder, label) {
