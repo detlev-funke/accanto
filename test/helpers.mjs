@@ -47,4 +47,6 @@ export async function inject(server, m, K, ...events) {
 }
 
 /** Legt je Kategorie ein Lieblingsstück an; daraus ergeben sich die Interessen am Feuer. */
+/** So heißt b bei a, solange sie sich nur über Funk kennen: der Wegwerfschlüssel; danach das Konto. */
+export const known = (a, b) => a.isContact(b.me.pubkey) ? b.me.pubkey : a.contacts().find(c => c._funk && b.contacts().some(d => d._funk?.me === c.id))?.id;
 export const like = async (m, ...ids) => { for (const id of ids) if (!m.topics().some(x => x.id === id)) await m.saveFavorite({ title: `Mein ${id}`, topic: { id, text: id } }); };

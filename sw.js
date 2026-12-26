@@ -16,7 +16,7 @@ const FILES = [
   'src/lang/en.js', 'src/lang/es.js', 'src/lang/fr.js', 'src/lang/it.js', 'src/lang/nl.js', 'src/lang/pl.js', 'src/lang/pt.js', 'src/lang/tr.js', 'src/lang/uk.js',
   'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/native.js', 'src/platform/place.js', 'src/platform/qr.js',
   'src/platform/recorder.js', 'src/platform/store.js',
-  'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
+  'src/ui/add.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/chat-search.js', 'src/ui/chat.js', 'src/ui/composer.js',
   'src/ui/contact.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/files.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
   'src/ui/info.js', 'src/ui/lang.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/names.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/style.js', 'src/ui/uploads.js', 'src/ui/viewer.js',

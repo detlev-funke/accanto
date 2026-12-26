@@ -126,6 +126,8 @@ export class Near {
   signal(id) { return this.#ids.get(id); }
   /** Trennt alle Verbindungen zu diesem Kontakt oder Funken. */
   part(conv) { for (const l of [...this.#links.values()]) if (l.conv === conv) this.#close(l); }
+  /** Derselbe Mensch unter neuem Namen: Aus der Bekanntschaft über Funk ist ein Kontakt mit Konto geworden. Die Verbindung bleibt. */
+  rename(from, to) { for (const l of this.#links.values()) if (l.conv === from) l.conv = to; for (const x of this.#ids.values()) if (x.owner === from) x.owner = to; }
   /** Wie rest, sagt aber Bescheid: Sonst hielte die andere Seite es für einen Abriss und wählte gleich wieder. */
   pause(link) { const l = this.#links.get(link); if (l && !l.pair) this.#send(l, { t: 'ruhe' }).then(() => this.rest(link, true)); }
   /** Das Treffen ist vorbei, das nächste kommt im festen Takt. */
@@ -344,10 +346,10 @@ export class Near {
     }, DU);
   }
   #friend(conv) { return this.contacts().find(c => c.conv === conv && !c.spark && !c.still); }
-  #sayDu(l, c) { return this.#send(l, { t: 'du', id: this.id, dev: this.dev, m: c.keys.map(K => bytesToHex(l.session.tag(K, l.out, this.me))) }); }
+  #sayDu(l, c) { return this.#send(l, { t: 'du', id: this.id, dev: this.dev, m: c.keys.map(K => bytesToHex(l.session.tag(K, l.out, c.me ?? this.me))) }); }
   #du(l, head) {
     const theirs = new Set(Array.isArray(head.m) ? head.m.slice(0, 16) : []);
-    for (const c of this.contacts()) if (!c.spark && !c.still) for (const K of c.keys) if (theirs.has(bytesToHex(l.session.tag(K, !l.out, c.conv)))) {
+    for (const c of this.contacts()) if (!c.spark && !c.still) for (const K of c.keys) if (theirs.has(bytesToHex(l.session.tag(K, !l.out, c.them ?? c.conv)))) {
       if (!l.asked) this.#sayDu(l, c);
       const paired = !!l.pair, now = Date.now();
       this.fire?.lost(l.link);

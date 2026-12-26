@@ -306,7 +306,7 @@ export function sparkSheet(ctx, id, plain) {
     heart.setAttribute('aria-pressed', String(!!p.heart));
     heartText.textContent = p.heart ? t('Zugewunken') : t('Zuwinken');
     note.textContent = p.heart ? t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann findet ihr euch in wenigen Sekunden. Tipp noch einmal, um es zurückzunehmen.')
-      : t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann werdet ihr Kontakte und könnt euch schreiben.');
+      : t('Die Person erfährt davon nur, wenn sie dir auch zuwinkt. Dann seht ihr eure Namen und könnt euch über Bluetooth schreiben.');
   }
   const off = live(ctx, ['fire', 'contacts'], draw), timer = setInterval(draw, 15_000);
   const s = sheet(box, { title: t('Jemand in der Nähe'), onclose: () => { off(); clearInterval(timer); if (openSpark === s) { openSpark = null; m.lookAtSpark?.(null); } } });
@@ -316,12 +316,13 @@ export function sparkSheet(ctx, id, plain) {
 }
 
 /** Beide haben sich zugewunken: festliches Blatt mit den gemeinsamen Themen. */
-export function celebrate(ctx, { conv, warm = [], cold = [] }) {
+export function celebrate(ctx, { conv, warm = [], cold = [], on }) {
   openSpark?.close();
   const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(x => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, interestName(x)))));
   const s = sheet(h('div', { class: 'stack fire-joy' }, iconBtn('close', t('Schließen'), () => s.close()),
     h('div', { class: 'joy-art', 'aria-hidden': 'true' }, [...Array(18).keys()].map(i => h('i', { vars: { '--a': `${i * 20 + (i % 3) * 7}deg`, '--r': `${56 + (i * 37) % 32}px`, '--d': `${(i % 4) * 60}ms` } })), h('span', { class: 'spark-flame one' }), h('span', { class: 'spark-flame two' })),
-    h('h2', { class: 'fire-title' }, t('Ihr habt euch gefunden')), h('p', {}, tx('Du und {name} habt euch beide zugewunken. Jetzt seid ihr Kontakte.', { name: h('strong', {}, name) })),
+    h('h2', { class: 'fire-title' }, t('Ihr habt euch gefunden')), h('p', {}, tx('Du und {name} habt euch beide zugewunken. Jetzt könnt ihr euch über Bluetooth schreiben.', { name: h('strong', {}, name) })),
+    h('p', { class: 'small' }, t('Wollt ihr in Kontakt bleiben, tauscht ihr im Chat die Nostr-Kontakte aus.'), on && ` ${t('„Über Bluetooth chatten“ ist jetzt eingeschaltet. Ausschalten kannst du es in den Einstellungen.')}`),
     warm.length > 0 && [h('h3', {}, t('Das mögt ihr beide')), tags(warm)], cold.length > 0 && [h('h3', {}, t('Hier könnt ihr euch herausfordern')), tags(cold)],
     h('button', { class: 'btn primary wide', onclick: () => { s.close(); ctx.go(`chat/${conv}`); } }, icon('send'), t('Schreiben|Knopf'))));
   s.el.classList.add('fire-sheet'); s.el.setAttribute('aria-label', t('Ihr habt euch gefunden'));

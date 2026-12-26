@@ -2,6 +2,7 @@
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
+import { createBond } from './bond.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { trusted } from './files.js';
@@ -20,6 +21,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const { m } = ctx;
   let conv = m.conversation(id);
   if (!conv) {
+    const to = m.movedTo(id);
+    if (to) { ctx.go(`chat/${to}`, { replace: true }); return () => {}; }
     root.append(h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' })), h('div', { class: 'empty' }, h('p', {}, t('Dieses Gespräch gibt es hier nicht.'))));
     return () => {};
   }
@@ -36,7 +39,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
-  root.append(head, threads, h('div', { class: 'chat-body' }, scroller, down), foot);
+  const bond = createBond(ctx, id, tag);
+  root.append(head, threads, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -209,6 +213,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   let plainAll = m.settings.plainStyles;
   function onChange({ detail }) {
     const { type, message: msg, isNew } = detail;
+    if (type === 'moved') { if (detail.from === id) ctx.go(`chat/${detail.to}`, { replace: true }); return; }
+    if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
     if (type === 'message') {
       if (msg.conv !== id) return;
       touch(msg.id);

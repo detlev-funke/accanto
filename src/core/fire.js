@@ -1,18 +1,18 @@
 // Lagerfeuer: Wer in der Nähe auch am Feuer sitzt, erscheint als Funke. Läuft über die verschlüsselten Verbindungen von near.js.
 //
 // Begegnung: Beide zeigen den Wegwerfschlüssel ihres Feuers und vergleichen geheim ihre Sprachen und groben Bereiche wie Musik oder Sport (psi.js).
-// Einzelne Kategorien kommen hier gar nicht vor: Auch eine veränderte App kann sie nicht erraten. Sie reisen erst nach beidseitigem Winken mit dem Namen.
+// Einzelne Kategorien kommen hier gar nicht vor: Auch eine veränderte App kann sie nicht erraten. Sie reisen erst nach beidseitigem Winken mit dem Namen (karte).
 // Wer möchte (openTopics), zeigt seine genauen Kategorien schon vorher allen am Feuer. Es reisen nur ihre ids: Freier Text von Fremden erscheint nirgends.
 // Aus beiden Wegwerfschlüsseln entsteht ein Geheimnis, an dem sich die Geräte auch nach dem Wechsel der Funkkennung wiedererkennen, solange beide Feuer brennen.
 // Danach vergleichen sie alle zwei Sekunden geheim, ob beide gewunken haben. Der Takt ist immer derselbe, sonst verriete er, wer gerade
-// auf „Zuwinken“ getippt hat. Erst wenn beide winken, tauschen sie ihre Konten aus. Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
+// auf „Zuwinken“ getippt hat. Erst wenn beide winken, nennen sie ihre Namen und können sich über Funk schreiben, weiter unter den Wegwerfschlüsseln. Konten tauschen sie erst aus, wenn beide es wollen (messenger.js). Sitzen viele am Feuer, bleiben nur einige Verbindungen offen; die anderen
 // treffen sich alle halbe Minute kurz, und sofort, wenn sich jemand einen Funken ansieht.
 import { bytesToHex, randomBytes } from './bytes.js';
 import { CATALOG } from './interests.js';
 import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './nostr.js';
 import { Compare, Secretly } from './psi.js';
 
-const TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, WITH_CARD = 6, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12, FOUND = 15_000;
+const TICK = 3000, FRESH = 75_000, FORGET = 30 * 60_000, STUCK = 30_000, START = 10_000, SETTLE = 1500, MINUTE = 60_000, COMPARES = 3, ALL_COMPARES = 40, SLOWLY = 1500, TRIES = 3, BEAT = 2000, STALL = 15_000, HOLD = 3, LINGER = 10_000, MAX_SPARKS = 40, SHOWN = 12, FOUND = 15_000;
 const LIKE = 'mag:', TALK = 'spricht:', OPEN = 40;
 const catalog = new Map(CATALOG.map(({ id, text }) => [id, { id, text }]));
 const topicIds = list => Array.isArray(list) ? [...new Set(list.slice(0, OPEN).filter(x => typeof x === 'string' && x.length <= 60))] : [];
@@ -22,7 +22,7 @@ export const warmth = x => x?.rssi === undefined ? null : Math.round(Math.min(1,
 
 export class Fire {
   #sk; #compared = new Map(); #opened = []; #queue = new Set(); #updates = []; #sparks = new Map(); #talks = new Map(); #timer; #last = ''; #version = 1; #looked = null;
-  /** near: Near; minutes() → wie lange es brennt; profile() → { areas: [id], languages: [id], topics: [{id, text}], open: zeige ich topics allen? }; people() → Kontakte in der Nähe; name(Konto); onchange(); onmatch(spark, link, out); onrefused(); onend() */
+  /** near: Near; minutes() → wie lange es brennt; profile() → { areas: [id], languages: [id], topics: [{id, text}], open: zeige ich topics allen? }; people() → Kontakte in der Nähe; name(Kontakt); onchange(); onmatch(spark, link, out); onrefused(); onend() */
   constructor({ near, minutes = () => 120, profile, people, name, onchange, onmatch, onrefused, onend }) {
     Object.assign(this, { near, minutes, profile, people, name, onchange, onmatch, onrefused, onend });
     this.#renew(); this.until = 0; this.feed();
@@ -135,11 +135,11 @@ export class Fire {
     const { spark, l: { link } } = t;
     t.matched = true; clearTimeout(t.beat); clearTimeout(t.timer);
     // Sie sagt immer Ja, wird aber nie ein Kontakt: Dann bekommt sie meine Karte nicht noch einmal, und ich erfahre es.
-    if (!spark.done && (spark.shown = (spark.shown ?? 0) + 1) > (spark.account ? WITH_CARD : TRIES)) return this.refuse(spark, link);
+    if (!spark.done && (spark.shown = (spark.shown ?? 0) + 1) > TRIES) return this.#refuse(spark, link);
     t.timer = setTimeout(() => this.near.rest(link, true), STUCK); t.timer.unref?.();
     this.near.soon(link, Math.min(1000 * 2 ** (spark.matches = (spark.matches ?? -1) + 1), 30_000)); this.onmatch(spark, link, out);
   }
-  refuse(spark, link) { Object.assign(spark, { heart: false, shown: 0, account: null }); this.near.rest(link, true); this.onrefused(); this.onchange(); }
+  #refuse(spark, link) { Object.assign(spark, { heart: false, shown: 0 }); this.near.rest(link, true); this.onrefused(); this.onchange(); }
   #vow(spark) { return new Secretly(spark.heart && !spark.hidden, `herz:${bytesToHex(spark.K)}`); }
 
   // --- Begegnung ---
@@ -206,8 +206,7 @@ export class Fire {
   hide(id) { const s = this.#sparks.get(id); if (s) { s.hidden = true; s.heart = false; this.onchange(); } }
   /** Aus dem Funken ist ein Kontakt geworden. Er bleibt gemerkt, falls die andere Seite es wegen eines Abrisses noch nicht weiß. true beim ersten Mal. */
   done(id, account) { const s = this.#sparks.get(id), first = !!s && !s.done; if (s) { s.done = true; if (first) s.doneAt = Date.now(); s.account = account; this.onchange(); } return first; }
-  /** Beide haben gewunken, Karte da, aber noch kein Kontakt */
-  waiting(account) { return [...this.#sparks.values()].find(s => s.account === account && !s.done); }
+  rename(from, to) { for (const s of this.#sparks.values()) if (s.account === from) s.account = to; }
   /** Kontakt entfernt oder blockiert: Das alte Winken zählt nicht mehr, und an diesem Feuer erkennt man mich nicht wieder. */
   forget(account) {
     for (const [id, s] of this.#sparks) if (s.account === account) { this.near.part(id); this.#sparks.delete(id); }

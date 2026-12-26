@@ -17,6 +17,8 @@
 .thread-count { font-weight: 400; opacity: .8; font-size: .85em; translate: 0 1px; font-variant-numeric: tabular-nums; }
 
 /* Verlauf */
+.bond { flex: none; padding: 10px 14px 12px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: .9rem; } .bond > * { max-width: var(--col); margin: 0 auto; } .bond p { display: flex; gap: 10px; } .bond p .icon { flex: none; width: 20px; height: 20px; color: var(--brand); }
+.bond-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; } .bond .btn { flex: 1 1 auto; min-height: 44px; } .bond.asked { background: var(--brand-soft); }
 .chat-body { position: relative; flex: 1; min-height: 0; display: flex; }
 .chat-scroll { overflow-x: hidden; overflow-anchor: none; }
 .timeline { position: relative; max-width: var(--col); min-height: 100%; margin: 0 auto; padding: 12px 10px 16px; display: flex; flex-direction: column; justify-content: flex-end; }

@@ -25,7 +25,7 @@ export function nearbyPanel(ctx) {
     if (p.contact) {
       const sub = h('span', { class: 'block muted small' });
       const a = h('a', { class: 'row', href: `#/chat/${p.id}` }, avatar(p.id, p.name), h('span', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, p.name), sub), icon('next'));
-      return { el: h('li', {}, a), contact: true, draw(q) { const found = m.contact(q.id)?.spark?.at > Date.now() / 1000 - FRESH; set(sub, [found ? t('Gerade gefunden') : t('Dein Kontakt'), distance(q.heat)].join(' · ')); } };
+      return { el: h('li', {}, a), contact: true, draw(q) { const found = m.contact(q.id)?.spark?.at > Date.now() / 1000 - FRESH; set(sub, [found ? t('Gerade gefunden') : m.nearOnly(q.id) ? t('Nur über Bluetooth') : t('Dein Kontakt'), distance(q.heat)].join(' · ')); } };
     }
     const name = h('strong', { class: 'block nearby-name' }), sub = h('span', { class: 'block muted small' }), word = h('span');
     const wave = h('button', { class: 'chip nearby-wave', onclick: guard(async () => {
@@ -33,7 +33,7 @@ export function nearbyPanel(ctx) {
       if (on) { m.lookAtSpark(p.id); m.lookAtSpark(null); } // gleich verbinden, nicht erst beim nächsten Treffen
       await m.giveHeart(p.id, on);
     }) }, sign('hand'), word);
-    return { el: h('li', {}, h('button', { class: 'row', onclick: () => sparkSheet(ctx, p.id, true) }, h('span', { class: 'grow' }, name, sub)), wave),
+    return { el: h('li', {}, h('button', { class: 'row', onclick: () => sparkSheet(ctx, p.id, true) }, h('span', { class: 'avatar small plain' }, icon('user')), h('span', { class: 'grow' }, name, sub), icon('next')), wave),
       contact: false, draw(q) {
         const both = q.topics.filter(x => x.both), others = q.topics.filter(x => !x.both); // Genaues schlägt Grobes
         set(name, both.length ? topicNames(both, 4) : q.areas.map(a => areaNames([a])).join(' · ') || t('Jemand in der Nähe'));

@@ -1,7 +1,8 @@
 // Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
-import { h, preview } from './dom.js';
+import { swapTold } from './bond.js';
+import { h, preview, toast } from './dom.js';
 import { startAutoSave } from './files.js';
 import * as add from './add.js';
 import * as chat from './chat.js';
@@ -118,6 +119,12 @@ async function startNative(native) {
     if (native.visible && !document.hidden) return fire.celebrate(ctx, e);
     native.notify(e.conv, t('Ihr habt euch gefunden'), t('{name} hat dir auch zugewunken.', { name: m.displayName(e.conv) }), `chat/${e.conv}`).catch(() => {});
   });
+  m.addEventListener('change', ({ detail: e }) => {
+    if (e.type !== 'swap' || (native.visible && !document.hidden && open() === e.conv)) return;
+    const name = m.displayName(e.conv), text = t('{name} möchte die Nostr-Kontakte austauschen. Dann schreibt ihr euch auch übers Internet.', { name });
+    if (native.visible && !document.hidden) toast(text, 5000); else native.notify(e.conv, name, text, `chat/${e.conv}`).catch(() => {});
+  });
+  m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
   await native.ready();
   await m.useRadio(native.radio);
   if (m.settings.background) await native.background(true);

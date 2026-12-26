@@ -5,7 +5,7 @@ import { t, tn } from './lang.js';
 import { guard, page, topBar } from './parts.js';
 
 export function render(root, _params, ctx) {
-  const { m, go } = ctx, contacts = m.contacts(), chosen = new Set();
+  const { m, go } = ctx, contacts = m.contacts().filter(c => !m.nearOnly(c.id)), chosen = new Set();
   if (!contacts.length) {
     root.append(topBar(ctx, t('Neue Gruppe')), page(h('div', { class: 'empty' }, h('p', {}, t('Für eine Gruppe brauchst du erst Kontakte.')), h('a', { class: 'btn primary', href: '#/add' }, t('Kontakt hinzufügen')))));
     return;

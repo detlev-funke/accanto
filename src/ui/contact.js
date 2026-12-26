@@ -17,6 +17,8 @@ export function render(root, { pubkey }, ctx) {
     return h('section', { class: 'stack' }, h('h2', {}, t('Dafür brennt {name}', { name })), both.length > 0 && h('p', { class: 'muted' }, t('Das mögt ihr beide: {topics}.', { topics: both.map(interestName).join(', ') })), list.el);
   };
   const draw = () => {
+    const to = !m.contact(pubkey) && m.movedTo(pubkey);
+    if (to) return go(`info/${to}`, { replace: true });
     if (!/^[0-9a-f]{64}$/.test(pubkey) || pubkey === m.me.pubkey || !(m.contact(pubkey) || m.theirName(pubkey))) return root.replaceChildren(topBar(ctx, t('Kontakt')), page(h('div', { class: 'empty' }, h('p', {}, t('Diesen Kontakt gibt es nicht.')))));
     const contact = m.contact(pubkey), status = contact?.status, name = m.displayName(pubkey), profile = m.theirName(pubkey);
     const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: contact?.name ?? '', placeholder: profile || t('Name'), 'aria-label': t('Name bei dir') });
@@ -25,7 +27,8 @@ export function render(root, { pubkey }, ctx) {
     root.replaceChildren(topBar(ctx, t('Kontakt')), page(
       h('div', { class: 'person' }, avatar(pubkey, name), h('h2', {}, name),
         profile && profile !== name && h('p', { class: 'muted small' }, t('Nennt sich „{name}“', { name: profile })),
-        status === 'blocked' ? h('p', { class: 'danger small' }, t('Blockiert – Nachrichten kommen nicht an')) : !status && h('p', { class: 'muted small' }, t('Nicht in deinen Kontakten'))),
+        status === 'blocked' ? h('p', { class: 'danger small' }, t('Blockiert – Nachrichten kommen nicht an')) : !status && h('p', { class: 'muted small' }, t('Nicht in deinen Kontakten')),
+        status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Nur über Bluetooth, nur auf diesem Gerät. Im Chat könnt ihr die Nostr-Kontakte austauschen.'))),
       (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
