@@ -8,11 +8,11 @@ import { applyStyle } from './style.js';
 export function createGhost({ m }, conv, tag) {
   const text = h('span', {}), box = h('div', { class: 'bubble other' }, h('div', { class: 'msg-text' }, text, h('span', { class: 'caret' })));
   // Vorleseprogramme erfahren im Kopf, dass jemand tippt; jeden Buchstaben ansagen hülfe niemandem.
-  const el = h('div', { class: 'msg other first last ghost', hidden: true, 'aria-hidden': 'true' }, h('div', { class: 'msg-line' }, box));
+  const msg = h('div', { class: 'msg other first last' }, h('div', { class: 'msg-line' }, box)), el = h('div', { class: 'ghost', hidden: true, 'aria-hidden': 'true' });
   let look = '';
   return { el, draw() {
     const d = m.draft(conv), show = !!d && (!tag || d.tag === tag), style = show && !m.settings.plainStyles ? d.style : null, sig = JSON.stringify(style);
-    el.hidden = !show; text.textContent = show ? d.text : '';
+    if (el.hidden === show) { el.hidden = !show; el.replaceChildren(...show ? [msg] : []); } text.textContent = show ? d.text : '';
     if (sig !== look) { look = sig; applyStyle(box, style); }
   } };
 }
