@@ -1,4 +1,4 @@
-// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, am Lagerfeuer zählen vor dem Winken nur grobe Bereiche.
+// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, Fremde vor dem Winken nur gemeinsame grobe Bereiche oder, wenn ich will, die genauen Kategorien.
 // Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
 import { guess, suggest, toInterest } from '../core/interests.js';
 import { confirmSheet, h, icon, sheet, toast } from './dom.js';
@@ -26,12 +26,20 @@ export function render(root, _params, ctx) {
   }
   const refresh = () => { if (saving) return; read(); pickers.forEach(p => p.draw()); };
   const pickers = LISTS.map(l => picker(l, chosen, () => save(l), () => m.topics())), mine = collection(m);
+  const secret = h('span'), open = h('input', { type: 'checkbox', role: 'switch', onchange: guard(async () => { try { await m.setSettings({ openTopics: open.checked }); } finally { drawOpen(); } }) });
+  function drawOpen() {
+    open.checked = m.settings.openTopics;
+    secret.textContent = open.checked ? t('Deine Kontakte sehen, was hier steht. Fremde in der Nähe sehen deine Kategorien und eure gemeinsamen Sprachen, aber weder Namen noch Einträge.')
+      : t('Deine Kontakte sehen, was hier steht. Fremde in der Nähe sehen nur, welche groben Bereiche wie Musik oder Sport und welche Sprachen ihr gemeinsam habt. Genaueres seht ihr erst, wenn ihr euch beide zugewunken habt.');
+  }
+  drawOpen();
 
   root.append(topBar(ctx, t('Dafür brenne ich')), page(
     mine.el,
-    h('p', { class: 'secret-note' }, icon('user'), h('span', {}, t('Deine Kontakte sehen, was hier steht. Fremde am Lagerfeuer erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Genaueres seht ihr erst, wenn ihr euch beide zugewunken habt.'))),
+    h('div', { class: 'who-sees' }, h('p', { class: 'secret-note' }, icon('user'), secret),
+      h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Kategorien allen in der Nähe zeigen'), h('span', { class: 'block muted small' }, t('Zum Beispiel „Schach“ statt „Spiele und Rätsel“, schon vor dem Zuwinken. Selbst geschriebene Kategorien sieht nur, wer dieselbe hat.'))), open)),
     pickers.map(p => p.el)));
-  const off = [live(ctx, ['settings'], refresh), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
+  const off = [live(ctx, ['settings'], () => { refresh(); drawOpen(); }), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
 }
 

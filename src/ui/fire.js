@@ -33,7 +33,7 @@ const sparkAt = heat => [t('Funke am Rand'), t('Funke in der Nähe'), t('Funke g
 const friendAt = ({ name, heat }) => [t('{name}, dein Kontakt, am Rand. Chat öffnen', { name }), t('{name}, dein Kontakt, in der Nähe. Chat öffnen', { name }), t('{name}, dein Kontakt, ganz in der Nähe. Chat öffnen', { name })][near(heat)];
 const warmth = heat => heat == null ? t('Kaum zu spüren') : heat < .25 ? t('Kühl') : heat < .5 ? t('Lau') : heat < .75 ? t('Warm') : t('Ganz warm');
 const describe = p => p.contact ? friendAt(p)
-  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), speaks(p.languages), p.heart && t('du hast zugewunken')].filter(Boolean).join(', ');
+  : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nichts Gemeinsames'), p.topics.length > 0 && t('brennt für {topics}', { topics: topicNames(p.topics, 5, ', ') }), speaks(p.languages), p.heart && t('du hast zugewunken')].filter(Boolean).join(', ');
 const crowd = n => n ? tn(n, 'Ein Mensch an deinem Feuer', '{n} Menschen an deinem Feuer') : t('Noch niemand da');
 /** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Bereiche. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
@@ -42,6 +42,8 @@ const flame = p => h('span', look({ warm: p.areas.length }), p.areas.length > 0 
 
 // --- Auch für die Liste auf dem Startbildschirm (nearby.js) ---
 export const areaNames = ids => list(ids.map(id => t(AREAS.find(a => a.id === id).text)));
+/** Offen gezeigte Kategorien, höchstens max davon */
+export const topicNames = (items, max, between = ' · ') => [...items.slice(0, max).map(interestName), items.length > max && `+${num(items.length - max)}`].filter(Boolean).join(between);
 export const distance = heat => heat == null ? t('In der Nähe') : [t('Weiter weg'), t('In der Nähe'), t('Ganz nah')][near(heat)];
 export const trouble = native => ({ off: t('Bluetooth ist aus. Schalte es ein, sonst findet dich niemand.'), denied: t('Accanto darf Bluetooth gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.') })[native.radio.state];
 export function timeLeft(fire) {
@@ -293,12 +295,13 @@ export function sparkSheet(ctx, id, plain) {
     if (lost) { lost = false; box.replaceChildren(sign1, warm, facts, heart, note, hide); }
     const feel = plain ? distance(p.heat) : warmth(p.heat);
     if (warm.textContent !== feel) warm.textContent = feel;
-    const sig = JSON.stringify([p.areas, p.languages, p.heart]);
+    const sig = JSON.stringify([p.areas, p.languages, p.topics, p.heart]);
     if (sig === shown) return;
     shown = sig;
     sign1.replaceChildren(figure(p.areas.length));
     const talk = speaks(p.languages);
     facts.replaceChildren(h('li', {}, sign('flame'), h('span', {}, shared(p.areas.length), p.areas.length > 0 && h('span', { class: 'block muted small' }, areaNames(p.areas)))),
+      ...!p.topics.length ? [] : [h('li', {}, icon('star'), h('div', { class: 'spark-topics' }, t('Brennt für'), h('div', { class: 'tags' }, p.topics.map(x => h('span', { class: `chip ${x.both ? 'both' : ''}` }, h('span', { class: 'ellipsis' }, interestName(x)))))))],
       h('li', {}, sign('talk'), h('span', {}, talk ? capital(talk) : t('Keine gemeinsame Sprache angegeben'))));
     heart.setAttribute('aria-pressed', String(!!p.heart));
     heartText.textContent = p.heart ? t('Zugewunken') : t('Zuwinken');

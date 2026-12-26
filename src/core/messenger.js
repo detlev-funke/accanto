@@ -23,7 +23,7 @@ export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
-  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, MAX_MOVES = 500, PATIENCE = 15_000;
@@ -130,7 +130,7 @@ export class Messenger extends EventTarget {
   /** Kontakte und Gruppen erfahren den neuen Namen verschlüsselt, sonst niemand. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, doubts, languages, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, doubts, languages, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('Diese Relay-Adresse ist zu lang');
@@ -146,6 +146,7 @@ export class Messenger extends EventTarget {
     // Was andere über mich erfahren, gilt für alle meine Geräte.
     if (receipts !== undefined) mine.receipts = !!receipts;
     if (typing !== undefined) mine.typing = !!typing;
+    if (openTopics !== undefined) mine.openTopics = !!openTopics;
     if (doubts) mine.doubts = cleanInterests(doubts, 8);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
@@ -153,7 +154,7 @@ export class Messenger extends EventTarget {
     if ('near' in local) await this.#nearSwitch();
     if (relays && this.me) await this.#introduceAll();
   }
-  // --- Vorlieben: wofür ich brenne. Kontakte bekommen die Liste, Fremde am Lagerfeuer nur grobe Bereiche ---
+  // --- Vorlieben: wofür ich brenne. Kontakte bekommen die Liste, Fremde am Lagerfeuer nur grobe Bereiche oder, wenn ich will, die Kategorien ---
   /** [{ id, title, why, topic: { id, text }, created }], neueste zuerst */
   favorites() { return [...this.rows.favorites.values()].filter(f => alive(f) && f.topic?.id).map(({ id, title, why = '', topic, created = 0 }) => ({ id, title, why, topic, created })).sort((a, b) => b.created - a.created || (a.id < b.id ? -1 : 1)); }
   /** Ohne id: neu. Liefert die id. */
@@ -192,7 +193,9 @@ export class Messenger extends EventTarget {
       const created_at = this.#introTime(); for (const { id } of this.contacts()) await this.#introduce(id, created_at);
     }, ms);
   }
-  #profile() { return { areas: areasOf(this.favorites().map(f => f.topic)), languages: this.settings.languages ?? [] }; }
+  #profile() { const topics = this.topics(); return { areas: areasOf(topics), languages: this.settings.languages ?? [], topics, open: this.settings.openTopics }; }
+  /** Wovon abhängt, was Fremde am Feuer sehen. Ändert es sich, wird neu verglichen. */
+  #seen() { const { areas, languages, topics, open } = this.#profile(); return JSON.stringify([areas, languages, open && topics.map(x => x.id).sort()]); }
   /** Alte Relays noch eine Weile mitlesen: Dorthin schreiben Leute, die den Umzug noch nicht kennen, und dort liest mein anderes Gerät, wohin es geht. */
   async #formerRelays(next) {
     const until = nostr.now() + FORMER, left = [];
@@ -201,11 +204,13 @@ export class Messenger extends EventTarget {
     return [...left, ...old].slice(0, MAX_RELAYS);
   }
   #applySelf() {
-    const row = this.rows.self.get(ME) ?? {}, before = [...this.settings.relays, ...this.former].join();
+    const row = this.rows.self.get(ME) ?? {}, seen = this.#seen(), before = [...this.settings.relays, ...this.former].join();
     this.me.name = cleanName(row.name);
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing;
-    for (const f of ['doubts', 'languages']) { if (f === 'languages' && JSON.stringify(this.settings[f] ?? []) !== JSON.stringify(row[f] ?? [])) this.#fire?.update(); this.settings[f] = row[f] ?? []; }
+    this.settings.openTopics = row.openTopics === true;
+    for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
+    if (seen !== this.#seen()) this.#fire?.update();
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
     if ([...this.settings.relays, ...this.former].join() !== before && this.relayMap.size) this.#connect();
   }
@@ -232,7 +237,7 @@ export class Messenger extends EventTarget {
     return row;
   }
   async #keep(table, row) {
-    const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#profile().areas.join();
+    const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // Erst trennen, dann Feuerschlüssel und Funkkennung wechseln: Über die alte Verbindung erführe die Person die neue Kennung.
@@ -242,7 +247,7 @@ export class Messenger extends EventTarget {
     // Auf dem anderen Gerät entfernt und gleich neu verbunden: Der alte Verlauf muss auch hier weg.
     if (alive(row) && known?.keys?.some(k => row.dead?.includes(k.id))) await this.#forget();
     await this.store.put(table, row);
-    if (table === 'favorites') { if (before !== this.#profile().areas.join()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
+    if (table === 'favorites') { if (before !== this.#seen()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
     if (table === 'likes') return this.#emit('contacts');
     if (table === 'self') { this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
@@ -1267,7 +1272,7 @@ export class Messenger extends EventTarget {
   }
 
   // --- Lagerfeuer (fire.js) ---
-  /** { on, until, burn: Sekunden, people: [{ id, contact, name, heat, areas, languages, heart }] } */
+  /** { on, until, burn: Sekunden, people: [{ id, contact, name, heat, areas, languages, topics: [{ id, text, both }] offen gezeigte Kategorien, heart }] } */
   fire() { return this.#fire?.view() ?? { on: false, until: 0, burn: 0, people: [] }; }
   async lightFire() {
     if (this.#fire) return this.feedFire();

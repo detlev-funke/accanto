@@ -81,7 +81,7 @@ describe('Am Feuer', { concurrency: 6 }, () => {
 
   test('Großer Andrang: danach geht es langsam weiter, aber niemand wird ausgesperrt', async () => {
     const opened = [], near = { id: '0'.repeat(12), proven: () => true, prove: () => '', called: () => false, peers: () => [], signal: () => undefined, rest() {}, sendTo: async (l, head) => { if (head.t === 'offen') opened.push(l); return true; } };
-    const fire = new Fire({ near, profile: () => ({ areas: [], languages: [] }), people: () => [], onchange() {}, onend() {} }), knock = async link => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p: getPublicKey(generateKey()), s: '' }); };
+    const fire = new Fire({ near, profile: () => ({ areas: [], languages: [], topics: [] }), people: () => [], onchange() {}, onend() {} }), knock = async link => { fire.meet({ link, out: false }); await fire.message(link, { t: 'feuer', p: getPublicKey(generateKey()), s: '' }); };
     for (let i = 0; i < 60; i++) { await knock(`neu${i}`); await until(() => i >= 40 || opened.length > i, 'Antwort'); if (i >= 40) fire.lost(`neu${i}`); } assert.equal(opened.length, 40);
     await knock('Clara'); await until(() => opened.includes('Clara'), 'Clara kommt dran', 4000); assert.ok(opened.length <= 42); fire.stop();
   });
@@ -114,6 +114,19 @@ describe('Am Feuer', { concurrency: 6 }, () => {
     a.giveHeart(sparks(a)[0].id, true); b.giveHeart(sparks(b)[0].id, true);
     await until(() => a.near.has(b.me.pubkey) && b.near.has(a.me.pubkey), 'Funk als Kontakte', 9000); clearInterval(watch);
     assert.equal(mute.size, 1); assert.ok(air.links > links); assert.equal(empty, 0); finish(air, a, b);
+  });
+
+  test('Genaue Kategorien sieht vor dem Winken nur, wem ich sie offen zeige; freien Text von Fremden nie', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); assert.equal(a.settings.openTopics, false); await a.setSettings({ openTopics: true }); const seen = m => sparks(m)[0]?.topics.map(x => x.id + (x.both ? '!' : ''));
+    await atFire(air, a, { likes: ['jazz', 'chess', 'x:kauf bei mir', 'x:moor'] }); await atFire(air, b, { likes: ['chess', 'x:moor', 'opera'] }); await until(() => seen(a) && seen(b)?.length, 'Funken');
+    assert.deepEqual(seen(a), []); assert.deepEqual(seen(b).slice(0, 2).sort(), ['chess!', 'x:moor!']); assert.deepEqual(seen(b).slice(2), ['jazz']); assert.equal(sparks(b)[0].areas.length, 2); assert.equal(sparks(b)[0].name, null);
+    await a.setSettings({ openTopics: false }); await until(() => !seen(b)?.length, 'gleich wieder verborgen', 2000); assert.equal(sparks(b)[0].areas.length, 2); await s.close(); finish(air, a, b);
+  });
+
+  test('Offen gezeigte Kategorien: Unsinn schadet nicht', async () => {
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await atFire(air, a, { likes: ['jazz'] }); await b.useRadio(air.radio()); await like(b, 'jazz');
+    await b.lightFire(); const send = b.near.sendTo.bind(b.near); b.near.sendTo = (l, head, body) => send(l, head.t === 'feuer' ? { ...head, themen: [null, 7, {}, 'jazz', 'jazz', '__proto__', 'x'.repeat(500), ...Array(200).fill('chess')] } : head, body);
+    await until(() => sparks(a)[0]?.topics.length, 'Funke'); assert.deepEqual(sparks(a)[0].topics.map(x => x.id), ['jazz', 'chess']); await s.close(); finish(air, a, b);
   });
 
   test('Wie lange ich sichtbar bin, ist einstellbar und zählt bei jeder Wahl neu', async () => {

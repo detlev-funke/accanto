@@ -1,6 +1,6 @@
 // Menschen in der Nähe, als Liste auf dem Startbildschirm: sichtbar werden, Dauer wählen, zuwinken. Das Lagerfeuer (fire.js) zeigt dasselbe als Bild.
 import { avatar, h, icon, iconBtn } from './dom.js';
-import { areaNames, burning, distance, light, sign, sparkSheet, speaks, timeChips, timeLeft, trouble } from './fire.js';
+import { areaNames, burning, distance, light, sign, sparkSheet, speaks, timeChips, timeLeft, topicNames, trouble } from './fire.js';
 import { capital, t } from './lang.js';
 import { guard, live } from './parts.js';
 
@@ -35,8 +35,9 @@ export function nearbyPanel(ctx) {
     }) }, sign('hand'), word);
     return { el: h('li', {}, h('button', { class: 'row', onclick: () => sparkSheet(ctx, p.id, true) }, h('span', { class: 'grow' }, name, sub)), wave),
       contact: false, draw(q) {
-        set(name, q.areas.map(a => areaNames([a])).join(' · ') || t('Jemand in der Nähe'));
-        set(sub, [distance(q.heat), capital(speaks(q.languages))].filter(Boolean).join(' · '));
+        const both = q.topics.filter(x => x.both), others = q.topics.filter(x => !x.both); // Genaues schlägt Grobes
+        set(name, both.length ? topicNames(both, 4) : q.areas.map(a => areaNames([a])).join(' · ') || t('Jemand in der Nähe'));
+        set(sub, [distance(q.heat), others.length > 0 && (both.length ? t('brennt auch für {topics}', { topics: topicNames(others, 3, ', ') }) : t('brennt für {topics}', { topics: topicNames(others, 3, ', ') })), capital(speaks(q.languages))].filter(Boolean).join(' · '));
         set(word, q.heart ? t('Zugewunken') : t('Zuwinken')); wave.setAttribute('aria-pressed', String(!!q.heart));
       } };
   }
