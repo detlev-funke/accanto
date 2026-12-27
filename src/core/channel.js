@@ -6,7 +6,7 @@ import { bytesToHex, bytesToUtf8, concatBytes, fromBase64, hexToBytes, randomByt
 import { decrypt44, deriveKey, encrypt44, fuzzyPast, generateKey, getPublicKey, isPoint, sharedSecret, signEvent, verifyEvent } from './nostr.js';
 
 export const WRAP = 1059, LIVE = 21059; // LIVE: flüchtig, Relays reichen es nur durch
-const VERSION = 1, HEAD = 49;
+const VERSION = 1, HEAD = 49, DAY = 86400;
 
 const addresses = new Map(); // Punktmultiplikation ist teuer, K ändert sich nie
 /** Adresse eines Geheimnisses auf dem Relay. */
@@ -16,10 +16,14 @@ export function address(secret) {
   return addresses.get(id);
 }
 const contentKey = K => deriveKey(K, 'accanto/inhalt');
-const envelope = (event, K, to, signer) => signEvent({ kind: WRAP, tags: [['p', to]], content: encrypt44(JSON.stringify(event), contentKey(K)), created_at: fuzzyPast() }, signer);
+/** days: So lange sollen Server ihn aufheben (NIP-40), 0 ohne Grenze. Gerechnet ab der verschobenen Zeit und dem größten Versatz: Das Ende verrät nicht, wann er verschickt wurde. */
+function envelope(event, K, to, signer, days) {
+  const created_at = fuzzyPast();
+  return signEvent({ kind: WRAP, tags: [['p', to], ...(days ? [['expiration', String(created_at + (days + 2) * DAY)]] : [])], content: encrypt44(JSON.stringify(event), contentKey(K)), created_at }, signer);
+}
 
 /** event: mit dem Konto signiert; die Signatur sieht nur, wer K kennt. */
-export const seal = (event, K) => envelope(event, K, address(K), generateKey());
+export const seal = (event, K, days = 0) => envelope(event, K, address(K), generateKey(), days);
 export const sealLive = (event, K) => signEvent({ kind: LIVE, tags: [['p', address(K)]], content: encrypt44(JSON.stringify(event), contentKey(K)) }, generateKey());
 /** Entpackt und prüft die Signatur; wirft bei Fälschung. */
 export function open(wrap, K) {
@@ -54,7 +58,7 @@ const pairKey = (secret, shared, guest, host) => hmac(sha256, hexToBytes(secret)
 /** Eingeladener (guest: Wegwerfschlüssel für dieses eine Mal): Geheimnis des Paares. Steht sofort fest, der andere muss dafür nicht online sein. */
 export const joinKey = (guest, { pubkey, secret }) => pairKey(secret, sharedSecret(guest, pubkey), getPublicKey(guest), pubkey);
 /** Eingeladener: erste Nachricht an die Adresse der Einladung. */
-export const sealHello = (event, guest, invite) => envelope(event, joinKey(guest, invite), address(hexToBytes(invite.secret)), guest);
+export const sealHello = (event, guest, invite, days = 0) => envelope(event, joinKey(guest, invite), address(hexToBytes(invite.secret)), guest, days);
 /** Einladender: liefert Geheimnis und Vorstellung. */
 export function openHello(wrap, sk, secret) {
   const K = pairKey(secret, sharedSecret(sk, wrap.pubkey), wrap.pubkey, getPublicKey(sk));

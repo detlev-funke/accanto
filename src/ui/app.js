@@ -10,6 +10,7 @@ import { startNotices } from './notices.js';
 import { startTints } from './tint.js';
 import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
+import * as synclog from './synclog.js';
 import * as feedback from './feedback.js';
 import * as add from './add.js';
 import * as area from './area.js';
@@ -59,6 +60,7 @@ const ROUTES = [
   [/^feedback$/, feedback, []],
   [/^privacy(?:\/(geraete))?$/, { render: about.renderPrivacy }, ['at']],
   [/^intro$/, intro, []],
+  [/^sync$/, synclog, []],
 ];
 
 const ctx = {
@@ -117,7 +119,7 @@ async function start() {
       return locked.render(main, store, e);
     }
   }
-  ctx.m = await new NamedMessenger({ store, defaults: local }).start();
+  ctx.m = new NamedMessenger({ store, defaults: local }); ctx.m.where = platform.native ? 'app' : 'web'; await ctx.m.start();
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
@@ -126,7 +128,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startTints(ctx.m); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
+  startTints(ctx.m); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());

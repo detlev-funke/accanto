@@ -16,8 +16,8 @@ export function startNotices(ctx, native, up) {
     if (!m.settings.notes || m.isMuted(conv)) return;
     native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still).catch(() => {});
   };
-  m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
-    if (type !== 'message' || msg.type === 'call') return;
+  m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
+    if (type !== 'message' || late || msg.type === 'call') return; // late: von einem eigenen Gerät nachgereicht
     await up; // vorher ist nicht klar, ob jemand hinsieht
     const conv = m.conversation(msg.conv);
     if (!msg.unread || msg.gone || looking() || !(isNew || msg.game) || !conv?.accepted) return;
@@ -41,9 +41,9 @@ export function startNotices(ctx, native, up) {
     else if (rings && (!id || looking())) { rings = ''; native.clear(RINGING).catch(() => {}); }
   };
   native.on('visible', ring);
-  m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
+  m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type === 'call') { ring(); const v = m.phone.view(); if (v?.why === 'missed') { await up; missed(m.message(v.id)); } }
-    if (type === 'message' && msg.type === 'call' && (msg.call?.how || (isNew && Date.now() / 1000 - msg.ts > 50))) { await up; missed(msg); }
+    if (type === 'message' && !late && msg.type === 'call' && (msg.call?.how || (isNew && Date.now() / 1000 - msg.ts > 50))) { await up; missed(msg); }
   });
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type === 'sparked' && !looking()) { const text = t('{name} hat dir auch zugewunken.', { name: name(e.conv) }); tell(e.conv, t('Ihr habt euch gefunden'), text, text); }
