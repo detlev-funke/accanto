@@ -32,15 +32,23 @@ export function freeFiles() {
 }
 async function load(ctx, msg) {
   const type = msg.type === 'file' ? 'application/octet-stream' : msg.file.mime;
-  return link(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));
+  const there = await fromGallery(ctx, msg);
+  if (there) return link(new Blob([there], { type }));
+  const bytes = await ctx.m.fetchFile(msg);
+  ctx.keepImage?.(msg, bytes); // was hier zu sehen ist, liegt auch in der Galerie
+  return link(new Blob([bytes], { type }));
 }
 /** Dasselbe als Bytes, ohne ein zweites Mal zu laden */
 export const fileBytes = async (ctx, msg) => blobs.get(await fileUrl(ctx, msg))?.arrayBuffer() ?? (await ctx.m.fetchFile(msg)).slice().buffer;
 // null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server. moved: Der Verweis kam mit einer Sicherung und trifft hier vielleicht ein anderes Bild.
 const fromGallery = async (ctx, msg) => {
-  const file = msg.saved ? await ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
-  return file && msg.moved && file.size !== msg.file.size ? null : file;
+  const file = msg.saved ? await ctx.platform.gallery.read(msg.saved).catch(() => null) : null, found = file && msg.moved && file.size !== msg.file.size ? null : file;
+  if (msg.saved) lost[found ? 'delete' : 'add'](msg.id);
+  return found;
 };
+const lost = new Set(); // hat einen Verweis, liegt aber nicht mehr dort
+/** Liegt dieses Bild schon in der Galerie? Dann gibt es nichts zu sichern. */
+export const inGallery = (ctx, msg) => { const now = ctx.m.message(msg.id) ?? msg; return msg.type === 'image' && !!now.saved && !lost.has(msg.id); };
 /** Ruft fn einmal auf, sobald wieder ein Relay oder ein Kontakt in der Nähe da ist. alive() → false meldet ab. */
 export function onceReachable(ctx, error, fn, alive = () => true) {
   if (!error.passing) return;
@@ -57,16 +65,16 @@ export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob))
 /** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {
-  let inGallery = false;
+  let done = false;
   try { for (const msg of list) {
     const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
     if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
-      if (!saved) await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime));
-      inGallery = true; continue;
+      if (!saved) { const ref = await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime); lost.delete(msg.id); await ctx.m.setSaved(msg.id, ref); }
+      done = true; continue;
     }
     await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime);
   } } catch (e) { return toast(t(e.message)); }
-  if (inGallery) toast(t('In der Galerie gesichert'));
+  if (done) toast(t('In der Galerie gesichert'));
 }
 
 /**
@@ -82,7 +90,9 @@ export async function settlePhoto({ platform: { native, gallery } }, file, keep)
 /** Bilder von Fremden weder laden noch sichern: das verriete die IP und füllte die Galerie. */
 export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
 
-/** Empfangene Bilder von Kontakten landen automatisch im Galerie-Ordner. */
+/** Hier verschickt? Dann kommt das Bild aus dieser Galerie. Was ein anderes eigenes Gerät geschickt hat, trägt keinen Versandstand. */
+const sentHere = msg => msg.mine && !!msg.status;
+/** Bilder von Kontakten und von meinen anderen Geräten landen von selbst in der Galerie, solche von Fremden, sobald man sie sich ansieht. */
 export function startAutoSave(ctx) {
   const { gallery } = ctx.platform;
   ctx.m.album = {
@@ -90,10 +100,12 @@ export function startAutoSave(ctx) {
     read: async ref => { const f = await gallery.read(ref); return f && new Uint8Array(await f.arrayBuffer()); },
   };
   let queue = Promise.resolve(); const tries = new Map();
-  const save = msg => { queue = queue.then(async () => {
-    if (msg.type !== 'image' || msg.mine || msg.saved || msg.deleted || !trusted(ctx, msg) || await ctx.platform.gallery.state() !== 'ready') return;
-    try { await ctx.m.setSaved(msg.id, await ctx.platform.gallery.save(fileName(msg), await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
+  const save = (old, bytes) => { queue = queue.then(async () => {
+    const msg = ctx.m.message(old.id) ?? old;
+    if (msg.type !== 'image' || sentHere(msg) || msg.saved || msg.deleted || msg.gone || !(bytes || trusted(ctx, msg)) || await gallery.state() !== 'ready') return; // gelöscht heißt gelöscht: saved bleibt stehen
+    try { await ctx.m.setSaved(msg.id, await gallery.save(fileName(msg), bytes ?? await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
   }); };
+  ctx.keepImage = save;
   ctx.m.addEventListener('change', e => { if (e.detail.type === 'message' && e.detail.isNew) save(e.detail.message); });
   /** Nach Auswahl oder Freigabe des Ordners alles Offene nachholen. */
   ctx.saveOpenImages = async () => { if (ctx.m.me && await ctx.platform.gallery.state() === 'ready') for (const msg of await ctx.m.unsaved()) save(msg); };

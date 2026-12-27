@@ -1,6 +1,6 @@
 // Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
-import { fileUrl, saveFile, trusted } from './files.js';
+import { fileUrl, inGallery, saveFile, trusted } from './files.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
@@ -15,9 +15,12 @@ export function openViewer(ctx, messages, index = 0) {
   const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' });
   const prev = iconBtn('back', t('Vorheriges Bild'), () => step(-1)), next = iconBtn('back', t('Nächstes Bild'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
+  // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
+  const save = h('button', { class: 'icon-btn', 'aria-label': t('In der Galerie sichern'), title: t('In der Galerie sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
+  const showSave = () => { const msg = messages[index]; save.hidden = msg.mine || inGallery(ctx, messages[index]); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Bildansicht') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Schließen'), () => el.close()), h('div', { class: 'title' }, title, when),
-      h('button', { class: 'icon-btn', 'aria-label': t('Sichern'), title: t('Sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'))),
+      save),
     prev, next, h('footer', {}, h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
 
   function slide(i) {
@@ -28,7 +31,7 @@ export function openViewer(ctx, messages, index = 0) {
       fig.replaceChildren(h('p', {}, t('Lädt …')));
       try {
         const img = h('img', { alt: msg.file.name || t('Bild'), draggable: false, src: await fileUrl(ctx, msg) });
-        await img.decode(); fig.replaceChildren(img);
+        await img.decode(); fig.replaceChildren(img); showSave();
       } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Dieses Bild lässt sich nicht anzeigen.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Noch einmal versuchen'))); }
     };
     if (mayLoad(ctx, msg)) load();
@@ -42,7 +45,7 @@ export function openViewer(ctx, messages, index = 0) {
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
     title.textContent = msg.mine ? t('Du') : m.displayName(msg.from);
     when.textContent = `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
-    prev.hidden = index === 0; next.hidden = index === messages.length - 1;
+    showSave(); prev.hidden = index === 0; next.hidden = index === messages.length - 1;
   }
   function move(x, y) { track.style.setProperty('transform', `translate(${x}px, ${y}px)`); }
   async function step(d) {
@@ -106,9 +109,10 @@ export function openViewer(ctx, messages, index = 0) {
     const msg = messages[index], path = `chat/${msg.conv}/m/${msg.id}`;
     location.hash === `#/${path}` ? el.close() : ctx.go(path, { replace: true });
   }
-  const onPop = () => el.close();
+  const onPop = () => el.close(), onSaved = e => { if (e.detail.type === 'message' && e.detail.message.id === messages[index].id) showSave(); };
+  m.addEventListener('change', onSaved);
   el.addEventListener('close', () => {
-    window.removeEventListener('popstate', onPop); el.remove();
+    m.removeEventListener('change', onSaved); window.removeEventListener('popstate', onPop); el.remove();
     if (history.state?.viewer) history.back();
   });
   history.pushState({ inside: true, viewer: true }, '');

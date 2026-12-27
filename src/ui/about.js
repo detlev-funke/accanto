@@ -3,6 +3,7 @@ import { h, icon, sheet, toast } from './dom.js';
 import { date, t } from './lang.js';
 import { dataMap } from './data-map.js';
 import { logo, page, section, topBar } from './parts.js';
+import { techSheet } from './tech.js';
 
 /** App: Fassung der Hülle. Browser: wann die geladene Seite veröffentlicht wurde; sagt der Server es nicht, nennt der Browser die Ladezeit, dann lieber nichts. */
 export function version(ctx) {
@@ -24,12 +25,13 @@ export function render(root, _params, ctx) {
   root.append(topBar(ctx, t('Über Accanto')), page(
     h('div', { class: 'stack' }, h('div', { class: 'wordmark about-mark' }, logo(), h('h2', {}, 'Accanto')),
       h('p', {}, t('„Accanto“ ist italienisch und heißt „nebenan“. Die App ist für Menschen, die dir nah sind oder es werden könnten: private Chats, in denen jede Nachricht ihre eigene Schrift haben darf.')),
-      h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Dein Konto ist ein Schlüssel, der nur dir gehört.')),
+      h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Du hast nur einen Accanto-Schlüssel, und der gehört allein dir.')),
       h('p', { class: 'muted small' }, version(ctx))),
     h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
-      h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next'))),
+      h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next')),
+      h('a', { class: 'row', href: '#/tech' }, icon('sliders'), h('span', { class: 'grow' }, t('Technikdetails')), icon('next'))),
     h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).')),
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
 }
@@ -44,6 +46,7 @@ export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' 
 /** Bluetooth und Galerie gibt es so nur in der App; der Browser bekommt dafür, was für ihn gilt. */
 function privacy({ native }, devices) {
   const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
+  const label = [icon('sliders'), h('span', { class: 'grow' }, t('Wie es genau funktioniert')), icon('next')]; // vor der Anmeldung gibt es die Adresse noch nicht
   return [
     part(t('Kurz gesagt'), t('Lesen kannst deine Nachrichten nur du und wem du schreibst. Accanto fragt weder nach Telefonnummer noch nach E-Mail-Adresse, zeigt keine Werbung und wertet nicht aus, was du tust.')),
     section(t('So reisen deine Daten'), dataMap(devices), native && h('p', {}, t('Seid ihr in Bluetooth-Reichweite, gehen dieselben verschlüsselten Umschläge direkt von Handy zu Handy.'))),
@@ -52,18 +55,18 @@ function privacy({ native }, devices) {
       t('Dein Gerät unterschreibt jede Nachricht, verschlüsselt sie mit diesem Schlüssel und steckt sie in einen Umschlag. Als Absender steht darauf ein Schlüssel, den es nur für diesen einen Umschlag gibt.'),
       t('Jedes Bild und jede Datei bekommt einen eigenen Schlüssel. Er reist im Umschlag mit, die verschlüsselte Datei liegt getrennt davon.'),
       t('Deine Ablage für weitere Geräte verschlüsselt ein Schlüssel, der sich nur aus deinem geheimen Schlüssel berechnen lässt.')].map(x => h('li', {}, x))),
-    h('details', { class: 'topic exact' }, h('summary', {}, h('span', { class: 'grow' }, t('Ganz genau')), icon('down')), h('ul', {}, [
-      t('Umschläge: NIP-44, also ChaCha20 mit HMAC-SHA256. Die Uhrzeit darauf liegt zufällig bis zu zwei Tage zurück.'),
-      t('Unterschrift: Schnorr auf secp256k1, erst nach dem Öffnen des Umschlags zu sehen.'),
-      t('Dateien: AES-256-GCM.'),
-      t('Ablage: jeder Eintrag für sich mit NIP-44. Die Server sehen, wie viele es sind und wann sich einer ändert, aber nicht, was darin steht oder wie er heißt.'),
-      t('Sicherung: AES-256-GCM, der Schlüssel entsteht aus dem Kennwort mit PBKDF2 und einer Million Runden.'),
-      t('Der Schlüssel eines Chats bleibt gleich, bis ihr euch neu verbindet. Wer ihn in die Hände bekäme, könnte auch ältere Umschläge öffnen.')].map(x => h('li', {}, x))))),
+    h('p', {}, t('Der Schlüssel eines Chats bleibt gleich, bis ihr euch neu verbindet. Wer ihn in die Hände bekäme, könnte auch ältere Umschläge öffnen.')),
+    h('div', { class: 'rows' }, devices === undefined ? h('button', { class: 'row', onclick: techSheet }, label) : h('a', { class: 'row', href: '#/tech' }, label))),
+    part(t('Wie lange etwas liegen bleibt'),
+      t('Auf deinen Geräten bleibt alles, bis du es löschst. Auf den Servern trägt jeder Umschlag ein Ablaufdatum: Nach zwei Wochen sollen sie ihn löschen. In den Einstellungen kannst du stattdessen eine Woche, einen Monat, drei Monate oder keine Grenze wählen.'),
+      t('Erzwingen kann Accanto das nicht, und Server dürfen auch früher löschen. Kam seit einer Nachricht weder eine Quittung noch etwas Neues zurück, verschickt dein Gerät sie vor dem Ablauf noch einmal.'),
+      t('Einladungen und Gruppenschlüssel laufen mindestens 90 Tage, damit sie auch jemand bekommt, der länger weg war. Dateien auf dem Datei-Server und die Ablage für deine eigenen Geräte haben kein Ablaufdatum.')),
     part(t('Mehrere Geräte'),
       t('Ausgeschaltet bleiben Kontakte, Gruppen, Listen, To-dos, Tagebuch und Notizen auf diesem Gerät. Geht es verloren, bekommst du sie nur aus einer Sicherung wieder. Die Umschläge deiner Chats laufen trotzdem über die Server, sonst kämen sie nicht an.'),
       t('Eingeschaltet legt dein Gerät all das Eintrag für Eintrag verschlüsselt auf deine Server. Einem neuen Gerät gibst du deinen geheimen Schlüssel, damit holt und öffnet es die Einträge und deine Chats. Der geheime Schlüssel selbst geht nie auf einen Server.'),
-      t('War ein Gerät lange aus, auch über Monate, holt es beim nächsten Start nach, was auf den Servern liegt. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
-      t('Schaltest du es wieder aus, löscht Accanto die Ablage von den Servern. Dort bleibt nur ein verschlüsselter Hinweis für deine anderen Geräte. Umschläge mit früheren Notizen an dich kann Accanto nicht zurückholen, sie bleiben verschlossen liegen, bis der Betreiber aufräumt.')),
+      t('War ein Gerät länger weg oder ist es neu, holt es erst alles von den Servern und fragt dann deine anderen Geräte nach dem Rest. Frage und Antwort reisen verschlüsselt. Größeres liegt dafür kurz als verschlüsselte Datei auf dem Datei-Server und wird nach dem Abholen gelöscht. Bilder selbst sind nicht dabei, nur ihr Verweis.'),
+      t('Das läuft von selbst. Eine kurze Meldung zeigt Beginn und Ende, das Protokoll steht in den Einstellungen unter „Mehrere Geräte“.'),
+      t('Schaltest du es wieder aus, löscht Accanto die Ablage von den Servern. Dort bleibt nur ein verschlüsselter Hinweis für deine anderen Geräte. Umschläge mit früheren Notizen an dich kann Accanto nicht zurückholen, sie bleiben verschlossen liegen, bis sie ablaufen oder der Betreiber aufräumt.')),
     part(t('Auf deinem Gerät'),
       !native || native.safe.failed ? t('Dein Schlüssel, deine Kontakte und dein Verlauf liegen auf diesem Gerät. Accanto verschlüsselt sie dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.')
         : t('Dein geheimer Schlüssel und die Schlüssel deiner Chats liegen verschlossen auf diesem Gerät. Öffnen kann sie nur Accanto mithilfe des Schlüsselbunds deines Handys.'),
@@ -71,13 +74,14 @@ function privacy({ native }, devices) {
       native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
       t('Eine Sprachnachricht wandelt nur dein Gerät selbst in Text um, nie ein Dienst im Netz. Der Text wird nicht verschickt.'),
+      t('Bringt ein Kontakt etwas Neues in seine Liste, steht das als Zeile im Chat. Dein Gerät bildet sie selbst, verschickt wird dafür nichts Zusätzliches.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),
     part(t('Auf den Servern'),
       t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Deine eigenen Dinge wie Kontakte, To-dos und Tagebuch liegen dort nur, wenn du „Mehrere Geräte“ einschaltest.'),
       t('Bilder, Aufnahmen und Dateien verschlüsselt dein Gerät, bevor sie auf einen Datei-Server gehen.'),
-      t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
+      t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Bei deiner Ablage sehen sie, wie viele Einträge es sind und wann sich einer ändert, aber nicht, was darin steht. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern.'),
       t('Schaltest du bei einem Kontakt „Live mittippen“ ein, sieht diese Person schon beim Schreiben, was du tippst. Auch das ist verschlüsselt, und Accanto hebt es nicht auf.'),
       t('Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.'),
       !native && t('Die App selbst lädt dein Browser von der Adresse, unter der du sie öffnest. Auch dieser Server sieht deine IP-Adresse.')),
@@ -94,7 +98,7 @@ function privacy({ native }, devices) {
       : t('Nur wer eine Einladung von dir hat oder mit dir in einer Gruppe ist. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')),
     part(t('Rückmeldungen'), t('Accanto schickt von sich aus keine Fehlerberichte. Gibst du eine Rückmeldung, siehst du vorher, was mitgeht. Über Accanto liest sie nur das Projekt, es wird dabei zu einem Kontakt. Auf GitHub ist sie öffentlich.')),
     part(t('Löschen'),
-      t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
-      t('Meldest du dich ab, löscht Accanto Schlüssel, Kontakte und Verlauf von diesem Gerät. Deine Bilder bleiben in der Galerie, und auf den Servern bleibt Verschlüsseltes, bis die Betreiber es entfernen.')),
+      t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann bis zu seinem Ablauf noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
+      t('Meldest du dich ab, löscht Accanto Schlüssel, Kontakte und Verlauf von diesem Gerät. Deine Bilder bleiben in der Galerie, und auf den Servern bleibt Verschlüsseltes, bis es abläuft oder die Betreiber es entfernen.')),
   ].filter(Boolean);
 }
