@@ -2,7 +2,7 @@
 import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached } from './bubble.js';
 import { emojiPanel } from './emoji-picker.js';
-import { saveFile } from './files.js';
+import { inGallery, saveFile } from './files.js';
 import { t } from './lang.js';
 import { canWrite, write } from './said.js';
 
@@ -24,7 +24,7 @@ export function openActions(view, msg, on) {
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Im Stil zeigen') : t('Klar lesen'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Text kopieren'), run: () => copyText(msg.said) },
     canWrite(msg) && { icon: 'edit', label: t('Als Text'), run: () => write(ctx, msg) },
-    msg.file && { icon: 'download', label: { image: t('Bild sichern'), audio: t('Aufnahme sichern'), file: t('Datei sichern') }[msg.type], run: () => saveFile(ctx, msg) },
+    msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Bild sichern'), audio: t('Aufnahme sichern'), file: t('Datei sichern') }[msg.type], run: () => saveFile(ctx, msg) },
     view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Wer hat sie gelesen?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Erneut senden'), run: () => m.retry() },
     { icon: 'trash', label: t('Löschen'), danger: true, run: () => askRemove(m, msg) },

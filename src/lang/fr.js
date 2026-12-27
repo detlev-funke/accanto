@@ -1111,6 +1111,8 @@ export default {
   'Brennt jetzt für {topics}': 'Nouvelle passion : {topics}',
   '{name} brennt jetzt auch für': 'Nouvelle passion de {name}',
   'Ganze Liste ansehen': 'Voir toute la liste',
+  'In der Galerie sichern': 'Enregistrer dans la galerie',
+  'Übrige sichern': 'Enregistrer les autres',
   'Noch eine Partie': 'Encore une partie',
   'Du bist dran': 'À toi de jouer',
   '{name} ist dran': 'À {name} de jouer',

@@ -1113,6 +1113,8 @@ export default {
   'Brennt jetzt für {topics}': 'Yeni tutkusu: {topics}',
   '{name} brennt jetzt auch für': '{name} için yeni tutku',
   'Ganze Liste ansehen': 'Tüm listeyi gör',
+  'In der Galerie sichern': 'Galeriye kaydet',
+  'Übrige sichern': 'Kalanları kaydet',
   'Noch eine Partie': 'Bir el daha',
   'Du bist dran': 'Sıra sende',
   '{name} ist dran': 'Sıra: {name}',

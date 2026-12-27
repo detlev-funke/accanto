@@ -1114,6 +1114,8 @@ export default {
   'Brennt jetzt für {topics}': 'Нове захоплення: {topics}',
   '{name} brennt jetzt auch für': 'Нове захоплення, {name}:',
   'Ganze Liste ansehen': 'Переглянути весь список',
+  'In der Galerie sichern': 'Зберегти в галереї',
+  'Übrige sichern': 'Зберегти решту',
   'Noch eine Partie': 'Ще одна партія',
   'Du bist dran': 'Твій хід',
   '{name} ist dran': 'Зараз ходить {name}',

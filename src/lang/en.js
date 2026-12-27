@@ -1110,6 +1110,8 @@ export default {
   'Brennt jetzt für {topics}': 'Now also loves {topics}',
   '{name} brennt jetzt auch für': '{name} now also loves',
   'Ganze Liste ansehen': 'See the whole list',
+  'In der Galerie sichern': 'Save to gallery',
+  'Übrige sichern': 'Save the rest',
   'Noch eine Partie': 'Play again',
   'Du bist dran': 'Your turn',
   '{name} ist dran': '{name}’s turn',

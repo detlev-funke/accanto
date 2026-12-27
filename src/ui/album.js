@@ -2,7 +2,7 @@
 import { sameAlbum } from '../core/album.js';
 import { loveNote, meta, quote, reached, threadChips } from './bubble.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
-import { fileUrl, onceReachable, saveFiles, trusted } from './files.js';
+import { fileUrl, inGallery, onceReachable, saveFiles, trusted } from './files.js';
 import { t, tn } from './lang.js';
 import { thumbnails } from './media.js';
 import { askRemove } from './message-actions.js';
@@ -84,10 +84,10 @@ function picture(msg, view) {
 
 /** Alle Bilder der Kachel, auch die hinter „+n“: antippen für eines, darunter, was für alle gilt */
 export function openAlbumActions(view, run) {
-  const { ctx, m } = view, live = run.filter(x => !x.deleted), tiles = thumbnails(ctx);
+  const { ctx, m } = view, live = run.filter(x => !x.deleted), open = live.filter(x => !inGallery(ctx, x)), tiles = thumbnails(ctx);
   if (!live.length) return askRemove(m, run);
   const row = (name, label, act, danger) => h('button', { type: 'button', class: `row ${danger ? 'danger' : ''}`, onclick: () => { s.close(); act(); } }, icon(name), h('span', { class: 'grow' }, label));
   const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('Tippe ein Bild an, um darauf zu antworten, zu reagieren oder nur dieses zu löschen.')),
     h('div', { class: 'grid album-pick' }, live.map(x => tiles.tile(x, () => { s.close(); view.actions(m.message(x.id) ?? x); }))),
-    h('div', {}, row('download', t('Alle sichern'), () => saveFiles(ctx, live)), row('trash', t('Alle löschen'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
+    h('div', {}, open.length > 0 && row('download', open.length < live.length ? t('Übrige sichern') : t('Alle sichern'), () => saveFiles(ctx, open)), row('trash', t('Alle löschen'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
 }

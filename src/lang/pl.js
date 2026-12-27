@@ -1114,6 +1114,8 @@ export default {
   'Brennt jetzt für {topics}': 'Nowa pasja: {topics}',
   '{name} brennt jetzt auch für': 'Nowa pasja, {name}:',
   'Ganze Liste ansehen': 'Zobacz całą listę',
+  'In der Galerie sichern': 'Zapisz w galerii',
+  'Übrige sichern': 'Zapisz pozostałe',
   'Noch eine Partie': 'Jeszcze jedna partia',
   'Du bist dran': 'Twoja kolej',
   '{name} ist dran': 'Teraz {name}',

@@ -1111,6 +1111,8 @@ export default {
   'Brennt jetzt für {topics}': 'Loopt nu ook warm voor {topics}',
   '{name} brennt jetzt auch für': '{name} loopt nu ook warm voor',
   'Ganze Liste ansehen': 'Hele lijst bekijken',
+  'In der Galerie sichern': 'Opslaan in de galerij',
+  'Übrige sichern': 'De rest opslaan',
   'Noch eine Partie': 'Nog een potje',
   'Du bist dran': 'Jij bent aan de beurt',
   '{name} ist dran': '{name} is aan de beurt',

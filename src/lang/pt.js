@@ -1111,6 +1111,8 @@ export default {
   'Brennt jetzt für {topics}': 'Nova paixão: {topics}',
   '{name} brennt jetzt auch für': 'Nova paixão de {name}',
   'Ganze Liste ansehen': 'Ver a lista inteira',
+  'In der Galerie sichern': 'Salvar na galeria',
+  'Übrige sichern': 'Salvar as demais',
   'Noch eine Partie': 'Jogar outra',
   'Du bist dran': 'Sua vez',
   '{name} ist dran': 'Vez de {name}',

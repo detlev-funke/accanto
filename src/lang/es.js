@@ -1111,6 +1111,8 @@ export default {
   'Brennt jetzt für {topics}': 'Ahora también le apasiona: {topics}',
   '{name} brennt jetzt auch für': 'A {name} ahora también le apasiona',
   'Ganze Liste ansehen': 'Ver la lista completa',
+  'In der Galerie sichern': 'Guardar en la galería',
+  'Übrige sichern': 'Guardar las demás',
   'Noch eine Partie': 'Otra partida',
   'Du bist dran': 'Te toca',
   '{name} ist dran': 'Le toca a {name}',
