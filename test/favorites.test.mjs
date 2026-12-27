@@ -36,10 +36,21 @@ describe('Dafür brenne ich', { concurrency: 4 }, () => {
     await b.removeContact(A); await until(() => !b2.contact(A), 'entfernt'); assert.deepEqual([b.theirFavorites(A), b2.theirFavorites(A)], [[], []]); await until(() => !b2.rows.likes.get(A).items.length, 'auch dort gelöscht'); await a.saveFavorite({ title: 'Neu', topic: jazz }); await pause(2600); assert.deepEqual(b.theirFavorites(A), []); await s.close();
   });
 
-  test('Eine Gruppe erfährt nichts davon; Unfug in der Liste fällt weg; zu lang geht nicht', async () => {
+  test('Eine Gruppe erfährt nichts davon; Unfug in der Liste fällt weg', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB, toA] = await pair(s), c = await user(s, 'Clara'); await connect(a, c); const g = await a.createGroup([toB, c.me.pubkey], 'Runde'); await until(() => c.conversation(g), 'Gruppe'); await like(b, 'jazz'); await until(() => a.theirFavorites(toB).length, 'Anna sieht es'); assert.deepEqual(c.theirFavorites(toB), []); assert.ok(!JSON.stringify([...c.rows.groups.values()]).includes('jazz'));
     const bad = [null, 7, { title: 'x' }, { title: '', topic: jazz }, { title: 'Gut\u202E', why: 9, topic: { ...jazz, extra: 1 } }, { title: 'y'.repeat(500), topic: jazz }]; b.favorites = () => bad.map(x => ({ ...(x ?? {}), created: 0 })); b.topics = () => []; await b.setName('Benno'); await until(() => a.theirName(toB) === 'Benno', 'Name');
     assert.deepEqual(a.theirFavorites(toB).map(x => [x.title.length, x.why, Object.keys(x.topic).join()]), [[3, '', 'id,text'], [80, '', 'id,text']]);
-    let n = 0; await assert.rejects(async () => { for (; n < 300; n++) await a.saveFavorite({ title: 't'.repeat(80), why: 'ü'.repeat(300), topic: jazz }); }, /passt nicht/); assert.ok(n > 20); await until(() => b.theirFavorites(toA).length === n, 'volle Liste kommt an', 9000); await s.close();
+    await s.close();
+  });
+
+  test('Beliebig viele: Die Liste reist in Seiten, ein neuer Eintrag schickt nur die letzte; Schrumpfen räumt auf', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, toA] = await pair(s), why = 'ü'.repeat(290), add = i => a.saveFavorite({ title: `Eintrag ${i}`, why, topic: jazz }), names = m => m.theirFavorites(toA).map(f => f.title);
+    const ids = []; for (let i = 0; i < 160; i++) ids.push(await add(i));
+    await until(() => names(b).length === 160, 'alle da', 15_000); assert.deepEqual([...names(b)].sort(), a.favorites().map(f => f.title).sort()); assert.ok(b.rows.likes.size > 3, 'mehrere Seiten');
+    const before = new Map([...b.rows.likes].map(([id, r]) => [id, r.v])); await add('neu'); await until(() => names(b).length === 161, 'neu'); assert.ok([...b.rows.likes].filter(([id, r]) => before.get(id) !== r.v).length <= 2, 'nur die letzte Seite');
+    const c = await user(s, 'Clara'); await connect(a, c); await until(() => c.theirFavorites(toA).length === 161, 'neuer Kontakt bekommt alles', 15_000);
+    const b2 = await user(s, 'Ben', { nsec: b.me.nsec }); await until(() => names(b2).length === 161, 'Zweitgerät', 15_000);
+    for (const id of ids.slice(0, 150)) await a.removeFavorite(id); await until(() => names(b).length === 11, 'geschrumpft', 15_000); assert.equal([...b.rows.likes.values()].filter(r => r.items?.length).length, 1, 'alte Seiten sind leer');
+    await b.removeContact(toA); assert.deepEqual(names(b), []); assert.ok(![...b.rows.likes.values()].some(r => r.items?.length)); await s.close();
   });
 });

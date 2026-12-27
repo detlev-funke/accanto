@@ -18,7 +18,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js */
-final class Bridge implements Radio.Events, Place.Events {
+final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private static final int MAX_WAITING = 200;
 
   static final class Fail extends Exception {
@@ -65,6 +65,8 @@ final class Bridge implements Radio.Events, Place.Events {
   /** Jemand hat in der Daueranzeige auf „Stopp“ getippt. Schläft die Seite, erfährt sie es beim nächsten ready. */
   void stopped() { emit(json("t", "background", "on", false), true); }
   void open(String path) { emit(json("t", "open", "path", path), true); }
+  /** Bild aus der Tastatur; ohne data ließ es sich nicht lesen */
+  void content(String mime, String data) { emit(data == null ? json("t", "content", "mime", mime) : json("t", "content", "mime", mime, "data", data), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
@@ -78,12 +80,15 @@ final class Bridge implements Radio.Events, Place.Events {
   @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
   @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }
 
+  @Override public void speech(String job, String text) { emit(json("t", "speech", "job", job, "text", text), false); }
+  @Override public void speechLoad(int percent) { emit(json("t", "speechLoad", "percent", percent), false); }
+
   /** Die Seite geht schlafen. Der Funk läuft weiter, die nächste Seite bekommt alles, was inzwischen ankam. */
-  void sleep() { hold = true; ready = false; page.incrementAndGet(); }
+  void sleep() { hold = true; ready = false; page.incrementAndGet(); shell.speech.stop(null); }
 
   /** Die Seite wird (neu) geladen; beliebiger Thread. */
   void newPage() { page.incrementAndGet(); main.post(this::forget); }
-  private void forget() { shell.loading(); shell.place.stop(); if (ready) { ready = false; shell.radio.stop(null); } }
+  private void forget() { shell.loading(); shell.place.stop(); shell.speech.stop(null); if (ready) { ready = false; shell.radio.stop(null); } }
 
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
@@ -131,6 +136,12 @@ final class Bridge implements Radio.Events, Place.Events {
       case "radio.close": radio.close(a.getInt("link"), () -> r.ok(null)); break;
       case "place.start": ui(r, () -> shell.startPlace(a.optBoolean("rough"), r)); break;
       case "place.stop": ui(r, () -> { shell.place.stop(); r.ok(null); }); break;
+      case "speech.info": { List<String> langs = strings(a.getJSONArray("langs")); ui(r, () -> shell.speech.info(langs, r)); break; }
+      case "speech.load": { String lang = a.getString("lang"); ui(r, () -> shell.speech.load(lang, r)); break; }
+      case "speech.start": { String job = a.getString("job"), lang = a.getString("lang"); ui(r, () -> shell.startSpeech(job, lang, r)); break; }
+      case "speech.feed": { String job = a.getString("job"); byte[] d = data(a); ui(r, () -> shell.speech.feed(job, d, r)); break; }
+      case "speech.end": { String job = a.getString("job"); ui(r, () -> shell.speech.end(job, r)); break; }
+      case "speech.stop": { String job = a.getString("job"); ui(r, () -> { shell.speech.stop(job); r.ok(null); }); break; }
       case "gallery.save": {
         String name = a.optString("name"), mime = a.optString("mime");
         byte[] d = data(a);

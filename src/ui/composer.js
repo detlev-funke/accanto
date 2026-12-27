@@ -152,6 +152,8 @@ export function createComposer({ ctx, conv, tag, on }) {
   function sendFiles(list) {
     submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type, name: f.name } })));
   }
+  const fromKeyboard = e => { if (document.activeElement === field) addFiles([e.detail]); };
+  document.addEventListener('keyboardimage', fromKeyboard);
   field.addEventListener('paste', e => { const list = [...e.clipboardData.files]; if (list.length) { e.preventDefault(); addFiles(list); } });
 
   // --- Sprachnotiz ---
@@ -187,7 +189,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo };
       d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
     },

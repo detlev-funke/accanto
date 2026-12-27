@@ -82,7 +82,7 @@ export function thumbnails(ctx) {
   return {
     tile(msg, onclick) {
       const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: ctx.m.displayName(msg.from) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
-      const paint = url => el.replaceChildren(h('img', { src: url, alt: '' }));
+      const paint = url => el.replaceChildren(h('img', { src: url, alt: '' }), ...msg.file.mime === 'image/gif' ? [h('span', { class: 'gif' }, 'GIF')] : []);
       jobs.set(el, async () => {
         try { if (!small.has(msg.id)) small.set(msg.id, await shrink(await fileUrl(ctx, msg))); paint(small.get(msg.id)); } catch { el.replaceChildren(icon('warn')); el.title = t('Bild nicht verfügbar'); }
       });

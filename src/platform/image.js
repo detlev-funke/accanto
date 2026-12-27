@@ -12,10 +12,10 @@ export async function encodeImage(file, qualityId) {
   const q = QUALITIES.find(x => x.id === qualityId);
   if (!q) throw new Error(`Unbekannte Bildqualität: ${qualityId}`);
   // Ohne imageOrientation-Option: Der Standard beachtet die EXIF-Drehung, ältere Browser kennen 'from-image' nicht.
-  const bitmap = await createImageBitmap(file).catch(() => null);
+  const bitmap = await createImageBitmap(file).catch(() => null), moving = await isMoving(file);
   try {
     const name = file.name || 'Bild';
-    if (q.id === 'original') {
+    if (q.id === 'original' || moving) { // Neu kodiert bliebe nur das erste Bild
       return {
         bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'application/octet-stream', name,
         w: bitmap?.width ?? null, h: bitmap?.height ?? null,
@@ -30,6 +30,14 @@ export async function encodeImage(file, qualityId) {
   } finally {
     bitmap?.close();
   }
+}
+
+/** GIF, animiertes WebP oder PNG. Bewegtes geht immer unverändert auf die Reise. */
+export async function isMoving(file) {
+  if (file.type === 'image/gif') return true;
+  if (!['image/webp', 'image/png'].includes(file.type)) return false;
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  return file.type === 'image/webp' ? head.slice(12, 16) === 'VP8X' && !!(head.charCodeAt(20) & 2) : head.includes('acTL');
 }
 
 /** Liefert null, wenn die Zeichenfläche die Grenzen des Browsers sprengt. */

@@ -4,7 +4,7 @@ import { date, t } from './lang.js';
 import { logo, page, section, topBar } from './parts.js';
 
 /** App: Fassung der Hülle. Browser: wann die geladene Seite veröffentlicht wurde; sagt der Server es nicht, nennt der Browser die Ladezeit, dann lieber nichts. */
-function version(ctx) {
+export function version(ctx) {
   const { native } = ctx.platform;
   if (native) return native.version ? t('Version {version}', { version: native.version }) : '';
   const built = Date.parse(document.lastModified);
@@ -27,6 +27,7 @@ export function render(root, _params, ctx) {
       h('p', { class: 'muted small' }, version(ctx))),
     h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
+      h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next'))),
     h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).')),
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
@@ -47,6 +48,7 @@ function privacy({ native }) {
       native && !native.safe.failed && t('Kontakte und Verlauf verschlüsselt Accanto dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.'),
       native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
+      t('Eine Sprachnachricht wandelt nur dein Gerät selbst in Text um, nie ein Dienst im Netz. Der Text wird nicht verschickt.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),
@@ -68,6 +70,7 @@ function privacy({ native }) {
     part(t('Wer dir schreiben kann'), native
       ? t('Nur wer eine Einladung von dir hat, mit dir in einer Gruppe ist oder dir zugewunken hat und du zurück. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')
       : t('Nur wer eine Einladung von dir hat oder mit dir in einer Gruppe ist. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')),
+    part(t('Rückmeldungen'), t('Accanto schickt von sich aus keine Fehlerberichte. Gibst du eine Rückmeldung, siehst du vorher, was mitgeht. Über Accanto liest sie nur das Projekt, es wird dabei zu einem Kontakt. Auf GitHub ist sie öffentlich.')),
     part(t('Löschen'),
       t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
       t('Meldest du dich ab, löscht Accanto Schlüssel, Kontakte und Verlauf von diesem Gerät. Deine Bilder bleiben in der Galerie, und auf den Servern bleibt Verschlüsseltes, bis die Betreiber es entfernen.')),

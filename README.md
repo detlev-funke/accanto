@@ -4,7 +4,7 @@ Privater Chat als installierbare Web-App (PWA). Öffentliche [Nostr](https://nos
 Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 
 **Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
-Bilder in vier Qualitätsstufen, Sprachnachrichten, Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
+Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, auf dem Gerät erkannt), Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 Video- und Sprachanrufe mit Kontakten, direkt von Gerät zu Gerät ·
 Schach, Dame, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
@@ -48,6 +48,10 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 Bauen, Funkformat und Prüfliste für echte Handys: [android/README.md](android/README.md).
 
 `ios/` ist dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft, siehe [ios/README.md](ios/README.md). `src/core` kennt weder DOM noch Browser, die Brücke zu den Hüllen steckt in `src/platform/native.js`. Details: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+
+## Mitreden
+
+Fehler und Wünsche: in der App unter „Über Accanto“ → „Rückmeldung geben“, oder direkt als [Issue](https://github.com/detlev-funke/accanto/issues/new/choose). In der App geht es auch ohne GitHub-Konto, verschlüsselt an das Projekt; so meldest du bitte auch Sicherheitslücken. Wünsche anderer kannst du mit 👍 unterstützen.
 
 ## Lizenz
 

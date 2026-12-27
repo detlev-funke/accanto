@@ -1,0 +1,57 @@
+name: "Wunsch / Feature request"
+description: "Etwas soll dazukommen, anders werden oder verschwinden. / Add, change or remove something."
+title: "Wunsch: "
+labels: ["Wunsch"]
+body:
+  - type: markdown
+    attributes:
+      value: "Schreib in deiner Sprache. Gibt es den Wunsch schon, gib ihm lieber ein 👍. / Write in your language. If the wish already exists, give it a 👍 instead."
+  - type: input
+    id: art
+    attributes:
+      label: "Worum geht es? / What kind of wish?"
+      description: "Etwas Neues, etwas ändern oder etwas entfernen / Something new, a change, or a removal"
+    validations:
+      required: false
+  - type: textarea
+    id: was
+    attributes:
+      label: "Was möchtest du tun können, oder was soll anders sein? / What should be possible or different?"
+      description: "Beschreib, was du am Ende tun oder sehen willst. / Describe what you want to do or see in the end."
+    validations:
+      required: true
+  - type: input
+    id: wo
+    attributes:
+      label: "Wo in der App? / Where in the app?"
+      description: "Bereich und möglichst die genaue Stelle / Area and, if possible, the exact spot"
+      placeholder: "Chats, Gruppen, Suche, Aussehen, Bluetooth, Kontakte, Spiele, Benachrichtigungen, Einstellungen …"
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: "Wofür brauchst du das? / What do you need it for?"
+      description: "Eine Situation, in der es dir gefehlt oder dich gestört hat / A situation where you missed it or it bothered you"
+    validations:
+      required: false
+  - type: textarea
+    id: heute
+    attributes:
+      label: "Wie machst du es bisher? / How do you do it today?"
+      description: "Welchen Umweg nimmst du, und was nervt daran? / Which workaround do you use, and what is annoying about it?"
+    validations:
+      required: false
+  - type: textarea
+    id: bleibt
+    attributes:
+      label: "Was soll dabei so bleiben, wie es ist? / What should stay as it is?"
+      description: "Oder was sollte auf keinen Fall passieren? / Or what must not happen?"
+    validations:
+      required: false
+  - type: input
+    id: umgebung
+    attributes:
+      label: "Version und Gerät / Version and device"
+    validations:
+      required: false

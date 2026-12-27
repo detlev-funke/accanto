@@ -10,6 +10,7 @@ import { startNotices } from './notices.js';
 import { startTints } from './tint.js';
 import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
+import * as feedback from './feedback.js';
 import * as add from './add.js';
 import * as area from './area.js';
 import { startCalls } from './call.js';
@@ -55,6 +56,7 @@ const ROUTES = [
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
   [/^about$/, about, []],
+  [/^feedback$/, feedback, []],
   [/^privacy$/, { render: about.renderPrivacy }, []],
   [/^intro$/, intro, []],
 ];
@@ -141,6 +143,7 @@ async function startNative(native) {
   native.on('radio', () => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
+  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
   startNotices(ctx, native, up);
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist

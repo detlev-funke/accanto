@@ -27,8 +27,10 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Pages`, `Assets`, `Requests`, `Camera` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
+| `Keyboard` | GIFs und Bilder aus der Tastatur an die Seite geben (Ereignis `{t:'content', mime, data}`) |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
 | `Talk` | Während eines Anrufs: Ton über Kopfhörer oder Lautsprecher, Bildschirm an |
+| `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
@@ -40,6 +42,10 @@ Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` l
 **Anrufe:** Alles Wesentliche macht die WebView (WebRTC). `ring {tag, title, text, path}` meldet auf dem Kanal „Anrufe“ mit dem Rufton des Handys, bis `notify.clear {tag}` kommt, höchstens 50 s; Lautlos und „Bitte nicht stören“ gelten dort von selbst.
 `quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
 gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiterläuft. Danach und wenn die Seite verschwindet, gilt wieder der alte Stand. Die Kamera geht aus, sobald man die App verlässt, und beim Zurückkehren wieder an.
+
+**Sprachnachrichten in Text:** `speech.info {langs}` → `{load, langs: [{id, state}]}` oder null, wenn das Gerät es nicht kann (`langs` leer: Es verrät seine Sprachen nicht). `speech.start {job, lang}` fragt nötigenfalls nach dem Mikrofon,
+weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
+→ `{state: 'ready'|'later'}`, unterwegs `{t:'speechLoad', percent}`. Fehlercodes: `lang` (Sprachpaket fehlt), `mic`, `stopped`, `failed`. Hört die Erkennung mittendrin auf, liest eine neue an derselben Stelle der Leitung weiter.
 
 ## Funkformat
 
@@ -89,6 +95,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
 - [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
 - [ ] Foto aufnehmen und senden: liegt einmal in „Bilder/Accanto“. In der Kamera abbrechen, das Bildblatt schließen, das Recht ablehnen: Dort bleibt nichts, und die App erklärt das fehlende Recht
+- [ ] In der Tastatur ein GIF aussuchen (Gboard, Samsung): Das Sendeblatt öffnet sich, das GIF kommt bewegt an
 - [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
@@ -101,4 +108,6 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Anruf bei ausgeschaltetem Bildschirm („Im Hintergrund erreichbar“ an): klingelt, Antippen öffnet den Anruf, Klingeln endet beim Auflegen drüben; ebenso auf lautlos
 - [ ] Im Anruf: Lautsprecher, Bluetooth- und Kabel-Kopfhörer im laufenden Gespräch an- und abstecken, kein Echo; danach spielt Musik wieder wie vorher
 - [ ] Anruf über Mobilfunk auf beiden Seiten, Wechsel zwischen WLAN und Mobilfunk mitten im Gespräch; App verlassen: Ton läuft weiter, Kamera geht aus und kommt wieder
+- [ ] „Als Text“ an einer kurzen und einer Aufnahme über zwei Minuten mit Pausen (Android 13 oder neuer): nichts fehlt, Zwischentext erscheint, Abbrechen wirkt sofort, das Mikrofonzeichen bleibt aus. Dasselbe im Flugmodus
+- [ ] „Als Text“ in einer Sprache ohne Sprachpaket: laden, danach geht es von selbst weiter. Mikrofonrecht ablehnen: Die App erklärt es. Unter Android 12 fehlt der Knopf
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`

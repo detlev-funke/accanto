@@ -13,6 +13,7 @@ import { Near } from './near.js';
 import * as jots from './jots.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
+import { PROJECT } from './project.js';
 import * as rows from './rows.js';
 import { GAMES } from '../games/index.js';
 import { replay, RESIGN } from './play.js';
@@ -24,7 +25,7 @@ import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -38,6 +39,7 @@ const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_D
 const JOTS = ['todos', 'diary'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Nicht in der Nähe';
+const MAX_SAID = 60_000; // Zeichen, gut eine Stunde Sprache; steht auch in backup.js
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
 const uniq = a => [...new Set(a)];
@@ -47,7 +49,8 @@ const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u
 const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
 const AREA_AGAIN = DAY * 5 / 6, AREA_OLD = 7 * DAY; // groben Ort auch unverändert auffrischen; so lange gilt er
-const MAX_LIKES = 24_000; // Byte; muss mit allen Hüllen in eine Nachricht passen
+const PAGE = 24_000, MAX_PAGES = 200; // Die Liste reist in Seiten: Byte je Seite, sie muss mit allen Hüllen in eine Nachricht passen
+const pageId = (pubkey, n) => n ? bytesToHex(sha256(utf8ToBytes(`${pubkey}:${n}`))) : pubkey;
 const shown = ({ title, why, topic }) => ({ title, why, topic });
 const cleanLikes = list => list.slice(0, 500).map(x => ({ title: printable(x?.title).trim().slice(0, 80), why: printable(x?.why ?? '').trim().slice(0, 300), topic: cleanInterests([x?.topic].filter(Boolean), 1)[0] })).filter(x => x.title && x.topic);
 const cleanInterests = (list, max) => { const seen = new Set(); return list.map(x => ({ id: printable(x.id).slice(0, 60), text: printable(x.text).slice(0, 40) })).filter(x => x.id && x.text && !seen.has(x.id) && seen.add(x.id)).slice(0, max); };
@@ -181,7 +184,7 @@ export class Messenger extends EventTarget {
     if (receipts !== undefined) mine.receipts = !!receipts;
     if (typing !== undefined) mine.typing = !!typing;
     if (openTopics !== undefined) mine.openTopics = !!openTopics;
-    if (doubts) mine.doubts = cleanInterests(doubts, 8);
+    if (doubts) mine.doubts = cleanInterests(doubts, 500);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
     this.#emit('settings');
@@ -196,7 +199,6 @@ export class Messenger extends EventTarget {
     const [item] = cleanLikes([fields]), old = this.favorites();
     if (!printable(fields.title).trim()) throw new Error('Es fehlt noch ein Name');
     if (!item) throw new Error('Such dir noch eine Kategorie aus');
-    if (size([item, ...old.filter(f => f.id !== id).map(shown)]) > MAX_LIKES) throw new Error('Mehr passt nicht auf deine Liste');
     await this.#change('favorites', id, { status: 'open', ...item, ...(!old.some(f => f.id === id) && { created: nostr.now() }) });
     const { doubts = [] } = this.settings, { topic } = item;
     if (doubts.some(d => d.id === topic.id)) await this.setSettings({ doubts: doubts.filter(d => d.id !== topic.id) }); // was ich liebe, muss mir niemand mehr schmackhaft machen
@@ -254,9 +256,22 @@ export class Messenger extends EventTarget {
     return [...all.values()].sort((a, b) => b.n - a.n);
   }
   /** Wofür ein Kontakt brennt: [{ title, why, topic }] */
-  theirFavorites(pubkey) { const row = this.isContact(pubkey) && alive(this.rows.likes.get(pubkey)); return row ? row.items ?? [] : []; }
-  /** Meine Liste, wie Kontakte sie sehen. Haben zwei Geräte zugleich viel ergänzt, fällt das Älteste weg. */
-  #likes() { const list = this.favorites().map(shown); while (size(list) > MAX_LIKES) list.pop(); return list; }
+  theirFavorites(pubkey) {
+    const first = this.isContact(pubkey) && alive(this.rows.likes.get(pubkey));
+    return first ? Array.from({ length: Math.max(1, first.pages ?? 1) }, (_, n) => alive(this.rows.likes.get(pageId(pubkey, n)))?.items ?? []).toReversed().flat() : [];
+  }
+  /** Meine Liste, wie Kontakte sie sehen, in Seiten. Das Älteste steht auf der ersten: So ändert ein neuer Eintrag nur die letzte. */
+  #pages() {
+    const pages = [[]]; let used = 0;
+    for (const item of this.favorites().map(shown).toReversed()) {
+      const n = size(item) + 1;
+      if (used + n > PAGE) { pages.push([]); used = 0; }
+      pages.at(-1).unshift(item); used += n;
+    }
+    return pages.slice(-MAX_PAGES);
+  }
+  /** Bekanntschaften über Funk sehen das Neueste, so viel auf eine Seite passt; alles bekommen sie mit dem Kontakttausch. */
+  #newest() { const list = []; let used = 0; for (const item of this.favorites().map(shown)) { used += size(item) + 1; if (used > PAGE) break; list.push(item); } return list; }
   /**
    * Alle Kontakte bekommen die neue Liste, gesammelt statt bei jeder Änderung. Meine Geräte merken sich gemeinsam, was schon verschickt ist;
    * das ändernde Gerät ist zuerst dran, die anderen springen nur ein, falls es nicht mehr dazu kommt.
@@ -264,10 +279,12 @@ export class Messenger extends EventTarget {
   #share(ms = 2000) {
     clearTimeout(this.sharing); this.#timers.delete(this.sharing);
     this.sharing = this.#later(async () => {
-      const list = this.#likes(), stamp = list.length ? bytesToHex(sha256(utf8ToBytes(JSON.stringify(list)))).slice(0, 16) : '';
-      if (!this.me || stamp === (this.rows.self.get(ME)?.shared ?? '')) return;
+      const pages = this.#pages(), stamps = pages.map(list => list.length ? bytesToHex(sha256(utf8ToBytes(JSON.stringify(list)))).slice(0, 16) : ''), stamp = stamps.join('.');
+      const old = this.rows.self.get(ME)?.shared ?? '', before = old.split('.');
+      if (!this.me || stamp === old) return;
       await this.#change('self', ME, { shared: stamp });
-      const created_at = this.#introTime(); for (const { id } of this.contacts()) await this.#introduce(id, created_at);
+      const created_at = this.#introTime(), fresh = pages.map((_, n) => n).filter(n => n && stamps[n] !== before[n]);
+      for (const { id } of this.contacts()) await this.#introduce(id, created_at, fresh);
     }, ms);
   }
   #profile() { const topics = this.topics(); return { areas: areasOf(topics), languages: this.settings.languages ?? [], topics, open: this.settings.openTopics }; }
@@ -561,7 +578,7 @@ export class Messenger extends EventTarget {
     const linked = cleanRelays(invite.relays), relays = linked.length ? linked : this.defaults.relays;
     if (!row) await this.#change('contacts', pubkey, { theirs: cleanName(invite.name), relays, met: false }, { ts: this.rows.contacts.has(pubkey) ? undefined : AUTO });
     await this.#change('contacts', pubkey, { status: 'contact', ...(own && { name: own }) }, { key: { ...key, relays } });
-    const event = this.#sign({ kind: INTRO, content: this.#card(), tags: [['p', pubkey]], created_at: this.#introTime() });
+    const event = this.#sign({ kind: INTRO, content: this.#card(pubkey), tags: [['p', pubkey]], created_at: this.#introTime() });
     await this.#enqueue({ id: `hallo:${invite.secret}`, conv: pubkey, event, hello: { guest: bytesToHex(guest), secret: invite.secret, relays, key: key.id }, via: [key.id] });
     if (row && row.status !== 'contact' && row.keys?.length) await this.#introduce(pubkey); // hat selbst schon angefragt
     return pubkey;
@@ -587,20 +604,39 @@ export class Messenger extends EventTarget {
   // --- Vorstellen: Name und Relays, nur innerhalb eines Kanals ---
   // Zwei Vorstellungen in derselben Sekunde: Die spätere muss gewinnen.
   #introTime() { return this.lastIntro = Math.max(nostr.now(), (this.lastIntro ?? 0) + 1); }
-  /** Einzelne Kontakte erfahren auch, wofür ich brenne, Gruppen nicht. */
-  #card(group, near) { return JSON.stringify({ name: this.me.name, ...(!near && { relays: this.settings.relays.slice(0, MAX_RELAYS) }), ...(!group && { likes: this.#likes() }) }); }
-  async #introduce(conv, created_at = this.#introTime()) {
-    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === INTRO) await this.#drop(id); // überholt
-    await this.#dispatch(conv, { kind: INTRO, content: this.#card(!!this.#group(conv), this.nearOnly(conv)), created_at });
+  /** Einzelne Kontakte erfahren auch, wofür ich brenne, Gruppen und das Projekt nicht. */
+  #card(conv) {
+    const group = !!this.#group(conv) || conv === PROJECT.pubkey, near = this.nearOnly(conv), pages = group ? [] : near ? [this.#newest()] : this.#pages();
+    return JSON.stringify({ name: this.me.name, ...(!near && { relays: this.settings.relays.slice(0, MAX_RELAYS) }), ...(!group && { likes: pages[0], pages: pages.length }) });
+  }
+  /** pages: welche weiteren Seiten der Liste mitgehen, ohne Angabe alle */
+  async #introduce(conv, created_at = this.#introTime(), pages) {
+    const all = this.isContact(conv) && !this.nearOnly(conv) && conv !== PROJECT.pubkey ? this.#pages() : [], due = (pages ?? all.map((_, n) => n)).filter(n => n && all[n]);
+    const old = e => e.kind === INTRO || (e.kind === LIKES && (due.includes(Number(tagValue(e.tags, 'seite'))) || !all[Number(tagValue(e.tags, 'seite'))]));
+    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && old(e.event)) await this.#drop(id); // überholt
+    await this.#dispatch(conv, { kind: INTRO, content: this.#card(conv), created_at });
+    for (const n of due) await this.#dispatch(conv, { kind: LIKES, content: JSON.stringify(all[n]), tags: [['seite', String(n)]], created_at });
   }
   async #introduceAll() {
     const created_at = this.#introTime();
     for (const id of [...this.contacts().map(c => c.id), ...[...this.rows.groups.values()].filter(g => this.#joined(g)).map(g => g.id)]) await this.#introduce(id, created_at);
   }
+  /** Eine weitere Seite der Liste eines Kontakts */
+  async #onLikes({ content, created_at, tags }, conv) {
+    const n = Number(tagValue(tags, 'seite')), items = parse(content);
+    if (!this.isContact(conv) || !Number.isInteger(n) || n < 1 || n >= MAX_PAGES || !Array.isArray(items) || size(items) > MAX_ROW - 5000) return;
+    await this.#change('likes', pageId(conv, n), { status: 'open', items: cleanLikes(items) }, { ts: Math.min(created_at, nostr.now() + 60) });
+  }
+  /** Seiten ab from leeren */
+  async #cutLikes(pubkey, from, ts) { for (let n = from; n < MAX_PAGES; n++) { const id = pageId(pubkey, n); if (alive(this.rows.likes.get(id))) await this.#change('likes', id, { status: 'gone', items: [] }, { ts }); } }
   async #onIntro({ pubkey, content, created_at }, { conv, group }, force) {
-    const { name, relays, likes } = parse(content), card = { name: cleanName(name), relays: cleanRelays(relays) }, ts = Math.min(created_at, nostr.now() + 60); // etwas Luft: zwei Vorstellungen kurz nacheinander zählen vor
+    const { name, relays, likes, pages } = parse(content), card = { name: cleanName(name), relays: cleanRelays(relays) }, ts = Math.min(created_at, nostr.now() + 60); // etwas Luft: zwei Vorstellungen kurz nacheinander zählen vor
     if (!group) {
-      if (Array.isArray(likes) && size(likes) <= MAX_ROW - 5000) await this.#change('likes', conv, { status: 'open', items: cleanLikes(likes) }, { ts: force ? undefined : ts });
+      if (Array.isArray(likes) && size(likes) <= MAX_ROW - 5000) {
+        const count = Number.isInteger(pages) && pages > 0 ? Math.min(pages, MAX_PAGES) : 1;
+        await this.#change('likes', conv, { status: 'open', items: cleanLikes(likes), pages: count }, { ts: force ? undefined : ts });
+        await this.#cutLikes(conv, count, ts);
+      }
       return void await this.#change('contacts', conv, { theirs: card.name, relays: relays && card.relays }, { ts: force ? undefined : ts });
     }
     const row = this.#group(conv);
@@ -650,7 +686,7 @@ export class Messenger extends EventTarget {
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
     await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, seen: null, color: '', live: false }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
-    if (this.rows.likes.has(pubkey)) await this.#change('likes', pubkey, { status: 'gone', items: [] });
+    await this.#cutLikes(pubkey, 0);
   }
   async block(pubkey) {
     this.stopFind(pubkey);
@@ -953,6 +989,7 @@ export class Messenger extends EventTarget {
     if (mine) return; // den Rest gleicht die Ablage ab
     if (kind === SWAP && !group) return this.#onSwap(event, conv);
     if (kind === AREA && !group) return this.#onArea(event, conv);
+    if (kind === LIKES && !group) return this.#onLikes(event, conv);
     if (kind === INTRO) return this.#onIntro(event, { conv, group });
     if (kind === GROUP && !group) return this.#onGroup(event);
     if (kind === OFFER && group) return this.#onOffer(event);
@@ -1121,13 +1158,14 @@ export class Messenger extends EventTarget {
   }
   rtc = globalThis.RTCPeerConnection;
   /** Geht gerade ein Anruf? Nur mit Kontakten, die auch mich angenommen haben und zu denen es einen Weg gibt. */
-  canCall(conv) { return !!this.rtc && conv !== this.me.pubkey && this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv)); }
+  /** Nur Kontakte, die mich angenommen haben und die gerade ein Weg erreicht; nicht das Projekt, das liest nur Rückmeldungen. */
+  canCall(conv) { return !!this.rtc && conv !== this.me.pubkey && ![conv, this.me.pubkey].includes(PROJECT.pubkey) && this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv)); }
   async startCall(conv, media, video) {
     if (!this.canCall(conv)) { for (const t of Object.values(media)) t?.stop(); throw new Error('Anrufen geht nur mit Kontakten, die dich angenommen haben.'); }
     await this.phone.start(conv, media, video);
   }
   async acceptCall(media) { const { id } = this.phone.call ?? {}; if (this.phone.accept(media)) await this.markSeen(id); else for (const t of Object.values(media)) t?.stop(); }
-  #rings(msg, s) { if (!msg.call.how && this.rtc && this.#small(msg.conv)) this.phone.invited({ id: msg.id, conv: msg.conv, from: msg.from, ts: msg.ts, video: msg.call.video, s }); }
+  #rings(msg, s) { if (!msg.call.how && this.rtc && this.#small(msg.conv) && ![msg.conv, this.me.pubkey].includes(PROJECT.pubkey)) this.phone.invited({ id: msg.id, conv: msg.conv, from: msg.from, ts: msg.ts, video: msg.call.video, s }); }
   /** how: '' offen | on angenommen | end verbunden, secs lang | lost angenommen, nie verbunden | no | busy | none unbeantwortet | same im gleichzeitigen Anruf aufgegangen */
   #called(msg, ops) {
     const all = ops.map(o => ({ ...parse(o.content), from: o.from })), has = s => all.some(x => x.s === s), secs = Math.max(0, ...all.map(x => Number.isSafeInteger(x.secs) ? Math.min(x.secs, 7 * DAY) : 0)), ended = has('end');
@@ -1313,7 +1351,7 @@ export class Messenger extends EventTarget {
   #fold(msg) {
     const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
-      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, call: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
+      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, call: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null, said: undefined });
       return;
     }
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
@@ -1704,7 +1742,7 @@ export class Messenger extends EventTarget {
       near: this.near, calm: () => this.calm, minutes: () => this.settings.fireMinutes, profile: () => this.#profile(),
       people: () => { const all = new Map(this.near?.peers().map(l => [l.conv, l.id])); return [...all].map(([id, radio]) => ({ id, name: this.displayName(id), radio })); }, name: id => this.displayName(id),
       onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
-      onmatch: (spark, link) => { this.#matches.set(link, { spark }); this.near?.sendTo(link, { t: 'karte', name: this.me.name, topics: this.topics().slice(0, 40).map(({ id, text }) => ({ id, text })) }); },
+      onmatch: (spark, link) => { this.#matches.set(link, { spark }); this.near?.sendTo(link, { t: 'karte', name: this.me.name, topics: this.topics().slice(0, 300).map(({ id, text }) => ({ id, text })) }); },
     });
     this.near.gather(this.#fire);
     this.#emit('fire');
@@ -1782,7 +1820,7 @@ export class Messenger extends EventTarget {
   async #befriend(link, spark, { name, topics }) {
     const conv = spark.p, old = this.rows.contacts.get(conv), first = !alive(old);
     if (old?.status === 'blocked') { this.#fire?.hide(spark.id); return this.near?.rest(link, true); }
-    const theirs = new Set(cleanInterests(Array.isArray(topics) ? topics : [], 40).map(x => x.id)), [warm, cold] = [this.topics(), this.settings.doubts ?? []].map(list => list.filter(x => theirs.has(x.id)).map(x => x.text));
+    const theirs = new Set(cleanInterests(Array.isArray(topics) ? topics : [], 300).map(x => x.id)), [warm, cold] = [this.topics(), this.settings.doubts ?? []].map(list => list.filter(x => theirs.has(x.id)).map(x => x.text));
     // Ohne Pause bis zum Eintrag: Gleich danach zeigt die andere Seite, dass sie das neue Geheimnis hat.
     const saved = first && this.#keep('contacts', { ...rows.patch(old ?? rows.blank(conv), { status: 'contact', theirs: cleanName(name), relays: [], met: true, since: nostr.now(), spark: { at: nostr.now(), warm, cold } }, nostr.now(), { key: this.#key(nostr.deriveKey(spark.K, 'accanto/bekannt'), nostr.now(), { seen: true }) }), _funk: { me: spark.me, sk: spark.sk } });
     const found = this.#fire?.done(spark.id, conv);
@@ -1871,6 +1909,14 @@ export class Messenger extends EventTarget {
   }
   async setSaved(id, name) { const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; delete m.moved; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
 
+  /** Was in einer Sprachnachricht gesagt wird. Bleibt auf diesem Gerät. Während des Erkennens kann sie gelöscht worden sein. */
+  async setSaid(id, text) {
+    const m = await this.#msg(id);
+    if (m?.type !== 'audio' || m.gone || m.deleted) return;
+    if (text) m.said = text.slice(0, MAX_SAID); else delete m.said;
+    await this.#save(m); this.#emit('message', { message: m, isNew: false });
+  }
+
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
@@ -1878,7 +1924,7 @@ export class Messenger extends EventTarget {
     const terms = words(query);
     if (!terms.length) return { conversations: [], messages: [], todos: [], diary: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
-    const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
+    const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     const mine = !conv || conv === this.me.pubkey, own = list => mine ? list.filter(x => hit(x.text)) : [];
     return { conversations, messages, todos: own(this.todos()), diary: own(this.diary()) };

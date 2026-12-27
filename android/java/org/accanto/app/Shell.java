@@ -18,6 +18,8 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.ValueCallback;
@@ -38,6 +40,7 @@ final class Shell {
   final Context app;
   final Radio radio;
   final Place place;
+  final Speech speech;
   final Bridge bridge;
   final Nap nap;
   final Talk talk;
@@ -59,6 +62,7 @@ final class Shell {
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
+    speech = new Speech(app, bridge);
     WebView.setWebContentsDebuggingEnabled(debug());
     new Pulse(this);
     watchDevice();
@@ -108,7 +112,7 @@ final class Shell {
 
   @SuppressLint("SetJavaScriptEnabled")
   private WebView build() {
-    WebView w = new Page(context);
+    WebView w = new Page(context, bridge);
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
     s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false);
@@ -122,7 +126,9 @@ final class Shell {
 
   /** Eine unsichtbare Seite friert Chromium nach einer Minute ein, dann käme im Hintergrund nichts mehr an. Sie gilt ihm deshalb immer als sichtbar; ob jemand hinsieht, sagt ihr {@link Bridge#visible}. */
   private static final class Page extends WebView {
-    Page(Context c) { super(c); }
+    private final Bridge bridge;
+    Page(Context c, Bridge bridge) { super(c); this.bridge = bridge; }
+    @Override public InputConnection onCreateInputConnection(EditorInfo info) { return Keyboard.wrap(super.onCreateInputConnection(info), info, getContext().getApplicationContext(), bridge); }
     @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(VISIBLE); }
   }
 
@@ -301,6 +307,11 @@ final class Shell {
     place.again();
     if (ok && !place.on()) { r.fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Handys ein."); return; }
     r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.ROUGH)));
+  }
+
+  void startSpeech(String job, String lang, Radio.Result<Object> r) {
+    speech.want(job);
+    ask(Speech.RIGHTS, ok -> { if (ok) speech.start(job, lang, r); else r.fail("mic", "Accanto darf das Mikrofon nicht benutzen."); });
   }
 
   void permitNotes(Radio.Result<Object> r) {

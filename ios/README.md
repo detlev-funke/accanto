@@ -39,6 +39,7 @@ Die Projektdatei ist von Hand geschrieben und lesbar. Neue Dateien in `App/` und
 | `App/WebFiles` | liefert die Web-App unter `accanto://accanto.localhost/` |
 | `App/Radio`, `Central`, `Host`, `Pipe` | Werben, Suchen, Anwählen; GATT in beide Richtungen, L2CAP |
 | `App/Place`, `Gallery`, `Notes`, `Scanner` | Standort, Fotos und Dateien, Benachrichtigungen, QR-Code |
+| `App/Dictation` | Sprachnachrichten in Text, nur mit der Erkennung auf dem iPhone; `Link/…/Pieces` schneidet und setzt zusammen |
 | `App/Probe` | nur im Debug-Bau: Selbstauskunft für `simulator.sh` |
 
 Unterschiede zur Android-Brücke: `qr.scan {}` → `{text}` (null bei Abbruch) und `qr.stop {}`, weil Safari keinen BarcodeDetector hat. `seen.rssi` kann null sein. `background` behält nur bestehende Verbindungen (siehe unten).
@@ -50,6 +51,9 @@ Hostnamen, sonst scheitert die Aufnahme, und er darf nicht genau `localhost` hei
 
 **Anrufe.** Das macht WebKit selbst (WebRTC); die Hülle erlaubt Mikrofon und Kamera und lässt mit `call {on}` den Bildschirm an. Lautsprecher oder Kopfhörer wählt iOS. Ein iPhone klingelt nur, solange Accanto offen ist:
 WebKit hält Seiten im Hintergrund an, dann kommt keine Einladung an, und ein laufender Anruf verliert das Bild und reißt womöglich ab (auf Geräten zu prüfen). Klingeln wie beim Telefon ginge nur mit Push und einem Server dahinter.
+
+**Sprachnachrichten in Text.** Wie bei Android (`speech.*`, siehe dort), aber ohne `speech.load`: Apps können kein Sprachpaket laden, es kommt mit der Diktierfunktion. `requiresOnDeviceRecognition` wirkt nur, wenn `supportsOnDeviceRecognition` zutrifft, deshalb
+gibt es ohne das keinen Auftrag. Apple nennt eine Minute als Grenze je Anfrage, die Stücke sind höchstens 55 s lang. Scheitert eines, etwa weil iOS die App im Hintergrund anhielt, wird es einmal wiederholt. Fehlercodes: `lang`, `denied`, `stopped`, `failed`.
 
 ## Funk
 
@@ -97,6 +101,8 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] Rechte: Jede Frage kommt erst beim Benutzen, auf Deutsch und Englisch; nach Ablehnen erklärt die App den Weg
 - [ ] QR-Code scannen, abbrechen, fremden Code zeigen
 - [ ] Sprachnachricht iPhone → Android und zurück, auch auf iOS 16
+- [ ] „Als Text“ kurz und über zwei Minuten mit Pausen, auch im Flugmodus: nichts fehlt, nichts steht doppelt, an den Schnitten geht kein Wort verloren. App währenddessen verlassen und zurückkehren
+- [ ] „Als Text“ bei ausgeschalteter Diktierfunktion und in einer Sprache, die das iPhone nicht ohne Netz kann
 - [ ] Bild empfangen und in „Fotos“ sehen, auch mit „Eingeschränkter Zugriff“; PDF in „Dateien“
 - [ ] Flugmodus an, Bluetooth an: iPhone/iPhone und iPhone/Android finden sich in beide Richtungen, Text und großes Bild kommen an
 - [ ] nRF Connect: Werbung enthält nur die UUID; nach 15 min eine andere; was steht in den Diensten von iOS selbst?

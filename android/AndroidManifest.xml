@@ -28,6 +28,13 @@
   <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
+  <!-- Sprachnachrichten in Text: Android verlangt den Eintrag, um eine Spracherkennung zu finden -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
+
   <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
   <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
   <uses-feature android:name="android.hardware.location" android:required="false" />

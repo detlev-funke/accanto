@@ -71,10 +71,14 @@ export const native = bridge ? {
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */
   safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
+  /** Spracherkennung des Handys, siehe speech.js */
+  speech: (method, args) => call(`speech.${method}`, args),
   /** auto, light oder dark: Ränder und Leisten der Hülle */
   look: mode => call('look', { mode }),
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
   words: words => call('words', words),
+  /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
+  onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Bild'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
   /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,

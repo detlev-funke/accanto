@@ -240,13 +240,13 @@ export class Phone {
   /** quiet: Die anderen wissen es schon. */
   #over(call, why, { quiet = false } = {}) {
     if (call.state === 'over') return;
-    const secs = call.since ? Math.round((this.io.now() - call.since) / 1000) : 0, met = call.state === 'link' || call.state === 'on', said = why === 'no' || TORN.includes(why) ? why : 'end';
+    const secs = call.since ? Math.round((this.io.now() - call.since) / 1000) : 0, met = call.state === 'link' || call.state === 'on', grund = why === 'no' || TORN.includes(why) ? why : 'end';
     for (const stop of call.stop) stop();
     call.stop.clear();
     if (!quiet && call.id) {
-      const bye = () => this.say(call, 'bye', { why: said, ...(call.from && { to: call.from }) });
+      const bye = () => this.say(call, 'bye', { why: grund, ...(call.from && { to: call.from }) });
       bye(); for (const ms of [700, 2500]) this.io.later(bye, ms);
-      this.#note(call.id, why === 'no' ? { s: 'no' } : { s: 'end', secs, ...(met && { on: true }), ...(TORN.includes(said) && { why: said }) });
+      this.#note(call.id, why === 'no' ? { s: 'no' } : { s: 'end', secs, ...(met && { on: true }), ...(TORN.includes(grund) && { why: grund }) });
     }
     Object.assign(call, { state: 'over', why, secs });
     for (const link of call.links.values()) link.close();

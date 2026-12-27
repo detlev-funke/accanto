@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js
-@MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events {
+@MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events, Dictation.Events {
   static let name = "accanto"
   /// Läuft vor der Seite; `qr` sagt ihr, dass die Hülle Codes scannen kann (Safari hat keinen BarcodeDetector).
   static let script = "window.accantoNative = { call: (id, method, args) => webkit.messageHandlers.\(name).postMessage([id, method, args]), qr: true };"
@@ -16,6 +16,7 @@ import WebKit
     func fail(_ e: Error) { let f = e as? Fail ?? Fail("failed", "Das hat nicht geklappt."); fail(f.code, f.message) }
     /// Verpackt das Ergebnis als {key: …}.
     func answer<T>(_ key: String, _ r: Result<T, Fail>) { switch r { case .success(let v): ok([key: v]); case .failure(let e): fail(e) } }
+    func done(_ r: Result<Void, Fail>) { switch r { case .success: ok(); case .failure(let e): fail(e) } }
     private func send(_ o: [String: Any]) { if page == bridge.page { bridge.run(o) } }
   }
 
@@ -57,11 +58,12 @@ import WebKit
   func closed(_ link: Int, silent: Bool) { emit(["t": "closed", "link": link, "silent": silent]) }
   func place(_ lat: Double, _ lon: Double, _ acc: Double, _ at: Int64) { emit(["t": "place", "lat": lat, "lon": lon, "acc": acc, "at": at]) }
   func heading(_ deg: Double) { emit(["t": "heading", "deg": deg]) }
+  func speech(_ job: String, _ text: String) { emit(["t": "speech", "job": job, "text": text]) }
 
   var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
 
   /// Die Seite wird (neu) geladen.
-  func newPage() { page += 1; flight = []; shell.place.stop(); if ready { ready = false; shell.radio.stop() } }
+  func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); if ready { ready = false; shell.radio.stop() } }
 
   private func ready(_ r: Reply) {
     if ready { ready = false; shell.radio.stop() } // doppelt gerufen: von vorn
@@ -119,6 +121,13 @@ import WebKit
     case "radio.close": radio.close(try a.need("link")); r.ok()
     case "place.start": shell.place.start(rough: a.all["rough"] as? Bool ?? false) { switch $0 { case .success(let p): r.ok(["ok": p.ok, "blocked": p.blocked]); case .failure(let e): r.fail(e) } }
     case "place.stop": shell.place.stop(); r.ok()
+    case "speech.info":
+      let langs = shell.dictation.info(try a.need("langs"))
+      r.ok(langs.isEmpty ? nil : ["load": false, "langs": langs.map { ["id": $0, "state": "ready"] }])
+    case "speech.start": shell.dictation.start(try a.need("job"), try a.need("lang")) { r.done($0) }
+    case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
+    case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
+    case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
     case "gallery.save":
       let name = a.text("name"), mime = a.text("mime"), data = try a.data()
       Task { do { r.ok(["uri": try await Gallery.save(name, mime, data)]) } catch { r.fail(error) } }

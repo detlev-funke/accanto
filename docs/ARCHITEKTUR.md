@@ -45,7 +45,8 @@ Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschw
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays, an einzelne Kontakte auch `likes`: wofür ich brenne, höchstens 24 kB),
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
-1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort, 1023 Anruf, 1024 Vermittlung eines Anrufs (nur flüchtig), 1025 Vermerk zu einem Anruf.
+1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort, 1023 Anruf, 1024 Vermittlung eines Anrufs (nur flüchtig), 1025 Vermerk zu einem Anruf, 1030 weitere Seite der Liste „Dafür brenne ich“.
+Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste steckt in der Vorstellung (1011, `pages` = Anzahl), verschickt wird nur, was sich geändert hat. Beim Kontakt liegt jede Seite in einer eigenen Zeile von `likes`.
 
 **Im Hintergrund** (`messenger.calm`, gesetzt in `app.js`): Unsichtbar wird nichts gezeichnet (`parts.js` `whenSeen`, `every`), beim Zurückkommen einmal alles. Der Winken-Vergleich läuft alle 4 statt 2 Sekunden, ein Treffer bleibt damit unter 5 Sekunden. Relays werden ohne Netz höchstens alle 5 Minuten versucht; kommt Internet zurück, meldet die Hülle `net` und es geht sofort los. Bilder, die nirgends zu sehen sind, verlassen den Speicher. In der Android-Hülle: schmalere Suche, Bekannte nur alle 8 Sekunden gemeldet, Wachhalter 5 statt 10 Sekunden.
 
@@ -61,9 +62,13 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 
 **Einführung** (`src/ui/intro.js`): wischbare Seiten vor der ersten Namenseingabe, im Browser vier, in der App fünf; „Kein Konto nötig“ und „Deine Daten gehören dir“ stehen vorn. Die Namenseingabe ist die letzte Seite derselben Wischleiste, deshalb lässt sich alles mit einem Tipp überspringen. Eingeladene und wer sie schon gesehen hat (`localStorage`, je Gerät), beginnen gleich dort. Noch einmal ansehen unter `#/intro`.
 
+**Sprachnachrichten in Text** (`platform/speech.js`, `src/ui/said.js`, `Speech.java`, `Dictation.swift`): Nur Erkennungen, die auf dem Gerät laufen; `info()` liefert sonst null und die Oberfläche zeigt nichts davon. Die Seite dekodiert (WebAudio, 16 kHz mono) und reicht je zwei Sekunden als Base64 an die Hülle; deren Bestätigung kommt erst, wenn wieder Platz ist. Android liest aus einer Leitung (ab 13), das iPhone bekommt Stücke von höchstens 55 Sekunden, geschnitten in einer Sprechpause (`Pieces.swift`). Der Browser hört eine Tonspur in Echtzeit, nur mit `processLocally`. Der Text steht als `said` an der Nachricht (`setSaid`), bleibt auf diesem Gerät, wird durchsucht und gesichert und verschwindet mit ihr. Aufträge laufen nacheinander, auch ohne offenen Chat, und halten die Seite wach (`writing` in `nap.js`).
+
 **Datenschutzseite** (`src/ui/about.js`): Jede Aussage muss am Code belegt sein; wer etwas daran ändert, prüft den Text mit. Fundstellen: Speicher `platform/store.js`, verschlossene Schlüssel `core/sealed.js`, Umschläge `core/channel.js`, Dateien `core/blossom.js`, Zufallszahl `ROTATE` in `core/near.js`, Vergleich am Feuer `core/fire.js`, grober Ort `core/geo.js` und `AREA_OLD`, genauer Ort `core/find.js`, Anrufe `core/call.js`, STUN `DEFAULTS` in `core/messenger.js`, Zwischenlager `#tidyNear`, Löschen `remove` und `logout` in `core/messenger.js`. `test/privacy.test.mjs` hält Zahlen und Netzzugriffe fest. Die Seite ist keine vollständige Datenschutzerklärung im Sinne der DSGVO, dafür fehlen verantwortliche Stelle und Kontakt.
 
 **Verschlossene Schlüssel** (`core/sealed.js`, `Safe.java`, `Safe.swift`): In den Apps liegt zwischen Messenger und Datenbank `SealedStore`. Der Kontoschlüssel steht dort nur umhüllt, mit einem AES-GCM-Schlüssel aus dem Schlüsselbund (Android: nicht auslesbar, ohne Entsperren nutzbar, weil die Seite auch im Hintergrund aufwacht; iOS: Keychain, nur dieses Gerät). Die Schlüssel in Kontakten (`keys`, `_funk`, `_once`) und Gruppen (`key`) sind mit einem aus dem Kontoschlüssel abgeleiteten Schlüssel verschlossen: ein einziger Gang zum Schlüsselbund je Start, und wer den Kontoschlüssel eingibt, hat alles wieder. Im Klartext bleiben Nachrichten samt den Schlüsseln ihrer Dateien, Namen, Einladungen und die Warteschlange. Beim Umzug aus einer älteren Fassung wird erst umhüllt geschrieben, zurückgelesen und geöffnet, dann verschwindet der Klartext; Reste in alten Datenbankdateien räumt erst Chromium auf. Scheitert das Verschließen, bleibt der Klartext und der nächste Start versucht es wieder (`safe.failed`, die Datenschutzseite sagt es). Scheitert das Öffnen, startet der Messenger gar nicht: `src/ui/locked.js` bietet neuen Versuch, Schlüssel und Sicherung an und nimmt nur den Schlüssel desselben Kontos (`pub`). Der Browser bleibt beim Klartext: Ein nicht auslesbarer WebCrypto-Schlüssel läge im selben Profilordner wie die Daten und schützte vor niemandem, der diese lesen kann.
+
+**Rückmeldung geben** (`src/ui/feedback.js`, `core/project.js`): ein Formular, zwei Wege. GitHub bekommt es über die Adresse vorausgefüllt; die Namen der Felder müssen den `id` in `.github/ISSUE_TEMPLATE` entsprechen (`test/feedback.test.mjs` prüft das), Auswahllisten sind dort Textfelder, weil sich nur die sicher vorausfüllen lassen. Über Accanto nimmt die App die öffentliche Einladung des Projektkontos an und schickt die Meldung als gewöhnliche Nachricht. „Dafür brenne ich“ bekommt das Projekt nicht.
 
 **Protokoll teilen** (`about.js` `shareLog`, `LogFile.java`): die kleine Zeile ganz unten in „Über Accanto“, nur in Testfassungen. Der eigene ContentProvider gibt allein die Abschrift beider Protokolldateien heraus, nur lesend und nur an die im Teilen-Menü gewählte App.
 
@@ -186,6 +191,9 @@ encodeImage(file, qualityId) → {bytes, mime, name, w, h}   // original: Bytes 
 startRecording({onLevel}) → {stop() → {bytes, mime, duration, waveform}, cancel()}
 // media.js  – für Anrufe
 openMedia(mitBild) → {audio, video, problem}, openCamera('user' | 'environment') → Spur, cameras() → Anzahl, play('ring' | 'wait') → anhalten()
+// speech.js
+speech.info(sprachen) → {load, langs: [{id, state: 'ready'|'loading'|'missing'}]} | null, speech.load(sprache, onProgress) → 'ready'|'later'
+speech.decode(ArrayBuffer) → Float32Array; speech.run(samples, sprache, {onText, onProgress, signal}) → Text
 // gallery.js
 gallery.supported, gallery.state() → 'unsupported'|'none'|'locked'|'ready'
 gallery.choose(), gallery.unlock()   // brauchen Nutzer-Geste

@@ -16,6 +16,7 @@ import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
 import { interestName } from './names.js';
 import { starters } from './starters.js';
+import { stopWriting } from './said.js';
 import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
@@ -261,7 +262,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (msg.conv !== id) return;
       touch(msg.id);
       for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
-      if (msg.deleted || msg.gone) { stopAudio(msg.id); composer?.forget(msg.id); }
+      if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();

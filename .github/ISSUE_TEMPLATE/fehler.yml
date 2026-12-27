@@ -1,0 +1,50 @@
+name: "Fehler / Bug"
+description: "Etwas klappt nicht. / Something does not work."
+title: "Fehler: "
+labels: ["Fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: "Schreib in deiner Sprache. Alles hier ist öffentlich: Verdecke auf Bildschirmfotos Namen und Nachrichten. / Write in your language. Everything here is public: hide names and messages in screenshots."
+  - type: textarea
+    id: was
+    attributes:
+      label: "Was ist passiert? / What happened?"
+      description: "Steht eine Meldung auf dem Bildschirm, schreib sie dazu. / Include any message shown on the screen."
+    validations:
+      required: true
+  - type: input
+    id: wo
+    attributes:
+      label: "Wo in der App? / Where in the app?"
+      description: "Bereich und möglichst die genaue Stelle / Area and, if possible, the exact spot"
+      placeholder: "Chats, Gruppen, Suche, Aussehen, Bluetooth, Kontakte, Spiele, Benachrichtigungen, Einstellungen …"
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: "Was hast du davor getan? / What did you do before?"
+      description: "Am besten Schritt für Schritt / Step by step if possible"
+    validations:
+      required: false
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: "Was hättest du erwartet? / What did you expect?"
+    validations:
+      required: false
+  - type: input
+    id: oft
+    attributes:
+      label: "Wie oft passiert es? / How often?"
+      description: "Jedes Mal, manchmal, bisher einmal / Every time, sometimes, once so far"
+    validations:
+      required: false
+  - type: input
+    id: umgebung
+    attributes:
+      label: "Version und Gerät / Version and device"
+      description: "Steht in der App unter „Über Accanto“ / Shown in the app under “About Accanto”"
+    validations:
+      required: false

@@ -33,6 +33,7 @@ final class Talk {
     on = want;
     Trail.note("Anruf", want ? "läuft" : "vorbei");
     if (want) {
+      shell.speech.stop(null); // eine Erkennung fängt danach von vorn an
       mode = audio.getMode(); speaker = loud();
       audio.requestAudioFocus(focus); audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
       audio.registerAudioDeviceCallback(changes, null); // meldet sich sofort mit allem, was schon da ist
