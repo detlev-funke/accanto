@@ -8,7 +8,7 @@ import { Messenger } from '../src/core/messenger.js';
 import * as nostr from '../src/core/nostr.js';
 import { Relay } from '../src/core/relay.js';
 import { MemoryStore } from './memory-store.mjs';
-import { connect, got, inject, link, pair, pause, secretOf, texts, until, user, wrapsTo } from './helpers.mjs';
+import { caughtUp, connect, got, inject, link, pair, pause, secretOf, texts, until, user, wrapsTo } from './helpers.mjs';
 
 describe('Messenger', { concurrency: true }, () => {
   let s;
@@ -267,7 +267,7 @@ describe('Robustheit', { concurrency: true }, () => {
     await until(() => !a.relays()[0].connected && !a2.relays()[0].connected, 'getrennt'); await a.renameContact(toB, 'Benni'); await a.newInvite('von 1'); await a2.block(toB); await a2.newInvite('von 2');
     const back = await startServer({ port }); saved.forEach(e => back.events.set(e.id, e)); await Promise.all([a.wake(), a2.wake()]);
     for (const m of [a, a2]) await until(() => m.contact(toB).status === 'blocked' && m.contact(toB).name === 'Benni' && ['von 1', 'von 2'].every(l => m.invites().some(i => i.label === l)), 'zusammengeführt');
-    await pause(200); const ids = [...back.events.keys()].join(); await pause(400); assert.equal([...back.events.keys()].join(), ids, 'kein Hin und Her'); await done([a, a2], [back]);
+    await caughtUp(a2, a); await pause(200); const ids = [...back.events.keys()].join(); await pause(400); assert.equal([...back.events.keys()].join(), ids, 'kein Hin und Her'); await done([a, a2], [back]);
   });
 
   test('Relay hat alles vergessen: Ablage wird dort ergänzt', async () => {

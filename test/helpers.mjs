@@ -59,3 +59,6 @@ export const found = async ({ net = true, swap, ...rest } = {}) => {
   for (const m of users) m.giveHeart(sparks(m)[0].id, true); await until(() => a.near.has(known(a, b)) && b.near.has(known(b, a)), 'gefunden');
   return { s, air, a, b, ben: known(a, b), anna: known(b, a), end: async () => { users.forEach(m => m.stop()); air.close(); if (net) await s.close(); } };
 };
+
+/** Ein neues Gerät hat die anderen gefragt, was ihm fehlt, und die Antwort bekommen: Danach geht deswegen nichts mehr hinaus. */
+export const caughtUp = (fresh, ...others) => until(() => fresh.sync.view().lines.some(x => x.what === 'frage') && !fresh.sync.view().waiting && [fresh, ...others].every(m => !m.sync.busy && !m.outbox.size), 'Geräte abgeglichen', 15_000);

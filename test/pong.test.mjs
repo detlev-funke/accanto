@@ -8,7 +8,7 @@ import * as nostr from '../src/core/nostr.js';
 import { gather } from '../src/core/play.js';
 import { Relay } from '../src/core/relay.js';
 import * as pong from '../src/games/pong.js';
-import { got, inject, pair, pause, secretOf, until, user } from './helpers.mjs';
+import { caughtUp, got, inject, pair, pause, secretOf, until, user } from './helpers.mjs';
 
 const { advance, along, begin, BALL, WIDE, GOAL, SWING } = pong, engine = pong.default;
 const random = (seed = 7) => () => (seed = seed * 48271 % 2147483647) / 2147483647;
@@ -171,7 +171,7 @@ test('Ganze Partie über das Relay: nichts davon wird gespeichert, das Ergebnis 
   hurry(t);
   const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), a2 = await user(s, '', { nsec: a.me.nsec }), g = await a.invitePlay(toB, 'pong');
   await Promise.all([got(b, g.id), got(a2, g.id)]); assert.equal(b.game(g.id).me, 0, 'wer eingeladen ist, schlägt auf'); assert.equal(b.game(g.id).turn, false); assert.ok(b.plays().some(x => x.id === g.id));
-  await until(() => !a.outbox.size && !b.outbox.size, 'ruhig'); let before; do { before = stored(s); await pause(1500); } while (stored(s) !== before); const seen = []; b.addEventListener('change', e => { if (e.detail.type === 'field') seen.push('da'); });
+  await caughtUp(a2, a); await until(() => !a.outbox.size && !b.outbox.size, 'ruhig'); let before; do { before = stored(s); await pause(1500); } while (stored(s) !== before); const seen = []; b.addEventListener('change', e => { if (e.detail.type === 'field') seen.push('da'); });
   const ma = a.openMatch(g.id); assert.equal(a.openMatch(g.id), ma); ma.look(true); await until(() => b.awaits(g.id), 'Anna ist da'); assert.ok(a2.awaits(g.id) === false); assert.ok(seen.includes('da')); assert.equal(b.inMatch(), false);
   const mb = b.openMatch(g.id); mb.look(true); await until(() => ma.playing && mb.playing, 'Start'); assert.ok(a.inMatch()); assert.equal(stored(s), before, 'nichts gespeichert');
   const stop = [player(ma, 1), player(mb, .1)]; await until(() => ma.phase === 'fertig' && mb.phase === 'fertig', 'zu Ende', 40_000); stop.forEach(x => x());
