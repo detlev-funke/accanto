@@ -34,6 +34,7 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
+import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
 // Lokaler Entwicklungsserver bringt eigenes Relay und eigenen Datei-Server mit.
@@ -58,6 +59,7 @@ const ROUTES = [
   [/^about$/, about, []],
   [/^feedback$/, feedback, []],
   [/^privacy(?:\/(geraete))?$/, { render: about.renderPrivacy }, ['at']],
+  [/^tech(?:\/(\w+))?$/, tech, ['at']],
   [/^intro$/, intro, []],
 ];
 
