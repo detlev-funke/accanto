@@ -1,6 +1,6 @@
 // Pong: das Spielfeld. Regeln in games/pong.js, das Gespräch der beiden Geräte in core/match.js; hier wird gezeichnet, gesteuert und angesagt.
 import { BALL, PADDLE, WIDE } from '../games/pong.js';
-import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, points, toast } from './dom.js';
+import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, points } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 

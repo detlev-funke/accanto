@@ -11,7 +11,7 @@
 //   aus: abgebrochen
 // s und z machen alte, noch einmal eingespielte Nachrichten wertlos. Kein Zeitgeber hier drin: Wer eine Partie hält, ruft regelmäßig tick().
 import { bytesToHex, randomBytes } from './bytes.js';
-import { advance, along, begin, clampPaddle, covers, PADDLE, serve, strike, WIDE } from '../games/pong.js';
+import { advance, along, begin, clampPaddle, covers, serve, strike, WIDE } from '../games/pong.js';
 
 // BEAT: Lebenszeichen im Spiel und beim Warten, nach einer Minute (CALM) seltener. SILENT: danach gilt jemand als weg. PATIENCE: so lange bleibt eine Partie angehalten.
 const BEAT = 2000, WAIT_BEAT = 4000, CALM_BEAT = 8000, CALM = 60_000, SILENT = 6500, WAIT_SILENT = 20_000, JUST = 3000, PATIENCE = 30_000, LEAD = 3000, AGAIN = 2000, BREAK = 1300, LAST = 12_000, REPLY = 400;
