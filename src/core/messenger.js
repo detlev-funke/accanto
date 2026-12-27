@@ -79,7 +79,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
+    this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -399,6 +399,7 @@ export class Messenger extends EventTarget {
     return row;
   }
   async #keep(table, row) {
+    const loves = table === 'likes' && this.#lovesBefore(row);
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
     if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region)) row = { ...row, _area: undefined, _region: undefined }; // nach dem Wiederverbinden beginnt das Teilen nicht von selbst
     this.rows[table].set(row.id, row);
@@ -411,7 +412,7 @@ export class Messenger extends EventTarget {
     if (alive(row) && known?.keys?.some(k => row.dead?.includes(k.id))) await this.#forget();
     await this.store.put(table, row);
     if (table === 'favorites') { if (before !== this.#seen()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
-    if (table === 'likes') return this.#emit('contacts');
+    if (table === 'likes') { await this.#lovesAfter(row, loves); return this.#emit('contacts'); }
     if (JOTS.includes(table)) return this.#emit(table);
     if (table === 'self') { if (row.id === DEVICES && row.on === false && this.devices) await this.#alone(); this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
@@ -687,6 +688,40 @@ export class Messenger extends EventTarget {
     const n = Number(tagValue(tags, 'seite')), items = parse(content);
     if (!this.isContact(conv) || !Number.isInteger(n) || n < 1 || n >= MAX_PAGES || !Array.isArray(items) || size(items) > MAX_ROW - 5000) return;
     await this.#change('likes', pageId(conv, n), { status: 'open', items: cleanLikes(items) }, { ts: Math.min(created_at, nostr.now() + 60) });
+  }
+  // Neues in der Liste eines Kontakts steht als Zeile im Verlauf (type love, loves: [{ title, topic }]). Sie entsteht auf jedem Gerät selbst und wird weder verschickt noch gezählt.
+  #loveKey(x) { return `${x.topic.id}\n${x.title.toLowerCase()}`; }
+  #lovesBefore(row) {
+    const owner = this.contact(row.id) ?? this.contacts().find(({ id }) => { for (let n = 1; n < Math.max(1, this.rows.likes.get(id)?.pages ?? 1) + 1; n++) if (pageId(id, n) === row.id) return true; return false; });
+    if (!owner) return null;
+    if (row.id === owner.id && !alive(this.rows.likes.get(row.id))) this.firstLoves.set(owner.id, row.v); // die erste Liste ist keine Neuigkeit, auch nicht ihre weiteren Seiten
+    return { conv: owner.id, items: this.theirFavorites(owner.id) };
+  }
+  async #lovesAfter(row, before) {
+    if (!before || !this.isContact(before.conv)) return;
+    const { conv } = before, items = this.theirFavorites(conv), had = new Set(before.items.map(this.#loveKey)), has = new Set(items.map(this.#loveKey)), left = this.leftLoves.get(conv) ?? new Map();
+    for (const k of had) if (!has.has(k)) left.set(k, Date.now());
+    this.leftLoves.set(conv, left);
+    // Wieder gelöscht oder umbenannt: Dann stimmt die Zeile dazu nicht mehr.
+    if (left.size) for (const msg of this.#list(conv).filter(m => m.type === 'love' && !m.gone)) {
+      const loves = msg.loves.filter(x => has.has(this.#loveKey(x)) || !had.has(this.#loveKey(x)));
+      if (loves.length === msg.loves.length) continue;
+      if (!loves.length) { await this.remove(msg.id, { everyone: false }); continue; }
+      msg.loves = loves; await this.#save(msg); this.#emit('message', { message: msg, isNew: false });
+    }
+    // Rückt ein Eintrag nur auf eine andere Seite, ist er kurz weg und nicht neu.
+    const fresh = row.v > (this.firstLoves.get(conv) ?? 0) ? items.filter(x => !had.has(this.#loveKey(x)) && !(left.get(this.#loveKey(x)) > Date.now() - 60_000)).slice(0, 50).map(({ title, topic }) => ({ title, topic })) : [];
+    if (!fresh.length) return;
+    const ts = Math.min(row.v, nostr.now() + 60), last = this.#list(conv).filter(m => !m.gone).at(-1);
+    if (last?.type === 'love' && last.ts <= ts) {
+      last.loves = [...fresh, ...last.loves].slice(0, 50); last.ts = ts;
+      await this.#save(last); this.#emit('message', { message: last, isNew: false }); return this.#emit('conversations');
+    }
+    const id = bytesToHex(sha256(utf8ToBytes(`love:${row.id}:${row.v}`))); // auf allen eigenen Geräten dieselbe Zeile
+    if (this.msgs.has(id)) return;
+    const msg = { id, conv, from: conv, mine: false, ts, kind: 'love', type: 'love', loves: fresh, text: '', file: null, style: null, tags: [], replyTo: null, links: [], reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false };
+    this.#insert(msg); await this.#save(msg);
+    this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
   }
   /** Seiten ab from leeren */
   async #cutLikes(pubkey, from, ts) { for (let n = from; n < MAX_PAGES; n++) { const id = pageId(pubkey, n); if (alive(this.rows.likes.get(id))) await this.#change('likes', id, { status: 'gone', items: [] }, { ts }); } }
@@ -1084,7 +1119,7 @@ export class Messenger extends EventTarget {
   }
   #dues(m, open) {
     const due = [], old = m.ts <= this.loginTs - DAY;
-    if (m.gone || m.conv === this.me?.pubkey) return due;
+    if (m.gone || m.type === 'love' || m.conv === this.me?.pubkey) return due;
     if (m.seenMove && m.seenMove !== m.notedMove) due.push('moves');
     if (m.mine || (m.told ?? 0) > 1 || old || this.contact(m.from)?.status === 'blocked') return due;
     const still = m.quiet || !this.settings.receipts, loud = open && !still;
@@ -1613,7 +1648,7 @@ export class Messenger extends EventTarget {
       upload: async bytes => { const { data, key, nonce } = await blossom.encryptFile(bytes), { url, hash } = await blossom.upload(this.settings.blossom, data, this.#signFor); return { url, x: hash, key, nonce }; },
       download: file => { if (!blossom.safeUrl(file.url) || !isHex64(file.x)) throw new Error('unvollständig'); return blossom.download(file); },
       remove: ({ url, x }) => blossom.removeBlob(url, x, this.#signFor(x)).catch(() => {}),
-      wants: ({ id, conv }) => !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
+      wants: ({ id, conv, type }) => type !== 'love' && !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
       take: (table, row) => this.#adopt(table, row), changed: (what, detail) => this.#emit('sync', { what, ...detail }),
     }, this.where).load();
     const beat = () => { this.sync?.meet(); this.#later(beat, 3600_000); }; // läuft die App tagelang durch, war sie nicht weg
@@ -2143,7 +2178,7 @@ export class Messenger extends EventTarget {
     await this.#save(m); this.#emit('message', { message: m, isNew: false });
   }
 
-  async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
+  async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted && m.type !== 'love'); }
   /** Hashtags zum Vorschlagen: erst die dieses Gesprächs, dann die aus anderen; viel benutzt zählt, verblasst aber mit den Tagen. */
   async usedTags(conv) {
     const rank = list => {

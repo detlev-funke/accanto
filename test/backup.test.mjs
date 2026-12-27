@@ -90,7 +90,7 @@ describe('Sicherung', { concurrency: 4 }, () => {
   });
 
   test('Nur in eine leere App; ein abgebrochenes Einspielen hinterlässt nichts', async () => {
-    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), bytes = await forge([account]); await assert.rejects(a.restore(bytes, PASS), /schon ein Konto/); assert.equal(a.me.name, 'Anna'); assert.ok(await a.mem.get('kv', 'account'));
+    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), bytes = await forge([account]); await assert.rejects(a.restore(bytes, PASS), /schon eingerichtet/); assert.equal(a.me.name, 'Anna'); assert.ok(await a.mem.get('kv', 'account'));
     const store = new MemoryStore(), m = await new Messenger({ store, defaults: { relays: [s.relay], blossom: [] } }).start(), job = m.restore(bytes, PASS); await assert.rejects(m.createAccount('Neu'), /gerade eingespielt/); await assert.rejects(m.restore(bytes, PASS), /gerade eingespielt/); await job; assert.equal(m.me.pubkey, me);
     const half = new MemoryStore(); await half.put('kv', { k: 'halb', v: true }); await half.put('contacts', { id: id(1), v: 1, at: {}, status: 'contact' }); const n = await new Messenger({ store: half, defaults: { relays: [s.relay], blossom: [] } }).start(); assert.equal(n.me, null); assert.ok(empty(half)); assert.equal(n.contacts().length, 0);
     const bad = new MemoryStore(), o = await new Messenger({ store: bad, defaults: { relays: [s.relay], blossom: [] } }).start(); await assert.rejects(o.restore(bytes, 'falsches Kennwort')); await o.createAccount('Doch neu'); assert.equal(o.me.name, 'Doch neu'); [a, m, n, o].forEach(x => x.stop()); await s.close();
