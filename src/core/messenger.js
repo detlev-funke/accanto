@@ -12,6 +12,7 @@ import { Near } from './near.js';
 import * as jots from './jots.js';
 import * as nostr from './nostr.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
+import { PROJECT } from './project.js';
 import * as rows from './rows.js';
 import { GAMES } from '../games/index.js';
 import { replay, RESIGN } from './play.js';
@@ -567,7 +568,7 @@ export class Messenger extends EventTarget {
     const linked = cleanRelays(invite.relays), relays = linked.length ? linked : this.defaults.relays;
     if (!row) await this.#change('contacts', pubkey, { theirs: cleanName(invite.name), relays, met: false }, { ts: this.rows.contacts.has(pubkey) ? undefined : AUTO });
     await this.#change('contacts', pubkey, { status: 'contact', ...(own && { name: own }) }, { key: { ...key, relays } });
-    const event = this.#sign({ kind: INTRO, content: this.#card(), tags: [['p', pubkey]], created_at: this.#introTime() });
+    const event = this.#sign({ kind: INTRO, content: this.#card(pubkey), tags: [['p', pubkey]], created_at: this.#introTime() });
     await this.#enqueue({ id: `hallo:${invite.secret}`, conv: pubkey, event, hello: { guest: bytesToHex(guest), secret: invite.secret, relays, key: key.id }, via: [key.id] });
     if (row && row.status !== 'contact' && row.keys?.length) await this.#introduce(pubkey); // hat selbst schon angefragt
     return pubkey;
@@ -593,17 +594,17 @@ export class Messenger extends EventTarget {
   // --- Vorstellen: Name und Relays, nur innerhalb eines Kanals ---
   // Zwei Vorstellungen in derselben Sekunde: Die spätere muss gewinnen.
   #introTime() { return this.lastIntro = Math.max(nostr.now(), (this.lastIntro ?? 0) + 1); }
-  /** Einzelne Kontakte erfahren auch, wofür ich brenne, Gruppen nicht. */
-  #card(group, near) {
-    const pages = group ? [] : near ? [this.#newest()] : this.#pages();
+  /** Einzelne Kontakte erfahren auch, wofür ich brenne, Gruppen und das Projekt nicht. */
+  #card(conv) {
+    const group = !!this.#group(conv) || conv === PROJECT.pubkey, near = this.nearOnly(conv), pages = group ? [] : near ? [this.#newest()] : this.#pages();
     return JSON.stringify({ name: this.me.name, ...(!near && { relays: this.settings.relays.slice(0, MAX_RELAYS) }), ...(!group && { likes: pages[0], pages: pages.length }) });
   }
   /** pages: welche weiteren Seiten der Liste mitgehen, ohne Angabe alle */
   async #introduce(conv, created_at = this.#introTime(), pages) {
-    const all = this.isContact(conv) && !this.nearOnly(conv) ? this.#pages() : [], due = (pages ?? all.map((_, n) => n)).filter(n => n && all[n]);
+    const all = this.isContact(conv) && !this.nearOnly(conv) && conv !== PROJECT.pubkey ? this.#pages() : [], due = (pages ?? all.map((_, n) => n)).filter(n => n && all[n]);
     const old = e => e.kind === INTRO || (e.kind === LIKES && (due.includes(Number(tagValue(e.tags, 'seite'))) || !all[Number(tagValue(e.tags, 'seite'))]));
     for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && old(e.event)) await this.#drop(id); // überholt
-    await this.#dispatch(conv, { kind: INTRO, content: this.#card(!!this.#group(conv), this.nearOnly(conv)), created_at });
+    await this.#dispatch(conv, { kind: INTRO, content: this.#card(conv), created_at });
     for (const n of due) await this.#dispatch(conv, { kind: LIKES, content: JSON.stringify(all[n]), tags: [['seite', String(n)]], created_at });
   }
   async #introduceAll() {

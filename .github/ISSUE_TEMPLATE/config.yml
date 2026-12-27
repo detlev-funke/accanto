@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Ohne GitHub-Konto oder vertraulich / Without a GitHub account or in private"
+    url: "https://detlev-funke.github.io/accanto/#/add/ATPm15OpXwpWWaEJTndrecBC23v1Vf9JdbHyxG5n_KQvY2k8nJJhBxu3pHlJp1WM4Q?n=Accanto-Projekt"
+    about: "Schreib dem Projekt verschlüsselt über Accanto, zum Beispiel bei Sicherheitslücken. / Write to the project, encrypted, via Accanto, for example about security issues."

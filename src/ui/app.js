@@ -10,6 +10,7 @@ import { startNotices } from './notices.js';
 import { startTints } from './tint.js';
 import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
+import * as feedback from './feedback.js';
 import * as add from './add.js';
 import * as area from './area.js';
 import * as chat from './chat.js';
@@ -54,6 +55,7 @@ const ROUTES = [
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
   [/^about$/, about, []],
+  [/^feedback$/, feedback, []],
   [/^privacy$/, { render: about.renderPrivacy }, []],
   [/^intro$/, intro, []],
 ];
