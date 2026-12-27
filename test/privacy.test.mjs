@@ -32,3 +32,12 @@ test('Kein Tracking: Ins Netz gehen nur Relays, Datei-Server und eigene Dateien'
   assert.match(read('android/AndroidManifest.xml'), /MetricsOptOut" android:value="true"/);
   assert.deepEqual(all.filter(f => /firebase|com\.google\.android\.gms|registerForRemoteNotifications/i.test(read(f))), []); // kein Push-Dienst
 });
+
+test('Sprachnachrichten in Text: nur mit der Erkennung auf dem Gerät', () => {
+  assert.match(text, /wandelt nur dein Gerät selbst in Text um/);
+  const android = read('android/java/org/accanto/app/Speech.java'), iphone = read('ios/App/Dictation.swift'), web = read('src/platform/speech.js');
+  assert.ok(all.every(f => !/\bcreateSpeechRecognizer\(/.test(read(f))), 'die andere darf ins Netz'); assert.match(android, /createOnDeviceSpeechRecognizer/);
+  assert.equal(iphone.match(/SFSpeech(AudioBuffer|URL)RecognitionRequest\(/g).length, iphone.match(/requiresOnDeviceRecognition = true/g).length); assert.match(iphone, /r\.supportsOnDeviceRecognition else \{ return nil \}/); // ohne das bleibt die Vorgabe wirkungslos
+  assert.equal(web.match(/new api\(/g).length, 1); assert.match(web, /rec\.processLocally = true;\n\s+if \(rec\.processLocally !== true\) return reject/);
+  assert.deepEqual(all.filter(f => /\bsaid\b/.test(read(f)) && f.startsWith('src/core/')).sort(), ['src/core/backup.js', 'src/core/messenger.js']); // wird nirgends verschickt
+});

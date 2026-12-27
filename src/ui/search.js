@@ -75,7 +75,7 @@ export function render(root, _params, ctx) {
     const at = ts => date(ts, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const line = x => {
       const kind = { audio: t('Sprachnachricht'), image: t('Bild'), file: t('Datei') }[x.type], tags = x.tags.filter(tag => !normalize(x.text).includes(`#${normalize(tag)}`)).map(tag => ` #${tag}`).join('');
-      return `${at(x.ts)} ${x.mine ? t('Du') : m.displayName(x.from)}: ${kind ? `[${kind}${x.file?.name ? `: ${x.file.name}` : ''}]` : x.text}${tags}`;
+      return `${at(x.ts)} ${x.mine ? t('Du') : m.displayName(x.from)}: ${kind ? `[${kind}${x.file?.name ? `: ${x.file.name}` : ''}]${x.said ? ` ${x.said}` : ''}` : x.text}${tags}`;
     };
     const useful = messages.filter(x => x.text || x.file), byChat = Map.groupBy(useful, x => x.conv);
     return { n: useful.length + own.reduce((n, x) => n + x[3].length, 0), text: () => [
@@ -106,7 +106,7 @@ export function render(root, _params, ctx) {
   function hit(msg, list, query) {
     const text = normalize(msg.text), tags = msg.tags.filter(tag => !text.includes(`#${normalize(tag)}`)).map(tag => `#${tag}`).join(' ');
     const label = { audio: `${t('Sprachnachricht')}${msg.file?.duration ? `, ${fmtDuration(msg.file.duration)}` : ''}`, image: t('Bild'), file: t('Datei') }[msg.type];
-    const line = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)]] : snippet(msg.text, query);
+    const line = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)], msg.said && [': ', snippet(msg.said, query)]] : snippet(msg.text, query);
     const link = h('a', { class: 'hit', href: `#/chat/${msg.conv}/m/${msg.id}` },
       h('span', { class: 'line small muted' }, h('span', { class: 'grow ellipsis' }, msg.mine ? t('Du') : m.displayName(msg.from)), h('time', {}, fmtWhen(msg.ts))),
       h('span', { class: 'hit-text' }, line, tags && h('span', { class: 'hit-tags' }, ' ', highlight(tags, query))));

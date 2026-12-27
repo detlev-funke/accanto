@@ -24,6 +24,8 @@ const KINDS = {
       { id: 'erwartet', head: tk('Erwartet'), ask: tk('Was hättest du erwartet?') }] },
 };
 const fresh = () => ({ kind: 'wunsch', pick: 0, place: '', values: {}, device: true });
+/** Hat jemand angefangen zu schreiben? */
+export const begun = () => Object.values(draft.values).some(x => x.trim());
 let draft = fresh(); // überlebt einen Abstecher in die App, zum Beispiel um etwas nachzusehen
 
 /** Was über Fassung und Gerät mitgeht; steht so auch im Formular. */

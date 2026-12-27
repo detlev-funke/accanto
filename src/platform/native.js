@@ -71,6 +71,8 @@ export const native = bridge ? {
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */
   safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
+  /** Spracherkennung des Handys, siehe speech.js */
+  speech: (method, args) => call(`speech.${method}`, args),
   /** auto, light oder dark: Ränder und Leisten der Hülle */
   look: mode => call('look', { mode }),
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */

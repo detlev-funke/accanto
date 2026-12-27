@@ -1,12 +1,14 @@
 // Im Hintergrund: Ist eine Weile nichts los, geht die ganze Seite schlafen. Die native Hülle hört weiter zu und startet sie neu, sobald etwas kommt.
 import { log } from '../core/trace.js';
 import { playing } from './bubble-media.js';
+import { writing } from './said.js';
 import { unsent } from './composer.js';
+import { begun } from './feedback.js';
 import { uploading } from './uploads.js';
 
 const IDLE = 120_000, JUST_LEFT = 180_000, LOOK = 20_000; // eben erst weggelegt: länger warten, dann ist die App beim nächsten Blick sofort da
-/** Etwas, das beim Schlafen verloren ginge: ein Entwurf, eine Datei unterwegs, ein halb ausgefülltes Blatt, laufender Ton. */
-const unfinished = () => unsent() || uploading() || playing() || [...document.querySelectorAll('dialog[open] input:not([type=checkbox], [type=radio]), dialog[open] textarea')].some(x => x.value);
+/** Etwas, das beim Schlafen verloren ginge: ein Entwurf, eine Datei unterwegs, ein halb ausgefülltes Blatt, laufender Ton, eine Aufnahme auf dem Weg zum Text. */
+const unfinished = () => unsent() || begun() || uploading() || playing() || writing() || [...document.querySelectorAll('dialog[open] input:not([type=checkbox], [type=radio]), dialog[open] textarea')].some(x => x.value);
 
 export function watchIdle({ m, platform: { native } }) {
   let since = Date.now(), trying = false, told = '';

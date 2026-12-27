@@ -14,6 +14,32 @@ final class PartsTests: XCTestCase {
     }
   }
 
+  func testStuecke() {
+    let s = Pieces.rate
+    var p = Pieces(), loud = [Int16](repeating: 9000, count: 130 * s)
+    for t in [50, 98] { for i in t * s ..< t * s + s { loud[i] = 3 } } // zwei Sprechpausen
+    var got: [[Int16]] = []
+    for i in stride(from: 0, to: loud.count, by: 2 * s) { p.add(Array(loud[i ..< min(i + 2 * s, loud.count)])); while let x = p.next(last: false) { got.append(x) } }
+    while let x = p.next(last: true) { got.append(x) }
+    XCTAssertEqual(got.flatMap { $0 }, loud, "etwas ging verloren")
+    XCTAssertTrue(got.allSatisfy { $0.count <= Pieces.most } && got.count == 3)
+    XCTAssertTrue((50 * s ... 51 * s).contains(got[0].count) && (98 * s ... 99 * s).contains(got[0].count + got[1].count), "nicht in der Pause")
+    var none = Pieces(); XCTAssertNil(none.next(last: true))
+    none.add([1, 2]); XCTAssertNil(none.next(last: false)); XCTAssertEqual(none.next(last: true), [1, 2]); XCTAssertNil(none.next(last: true))
+  }
+
+  func testZwischenergebnisse() {
+    func all(_ steps: [(String, Bool)]) -> String { var h = Heard(); for (t, end) in steps { h.hear(t, end: end) }; return h.text }
+    XCTAssertEqual(all([("Hallo", false), ("Hallo ich", false), ("Hallo, ich komme", true)]), "Hallo, ich komme")
+    XCTAssertEqual(all([("Hallo ich komme später", false), ("bis", false), ("bis dann", true), ("", true)]), "Hallo ich komme später bis dann", "Neubeginn nach der Pause")
+    XCTAssertEqual(all([("Ja", true), ("Gut", false), ("Gut so", true)]), "Ja Gut so")
+    XCTAssertEqual(all([("Ich komme gleich", true), ("Ich", false), ("Ich bringe Brot", true)]), "Ich komme gleich Ich bringe Brot")
+    XCTAssertEqual(all([("Ich komme heute erst", false), ("später", false), ("Ich komme heute erst später", true)]), "Ich komme heute erst später", "am Ende doch alles")
+    XCTAssertEqual(all([("Und ihr geht", false), ("Unterwegs geht", false), ("Unterwegs geht es", true)]), "Unterwegs geht es", "bloße Korrektur")
+    var h = Heard(); h.hear("Eins zwei drei"); h.settle(); h.hear("Eins zwei drei vier"); XCTAssertEqual(h.text, "Eins zwei drei Eins zwei drei vier")
+    h.again(); XCTAssertEqual(h.text, "Eins zwei drei")
+  }
+
   func testSichtungen() {
     typealias S = Seen<String>
     var s = S()

@@ -48,6 +48,7 @@ function privacy({ native }) {
       native && !native.safe.failed && t('Kontakte und Verlauf verschlüsselt Accanto dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.'),
       native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
+      t('Eine Sprachnachricht wandelt nur dein Gerät selbst in Text um, nie ein Dienst im Netz. Der Text wird nicht verschickt.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),

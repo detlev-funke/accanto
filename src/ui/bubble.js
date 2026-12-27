@@ -7,6 +7,7 @@ import { findCard } from './find.js';
 import { gameCard } from './game.js';
 import { t, tk } from './lang.js';
 import { richText } from './richtext.js';
+import { saidNode } from './said.js';
 import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
@@ -58,7 +59,8 @@ function content(msg, view) {
   if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
-  return view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
+  const media = view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
+  return msg.type === 'audio' ? [media, saidNode(msg, view)] : media;
 }
 
 export function quote(original, msg, view) {

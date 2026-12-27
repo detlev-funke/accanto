@@ -29,6 +29,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
 | `Keyboard` | GIFs und Bilder aus der Tastatur an die Seite geben (Ereignis `{t:'content', mime, data}`) |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
+| `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
@@ -36,6 +37,10 @@ Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` l
 
 **Standort:** `place.start {}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
 `{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
+
+**Sprachnachrichten in Text:** `speech.info {langs}` → `{load, langs: [{id, state}]}` oder null, wenn das Gerät es nicht kann (`langs` leer: Es verrät seine Sprachen nicht). `speech.start {job, lang}` fragt nötigenfalls nach dem Mikrofon,
+weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
+→ `{state: 'ready'|'later'}`, unterwegs `{t:'speechLoad', percent}`. Fehlercodes: `lang` (Sprachpaket fehlt), `mic`, `stopped`, `failed`. Hört die Erkennung mittendrin auf, liest eine neue an derselben Stelle der Leitung weiter.
 
 ## Funkformat
 
@@ -95,4 +100,6 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
 - [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer gehalten; bei verstecktem Accanto verschwindet das Standortzeichen des Systems
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
+- [ ] „Als Text“ an einer kurzen und einer Aufnahme über zwei Minuten mit Pausen (Android 13 oder neuer): nichts fehlt, Zwischentext erscheint, Abbrechen wirkt sofort, das Mikrofonzeichen bleibt aus. Dasselbe im Flugmodus
+- [ ] „Als Text“ in einer Sprache ohne Sprachpaket: laden, danach geht es von selbst weiter. Mikrofonrecht ablehnen: Die App erklärt es. Unter Android 12 fehlt der Knopf
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`
