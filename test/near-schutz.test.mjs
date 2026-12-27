@@ -20,7 +20,7 @@ describe('Mehrere Geräte', { concurrency: 4 }, () => {
   test('Zwei Geräte eines Kontos halten einander nicht für den Kontakt; ein Kontakt mit zwei Geräten bleibt ruhig verbunden', async () => {
     const s = await server(), [a, b, toB, fromA] = await pair(s), a2 = await user(s, 'Anna', { nsec: a.me.nsec }); await until(() => a2.isContact(toB), 'abgeglichen');
     const air = new Air(); await radioOn(air, a, a2); await pause(600); assert.equal(a.conversation(toB).near || a2.conversation(toB).near, false);
-    await radioOn(air, b); await until(() => b.near.peers().length === 2, 'beide'); await pause(1500); const before = air.links; await pause(2000); assert.equal(air.links, before); await offline(s, a, a2, b);
+    await radioOn(air, b); await until(() => b.near.peers().length === 2, 'beide'); await pause(4500); const before = air.links; await pause(2000); assert.equal(air.links, before); await offline(s, a, a2, b);
     const m = await b.send(fromA, { text: 'an beide' }); await got(a, m.id); await got(a2, m.id); const x = await a2.send(toB, { text: 'vom Tablet' }); await got(b, x.id); finish(air, a, a2, b);
   });
 

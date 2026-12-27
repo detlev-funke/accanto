@@ -240,7 +240,8 @@ final class Shell {
     Trail.note("App", on ? "sichtbar" : "im Hintergrund");
     if (on) {
       String b = back;
-      if (web == null) { open(null); if (window != null) window.show(web); }
+      if (web == null) open(null);
+      if (window != null && web.getParent() == null) window.show(web); // auch wenn sie im Hintergrund aufgewacht ist: Dann war gerade kein Fenster da, in das sie gehört, und es bliebe schwarz
       back = null;
       if (b != null && !b.isEmpty()) go(b); // erst die Übersicht, dann der Chat: So führt Zurück dorthin
     }

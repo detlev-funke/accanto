@@ -17,6 +17,9 @@ public final class EarsTest {
     java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
     for (String line; (line = in.readLine()) != null; ) switch (line) {
       case "netz": ears.again(); break;
+      case "sparsam": ears.thrifty(true); break;
+      case "runde": ears.round(); break;
+      case "alle": ears.thrifty(false); break;
       case "ping": ears.ping(); break;
       case "genug": ears.enough(); break;
       default: ears.close(); say("zu"); return;

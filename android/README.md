@@ -99,6 +99,8 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] In der Tastatur ein GIF aussuchen (Gboard, Samsung): Das Sendeblatt öffnet sich, das GIF kommt bewegt an
 - [ ] Flugmodus an, Bluetooth an: Handys finden sich, Text und großes Bild kommen in beide Richtungen an (`adb logcat -s AccantoFunk`)
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen, eine App hart beenden: Verbindung kommt von selbst zurück
+- [ ] Nach langer Pause: App offen lassen, Bildschirm aus, nach 5 Minuten eine Nachricht schicken lassen, erst nach weiteren Minuten zurückwechseln: Der Chat steht sofort da, kein leerer Schirm; ebenso über die Benachrichtigung
+- [ ] Akku: zwei Handys mit bekanntem Kontakt nebeneinander, Bildschirm aus, eine Stunde warten: `dumpsys batterystats --charged org.accanto.app` zeigt kaum Weckrufe und keine Bluetooth-Suche; dasselbe über Mobilfunk
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
 - [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, beidseitiges Winken verbindet binnen einer Minute
 - [ ] Lagerfeuer mit drei und mehr Handys: alle sehen sich, Akku nach einer Stunde vergleichen, Bild ruckelt nicht

@@ -13,7 +13,7 @@ import { guard, live, page, topBar } from './parts.js';
 
 /** Kennengelernt, und wann ihr zuletzt in Bluetooth-Reichweite wart */
 function metLines(m, id) {
-  const { since, at, n } = m.meetings(id), here = m.near?.has(id);
+  const { since, at, n } = m.meetings(id), here = m.near?.around(id);
   return [
     since > 0 && (m.contact(id)?.spark ? t('Kennengelernt am Lagerfeuer: {day}', { day: fmtDay(since) }) : t('Kennengelernt: {day}', { day: fmtDay(since) })),
     n > 0 && [here ? t('Gerade in deiner Nähe') : t('Zuletzt in deiner Nähe: {when}', { when: `${fmtDay(at)}, ${fmtTime(at)}` }), n > 1 && ` · ${tn(n, '{n} Begegnung', '{n} Begegnungen')}`],

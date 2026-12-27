@@ -37,6 +37,9 @@ final class Ear implements Runnable {
   private long pause = PAUSE;
   private int count;
   private volatile boolean closed;
+  volatile boolean parked; // nur auf Zuruf (poll) kurz nachsehen, was da ist, und wieder auflegen. Unter der Sperre von all gesetzt
+  private volatile boolean poll;
+  private volatile int heard; // empfangene Rahmen
   boolean settled, live; // erster Versuch vorbei; hört gerade zu. Beides unter der Sperre von all
 
   Ear(Ears all, String url, List<String> filters, String slow) {
@@ -47,11 +50,14 @@ final class Ear implements Runnable {
 
   @Override public void run() {
     while (!closed) {
+      if (parked && !poll) { synchronized (this) { try { if (parked && !poll && !closed) wait(); } catch (InterruptedException e) { return; } } continue; }
+      poll = false;
       boolean refused = false;
       try { connect(); refused = listen(); } catch (IOException | RuntimeException e) { /* gleich noch einmal */ }
       shut();
       all.state(this, false);
       if (refused || closed) return;
+      if (parked) continue;
       synchronized (this) {
         try { if (!closed) wait(pause); } catch (InterruptedException e) { return; }
         pause = Math.min(pause * 2, LONGEST);
@@ -65,7 +71,19 @@ final class Ear implements Runnable {
   void close() { closed = true; shut(); synchronized (this) { notifyAll(); } }
   /** Neues Netz: Die alte Verbindung taugt nichts mehr. */
   void again() { shut(); synchronized (this) { pause = PAUSE / 5; notifyAll(); } }
-  void ping() { try { send(9, new byte[0]); } catch (IOException | RuntimeException e) { shut(); } }
+  boolean isParked() { return parked; }
+  /** parked hat sich geändert. Wer gerade erst verbindet, darf noch zu Ende nachsehen, ob etwas da ist. */
+  void turned(boolean live) { if (parked && live) { poll = false; shut(); } else if (parked) look(); else synchronized (this) { pause = PAUSE; notifyAll(); } }
+  synchronized void look() { if (parked) { poll = true; notifyAll(); } }
+  String name() { return url.toString(); }
+  /** Kommt keine Antwort, ist die Verbindung tot: Mobilfunknetze vergessen stille Verbindungen, ohne Bescheid zu sagen. */
+  void ping() {
+    Socket s; synchronized (this) { s = socket; }
+    int before = heard;
+    try { send(9, new byte[0]); Thread.sleep(Ears.ECHO); } catch (IOException | RuntimeException e) { shut(); return; } catch (InterruptedException e) { return; }
+    synchronized (this) { if (heard != before || socket != s) return; }
+    shut();
+  }
   private void shut() { check(); Socket s; synchronized (this) { s = socket; socket = null; out = null; } if (s != null) try { s.close(); } catch (IOException | RuntimeException ignored) { } }
 
   private DataInputStream in;
@@ -130,6 +148,7 @@ final class Ear implements Runnable {
           synchronized (this) { pause = PAUSE; }
           all.state(this, true);
           if (count >= 100 && count % 50 == 0) all.cut(); // runde Zahl: Das Relay hat vermutlich gekürzt, da kann etwas fehlen
+          if (parked) return false;
           break;
         case "CLOSED":
           if ("v".equals(sub)) break;
@@ -151,7 +170,7 @@ final class Ear implements Runnable {
       if (size < 0 || size + text.length > MAX) throw new IOException("zu groß");
       byte[] data = new byte[(int) size]; in.readFully(data);
       if (op == 8) throw new IOException("beendet");
-      if (op == 9) { send(10, data); continue; }
+      if (op == 9) { all.nudged(this); send(10, data); continue; }
       if (op == 10) continue;
       if (op > 2) throw new IOException("Rahmen");
       int at = text.length; text = java.util.Arrays.copyOf(text, at + data.length); System.arraycopy(data, 0, text, at, data.length);
@@ -166,6 +185,7 @@ final class Ear implements Runnable {
     int b;
     try { b = in.read(); } catch (SocketTimeoutException e) { send(9, new byte[0]); s.setSoTimeout(ANSWER); b = in.read(); }
     if (b < 0) throw new IOException("beendet");
+    heard++;
     s.setSoTimeout(PATIENCE);
     return b;
   }

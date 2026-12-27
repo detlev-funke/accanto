@@ -72,7 +72,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
   // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
-  @Override public void seen(String id, int rssi, boolean fresh) { if (hold) { if (fresh) shell.nap.someone(); return; } emit(json("t", "seen", "id", id, "rssi", rssi), false); }
+  @Override public void seen(String id, int rssi, boolean fresh) { if (hold) { if (fresh) shell.nap.around(); return; } emit(json("t", "seen", "id", id, "rssi", rssi), false); }
   @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), hold); if (hold) shell.nap.someone(); }
   @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), hold); }
   @Override public void closed(int link, boolean silent, boolean bye) { emit(json("t", "closed", "link", link, "silent", silent, "bye", bye), hold); }
@@ -125,8 +125,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "nap.listen": {
         List<String> relays = strings(a.getJSONArray("relays")), filters = strings(a.getJSONArray("filters"));
         for (String f : filters) new JSONObject(f); // muss gültig sein, wird ans Relay weitergereicht
-        String slow = a.isNull("slow") ? null : a.getString("slow"); if (slow != null) new JSONObject(slow); long minutes = a.getLong("minutes");
-        ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, r)); break;
+        String slow = a.isNull("slow") ? null : a.getString("slow"); if (slow != null) new JSONObject(slow); long minutes = a.getLong("minutes"); boolean near = a.optBoolean("near", true);
+        ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, near, r)); break;
       }
       case "nap.sleep": { String path = a.optString("path"); ui(r, () -> shell.nap.sleep(path)); break; }
       case "nap.awake": ui(r, () -> { shell.nap.awake(); r.ok(null); }); break;

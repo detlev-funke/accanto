@@ -17,6 +17,7 @@ import { deriveKey, generateKey, getPublicKey, isPoint, sharedSecret } from './n
 const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 8000, STRANGER = 2000, OFFER = 8000, SLOTS = 128, TAG = 16;
 const MAX_DIALS = 2, ALL_DIALS = 4, SILENT = 3000, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const QUICK = 1000, FAREWELL = 200, SOON = 20_000; // nach einem Abschied und am Feuer springt die andere Seite früher ein
+const NAPPING = 3000, RECENT = 60_000, AROUND = 30_000; // Schläft die andere Seite, wählt sie nicht: nicht zu lange auf sie warten; so lange gilt eine Verbindung nach dem letzten Austausch als benutzt; so lange nach dem letzten Signal ist jemand noch da
 const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
 const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
@@ -67,9 +68,10 @@ export class Near {
   /**
    * Zeilen aus contacts() dürfen außerdem haben: me/them (statt der Konten in den Marken), send: false (nur erkennen, nicht selbst melden),
    * still (erkennen, aber wie Fremde behandeln und nicht ans Feuer lassen), spark ('funke' am Lagerfeuer, 'kontakt' = schon Kontakt, aber die andere Seite weiß es vielleicht noch nicht: bald wieder versuchen). fire: Fire oder null.
+   * calm(): Niemand sieht hin. wants(conv): Für diesen Kontakt, ohne conv für irgendwen, wartet etwas. onaround(conv): Ein schlafender Kontakt ist nicht mehr in der Nähe.
    * me: mein Konto; contacts() → [{ conv: Konto, keys: [K] }]; onpeer(conv, da, link) je Gerät des Kontakts; onmessage(conv | null, head, body, link); onpair() bei Änderungen in der Umgebungssuche; onagreed(link, card, out), wenn beide den Code bestätigt haben.
    */
-  constructor({ radio, me, contacts, onpeer, onmessage, onpair, onagreed }) { Object.assign(this, { radio, me, contacts, onpeer, onmessage, onpair, onagreed }); this.on = false; this.fire = null; this.dev = bytesToHex(randomBytes(8)); }
+  constructor({ radio, me, contacts, onpeer, onmessage, onpair, onagreed, onaround = () => {}, calm = () => false, wants = () => true }) { Object.assign(this, { radio, me, contacts, onpeer, onmessage, onpair, onagreed, onaround, calm, wants }); this.on = false; this.fire = null; this.dev = bytesToHex(randomBytes(8)); }
 
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); return t; }
   async start() {
@@ -100,11 +102,28 @@ export class Near {
 
   // --- Wer ist da? ---
   peers() { return [...this.#links.values()].filter(l => l.conv && !l.spark).map(({ link, conv, K, id }) => ({ link, conv, K, id })); }
-  /** Verbunden oder gerade dabei */
-  busy() { return !!(this.#links.size || this.#dials || this.#pairing); }
+  /** Hier läuft noch etwas. Eine Verbindung, über die gerade niemand etwas schickt, zählt nicht: Sie allein soll das Handy nicht wach halten. */
+  busy() { const now = Date.now(); return !!(this.#dials || this.#pairing || [...this.#links.values()].some(l => !l.conv || l.spark || now - Math.max(l.used ?? 0, l.since) < RECENT)); }
+  /** Bevor die App schlafen geht: Bescheid sagen und auflegen. Die anderen wählen dann nur neu, wenn sie etwas für mich haben. */
+  async farewell() {
+    const mine = [...this.#links.values()].filter(l => l.conv && !l.spark);
+    await Promise.race([Promise.all(mine.map(l => this.#send(l, { t: 'schlaf' }))), new Promise(r => this.#later(r, 1000))]);
+    for (const l of mine) this.#close(l);
+  }
+  /** Verbunden oder schlafend in Funkweite */
+  around(conv) { const now = Date.now(); return this.has(conv) || [...this.#ids.values()].some(x => x.asleep && x.owner === conv && now - x.at < AROUND); }
+  /** Es gibt etwas für schlafende Kontakte: which(conv) sagt, für welche */
+  rouse(which) { for (const [id, x] of [...this.#ids]) if (x.asleep && which(x.owner) && !this.has(x.owner)) { x.asleep = false; x.first = x.next = 0; if (Date.now() - x.at < AROUND) this.#dial(id, x); } }
+  #slept(l) {
+    const x = this.#ids.get(l.id), now = Date.now();
+    if (!x) return;
+    Object.assign(x, { asleep: true, owner: l.conv, first: now, next: 0, tries: 0 });
+    const look = () => { if (!x.asleep || this.#ids.get(l.id) !== x) return; if (Date.now() - x.at < AROUND) this.#later(look, AROUND / 3); else this.onaround(x.owner); };
+    this.#later(look, AROUND / 3);
+  }
   has(conv) { return this.peers().some(l => l.conv === conv); }
   /** true, sobald es drüben angekommen ist. */
-  async sendTo(link, head, body) { const l = this.#links.get(link); return !!l && this.#send(l, head, body); }
+  async sendTo(link, head, body) { const l = this.#links.get(link); if (l) l.used = Date.now(); return !!l && this.#send(l, head, body); }
   // --- Für das Lagerfeuer ---
   /** Neu angezündet oder erloschen: Wer schon als fremd abgehakt war, könnte jetzt jemand sein. */
   gather(fire) {
@@ -179,6 +198,7 @@ export class Near {
   #dial(id, x) {
     const now = Date.now();
     if (x.busy || x.stranger || x.next > now || this.#full(now) || x.at < x.quiet) return; // quiet: verabschiedet, erst ein neues Signal zählt
+    if (x.asleep ? !this.wants(x.owner) : this.calm() && !this.fire && !this.#pairing && !this.wants()) return; // nur zum Nachsehen niemanden wecken und selbst keinen Strom ausgeben
     // Ein Funke kann auch die Kennung eines anderen nennen. Ihm glaube ich erst, wenn ich ihn darunter selbst erreicht habe.
     if ([...this.#links.values()].some(l => l.id === id && (!l.spark || l.dialed === id || x.owner === l.conv))) return;
     // Einer wählt: die kleinere Kennung. Klappt das nicht, irgendwann auch die andere.
@@ -200,7 +220,7 @@ export class Near {
   #patience(id, x) {
     if ([...this.#links.values()].some(l => l.radio === id || l.id === id || !l.out && !l.id && !l.radio)) return ESCALATE; // steht vermutlich schon, von drüben angewählt
     const now = Date.now(), back = x.first >= this.#left && now - this.#left < SOON;
-    return back || this.fire && [...this.#ids.values()].filter(i => now - i.at < 10_000).length <= 6 ? QUICK : ESCALATE;
+    return back || this.fire && [...this.#ids.values()].filter(i => now - i.at < 10_000).length <= 6 ? QUICK : this.calm() ? ESCALATE : NAPPING;
   }
   /** Ein Platz ist frei: Wer eben noch gesendet hat, muss nicht auf sein nächstes Signal warten. */
   #next() { const now = Date.now(); for (const [id, x] of [...this.#ids].reverse()) if (now - x.at < SILENT && !this.#full(now)) this.#dial(id, x); }
@@ -238,7 +258,8 @@ export class Near {
     if (silent && this.#ids.has(l.id)) this.#ids.get(l.id).first = 0; // drüben merkt es niemand, also wähle ich, egal wer die kleinere Kennung hat
     const now = Date.now(), flaps = l.conv && !l.spark && !l.double ? now - l.since > STEADY ? 0 : (this.#flaps.get(l.conv) ?? 0) + 1 : 0; // reißt es ständig ab, werden die Pausen länger
     if (l.conv && !l.spark && !l.double) this.#flaps.set(l.conv, flaps);
-    if (l.id && l.meeting && !l.rested && !l.double) { // Fremde am Feuer: War das ein Abriss, gleich noch einmal. Wer kein Feuer hat, legt erst nach zwei Sekunden auf.
+    if (l.asleep) this.#slept(l);
+    else if (l.id && l.meeting && !l.rested && !l.double) { // Fremde am Feuer: War das ein Abriss, gleich noch einmal. Wer kein Feuer hat, legt erst nach zwei Sekunden auf.
       const x = this.#ids.get(l.id), torn = l.fire || now - l.meeting < STRANGER - 300;
       if (x) { x.torn = (x.torn ?? 0) + 1; if (torn) this.#retry(l.id, x, Math.min(pauseBefore(x.torn), RHYTHM)); else x.stranger = true; }
     } else if (l.id && l.spark && !l.rested && !l.double && l.soon === undefined && l.spark !== 'kontakt') { const x = this.#ids.get(l.id); if (x) this.#retry(l.id, x, Math.min(pauseBefore(++x.tries), RHYTHM)); }
@@ -262,8 +283,9 @@ export class Near {
     if (head.t === 'hi' && l.conv) { if (/^[0-9a-f]{12}$/.test(head.id)) l.id = head.id; l.dev = String(head.dev).slice(0, 16); return this.#single(l, x => x.conv === l.conv && (l.spark ? x.spark : x.dev === l.dev)); }
     if (head.t === 'du') return l.conv && !l.spark ? undefined : this.#du(l, head);
     if (l.spark && head.t === 'ruhe') { l.rested = true; return; }
+    if (l.conv && !l.spark && head.t === 'schlaf') { l.asleep = true; return; }
     if (l.spark) return this.#atFire(l, head, body);
-    if (l.conv) return this.onmessage(l.conv, head, body, l.link);
+    if (l.conv) { l.used = Date.now(); return this.onmessage(l.conv, head, body, l.link); }
     return this.#stranger(l, head, body);
   }
   #probe(l) {
@@ -286,7 +308,7 @@ export class Near {
     log('Nähe', () => `Verbindung ${l.link} ist ${l.conv ? who(l.conv) : 'fremd'}${l.spark ? ', Funke' : ''}, nach ${Date.now() - l.at} ms`);
     if (l.conv) {
       l.since = Date.now(); if (l.out || !l.spark) (l.out ? this.#dialed : this.#called).pop(); // Kontakte zählen nicht gegen die Grenze
-      const x = this.#ids.get(l.dialed); if (x) { x.owner = l.conv; x.torn = 0; }
+      const x = this.#ids.get(l.dialed); if (x) { x.owner = l.conv; x.torn = 0; x.asleep = false; }
       if (l.spark) { this.#single(l, x => x.conv === l.conv && x.spark); if (!this.#links.has(l.link)) return; } // ein Funke, ein Platz
       this.#send(l, { t: 'hi', id: this.id, dev: this.#devFor(l) });
       return l.spark ? this.fire?.meet({ link: l.link, out: l.out, conv: l.conv }) : this.onpeer(l.conv, true, l.link);

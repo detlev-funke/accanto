@@ -64,7 +64,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
     };
     const client = { subs: new Map(), challenge: randomUUID(), send: s => frame(1, Buffer.from(s)), kill: () => socket.destroy() };
     clients.add(client);
-    socket.on('close', () => clients.delete(client)); socket.on('error', () => socket.destroy());
+    socket.on('close', () => clients.delete(client)); socket.on('end', () => socket.destroy()); socket.on('error', () => socket.destroy());
     if (requireAuth) client.send(JSON.stringify(['AUTH', client.challenge]));
     let buf = Buffer.alloc(0), parts = [];
     socket.on('data', chunk => {

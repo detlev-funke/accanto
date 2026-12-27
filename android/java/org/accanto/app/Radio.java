@@ -87,6 +87,7 @@ final class Radio {
   private Scan scan, parked; // geparkt: beendet, läuft aber für einen schnellen Neustart noch kurz weiter, denn Android erlaubt nur fünf Starts in 30 s
   private long scanPause, quietUntil, eagerUntil;
   private boolean burning; // am Lagerfeuer
+  private boolean deaf; // Die Seite schläft und wartet auf niemanden: nur werben, nicht suchen. Jede Suche weckt das Handy alle paar Sekunden
   final List<Conn> conns = new ArrayList<>();
   private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
   private int nextLink = 1;
@@ -171,6 +172,7 @@ final class Radio {
   }
   /** Die Seite schläft: Kennung selbst wechseln, sonst wäre das Handy verfolgbar. */
   void turn() { post(() -> { if (id == null) return; byte[] b = new byte[ID_LENGTH]; random.nextBytes(b); id = Hex.encode(b); converge(); }); }
+  void deaf(boolean on) { post(() -> { if (deaf == on) return; deaf = on; if (id != null) converge(); }); }
   void eager(boolean on) { post(() -> { burning = on; if (id != null) converge(); }); }
   /** Oft senden und ständig suchen? Sonst sparsam: seltener senden, in Schüben suchen, Treffer gesammelt abholen. */
   private boolean eager() { return visible || burning || !dials.isEmpty() || now() < eagerUntil; }
@@ -301,6 +303,7 @@ final class Radio {
   private void unpark() { if (parked != null) { parked.stop(); parked = null; } }
 
   private void scan() {
+    if (deaf) { if (scan != null) Trail.note("Funk", "Suche ruht"); park(); return; }
     int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
     long now = now();
     boolean batch = !eager() && adapter.isOffloadedScanBatchingSupported() && adapter.isOffloadedFilteringSupported();

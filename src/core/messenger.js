@@ -69,7 +69,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -575,6 +575,8 @@ export class Messenger extends EventTarget {
       },
     });
   }
+  /** Wartet etwas, das über Funk hinausginge? conv: für diesen Kontakt */
+  #wants(conv) { return [...this.outbox.values()].some(e => !this.#stays(e.conv) && (conv ? this.#reaches(e.conv, conv) && !this.#handed.has(`${e.id} ${conv}`) : !this.#handed.has(`${e.id} ${e.conv}`))); }
   #waiting() { return [...this.outbox.values()].some(e => !this.#stays(e.conv)); }
   /** Warum die Seite gerade nicht schlafen darf, sonst '' */
   waking() {
@@ -592,13 +594,16 @@ export class Messenger extends EventTarget {
     const all = [...this.routes].filter(([, r]) => !r.near).map(([a]) => a);
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
-      slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, minutes: this.#waiting() ? 30 : 360, // was noch wartet, braucht mich bald wieder
+      slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, near: !!this.near && this.#wants(), // sonst braucht im Schlaf niemand nach anderen Geräten zu suchen
+      minutes: this.#waiting() ? 30 : 360, // was noch wartet, braucht mich bald wieder
     };
   }
-  /** Nach dem Aufwachen des Geräts oder „online“. */
+  /** Gleich ist die Seite weg: Die Kontakte in der Nähe erfahren, dass ich nur schlafe. */
+  async doze() { await this.near?.farewell(); }
   /** true, solange niemand auf die App schaut: Takte strecken, Altes aus dem Speicher nehmen. Nachrichten kommen genauso schnell. */
   get calm() { return this.#calm; }
   set calm(on) { this.#calm = on; if (on) this.#restSoon(0); }
+  /** Nach dem Aufwachen des Geräts oder „online“. */
   async wake() { if (this.me) { await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
   /** Eigene Relays bleiben verbunden; fremde nur kurz. */
@@ -1100,7 +1105,7 @@ export class Messenger extends EventTarget {
     const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
       id, group: !!group, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
-      last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.has(id), unread: list.filter(m => m.unread && !m.deleted).length,
+      last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length,
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen
       nearOnly: !!contact?._funk, swap: { mine: !!contact?._funk?.mine, theirs: !!contact?._funk?.theirs }, // siehe offerSwap
@@ -1749,7 +1754,7 @@ export class Messenger extends EventTarget {
     return event;
   }
   async #enqueue(entry, shown) { this.#queued = Date.now(); log('Post', () => `${cut(entry.id)} an ${who(entry.conv)}, Art ${entry.hello ? 'Hallo' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'über Bluetooth erreichbar' : 'nicht in der Nähe'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Funk', e)); this.#deliver(entry); }
-  async #drop(id) { this.outbox.delete(id); await this.store.delete('outbox', id); }
+  async #drop(id) { this.outbox.delete(id); for (const x of this.#handed) if (x.startsWith(id)) this.#handed.delete(x); await this.store.delete('outbox', id); }
   /**
    * Ein Umschlag je Weg für alle, an mindestens ein Relay jedes Empfängers. done merkt „Empfänger Weg“, damit Wiederholungen nichts doppelt ablegen.
    * Zugestellt heißt: über alle bewährten Wege, ohne bewährten über irgendeinen. Unbewährte laufen nebenher, bis sie klappen oder verfallen.
@@ -1987,7 +1992,8 @@ export class Messenger extends EventTarget {
       ],
       onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); this.#later(() => this.#saw(conv, on).catch(e => console.error('Begegnung', e)), on ? 2000 : 0); }, // erst die Nachrichten, dann der Merkzettel
       onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body, link) : this.#onPairing(head, link)).catch(e => console.warn('Funk', e.message)),
-      onpair: () => this.#emit('nearby'),
+      onpair: () => this.#emit('nearby'), onaround: conv => { this.#emit('near', { conv }); this.#emit('conversations'); },
+      calm: () => this.calm, wants: conv => this.#wants(conv),
       onagreed: (link, card, out) => this.#onAgreed(link, card, out).catch(e => console.warn('Funk', e.message)),
     });
     // Was noch auf ein Relay wartet, darf auch über Funk raus
@@ -2020,12 +2026,14 @@ export class Messenger extends EventTarget {
     if (event.kind === DELETE) for (const id of tagValues(event.tags, 'e')) if (this.recent.get(id)?.event) { const { event: _, ...row } = this.recent.get(id); this.recent.set(id, row); await this.store.put('near', row); }
     await this.#remember(event, conv, via, true);
     for (const l of this.#nearTo(conv)) this.#nearSend(this.recent.get(event.id), l);
+    if (event.kind !== RECEIPT || this.nearOnly(conv)) this.near?.rouse(peer => this.#reaches(conv, peer));
   }
   async #nearSend(row, l) {
     if (!row?.event || !this.near) return;
     // Schon vor dem Senden merken: Wird sie jetzt gelöscht, muss auch die andere Seite davon erfahren.
     if (!row.sent) { row.sent = true; await this.store.put('near', row); if (this.recent.get(row.id) !== row) return; }
     const there = await this.near?.sendTo(l.link, { t: 'w', e: channel.seal(row.event, this.#nearKey(row.conv, l)) });
+    if (there) this.#handed.add(`${row.id} ${l.conv}`);
     if (!there || !this.nearOnly(row.conv) || !this.outbox.has(row.id)) return;
     await this.#drop(row.id);
     log('Post', `${cut(row.id)} über Bluetooth angekommen`); await this.#msg(row.id); const msg = this.message(row.id); if (msg) await this.#setStatus(msg, 'sent');

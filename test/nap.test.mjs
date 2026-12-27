@@ -53,6 +53,20 @@ describe('Schlafen', () => {
     e.say('zu'); await e.heard('zu'); e.end(); await s.close();
   });
 
+  test('Über Mobilfunk hält nur ein Relay die Verbindung; die anderen werden abgefragt und springen ein', { skip: !java && 'ohne Java' }, async () => {
+    const s = [await startServer({ port: 0 }), await startServer({ port: 0 }), await startServer({ port: 0 })], to = 'a'.repeat(64), on = () => s.map(x => x.clients.size), open = () => on().reduce((a, b) => a + b);
+    const w = { filters: [`{"kinds":[1059],"#p":["${to}"]}`], slow: `{"kinds":[30078],"authors":["${'b'.repeat(64)}"]}` }, e = shell(s.map(x => x.relay), w);
+    // An den Prüfungen des Test-Relays vorbei: Umschläge, die nur auf einem liegen
+    let n = 0; const put = x => { const id = (++n).toString(16).padEnd(64, '0'); x.events.set(id, { id, kind: 1059, pubkey: 'c'.repeat(64), created_at: Math.floor(Date.now() / 1000), tags: [['p', to]], content: '', sig: '' }); };
+    await e.heard('bereit 3'); assert.equal(open(), 3); e.say('sparsam'); await until(() => open() === 1, 'nur noch eins'); await pause(500); assert.equal(open(), 1);
+    const keeper = on().indexOf(1), rest = s.filter((_, i) => i !== keeper);
+    e.say('runde'); await pause(1200); assert.equal(open(), 1, String(on())); assert.ok(!e.lines.some(l => l.startsWith('neu')));
+    put(rest[0]); e.say('runde'); await e.heard('neu 1'); await until(() => open() === 1, 'danach wieder nur eins');
+    // Das verbundene fällt aus: Ein anderes übernimmt, und was dort lag, wird gehört
+    put(rest[1]); await s[keeper].close(); await e.heard('neu 2'); await until(() => rest.reduce((a, x) => a + x.clients.size, 0) === 1, 'eins übernimmt', 8000);
+    e.say('alle'); await until(() => rest.every(x => x.clients.size === 1), 'im WLAN wieder alle', 8000); e.say('zu'); await e.heard('zu'); e.end(); for (const x of rest) await x.close();
+  });
+
   test('Verlangt das Relay eine Anmeldung oder gibt es keins, sagt die Hülle das', { skip: !java && 'ohne Java' }, async () => {
     const s = await startServer({ port: 0, requireAuth: true }), w = { filters: [`{"kinds":[1059],"#p":["${'a'.repeat(64)}"]}`], slow: `{"kinds":[30078],"authors":["${'b'.repeat(64)}"]}` };
     const e = shell([s.relay], w), f = shell(['ws://localhost:1/relay'], w); await Promise.all([e.heard('bereit 0'), f.heard('bereit 0')]); e.end(); f.end(); await s.close();
