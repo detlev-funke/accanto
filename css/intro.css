@@ -38,3 +38,19 @@
 
 .about-mark { font-size: 2.2rem; } .about-mark h2 { font-size: 1em; letter-spacing: -.035em; }
 .privacy-sheet { display: grid; gap: 24px; } .privacy-sheet section { display: grid; gap: 10px; }
+
+/* Schaubild „So reisen deine Daten“ (src/ui/data-map.js) */
+.data-map { margin: 0; display: grid; }
+.map-box { display: grid; align-content: start; gap: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--line); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.map-box h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; font-weight: 700; } .map-box h3 .icon { color: var(--brand); flex: none; }
+.map-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .map-box li { display: flex; gap: 10px; align-items: flex-start; } .map-box li .icon { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--muted); }
+.map-box p, .map-box li .small { color: var(--muted); margin: 0; } .map-box.here { background: var(--brand-soft); border-color: var(--brand); }
+.map-box.net { border-style: dashed; border-color: var(--muted); } .map-box li.off > .icon, .map-box li.off > span { opacity: .75; }
+.map-box.off { border-style: dashed; }
+.map-way { position: relative; display: grid; place-items: center; height: 56px; } .map-way:has(.chip) { height: 72px; } .map-way .chip { grid-area: 1 / 1; z-index: 1; min-height: 34px; font-size: .88rem; white-space: normal; background: var(--bg); } .map-way .chip .icon { width: 18px; height: 18px; color: var(--brand); }
+.map-lines { grid-area: 1 / 1; width: 100%; height: 100%; fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; }
+.map-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .map-pair .map-box { padding: 12px; } .map-pair h3 { align-items: flex-start; flex-direction: column; gap: 6px; }
+.data-map figcaption { margin-top: 12px; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: schritt; display: grid; gap: 12px; } .steps li { counter-increment: schritt; display: grid; grid-template-columns: 30px 1fr; gap: 12px; }
+.steps li::before { content: counter(schritt); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: .9rem; }
+.exact ul { margin: 0; padding: 0 0 12px 20px; display: grid; gap: 8px; }

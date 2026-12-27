@@ -80,6 +80,7 @@ dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20
 .favorites { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .favorites:empty { display: none; } .favorites .favorite { box-sizing: border-box; }
 .favorite { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 12px 16px; text-align: left; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: inherit; overflow-wrap: anywhere; }
 .favorite-title { font-weight: 600; min-width: 0; } .favorite-topic { max-width: 40vw; font-size: .85rem; color: var(--brand); text-align: right; } .favorite-why { grid-column: 1 / -1; color: var(--muted); }
+.favorite-topic .icon { width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px; } .favorite-who { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 6px; font-size: .88rem; color: var(--muted); } .favorite-who .avatar { width: 24px; height: 24px; font-size: .72rem; }
 .favorites-none { display: flex; gap: 14px; } .favorites-none .icon { color: var(--brand); flex: none; margin-top: 1px; }
 .chip .count { min-width: 0; margin: 0; padding: 0; opacity: .65; font-size: .85rem; } .favorite-form textarea { resize: vertical; } .favorite-form .field .btn { justify-self: start; }
 

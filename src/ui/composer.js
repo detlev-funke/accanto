@@ -11,6 +11,7 @@ import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { createStyleBar } from './style-bar.js';
+import { createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
@@ -27,7 +28,8 @@ export function createComposer({ ctx, conv, tag, on }) {
   let style = null, replyTo = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Aufbau ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); } });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
+  const tips = createTagTips({ field, load: () => m.usedTags(conv.id), own: tag, changed: () => { grow(); typed(); } });
   /** Was hier entsteht, geht nur mit, wenn ich diese Person live mitlesen lasse. */
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
   const live = createLiveNote(ctx, conv.id);
@@ -49,7 +51,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
   const recording = h('div', { class: 'recording', hidden: true });
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn), sendBtn);
-  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, row, recording, images, camera, files);
+  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -110,7 +112,7 @@ export function createComposer({ ctx, conv, tag, on }) {
       return;
     }
     const draft = { text: field.value, style, replyTo };
-    restore(null); // sofort leeren, damit ein zweites Enter nichts doppelt sendet
+    tips.hide(); restore(null); // sofort leeren, damit ein zweites Enter nichts doppelt sendet
     if (drawerKind) toggleDrawer(drawerKind);
     try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, thread: tag }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
@@ -118,6 +120,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     }
   }
   field.addEventListener('keydown', e => {
+    if (tips.key(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches) { e.preventDefault(); if (canSend()) send(); }
     if (e.key === 'Escape' && (editing || replyTo)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });
@@ -189,7 +192,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; tips.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo };
       d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
     },

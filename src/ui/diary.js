@@ -16,7 +16,7 @@ const dayName = day => fmtDay(noonOf(day));
 export function render(root, { id }, ctx) { return id ? editor(root, id, ctx) : overview(root, ctx); }
 
 function overview(root, ctx) {
-  const { m } = ctx, days = h('div', { class: 'diary' }), none = h('div', { class: 'empty' }, h('p', {}, t('Hier ist Platz für das, was dich bewegt. Jeder Eintrag kann seine eigene Schrift haben.')), onlyMe());
+  const { m } = ctx, days = h('div', { class: 'diary' }), none = h('div', { class: 'empty' }, h('p', {}, t('Hier ist Platz für das, was dich bewegt. Jeder Eintrag kann seine eigene Schrift haben.')), onlyMe(m));
   const sight = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { sight.unobserve(e.target); e.target.onseen(); } }, { rootMargin: '-24px' });
   const onSight = (el, fn) => { el.onseen = fn; sight.observe(el); };
   let stop = () => {};

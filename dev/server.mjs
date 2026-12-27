@@ -33,6 +33,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
           events.delete(old.id);
         }
         events.set(e.id, e);
+        if (e.kind === 5) for (const [t, id] of e.tags) if (t === 'e' && events.get(id)?.pubkey === e.pubkey) events.delete(id);
       }
       send('OK', e.id, true, '');
       for (const c of clients) for (const [id, filters] of c.subs) if (filters.some(f => matches(f, e))) c.send(JSON.stringify(['EVENT', id, e]));

@@ -4,7 +4,7 @@ import { t } from './lang.js';
 import { topBar } from './parts.js';
 import { resetSearch } from './search.js';
 
-export const onlyMe = () => h('p', { class: 'only-me small' }, icon('lock'), h('span', {}, t('Nur du siehst das, auf allen deinen Geräten.')));
+export const onlyMe = m => h('p', { class: 'only-me small' }, icon('lock'), h('span', {}, m.devices ? t('Nur du siehst das, auf allen deinen Geräten.') : t('Nur du siehst das, und es bleibt auf diesem Gerät.')));
 /** Reiter ersetzen einander, „Zurück“ führt also immer hinaus. */
 export function tabs(ctx, now) {
   const all = [['todos', 'todo', t('To-dos'), 'todos'], ['diary', 'diary', t('Tagebuch'), 'diary'], ['notes', 'edit', t('Notizen'), `chat/${ctx.m.me.pubkey}`]];

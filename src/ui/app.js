@@ -57,7 +57,7 @@ const ROUTES = [
   [/^settings$/, settings, []],
   [/^about$/, about, []],
   [/^feedback$/, feedback, []],
-  [/^privacy$/, { render: about.renderPrivacy }, []],
+  [/^privacy(?:\/(geraete))?$/, { render: about.renderPrivacy }, ['at']],
   [/^intro$/, intro, []],
 ];
 
@@ -149,7 +149,7 @@ async function startNative(native) {
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), hide: t('Ausblenden'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {

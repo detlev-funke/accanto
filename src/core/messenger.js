@@ -40,7 +40,7 @@ const JOTS = ['todos', 'diary'], SHARED = ['contacts', 'groups', 'invites', 'sel
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Nicht in der Nähe';
 const MAX_SAID = 60_000; // Zeichen, gut eine Stunde Sprache; steht auch in backup.js
-const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
+const ME = 'ich', DEVICES = 'geraete', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
 const uniq = a => [...new Set(a)];
 const tagValues = (tags, name) => tags.filter(t => t[0] === name && t[1]).map(t => t[1]);
@@ -63,7 +63,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -75,7 +75,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.tidied = 0; this.area = null;
+    this.typers = new Map(); this.typed = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -90,7 +90,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
-    this.area = (await this.#kv('area')) ?? null; this.blobs = (await this.#kv('blobs')) ?? []; await this.#tidyNear();
+    this.area = (await this.#kv('area')) ?? null; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -106,12 +106,13 @@ export class Messenger extends EventTarget {
   }
   async #kv(k) { return (await this.store.get('kv', k))?.v; }
   #setKv(k, v) { return this.store.put('kv', { k, v }); }
-  #setAccount({ sk, since }) {
-    this.#sk = sk; this.loginTs = since;
+  /** devices: Ablage für weitere eigene Geräte. Fehlt die Angabe, stammt das Konto aus der Zeit, als sie immer an war. */
+  #setAccount({ sk, since, devices }) {
+    this.#sk = sk; this.loginTs = since; this.devices = devices !== false;
     this.#vault = this.#vaultOf(sk); this.#jots = this.#vaultOf(sk, 'accanto/notizbuch', JOTS);
     this.me = { pubkey: nostr.getPublicKey(sk), nsec: nostr.nsecEncode(sk), name: '' };
   }
-  async #enter(sk) { const account = { sk, since: nostr.now() }; this.#setAccount(account); await this.#setKv('account', account); }
+  async #enter(sk, devices) { const account = { sk, since: nostr.now(), devices }; this.#setAccount(account); await this.#setKv('account', account); }
 
   /** Alles außer Bildern und Dateien, mit dem Kennwort verschlüsselt → Bytes. Siehe backup.js */
   backup(password) { return backup.pack(this.store, password); }
@@ -131,11 +132,11 @@ export class Messenger extends EventTarget {
 
   async createAccount(name) {
     this.#vacant();
-    await this.#enter(nostr.generateKey());
+    await this.#enter(nostr.generateKey(), false);
     await this.#change('self', ME, { name: cleanName(name) });
     this.#connect(); this.#emit('account');
   }
-  /** Vorhandenes Konto: Name und Relays kommen aus der verschlüsselten Ablage, Kontakte und Gruppen folgen nach dem Verbinden. */
+  /** Vorhandenes Konto: Name und Relays kommen aus der verschlüsselten Ablage, Kontakte und Gruppen folgen nach dem Verbinden – oder sobald ein anderes Gerät die Ablage einschaltet. */
   async importAccount(nsec) {
     this.#vacant();
     const sk = nostr.decodeSecret(nsec), vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
@@ -143,10 +144,56 @@ export class Messenger extends EventTarget {
     const answers = await Promise.allSettled(this.defaults.relays.map(url => this.#relay(url).query(filter, 5000)));
     if (answers.every(a => a.status === 'rejected')) throw new Error('Gerade ist kein Server erreichbar. Versuch es gleich noch einmal.');
     const found = answers.flatMap(a => a.value ?? []).flatMap(e => vault.open(e) ?? []).filter(x => x.table === 'self').map(x => x.row);
-    await this.#enter(sk);
+    await this.#enter(sk, true);
     if (found.length) await this.#keep('self', found.reduce(rows.merge));
+    await this.#change('self', DEVICES, { on: true }); // jünger als ein „aus“, das noch auf den Servern steht
     this.#connect(); this.#emit('account');
   }
+
+  // --- Mehrere Geräte: Nur eingeschaltet liegt die Ablage auf den Relays, und nur dann gehen Notizen an mich dorthin ---
+  /** Aus gilt für alle eigenen Geräte: Jedes behält, was es hat. Ein kleiner Eintrag DEVICES bleibt stehen, damit die anderen davon erfahren. */
+  async setDevices(on) {
+    if (on === this.devices) return;
+    if (!on) return void await this.#change('self', DEVICES, { on: false }); // weiter in #keep und #alone
+    await this.#sweeping; // sonst hielte der Abgleich für vorhanden, was gleich noch gelöscht wird
+    await this.#setDevices(true); await this.#setLeftovers([]);
+    await this.#change('self', DEVICES, { on: true });
+    if (this.blobs.some(b => b.mine)) { for (const b of this.blobs) if (b.mine) { b.late = true; delete b.mine; } await this.#setKv('blobs', this.blobs); }
+    for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#syncRows(relay);
+    this.#syncHome(); this.retry(); this.#emit('settings');
+  }
+  async #setDevices(on) { this.devices = on; await this.#setKv('account', { ...(await this.#kv('account')), devices: on }); }
+  async #setLeftovers(urls) { this.leftovers = urls; await this.#setKv('raeumen', urls); }
+  /** Ab jetzt nur noch dieses Gerät: Abgleich beenden und die Ablage überall löschen, wo sie liegen kann. */
+  async #alone() {
+    await this.#setDevices(false);
+    for (const { desks } of this.relayMap.values()) for (const desk of desks?.values() ?? []) { desk.stop?.(); desk.stop = null; desk.turn = null; desk.loaded = false; }
+    await this.#setLeftovers(uniq([...this.settings.relays, ...this.former, ...this.defaults.relays]));
+    this.#sweep();
+  }
+  /** Löscht die Ablage auf den Relays, auf denen sie noch liegt. Wer gerade nicht antwortet, kommt beim nächsten Verbinden dran. */
+  #sweep() {
+    if (this.devices || this.stopped || !this.leftovers.length) return;
+    return this.#sweeping ??= Promise.all(this.leftovers.map(url => this.#sweepRelay(this.#relay(url)).then(ok => ok && url, () => false)))
+      .then(clean => { if (!this.stopped && !this.devices) return this.#setLeftovers(this.leftovers.filter(url => !clean.includes(url))); })
+      .catch(e => console.warn('Ablage löschen', e.message)).finally(() => { this.#sweeping = null; this.#emit('settings'); });
+  }
+  async #sweepRelay(relay) {
+    const sign = this.rows.self.get(DEVICES), mark = this.#vault.tag('self', DEVICES), going = () => !this.devices && !this.stopped;
+    if (sign && !(await relay.publish(this.#vault.seal('self', sign))).ok) return false;
+    const rest = async vault => {
+      const filter = { kinds: [VAULT], authors: [vault.pubkey] }, first = await relay.query(filter, 15_000), all = new Map(first.map(e => [e.id, e]));
+      if (first.length) await this.#page(relay, filter, Math.min(...first.map(e => e.created_at)), e => all.set(e.id, e), going);
+      return [...all.values()].filter(e => e.pubkey === vault.pubkey && tagValue(e.tags, 'd') !== mark).map(e => e.id);
+    };
+    for (const vault of [this.#vault, this.#jots]) {
+      for (const ids of chunks(await rest(vault), 100)) if (!going() || !(await relay.publish(vault.erase(ids))).ok) return false;
+      if ((await rest(vault)).length) return false;
+    }
+    return true;
+  }
+  /** Notizen an mich, solange es nur dieses Gerät gibt: Sie warten hier, falls einmal ein zweites dazukommt. */
+  #stays(conv) { return conv === this.me?.pubkey && !this.devices; }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
     this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
@@ -321,6 +368,7 @@ export class Messenger extends EventTarget {
         const d = tag(table, row.id), created_at = late ? stamp(d, Math.max(nostr.now(), row.v, (stamps.get(d) ?? 0) + 1)) : row.v;
         return nostr.signEvent({ kind: VAULT, tags: [['d', d]], content: nostr.encrypt44(JSON.stringify({ table, row: rows.shared(row) }), secret), created_at }, key);
       },
+      erase: ids => nostr.signEvent({ kind: DELETE, tags: [...ids.map(id => ['e', id]), ['k', String(VAULT)]], content: '', created_at: nostr.now() }, key),
       open: e => {
         if (e?.pubkey !== pubkey || e.kind !== VAULT || !nostr.verifyEvent(e)) return null;
         try { const { table, row } = JSON.parse(nostr.decrypt44(e.content, secret)); if (!tables.includes(table) || tagValue(e.tags, 'd') !== tag(table, row.id)) return null; if (late) stamp(tag(table, row.id), e.created_at); return { table, row }; } catch { return null; }
@@ -355,7 +403,7 @@ export class Messenger extends EventTarget {
     if (table === 'favorites') { if (before !== this.#seen()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
     if (table === 'likes') return this.#emit('contacts');
     if (JOTS.includes(table)) return this.#emit(table);
-    if (table === 'self') { this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
+    if (table === 'self') { if (row.id === DEVICES && row.on === false && this.devices) await this.#alone(); this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
     this.#emit(table); this.#emit('conversations');
     if (table !== 'invites') this.#recheck();
@@ -364,7 +412,7 @@ export class Messenger extends EventTarget {
   /** Bekanntschaften über Funk gehören nur auf dieses Gerät. */
   #private(table, row) { return !!(row._funk || row.swap || (table === 'likes' && this.rows.contacts.get(row.id)?._funk)); }
   #publishRow(table, row, relays = [...this.relayMap.values()].filter(r => r.connected && this.#desk(r, this.#vaultFor(table)).loaded)) {
-    if (this.#private(table, row)) return;
+    if (!this.devices || this.#private(table, row)) return;
     const vault = this.#vaultFor(table); let event;
     try { event = vault.seal(table, row); } catch (e) { return console.error('Abgleich', table, e); } // eine kaputte Zeile darf die übrigen nicht aufhalten
     const d = tagValue(event.tags, 'd');
@@ -374,14 +422,15 @@ export class Messenger extends EventTarget {
   }
   /** Beim Start auf den üblichen Relays nachsehen, ob ein anderes Gerät inzwischen umgezogen ist. */
   async #syncHome() {
-    const filter = { kinds: [VAULT], authors: [this.#vault.pubkey], '#d': [this.#vault.tag('self', ME)] };
+    if (!this.devices) return void this.#sweep();
+    const filter = { kinds: [VAULT], authors: [this.#vault.pubkey], '#d': [ME, DEVICES].map(id => this.#vault.tag('self', id)) };
     await Promise.all(this.defaults.relays.filter(url => !this.relayMap.has(url)).map(async url => {
       try { for (const e of await this.#relay(url).query(filter, 5000)) this.#receiveRow(e, this.#relay(url)); } catch { /* beim nächsten Start */ }
     }));
   }
   #receiveRow(event, relay) {
     this.#queue = this.#queue.then(async () => {
-      const vault = [this.#vault, this.#jots].find(v => v?.pubkey === event.pubkey), item = !this.stopped && vault?.open(event);
+      const vault = [this.#vault, this.#jots].find(v => v?.pubkey === event.pubkey), item = !this.stopped && this.devices && vault?.open(event);
       if (!item) return;
       const { table, row: remote } = item, local = this.rows[table].get(remote.id), row = local ? rows.merge(local, remote) : remote, { at } = this.#desk(relay, vault), d = tagValue(event.tags, 'd');
       at.set(d, Math.max(at.get(d) ?? 0, remote.v));
@@ -398,7 +447,7 @@ export class Messenger extends EventTarget {
     if (behind.length) this.#publishRow(table, row, behind);
   }
   /** Holt die Ablagen dieses Relays und ergänzt, was dort fehlt. Vorher wird dort nichts geschrieben: Es könnte Ungesehenes ersetzen. */
-  #syncRows(relay) { for (const vault of [this.#vault, this.#jots]) this.#syncDesk(relay, vault); }
+  #syncRows(relay) { if (!this.devices) return void this.#sweep(); for (const vault of [this.#vault, this.#jots]) this.#syncDesk(relay, vault); }
   async #syncDesk(relay, vault) {
     const desk = this.#desk(relay, vault), turn = desk.turn = {}, going = () => desk.turn === turn && !this.stopped, started = nostr.now(), key = `ablage:${relay.url}`;
     desk.stop?.(); desk.loaded = false;
@@ -511,10 +560,11 @@ export class Messenger extends EventTarget {
       },
     });
   }
+  #waiting() { return [...this.outbox.values()].some(e => !this.#stays(e.conv)); }
   /** Warum die Seite gerade nicht schlafen darf, sonst '' */
   waking() {
     return !this.me || this.stopped ? 'kein Konto' : this.#phone?.busy ? 'Anruf' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Zueinander finden' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
-      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.outbox.size && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
+      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.#sweeping ? 'Ablage wird gelöscht' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
   }
   /**
    * Worauf die native Hülle hören muss, während die Seite schläft: { relays, filters, slow, minutes } – nur Adressen, keine Schlüssel.
@@ -527,7 +577,7 @@ export class Messenger extends EventTarget {
     const all = [...this.routes].filter(([, r]) => !r.near).map(([a]) => a);
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
-      slow: JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }), minutes: this.outbox.size ? 30 : 360, // was noch wartet, braucht mich bald wieder
+      slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, minutes: this.#waiting() ? 30 : 360, // was noch wartet, braucht mich bald wieder
     };
   }
   /** Nach dem Aufwachen des Geräts oder „online“. */
@@ -1036,7 +1086,7 @@ export class Messenger extends EventTarget {
     const tell = async (list, level, target, mark, { tags = [], id = m => m.id } = {}) => {
       for (const part of chunks(list, 100)) {
         const ids = part.map(id);
-        if (target === conv || !this.nearOnly(conv)) await this.#dispatch(target, { kind: RECEIPT, content: String(level), tags: [...(target === conv ? [] : [['c', conv]]), ...tags, ...ids.map(e => ['e', e])] });
+        if (target === conv || !(this.nearOnly(conv) || this.#stays(target))) await this.#dispatch(target, { kind: RECEIPT, content: String(level), tags: [...(target === conv ? [] : [['c', conv]]), ...tags, ...ids.map(e => ['e', e])] });
         for (const [i, m] of part.entries()) { mark(m, ids[i]); await this.#save(m); }
       }
     };
@@ -1425,6 +1475,7 @@ export class Messenger extends EventTarget {
    */
   async #deliver(entry) {
     if (this.#delivering.has(entry.id) || this.nearOnly(entry.conv)) return; // wartet auf Funk, siehe #nearSend
+    if (this.#stays(entry.conv)) { const msg = await this.#msg(entry.id); if (msg && !msg.gone) await this.#setStatus(msg, 'sent'); return; }
     const { hello } = entry, target = this.#channel(entry.conv);
     // Ein Hallo hat sich erledigt, wenn die Gegenseite das Geheimnis schon benutzt, und verfällt irgendwann.
     if (!target || (hello && (entry.event.created_at < nostr.now() - FORMER || this.contact(entry.conv)?.keys?.some(k => k.id === hello.key && k.seen)))) return this.#drop(entry.id);
@@ -1493,7 +1544,7 @@ export class Messenger extends EventTarget {
     const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
     // Kommt die Datei erst später auf einen Server, steht noch nicht fest, auf welchen.
-    if (this.blobs.some(b => b.id === hash && (b.late || b.only))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
+    if (this.blobs.some(b => b.id === hash && (b.late || b.only || b.mine))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
     if (name) tags.push(['name', name]);
     if (w && h) tags.push(['dim', `${w}x${h}`]);
     if (duration) tags.push(['duration', String(duration)]);
@@ -1592,7 +1643,7 @@ export class Messenger extends EventTarget {
   async #tidyNear() {
     this.tidied = nostr.now();
     for (const [id, r] of this.recent) if (r.ts < nostr.now() - (r.event ? NEAR_DAYS : HEARD) && !this.outbox.has(id)) { this.recent.delete(id); await this.store.delete('near', id); }
-    const keep = this.blobs.filter(b => b.ts > nostr.now() - (b.late || b.only ? NEAR_DAYS : BLOB_DAYS));
+    const keep = this.blobs.filter(b => b.mine || b.ts > nostr.now() - (b.late || b.only ? NEAR_DAYS : BLOB_DAYS));
     if (keep.length === this.blobs.length) return;
     for (const b of this.blobs) if (!keep.includes(b)) await this.store.delete('blobs', b.id);
     this.blobs = keep; await this.#setKv('blobs', keep);
@@ -1681,9 +1732,9 @@ export class Messenger extends EventTarget {
     return await blossom.sha256Hex(data) === x ? data : undefined;
   }
   async #putFile(conv, data, hash, onProgress, image) {
-    const { me } = this, servers = this.settings.blossom, only = this.nearOnly(conv), near = only || (this.near && conv !== me.pubkey);
+    const { me } = this, servers = this.settings.blossom, mine = this.#stays(conv), only = this.nearOnly(conv), near = only || mine || (this.near && conv !== me.pubkey);
     let late = false, url;
-    if (only) url = `${servers[0]}/${hash}`; // liegt nur hier, bis die andere Seite sie über Funk holt oder ihr die Konten austauscht
+    if (only || mine) url = `${servers[0]}/${hash}`; // liegt nur hier, bis die andere Seite sie über Funk holt oder ihr die Konten austauscht
     else try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress)); } catch (e) {
       if (!near || !servers.length || [...this.relayMap.values()].some(r => r.connected)) throw e;
       late = true; url = `${servers[0]}/${hash}`; // Blossom-Adressen stehen durch den Inhalt schon fest
@@ -1692,7 +1743,7 @@ export class Messenger extends EventTarget {
     if (near) {
       const saved = image && (image.saved ?? await this.album?.save(image.bytes, image.mime).catch(e => console.warn('Galerie', e.message)));
       if (!saved) await this.store.put('blobs', { id: hash, data });
-      this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
+      this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }), ...(mine && { mine }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
       await this.#setKv('blobs', this.blobs);
     }
     return url;
@@ -1702,7 +1753,7 @@ export class Messenger extends EventTarget {
     this.blobs = this.blobs.filter(b => b.id !== x);
     await this.store.delete('blobs', x); await this.#setKv('blobs', this.blobs);
   }
-  #removeFile(x, urls) { const only = this.blobs.some(b => b.id === x && b.only); this.#dropBlob(x).catch(() => {}); if (only) return; const sign = this.#signFor(x); for (const url of urls) blossom.removeBlob(url, x, sign).catch(() => {}); }
+  #removeFile(x, urls) { const only = this.blobs.some(b => b.id === x && (b.only || b.mine)); this.#dropBlob(x).catch(() => {}); if (only) return; const sign = this.#signFor(x); for (const url of urls) blossom.removeBlob(url, x, sign).catch(() => {}); }
   async #uploadLate() {
     if (this.uploading) return;
     this.uploading = true;
@@ -1937,7 +1988,7 @@ export class Messenger extends EventTarget {
   // --- Dateien, Suche, Übersichten ---
   /** Ohne Netz zuerst über Funk, sonst nur, wenn der Server sie nicht hat. */
   async fetchFile(msg) {
-    if (this.nearOnly(msg.conv)) return this.#nearFetch(msg);
+    if (this.nearOnly(msg.conv) || this.blobs.some(b => b.mine && b.id === msg.file?.x)) return this.#nearFetch(msg);
     const ways = [() => blossom.download(msg.file), () => this.#nearFetch(msg)];
     if (![...this.relayMap.values()].some(r => r.connected)) ways.reverse();
     let last;
@@ -1955,6 +2006,16 @@ export class Messenger extends EventTarget {
   }
 
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
+  /** Hashtags zum Vorschlagen: erst die dieses Gesprächs, dann die aus anderen; viel benutzt zählt, verblasst aber mit den Tagen. */
+  async usedTags(conv) {
+    const rank = list => {
+      const tags = new Map(), now = nostr.now();
+      for (const m of list) if (!m.gone && !m.deleted) for (const tag of m.tags ?? []) { const e = tags.get(tag) ?? { n: 0, ts: 0 }; e.n++; e.ts = Math.max(e.ts, m.ts); tags.set(tag, e); }
+      const weight = ({ n, ts }) => n / (1 + Math.max(0, now - ts) / DAY);
+      return [...tags].sort((a, b) => weight(b[1]) - weight(a[1]) || (a[0] < b[0] ? -1 : 1)).map(([tag]) => tag);
+    };
+    return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);
+  }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
   async search(query, { conv, limit = 200 } = {}) {
