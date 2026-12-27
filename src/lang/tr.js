@@ -217,7 +217,7 @@ export default {
   'Zum Senden hier ablegen': 'Göndermek için buraya bırak',
   'Nachricht nicht verfügbar': 'Mesaj görüntülenemiyor',
   'Nachricht gelöscht': 'Mesaj silindi',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Birbirinizi kamp ateşinde buldunuz.',
+  'Ihr habt euch in der Nähe gefunden.': 'Birbirinizi yakında buldunuz.',
   'Das mögt ihr beide: {topics}.': 'İkinizin de sevdiği: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} için bunlar bir tutku: {topics}. Hani ikna edilmeye açıktın?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Burada henüz bir şey yok. Buraya yazdıkların kendiliğinden bu başlığa eklenir.',

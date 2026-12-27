@@ -80,8 +80,8 @@ export function render(root, _params, ctx) {
   }
   draw();
   const off = live(ctx, ['fire', 'contacts', 'settings'], draw), halt = every(15_000, draw);
-  if (native) native.radio.onstate = draw;
-  return () => { off(); halt(); view.destroy(); if (native) native.radio.onstate = null; };
+  const unwatch = native?.radio.watch(draw);
+  return () => { off(); halt(); view.destroy(); unwatch?.(); };
 }
 
 const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong', { class: 'block' }, title), h('span', { class: 'muted small' }, text)));

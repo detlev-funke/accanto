@@ -215,7 +215,7 @@ export default {
   'Zum Senden hier ablegen': 'Solte aqui para enviar',
   'Nachricht nicht verfügbar': 'Mensagem não disponível',
   'Nachricht gelöscht': 'Mensagem apagada',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Vocês se encontraram na fogueira.',
+  'Ihr habt euch in der Nähe gefunden.': 'Vocês se encontraram por perto.',
   'Das mögt ihr beide: {topics}.': 'Vocês têm em comum: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} adora: {topics}. Não era bem aí que você queria um desafio?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Ainda não há nada aqui. O que você escrever aqui já entra nesta thread.',

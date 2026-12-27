@@ -136,7 +136,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const play = () => pickGame(m, id, () => { toBottom(); schedule(); });
   /** Am Lagerfeuer kennengelernt: womit man anfangen könnte */
   const topics = texts => texts.map(interestName).join(', ');
-  const sparkHint = spark => spark && [h('p', {}, t('Ihr habt euch am Lagerfeuer gefunden.'), spark.warm?.length > 0 && ` ${t('Das mögt ihr beide: {topics}.', { topics: topics(spark.warm) })}`),
+  const sparkHint = spark => spark && [h('p', {}, t('Ihr habt euch in der Nähe gefunden.'), spark.warm?.length > 0 && ` ${t('Das mögt ihr beide: {topics}.', { topics: topics(spark.warm) })}`),
     spark.cold?.length > 0 && h('p', {}, t('{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.', { name: conv.name, topics: topics(spark.cold) }))];
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.'))]
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Hier kannst du dir selbst etwas merken. Es bleibt auf diesem Gerät.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),

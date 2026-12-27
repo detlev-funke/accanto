@@ -217,7 +217,7 @@ export default {
   'Zum Senden hier ablegen': 'Upuść tutaj, żeby wysłać',
   'Nachricht nicht verfügbar': 'Wiadomość niedostępna',
   'Nachricht gelöscht': 'Wiadomość usunięta',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Znacie się z ogniska.',
+  'Ihr habt euch in der Nähe gefunden.': 'Znacie się ze spotkania w pobliżu.',
   'Das mögt ihr beide: {topics}.': 'Łączy was: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} ma swoje pasje: {topics}. A to przecież twoje tematy na wyzwanie!',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Jeszcze nic tu nie ma. Wszystko, co tu napiszesz, trafi od razu do tego wątku.',

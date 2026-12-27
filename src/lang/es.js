@@ -215,7 +215,7 @@ export default {
   'Zum Senden hier ablegen': 'Suelta aquí para enviar',
   'Nachricht nicht verfügbar': 'Mensaje no disponible',
   'Nachricht gelöscht': 'Mensaje borrado',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Os encontrasteis en la hoguera.',
+  'Ihr habt euch in der Nähe gefunden.': 'Os encontrasteis cerca el uno del otro.',
   'Das mögt ihr beide: {topics}.': 'Tenéis en común: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': 'A {name} le apasiona esto: {topics}. ¿No querías que alguien te retara con eso?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Aquí todavía no hay nada. Todo lo que escribas aquí pasa a formar parte de este hilo.',

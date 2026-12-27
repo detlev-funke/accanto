@@ -33,7 +33,7 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     return { q, input, size, el: h('label', { class: 'quality' }, input, h('b', {}, t(q.label)), size) };
   });
   // Bewegte Bilder gehen immer unverändert raus, für sie gibt es nichts auszusuchen
-  const moving = new Set(); Promise.all(files.map(async f => { if (await platform.isMoving(f)) moving.add(f); })).then(() => { if (!closed) update(); });
+  const moving = new Set(); Promise.all(files.map(async f => { if (await platform.isMoving(f).catch(() => false)) moving.add(f); })).then(() => { if (!closed) update(); });
   const choices = h('fieldset', { class: 'qualities' }), still = () => list.some(f => !moving.has(f));
   const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => {
     sent = true;
@@ -58,7 +58,8 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
       o.input.checked = o.q.id === quality; o.input.disabled = !!error;
       o.size.textContent = error ? t('geht hier nicht') : size ? fmtSize(size) : t('rechnet …');
     }
-    const { error } = sizeOf(quality);
+    const { error } = sizeOf(quality), lost = platform.QUALITIES.map(q => sizeOf(q.id).error).find(e => e?.unreadable);
+    send.disabled = !!lost; if (lost) { choices.hidden = true; hint.textContent = t(lost.message); return; }
     if (error && quality !== 'original') { quality = 'original'; return update(); }
     choices.hidden = !still();
     hint.textContent = !still() ? t('Bewegt, {size}', { size: fmtSize(list.reduce((n, f) => n + f.size, 0)) }) : [t(platform.QUALITIES.find(q => q.id === quality).hint), moving.size > 0 && t('Bewegte Bilder bleiben, wie sie sind.')].filter(Boolean).join('. ').replace('..', '.');

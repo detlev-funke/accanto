@@ -214,7 +214,7 @@ export default {
   'Zum Senden hier ablegen': 'Drop here to send',
   'Nachricht nicht verfügbar': 'Message not available',
   'Nachricht gelöscht': 'Message deleted',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'You found each other at the campfire.',
+  'Ihr habt euch in der Nähe gefunden.': 'You found each other nearby.',
   'Das mögt ihr beide: {topics}.': 'You’re both into: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} is passionate about {topics}. Didn’t you want to be challenged on that?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Nothing here yet. Whatever you write here becomes part of this thread.',

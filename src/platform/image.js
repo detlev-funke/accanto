@@ -9,6 +9,11 @@ export const QUALITIES = [
   { id: 'original', label: 'Original', hint: 'Unveränderte Datei, auch mit Aufnahmeort' },
 ];
 
+/** Verweise aus der Fotoauswahl können inzwischen ungültig sein. unreadable: Neu aussuchen hilft, eine andere Stufe nicht. */
+export async function readFile(file) {
+  try { return new Uint8Array(await file.arrayBuffer()); } catch { throw Object.assign(new Error('Die Datei ließ sich nicht lesen. Wähle sie noch einmal aus.'), { unreadable: true }); }
+}
+
 /** Neu kodierte Stufen enthalten keine Metadaten mehr (EXIF, Ort); „original“ behält sie. */
 export async function encodeImage(file, qualityId) {
   const q = QUALITIES.find(x => x.id === qualityId);
@@ -19,11 +24,11 @@ export async function encodeImage(file, qualityId) {
     const name = file.name || 'Bild';
     if (q.id === 'original' || moving) { // Neu kodiert bliebe nur das erste Bild
       return {
-        bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'application/octet-stream', name,
+        bytes: await readFile(file), mime: file.type || 'application/octet-stream', name,
         w: bitmap?.width ?? null, h: bitmap?.height ?? null,
       };
     }
-    if (!bitmap) throw new Error('Dieses Bildformat kann dein Browser nicht umwandeln. Als „Original“ lässt es sich trotzdem senden.');
+    if (!bitmap) { await readFile(file.slice(0, 1)); throw new Error('Dieses Bildformat kann dein Browser nicht umwandeln. Als „Original“ lässt es sich trotzdem senden.'); }
     const scale = Math.min(1, q.max / Math.max(bitmap.width, bitmap.height));
     const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
     const blob = await toJpeg(bitmap, w, h, q.quality);
@@ -38,7 +43,7 @@ export async function encodeImage(file, qualityId) {
 export async function isMoving(file) {
   if (file.type === 'image/gif') return true;
   if (!['image/webp', 'image/png'].includes(file.type)) return false;
-  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+  const head = String.fromCharCode(...await readFile(file.slice(0, 4096)));
   return file.type === 'image/webp' ? head.slice(12, 16) === 'VP8X' && !!(head.charCodeAt(20) & 2) : head.includes('acTL');
 }
 

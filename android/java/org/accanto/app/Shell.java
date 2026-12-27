@@ -56,7 +56,7 @@ final class Shell {
     if (debug()) Trail.open(app);
     Trail.note("App", "Prozess startet, Version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
     context = new MutableContextWrapper(app);
-    Camera.tidy(app);
+    Camera.tidy(app); Picked.tidy(app);
     nap = new Nap(this);
     talk = new Talk(this);
     bridge = new Bridge(this);
@@ -298,8 +298,8 @@ final class Shell {
   }
   private void radioAnswer(Radio.Result<Object> r) { radio.refresh(); r.ok(Bridge.json("radio", radio.state(), "blocked", blocked(Radio.permissions()))); }
 
-  void startPlace(boolean rough, int pace, Radio.Result<Object> r) {
-    place.start(rough, pace);
+  void startPlace(boolean rough, int pace, boolean fine, Radio.Result<Object> r) {
+    place.start(rough, pace, fine);
     if (place.permitted()) place(r); else queue(new Question(rough ? Place.ROUGH : Place.RIGHTS, null, x -> place(r)));
   }
   private void place(Radio.Result<Object> r) {

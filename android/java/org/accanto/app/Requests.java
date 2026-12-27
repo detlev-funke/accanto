@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.ConsoleMessage;
 import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
@@ -44,7 +46,12 @@ final class Requests extends WebChromeClient {
     Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(types.size() == 1 ? types.iterator().next() : "*/*")
         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
     if (types.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
-    shell.launch(i, data -> done.onReceiveValue(picked(data)));
+    boolean pictures = !types.isEmpty() && types.stream().allMatch(t -> t.startsWith("image/"));
+    shell.launch(i, data -> {
+      Uri[] all = picked(data);
+      if (all == null || !pictures) { done.onReceiveValue(all); return; }
+      new Thread(() -> { Uri[] kept = Picked.keep(shell.app, all); new Handler(Looper.getMainLooper()).post(() -> done.onReceiveValue(kept)); }).start();
+    });
     return true;
   }
   /** Weil das Recht im Manifest steht (QR-Codes), verlangt Android es auch für die fremde Kamera-App. */

@@ -18,7 +18,7 @@ suite('Mehrere Geräte', { concurrency: true }, () => {
     await pause(400);
     assert.equal(vault(s).length, 0, 'keine Ablage'); assert.equal(wraps(s), before, 'keine Umschläge'); assert.equal(s.blobs.size, files, 'keine Dateien');
     for (const m of [note, shot, ton]) assert.equal(a.message(m.id).status, 'sent');
-    assert.deepEqual([...await a.fetchFile(a.message(ton.id))], [...TON.bytes]); assert.equal(a.waking(), ''); const w = await a.watch(); assert.equal(w.slow, null); assert.equal(w.minutes, 360);
+    assert.deepEqual([...await a.fetchFile(a.message(ton.id))], [...TON.bytes]); await until(() => a.waking() === '', 'Ruhe'); const w = await a.watch(); assert.equal(w.slow, null); assert.equal(w.minutes, 360);
     // Die Datei bleibt, so lange die Notiz bleibt, auch nach Wochen
     for (const x of a.blobs) x.ts -= 60 * 86400; a.tidied = 0; await a.mem.put('kv', { k: 'blobs', v: a.blobs }); a.stop();
     const again = await user(s, '', { store: a.mem }); assert.equal(again.devices, false); await pause(200);

@@ -215,7 +215,7 @@ export default {
   'Zum Senden hier ablegen': 'Laat hier los om te versturen',
   'Nachricht nicht verfügbar': 'Bericht niet beschikbaar',
   'Nachricht gelöscht': 'Bericht verwijderd',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Jullie hebben elkaar bij het kampvuur gevonden.',
+  'Ihr habt euch in der Nähe gefunden.': 'Jullie hebben elkaar in de buurt gevonden.',
   'Das mögt ihr beide: {topics}.': 'Hier houden jullie allebei van: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} loopt warm voor {topics}. Daar wilde jij je toch laten uitdagen?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Hier staat nog niets. Wat je hier schrijft, hoort vanzelf bij deze thread.',

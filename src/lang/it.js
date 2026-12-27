@@ -215,7 +215,7 @@ export default {
   'Zum Senden hier ablegen': 'Rilascia qui per inviare',
   'Nachricht nicht verfügbar': 'Messaggio non disponibile',
   'Nachricht gelöscht': 'Messaggio eliminato',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Il falò vi ha fatto incontrare.',
+  'Ihr habt euch in der Nähe gefunden.': 'Vi siete trovati nelle vicinanze.',
   'Das mögt ihr beide: {topics}.': 'Avete in comune: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} adora: {topics}. Non volevi farti sfidare proprio su questo?',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Qui non c’è ancora niente. Quello che scrivi qui finisce automaticamente in questo thread.',

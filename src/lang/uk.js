@@ -217,7 +217,7 @@ export default {
   'Zum Senden hier ablegen': 'Перетягни сюди, щоб надіслати',
   'Nachricht nicht verfügbar': 'Повідомлення недоступне',
   'Nachricht gelöscht': 'Повідомлення видалено',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'Вас познайомило багаття.',
+  'Ihr habt euch in der Nähe gefunden.': 'Ви знайшли одне одного поруч.',
   'Das mögt ihr beide: {topics}.': 'Вас єднає: {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': '{name} має свої захоплення: {topics}. А це ж саме твої теми для виклику!',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Тут ще нічого немає. Усе, що ти тут напишеш, одразу потрапить до цієї гілки.',

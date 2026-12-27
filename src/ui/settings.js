@@ -134,11 +134,11 @@ export function render(root, _params, ctx) {
   }
 
   drawServers(); drawCalls(); drawBlocked(); drawGallery(); drawInstall();
-  if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
+  if (platform.native) drawNative();
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['account', 'contacts', 'pics'], face.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
-  return () => { offs.forEach(off => off && off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
+  const offs = [platform.native?.radio.watch(drawNative), live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['account', 'contacts', 'pics'], face.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  return () => { offs.forEach(off => off && off()); onInstallable = () => {}; window.removeEventListener('gallerychange', drawGallery); };
 }
 
 /** Wie lange Server Nachrichten aufheben sollen */

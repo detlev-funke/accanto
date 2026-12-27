@@ -17,15 +17,15 @@ const rough = d => d < 1000 ? Math.max(10, Math.round(d / 10) * 10) : d;
 const eighth = deg => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
 
 // --- Standort: läuft, solange ich irgendwo teile, auch wenn der Bildschirm zu ist ---
-let heading = null, blocked = false, running = false, pace = 0;
+let heading = null, blocked = false, running = false, pace = 0, fine = false, check = () => {};
 const watchers = new Set(), changed = () => watchers.forEach(fn => fn());
 export function watchFinding({ m, platform: { place } }) {
-  const check = () => {
+  check = () => {
     const want = !!m.me && m.finding().length > 0;
-    if (want === running) { if (want && pace !== m.settings.livePace) place.pace(pace = m.settings.livePace); return; }
-    running = want; pace = m.settings.livePace; heading = null; blocked = false;
+    if (want === running) { const now = `${m.settings.livePace} ${fine}`; if (want && pace !== now) { pace = now; place.pace(m.settings.livePace, fine); } return; }
+    running = want; pace = `${m.settings.livePace} ${fine}`; heading = null; blocked = false;
     if (!want) return place.stop();
-    place.start({ onfix: fix => { if (blocked) blocked = false; m.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: off => { blocked = off ? 'off' : true; changed(); }, pace })
+    place.start({ onfix: fix => { if (blocked) blocked = false; m.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: off => { blocked = off ? 'off' : true; changed(); }, pace: m.settings.livePace, fine })
       .catch(() => { blocked = true; changed(); });
   };
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'find' || type === 'account') check(); });
@@ -73,7 +73,7 @@ export function render(root, { id }, ctx) {
     const map = m.settings.liveMap, label = map ? t('Kompass zeigen') : t('Karte zeigen');
     field?.destroy(); field = map ? mapField() : compass(m);
     stage.replaceChildren(field.el); stage.classList.toggle('round', !map);
-    swap.replaceChildren(icon(map ? 'compass' : 'map')); swap.setAttribute('aria-label', label); swap.title = label;
+    swap.replaceChildren(icon(map ? 'compass' : 'map')); swap.setAttribute('aria-label', label); swap.title = label; fine = !map; check();
   }
   function mapField() {
     const all = h('button', { type: 'button', class: 'chip find-all', hidden: true, onclick: () => map.fit() }, icon('find'), t('Alle zeigen'));
@@ -92,7 +92,7 @@ export function render(root, { id }, ctx) {
   show(); draw();
   watchers.add(soon); document.addEventListener('visibilitychange', draw);
   const off = live(ctx, ['find', 'message', 'contacts', 'groups', 'settings'], draw), timer = setInterval(draw, 5000);
-  return () => { off(); clearInterval(timer); cancelAnimationFrame(frame); watchers.delete(soon); document.removeEventListener('visibilitychange', draw); m.unwatchFind(id); field.destroy(); };
+  return () => { off(); clearInterval(timer); cancelAnimationFrame(frame); watchers.delete(soon); document.removeEventListener('visibilitychange', draw); m.unwatchFind(id); field.destroy(); fine = false; check(); };
 
   function list(view) {
     const people = [...view.people].sort((a, b) => b.here - a.here || (a.distance ?? 1e9) - (b.distance ?? 1e9));

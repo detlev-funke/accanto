@@ -23,16 +23,18 @@ function createRadio() {
   let wanted = null, early = []; // early: Was ankam, bevor jemand zuhört. Die Hülle hat die Seite dafür geweckt
   const deliver = e => { if (radio.onevent) radio.onevent(e); else if (early.length < 500) early.push(e); };
   const go = () => call('radio.start', { id: wanted }).catch(e => console.warn('Funk wartet', e.message));
+  const watchers = new Set(), told = state => { radio.state = state; watchers.forEach(fn => fn()); };
   const radio = {
-    onevent: null, state: 'off', onstate: null,
+    onevent: null, state: null, // null: Die Hülle hat sich noch nicht gemeldet
     async start(id) { wanted = id; await go(); const list = early; early = []; list.forEach(deliver); },
     rotate(id) { wanted = id; return call('radio.rotate', { id }).catch(go); },
     /** Am Lagerfeuer zählt jede Sekunde: auch unsichtbar oft senden und suchen. */
     eager(on) { return call('radio.eager', { on }).catch(() => {}); },
     stop() { wanted = null; early = []; return call('radio.stop'); },
+    watch(fn) { watchers.add(fn); return () => watchers.delete(fn); }, told,
     async permit() {
       const { radio: state, blocked } = await call('radio.permit');
-      radio.state = state; radio.onstate?.();
+      told(state);
       if (blocked) await call('settings'); // Android fragt nicht noch einmal, dort lässt es sich erlauben
       return ['ready', 'running'].includes(radio.state);
     },
@@ -40,7 +42,7 @@ function createRadio() {
     send: (link, data) => call('radio.send', { link, data: toBase64(data) }),
     close: link => call('radio.close', { link }),
   };
-  on('radio', ({ state }) => { radio.state = state; radio.onstate?.(); if (state === 'ready' && wanted) go(); });
+  on('radio', ({ state }) => { told(state); if (state === 'ready' && wanted) go(); });
   for (const t of ['seen', 'link', 'closed']) on(t, deliver);
   on('data', e => deliver({ ...e, data: fromBase64(e.data) }));
   return radio;
@@ -51,7 +53,7 @@ function createPlace() {
   const place = {
     onfix: null, onheading: null, // ({lat, lon, acc, at}), (Grad)
     /** rough: Der ungefähre Ort genügt. pace: in diesem Takt (Sekunden) auch weiter, wenn die App nicht zu sehen ist; 0 = dann nicht */
-    start: (rough = false, pace = 0) => call('place.start', { rough, pace }), stop: () => call('place.stop'),
+    start: (rough = false, pace = 0, fine = false) => call('place.start', { rough, pace, fine }), stop: () => call('place.stop'),
   };
   on('place', ({ lat, lon, acc, at }) => place.onfix?.({ lat, lon, acc, at }));
   on('heading', ({ deg }) => place.onheading?.(deg));
@@ -66,7 +68,7 @@ export const native = bridge ? {
   radio: createRadio(), place: createPlace(), on, visible: true,
   /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.state = info.radio; native.version = info.version; native.debug = !!info.debug; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
+  async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
   /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */

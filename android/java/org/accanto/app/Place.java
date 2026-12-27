@@ -14,6 +14,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
@@ -26,7 +27,7 @@ import org.accanto.link.Track;
 final class Place implements LocationListener, SensorEventListener {
   static final String[] RIGHTS = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
   static final String[] ROUGH = {Manifest.permission.ACCESS_COARSE_LOCATION};
-  private static final long MAX_AGE = 10_000, ROUGH_AGE = 1_800_000;
+  private static final long MAX_AGE = 10_000, ROUGH_AGE = 1_800_000, SETTLE = 20_000;
 
   interface Events { void place(double lat, double lon, double acc, long at); void heading(double deg); }
 
@@ -35,7 +36,9 @@ final class Place implements LocationListener, SensorEventListener {
   private final LocationManager places;
   private final SensorManager sensors;
   private Track track = new Track();
-  private boolean wanted, visible, running, rough;
+  private boolean wanted, visible, running, rough, fine; // fine: Der Kompass ist zu sehen, er braucht jeden Schritt
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final Runnable settled = () -> request(gap());
   private int pace; // Sekunden, 0 = nur bei sichtbarer App
   private float declination; // Missweisung am Ort: magnetisch → geografisch Nord
 
@@ -49,7 +52,7 @@ final class Place implements LocationListener, SensorEventListener {
   boolean on() { return places != null && places.isLocationEnabled(); }
 
   /** Fehlt das Recht oder ist der Standort aus, geht es los, sobald die App danach wieder zu sehen ist. Bei rough reicht das Funknetz, ohne GPS und Kompass. */
-  void start(boolean rough, int pace) { wanted = true; this.rough = rough; this.pace = rough ? 0 : Math.max(0, Math.min(pace, 3600)); again(); }
+  void start(boolean rough, int pace, boolean fine) { wanted = true; this.rough = rough; this.fine = fine; this.pace = rough ? 0 : Math.max(0, Math.min(pace, 3600)); again(); }
   void again() { pause(); resume(); share(); }
   void stop() { wanted = false; pause(); share(); }
   void visible(boolean on) { visible = on; pause(); resume(); if (on) share(); }
@@ -59,6 +62,17 @@ final class Place implements LocationListener, SensorEventListener {
   private void resume() {
     if (!wanted || (!visible && (pace == 0 || !BackgroundService.isSharing())) || running || places == null || !permitted()) return;
     running = true; track = new Track();
+    request(visible ? 2_000 : gap()); // am Anfang schnell genau werden
+    if (!running) return;
+    if (visible && gap() > 2_000) main.postDelayed(settled, SETTLE);
+    Sensor s = sensors == null || rough || !visible ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+    if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
+  }
+  /** Abstand der Ortungen: der eingestellte Takt; auf der offenen Karte höchstens 15 Sekunden, damit der eigene Punkt mitkommt. */
+  private long gap() { return rough || (visible && fine) ? 2_000 : Math.max(2_000, (visible ? Math.min(pace, 15) : pace) * 1_000L); }
+  /** Derselbe Empfänger noch einmal: Android ersetzt den alten Auftrag. */
+  private void request(long gap) {
+    if (!running) return;
     try {
       List<String> all = places.getAllProviders();
       boolean net = rough && (all.contains("fused") || all.contains(LocationManager.NETWORK_PROVIDER));
@@ -67,15 +81,13 @@ final class Place implements LocationListener, SensorEventListener {
         if (p.equals(LocationManager.GPS_PROVIDER) && context.checkSelfPermission(RIGHTS[0]) != PackageManager.PERMISSION_GRANTED) continue;
         Location known = rough ? places.getLastKnownLocation(p) : null;
         if (known != null) { onLocationChanged(known); if (!running) return; }
-        places.requestLocationUpdates(p, visible ? 2_000 : Math.max(2_000, pace * 1_000L), 0, this, Looper.getMainLooper());
+        places.requestLocationUpdates(p, gap, 0, this, Looper.getMainLooper());
       }
     } catch (SecurityException | IllegalArgumentException e) { Log.w("Accanto", "Standort abgelehnt: " + e.getClass().getSimpleName()); }
-    Sensor s = sensors == null || rough || !visible ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-    if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
   }
   private void pause() {
     if (!running) return;
-    running = false;
+    running = false; main.removeCallbacks(settled);
     places.removeUpdates(this);
     if (sensors != null) sensors.unregisterListener(this);
   }

@@ -160,7 +160,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     else if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest));
   }
   function sendFiles(list) {
-    submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: new Uint8Array(await f.arrayBuffer()), mime: f.type, name: f.name } })));
+    submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: await platform.readFile(f), mime: f.type, name: f.name } })));
   }
   const fromKeyboard = e => { if (document.activeElement === field) addFiles([e.detail]); };
   document.addEventListener('keyboardimage', fromKeyboard);

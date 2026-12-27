@@ -36,9 +36,9 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
 `notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
-**Standort:** `place.start {rough, pace}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
+**Standort:** `place.start {rough, pace, fine}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
 `{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
-Mit `pace` (Sekunden) geht es in diesem Takt auch bei verstecktem Accanto weiter: Dann läuft der Hintergrunddienst mit dem Typ Standort und eigener Daueranzeige. Ohne `pace` ruht die Ortung, sobald die App nicht zu sehen ist.
+Mit `pace` (Sekunden) geht es in diesem Takt auch bei verstecktem Accanto weiter: Dann läuft der Hintergrunddienst mit dem Typ Standort und eigener Daueranzeige. Zu sehen ortet die App im selben Takt, aber mindestens alle 15 Sekunden, mit `fine` (Kompass) alle 2. Ohne `pace` ruht die Ortung, sobald die App nicht zu sehen ist.
 
 **Anrufe:** Alles Wesentliche macht die WebView (WebRTC). `ring {tag, title, text, path}` meldet auf dem Kanal „Anrufe“ mit dem Rufton des Handys, bis `notify.clear {tag}` kommt, höchstens 50 s; Lautlos und „Bitte nicht stören“ gelten dort von selbst.
 `quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
@@ -105,6 +105,8 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
 - [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, im Kompass auch quer gehalten
+- [ ] Bilder über „Bilder“ aussuchen, eines und mehrere, PNG und JPG, auf jedem Testhandy: Alle vier Stufen zeigen eine Größe, das Senden klappt. „Datei“ und Profilbild ebenso
+- [ ] Live-Standort bei offener Karte: In `dumpsys location` steht nach 20 Sekunden der eingestellte Takt (höchstens 15 Sekunden), beim Kompass 2 Sekunden
 - [ ] Live-Standort mit dem Handy in der Tasche (Bildschirm aus, 20 Minuten gehen): Das andere Handy sieht den Weg im eingestellten Takt; „Du teilst deinen Standort“ steht in den Benachrichtigungen und verschwindet samt Standortzeichen nach „Nicht mehr teilen“ und nach Ablauf der Zeit; ebenso mit „Im Hintergrund erreichbar“ aus und an
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
 - [ ] Anruf bei ausgeschaltetem Bildschirm („Im Hintergrund erreichbar“ an): klingelt, Antippen öffnet den Anruf, Klingeln endet beim Auflegen drüben; ebenso auf lautlos

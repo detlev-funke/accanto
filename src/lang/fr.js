@@ -215,7 +215,7 @@ export default {
   'Zum Senden hier ablegen': 'Dépose ici pour envoyer',
   'Nachricht nicht verfügbar': 'Message indisponible',
   'Nachricht gelöscht': 'Message supprimé',
-  'Ihr habt euch am Lagerfeuer gefunden.': 'C’est au feu de camp que vous avez fait connaissance.',
+  'Ihr habt euch in der Nähe gefunden.': 'Vous vous êtes trouvés à proximité.',
   'Das mögt ihr beide: {topics}.': 'Vos points communs : {topics}.',
   '{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.': 'La passion de {name} : {topics}. Et toi qui voulais qu’on te bouscule là-dessus !',
   'Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.': 'Rien ici pour l’instant. Tout ce que tu écris ici rejoint automatiquement ce fil.',
