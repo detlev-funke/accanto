@@ -24,3 +24,13 @@ export function replay(engine, id, players, moves) {
   }
   return { state, last, moves: played };
 }
+
+/** Für Echtzeitspiele (engine.live): Die Züge sind Meldungen beider Seiten. Jede zählt für sich, auch wenn sie sich unterwegs kreuzen. */
+export function gather(engine, id, players, moves) {
+  const played = []; let state = engine.start();
+  for (const m of moves.filter(m => players.includes(m.from)).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1))) {
+    const player = players.indexOf(m.from), after = engine.play(state, player, m.move);
+    if (after) { state = after; played.push({ id: m.id, player, move: m.move, ts: m.ts }); }
+  }
+  return { state, last: played.at(-1)?.id ?? id, moves: played };
+}

@@ -1,5 +1,5 @@
 /* Spiele: Karte im Chat und Spielbretter (src/ui/game.js). */
-.game-card { display: flex; align-items: center; gap: 12px; min-width: 220px; min-height: 56px; padding: 6px 4px; text-align: left; border-radius: 12px; }
+.game-card { display: flex; align-items: center; gap: 12px; width: 100%; min-width: min(220px, 100vw - 136px); min-height: 56px; padding: 6px 4px; text-align: left; border-radius: 12px; }
 .game-card.turn b + span { font-weight: 700; color: var(--brand); }
 .game-sign { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
 .game-sign svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -31,3 +31,32 @@
 .sea > :is(.wasser, .treffer, .versenkt, .offen)::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: light-dark(#5b7c98, #7fa3c0); }
 .sea > .treffer::after, .sea > .versenkt::after { width: 62%; height: 62%; background: #d8432f; } .sea > .versenkt { background: light-dark(#4b2030, #6e2b3d); } .sea > .offen::after { background: none; border: 2px solid var(--muted); }
 .sea > .last { box-shadow: 0 0 0 2px var(--thread); z-index: 1; }
+
+/* Bilder der Spiele (src/ui/game-art.js) und Karten der Übersicht */
+.game-art { position: relative; display: block; flex: none; overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--brand-soft) 80%, var(--surface)); }
+.game-art svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-linecap: round; stroke-linejoin: round; } .small-art { width: 72px; height: 46px; border-radius: 10px; }
+.game-art path { stroke: none; } .game-art .a { fill: var(--brand); } .game-art .b { fill: var(--thread); } .game-art .c { fill: var(--surface); } .game-art .dim { opacity: .45; } .game-art .faint { opacity: .25; }
+.game-art .d { fill: none; stroke: color-mix(in srgb, var(--brand) 45%, transparent); stroke-width: 2.5; } .game-art .line { fill: none; stroke: var(--surface); stroke-width: 1.5; opacity: .7; }
+.game-art .line3 { fill: none; stroke-width: 4; } .game-art .a.line3 { stroke: var(--brand); } .game-art .b.line3 { stroke: var(--thread); } .game-art .wave { fill: color-mix(in srgb, var(--link) 55%, var(--surface)); opacity: .75; }
+.tile-pong .game-art .c, .small-art .c { fill: light-dark(var(--ink), #fff); } .tile-chess .c, .tile-dame .c { fill: var(--surface); }
+.game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.game-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-align: left; }
+.game-tile .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 0; } .game-tile .game-name { display: grid; gap: 2px; padding: 10px 12px 13px; min-width: 0; overflow-wrap: anywhere; } .game-tile b { font: 700 1.05rem/1.2 var(--display); }
+.tile-pong { grid-column: 1 / -1; flex-direction: row; align-items: center; } .tile-pong .game-art { width: 46%; flex: none; align-self: stretch; } .game-tile .game-art { flex: none; }
+@media (hover: hover) { .game-tile:hover { background: color-mix(in srgb, var(--brand) 6%, var(--surface)); } }
+/* Laufende Partie oben im Chat */
+.play-strip { display: flex; align-items: center; gap: 10px; flex: none; min-height: 44px; padding: 4px 12px 4px 16px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .9rem; text-decoration: none; }
+.play-strip .grow { flex: 1; min-width: 0; } .play-strip b { color: var(--ink); } .play-strip.turn { background: var(--brand-soft); color: var(--brand); } .play-strip.turn b { color: inherit; }
+.play-strip > svg:first-child { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .play-strip .icon { width: 20px; height: 20px; }
+
+/* Pong */
+.pong-page { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px calc(12px + var(--safe-b)); }
+.pong-score { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; gap: 12px; width: min(100%, 480px); height: 48px; flex: none; color: var(--muted); font-size: .9rem; } .pong-score:empty { visibility: hidden; }
+.pong-score span:first-child { text-align: right; } .pong-score b { font: 700 1.9rem/1 var(--display); font-variant-numeric: tabular-nums; } .pong-score i { width: 10px; height: 3px; border-radius: 2px; background: var(--line); } .pong-score .mine, .ink-me { color: var(--brand); } .pong-score .theirs, .ink-foe { color: var(--thread); }
+.pong-stage { position: relative; flex: 1; min-height: 0; width: min(100%, 480px, 80dvh); border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line); touch-action: none; user-select: none; -webkit-user-select: none; }
+.pong-field { position: absolute; inset: 0; width: 100%; height: 100%; } .ink-ball { color: var(--ink); } .ink-line { color: var(--line); } .pong-stage > i { position: absolute; }
+.pong-over { position: absolute; inset: 44px 0 76px; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 0 20px; text-align: center; overflow-y: auto; } .pong-over:empty, .pong-over.zahl { pointer-events: none; }
+.pong-over .btn { min-width: 200px; } .pong-over p { max-width: 320px; } .pong-count { font: 700 6rem/1 var(--display); color: var(--brand); } .pong-result { font: 700 4rem/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pong-who { display: flex; justify-content: center; gap: 28px; } .pong-who > div { display: grid; justify-items: center; gap: 4px; width: 104px; color: var(--muted); } .pong-who b { max-width: 100%; color: var(--ink); } .pong-who .avatar { opacity: .4; } .pong-who .here .avatar { opacity: 1; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ok); }
+.pong-who .small { display: flex; align-items: center; gap: 4px; } .pong-who .here .small { color: var(--ok); } .pong-who .icon { width: 16px; height: 16px; stroke-width: 2.6; } .pong-ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .pong-ask .btn { min-width: 120px; }
+.pong-over:is(.pause, .fertig, .offen) { inset: 0; background: color-mix(in srgb, var(--surface) 82%, transparent); }

@@ -16,7 +16,8 @@ import { normalizeRelayUrl, Relay } from './relay.js';
 import { PROJECT } from './project.js';
 import * as rows from './rows.js';
 import { GAMES } from '../games/index.js';
-import { replay, RESIGN } from './play.js';
+import { gather, replay, RESIGN } from './play.js';
+import { Match } from './match.js';
 import { areasOf } from './interests.js';
 import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
@@ -25,7 +26,7 @@ import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, ARENA = 1031; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -34,7 +35,7 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000;
+const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 const JOTS = ['todos', 'diary'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
@@ -63,7 +64,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -196,7 +197,7 @@ export class Messenger extends EventTarget {
   #stays(conv) { return conv === this.me?.pubkey && !this.devices; }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
+    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#closeMatch(); this.#arena.clear(); this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -1157,12 +1158,13 @@ export class Messenger extends EventTarget {
   }
   /** Flüchtiges nur kurz merken: Es kommt über mehrere Relays, aber nie später noch einmal. */
   #fresh(id) { if (this.#fleeting.has(id)) return false; if (this.#fleeting.size > 500) this.#fleeting.delete(this.#fleeting.values().next().value); this.#fleeting.add(id); return true; }
-  #sendLive(conv, kind, content) {
+  /** radio: Steht eine Bluetooth-Verbindung, reicht sie. */
+  #sendLive(conv, kind, content, radio = false) {
     const target = this.#channel(conv);
     if (!target) return;
     const { legs, bind, peers } = target, event = this.#sign({ kind, content, tags: [bind] }, conv);
     for (const l of this.#nearTo(conv)) this.near.sendTo(l.link, { t: 'w', e: channel.sealLive(event, this.#nearKey(conv, l)) });
-    if (!this.nearOnly(conv)) for (const { K } of legs) {
+    if (!this.nearOnly(conv) && !(radio && this.near?.has(conv))) for (const { K } of legs) {
       const wrap = channel.sealLive(event, K);
       this.#fresh(wrap.id);
       for (const url of uniq(peers.flatMap(p => this.#relaysOf(p, conv).slice(0, 2)))) this.#relay(url).publish(wrap).catch(() => {});
@@ -1175,7 +1177,9 @@ export class Messenger extends EventTarget {
     let e;
     try { e = channel.open(wrap, route.secret); } catch { return; }
     const { group } = route, conv = this.#who(route.conv), from = this.#who(e.pubkey);
-    if (![TYPING, PLACE, SIGNAL].includes(e.kind) || (from === this.me.pubkey && !(group && e.kind === SIGNAL)) || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
+    if (![TYPING, PLACE, SIGNAL, ARENA].includes(e.kind) || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
+    if (e.kind === ARENA && !group && this.#who(tagValue(e.tags, 'p')) === (from === conv ? this.me.pubkey : from === this.me.pubkey ? conv : '')) return this.#onArena(conv, from !== conv, e.content);
+    if (e.kind === ARENA || (from === this.me.pubkey && !(group && e.kind === SIGNAL))) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || this.#who(tagValue(e.tags, 'p')) !== this.me.pubkey) return;
     if (e.kind === SIGNAL) { const x = group ? this.#aside(from, parse(e.content)) : parse(e.content); return void (x && this.phone.heard(conv, from, x, from === this.me.pubkey)); }
     if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content));
@@ -1338,7 +1342,7 @@ export class Messenger extends EventTarget {
     const ops = this.#opsFor(id).filter(o => o.kind === MOVE && o.conv === msg.conv);
     if (this.games.get(id)?.count !== ops.length) {
       const players = msg.mine ? [msg.conv, msg.from] : [this.me.pubkey, msg.from], me = players.indexOf(this.me.pubkey);
-      const now = replay(engine, id, players, ops.map(o => ({ id: o.id, from: o.from, prev: o.prev, move: o.content, ts: o.ts })));
+      const now = (engine.live ? gather : replay)(engine, id, players, ops.map(o => ({ id: o.id, from: o.from, prev: o.prev, move: o.content, ts: o.ts })));
       this.games.set(id, { count: ops.length, id, game: msg.game, engine, conv: msg.conv, players, me, ...now, turn: !now.state.over && now.state.turn === me, over: now.state.over });
     }
     return this.games.get(id);
@@ -1351,17 +1355,60 @@ export class Messenger extends EventTarget {
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(id);
     if (g && !this.isContact(g.conv)) throw new Error('Nimm zuerst die Anfrage an, dann könnt ihr spielen');
-    if (!g || g.over || !(move === RESIGN || g.engine.play(g.state, g.me, move))) throw new Error('Dieser Zug geht gerade nicht');
+    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move))) throw new Error('Dieser Zug geht gerade nicht');
     await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
   }
+  // Echtzeit (match.js): flüchtig wie „tippt gerade“, nur das Ergebnis wird als Zug verschickt.
+  /** Das Spielfeld dieser Partie oder null, wenn dort nichts mehr zu spielen ist. Danach match.look(true); beim Verlassen match.look(false). */
+  openMatch(id) {
+    const g = this.game(id);
+    if (!g?.engine.live || g.moves.length || !this.isContact(g.conv)) return null;
+    if (this.#match?.id !== id || this.#match.phase === 'zu') {
+      this.#closeMatch();
+      const conv = () => this.game(id)?.conv, match = this.#match = new Match({
+        seat: g.me, near: () => !!this.near?.has(conv()), onchange: what => this.#emit('match', { id, what }),
+        send: (x, important) => { const to = conv(); if (to && this.isContact(to)) this.#sendLive(to, ARENA, JSON.stringify({ g: id, ...x }), !important); },
+        ondone: (score, lost) => this.#report(id, `ergebnis ${score.join(':')}`, lost ? 0 : CONFIRM),
+      });
+      match.id = id;
+    }
+    clearInterval(this.arenaTimer);
+    this.arenaTimer = setInterval(() => { const x = this.#match; x?.tick(); if (!x || x.idle) clearInterval(this.arenaTimer); if (x?.idle && x.away) this.#match = null; }, MATCH_TICK);
+    this.arenaTimer.unref?.();
+    return this.#match;
+  }
+  #closeMatch() { const x = this.#match; this.#match = null; clearInterval(this.arenaTimer); x?.quit(); }
+  /** Läuft gerade eine Partie in Echtzeit? */
+  inMatch() { return !!this.#match?.playing; }
+  /** Ist die andere Person gerade auf dem Spielfeld dieser Partie? */
+  awaits(id) { return Date.now() - (this.#arena.get(id) ?? 0) < PRESENT; }
+  /** Wer verloren hat, meldet das sofort. Wer gewonnen hat, nur, wenn die Meldung ausbleibt oder etwas anderes sagt. */
+  #report(id, move, wait) {
+    const run = () => { const g = this.game(id); if (g && !g.moves.some(x => x.player === g.me || x.move === move)) this.playMove(id, move).catch(e => console.warn('Ergebnis', e.message)); };
+    wait ? this.#later(run, wait) : run();
+  }
+  #onArena(conv, mine, content) {
+    if (content.length > 400) return;
+    const x = parse(content), g = typeof x.g === 'string' && this.msgs.get(x.g)?.conv === conv ? this.game(x.g) : null;
+    if (!g?.engine.live) return;
+    const { id } = g;
+    if (!mine && !g.over) {
+      const was = this.awaits(id), now = !(x.t === 'aus' || (x.t === 'da' && x.w === 1));
+      const check = () => this.#later(() => { if (this.awaits(id)) check(); else if (this.#arena.delete(id)) this.#emit('field', { id }); }, PRESENT / 4);
+      if (now) { if (!this.#arena.has(id)) check(); this.#arena.set(id, Date.now()); } else this.#arena.set(id, 0);
+      if (was !== now) this.#emit('field', { id });
+    }
+    if (this.#match?.id === id) this.#match.receive(x, mine);
+  }
   /** Ob eine Partie auf mich wartet, folgt allein aus ihrem letzten Zug, nicht daraus, wann er hier ankam. */
   #turn(msg) {
-    const last = this.game(msg.id)?.moves.at(-1);
+    const g = this.game(msg.id), last = g?.moves.at(-1);
     if (!last) return;
+    if (g.over && this.#match?.id === g.id && !['fertig', 'zu'].includes(this.#match.phase)) this.#closeMatch(); // abgesagt oder aufgegeben
     msg.active = Math.min(last.ts, nostr.now() + 60);
     if (this.#opsFor(last.id).some(o => o.kind === RECEIPT && o.quiet)) msg.seenMove = msg.notedMove = last.id;
-    msg.unread = msg.game && last.player !== this.game(msg.id).me && last.id !== msg.seenMove && last.ts > this.loginTs - DAY;
+    msg.unread = msg.game && last.player !== g.me && !(g.engine.live && g.moves.some(x => x.player === g.me)) && last.id !== msg.seenMove && last.ts > this.loginTs - DAY;
   }
   /** Für Verdecktes in Spielen: nur meine eigenen Geräte können es lesen. */
   sealForMe(text) { return nostr.encrypt44(text, nostr.deriveKey(this.#sk, 'accanto/spiel')); }

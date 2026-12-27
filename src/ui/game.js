@@ -6,8 +6,11 @@ import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '.
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
 import { capital, t, tk, tn } from './lang.js';
 import { live, page, section, topBar } from './parts.js';
+import { gameArt } from './game-art.js';
+import * as pong from './pong.js';
 
 const ABOUT = {
+  pong: tk('Zu zweit gleichzeitig. Wer zuerst 7 Punkte hat, gewinnt.'),
   ttt: tk('Drei in einer Reihe, schnell gespielt.'), dame: tk('Schlagen ist Pflicht. Deutsche Regeln.'),
   chess: tk('Alle Regeln, auch Rochade und en passant.'), ships: tk('Verdeckte Flotten. Schummeln fliegt am Ende auf.'),
 };
@@ -15,47 +18,74 @@ const fail = e => toast(t(e.message));
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (box, ...paths) => { const el = document.createElementNS(SVG, 'svg'); el.setAttribute('viewBox', box); el.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); el.append(p); } return el; };
 
-/** Blatt mit den vier Spielen; done() nach dem Einladen. */
+/** Lädt ein. Bei Pong geht es gleich aufs Spielfeld, denn dort treffen sich beide; sonst done(). */
+const invite = (m, conv, game, done) => GAMES[game].live ? pong.meet(m, conv).then(id => { location.hash = `#/game/${id}`; }, fail) : m.invitePlay(conv, game).then(done, fail);
+/** Blatt mit allen Spielen; done() nach dem Einladen. */
 export function pickGame(m, conv, done) {
-  const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); m.invitePlay(conv, id).then(done, fail); } },
-    h('span', { class: 'game-sign' }, sign(id)), h('span', { class: 'grow' }, t(title), h('span', { class: 'block muted small' }, t(ABOUT[id])))))), { title: t('Spiel aussuchen') });
+  const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); invite(m, conv, id, done); } },
+    h('span', { class: 'game-art small-art' }, gameArt(id)), h('span', { class: 'grow' }, t(title), h('span', { class: 'block muted small' }, t(ABOUT[id])))))), { title: t('Spiel aussuchen') });
 }
-const sign = id => svg('0 0 40 40', { ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
+const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
-/** Übersicht: neue Partie, laufende, die letzten beendeten. */
+const titled = (m, g) => t('{game} mit {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
+const waiting = (m, g) => g.turn || (!g.over && m.awaits(g.id));
+/** Laufende Partien, zuerst die, bei der gerade jemand auf dem Spielfeld wartet. Im Chat verblasst Unbeantwortetes nach drei Tagen. */
+const current = (m, conv) => m.plays().filter(g => !g.over && (!conv || (g.conv === conv && (waiting(m, g) || Date.now() / 1000 - (g.moves.at(-1)?.ts ?? m.message(g.id).ts) < 3 * 86400))))
+  .sort((a, b) => m.awaits(b.id) - m.awaits(a.id));
+
+/** Übersicht: laufende Partien, alle Spiele als Karten, die letzten beendeten. */
 export function renderAll(root, _params, ctx) {
   const { m } = ctx, scroll = page(), body = scroll.firstChild;
   root.append(topBar(ctx, t('Spiele')), scroll);
-  const line = g => h('a', { class: 'row', href: `#/game/${g.id}` }, h('span', { class: 'game-sign' }, sign(g.game)), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, t('{game} mit {name}', { game: t(g.engine.title), name: m.displayName(g.conv) })),
-    h('span', { class: `block small ${g.turn ? 'my-turn' : 'muted'}` }, gameStatus(m, g))), icon('next'));
-  const start = () => {
-    const s = sheet(h('div', { class: 'rows' }, m.contacts().map(c => h('button', { class: 'row', onclick: () => { s.close(); pickGame(m, c.id, () => ctx.go(`chat/${c.id}`)); } }, avatar(c.id, m.displayName(c.id), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(c.id))))), { title: t('Mit wem möchtest du spielen?') });
+  const line = g => h('a', { class: 'row', href: `#/game/${g.id}` }, h('span', { class: 'game-art small-art' }, gameArt(g.game)), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, titled(m, g)),
+    h('span', { class: `block small ${waiting(m, g) ? 'my-turn' : 'muted'}` }, gameStatus(m, g))), icon('next'));
+  const start = game => {
+    const people = m.contacts().map(c => m.conversation(c.id)).sort((a, b) => b.near - a.near || b.ts - a.ts);
+    if (!people.length) return ctx.go('add');
+    const s = sheet(h('div', { class: 'rows' }, people.map(c => h('button', { class: 'row', onclick: () => { s.close(); invite(m, c.id, game, () => ctx.go(`chat/${c.id}`)); } }, avatar(c.id, c.name, { small: true }), h('span', { class: 'grow ellipsis' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('In der Nähe') }))))), { title: t('Mit wem möchtest du spielen?') });
   };
   function draw() {
-    const all = m.plays(), open = all.filter(g => !g.over), over = all.filter(g => g.over).slice(0, 20);
+    const all = m.plays(), open = all.filter(g => !g.over), over = all.filter(g => g.over).slice(0, 20), alone = !m.contacts().length;
     body.replaceChildren(...[
-      !all.length && h('div', { class: 'empty' }, h('p', {}, t('Schach, Dame, Schiffe versenken oder Tic-Tac-Toe: Lade einen Kontakt zu einer Partie ein. Das geht auch über Bluetooth.'))),
-      m.contacts().length ? h('button', { class: 'btn primary wide', onclick: start }, icon('game'), t('Neue Partie')) : h('a', { class: 'btn primary wide', href: '#/add' }, icon('qr'), t('Jemanden einladen')),
       open.length > 0 && section(t('Laufende Partien'), h('div', { class: 'rows' }, open.map(line))),
+      section(open.length ? t('Neue Partie') : null, h('div', { class: 'game-cards' }, Object.values(GAMES).map(({ id, title }) => h('button', { type: 'button', class: `game-tile tile-${id}`, onclick: () => start(id) }, h('span', { class: 'game-art' }, gameArt(id)), h('span', { class: 'game-name' }, h('b', {}, t(title)), h('span', { class: 'small muted' }, t(ABOUT[id])))))),
+        h('p', { class: 'muted small' }, alone ? t('Gespielt wird zu zweit. Lade zuerst jemanden ein.') : t('Such dir ein Spiel aus und lade jemanden dazu ein. Das geht auch über Bluetooth.')),
+        alone && h('a', { class: 'btn primary wide', href: '#/add' }, icon('qr'), t('Jemanden einladen'))),
       over.length > 0 && section(t('Beendete Partien'), h('div', { class: 'rows' }, over.map(line)))].filter(Boolean));
   }
   draw();
-  return live(ctx, ['message', 'contacts', 'conversations'], draw, 250);
+  return live(ctx, ['message', 'contacts', 'conversations', 'field'], draw, 250);
 }
-/** Für die Startseite: verschwindet, wenn nichts läuft. */
+/** Für die Startseite: verschwindet, wenn nichts läuft. Gibt es nur eine Partie oder wartet jemand, geht es direkt dorthin. */
 export function playsRow({ m }) {
-  const mine = h('span', { class: 'grow' }), el = h('a', { class: 'notice action', href: '#/games', hidden: true }, icon('game'), mine, icon('down'));
+  const mine = h('span', { class: 'grow ellipsis' }), el = h('a', { class: 'notice action', hidden: true }, icon('game'), mine, icon('down'));
   return { el, draw() {
-    const open = m.plays().filter(g => !g.over), turns = open.filter(g => g.turn).length;
-    el.hidden = !open.length; mine.textContent = turns ? tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran') : tn(open.length, 'Eine Partie läuft', '{n} Partien laufen');
+    const open = current(m), turns = open.filter(g => g.turn).length, one = open.length === 1 || (open.length && m.awaits(open[0].id)) ? open[0] : null;
+    el.hidden = !open.length; el.setAttribute('href', one ? `#/game/${one.id}` : '#/games');
+    const status = one && gameStatus(m, one), named = status?.includes(m.displayName(one.conv).split(' ')[0]);
+    mine.textContent = one ? `${named ? t(one.engine.title) : titled(m, one)}: ${status}` : turns ? tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran') : tn(open.length, 'Eine Partie läuft', '{n} Partien laufen');
   } };
+}
+/** Schmale Zeile oben im Chat: die laufende Partie */
+export function createPlayStrip({ m }, id, quiet) {
+  const el = h('a', { class: 'play-strip', hidden: true }); let sig = '';
+  function draw() {
+    const g = !quiet && m.isContact(id) ? current(m, id)[0] : null, status = g && gameStatus(m, g), next = g ? `${g.id} ${status}` : '';
+    if (next === sig) return;
+    sig = next; el.hidden = !g;
+    if (!g) return;
+    el.setAttribute('href', `#/game/${g.id}`); el.classList.toggle('turn', !!waiting(m, g));
+    el.replaceChildren(sign(g.game), h('span', { class: 'grow ellipsis' }, h('b', {}, t(g.engine.title)), ` · ${status}`), icon('next'));
+  }
+  draw();
+  return { el, draw };
 }
 /** Karte in der Blase. */
 export function gameCard(msg, { m, ctx }) {
   const g = m.game(msg.id);
   if (!g) return h('div', { class: 'game-card' }, h('span', { class: 'game-sign' }, sign()), h('span', { class: 'grow' }, h('b', {}, t('Unbekanntes Spiel')), h('span', { class: 'block small' }, t('Mit der neuesten Fassung von Accanto kannst du mitspielen.'))));
-  return h('button', { type: 'button', class: `game-card ${g.turn ? 'turn' : ''}`, onclick: () => ctx.go(`game/${msg.id}`) }, h('span', { class: 'game-sign' }, sign(g.game)),
+  return h('button', { type: 'button', class: `game-card ${waiting(m, g) ? 'turn' : ''}`, onclick: () => ctx.go(`game/${msg.id}`) }, h('span', { class: 'game-sign' }, sign(g.game)),
     h('span', { class: 'grow' }, h('b', {}, t(g.engine.title)), h('span', { class: 'block small' }, gameStatus(m, g))), icon('next'));
 }
 
@@ -76,6 +106,7 @@ export function watchGames(m) { m.addEventListener('change', ({ detail: { type, 
 // --- Spielbildschirm ---
 export function render(root, { id }, ctx) {
   const { m } = ctx;
+  if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
   let path = [], fleet = null, sending = false, shown = '';
   const bar = h('div'), body = h('div', { class: 'game' });
   root.append(bar, page(body));

@@ -38,6 +38,12 @@ describe('Bekanntschaften', { concurrency: 4 }, () => {
     for (const [m, id] of [[a, ben], [b, anna]]) { await pause(100); assert.ok(![...m.msgs.values()].some(x => x.conv === id)); assert.ok(![...m.mem.tables.messages.values()].some(x => x.conv === id || x.way.includes(id))); } await end();
   });
 
+  test('Pong geht auch mit einer Bekanntschaft, nur über Bluetooth', async () => {
+    const { a, b, ben, anna, end } = await found(), g = await a.invitePlay(ben, 'pong'); await until(() => b.game(g.id), 'Einladung'); const ma = a.openMatch(g.id), mb = b.openMatch(g.id);
+    ma.look(true); await until(() => b.awaits(g.id), 'da'); mb.look(true); await until(() => ma.playing && mb.playing, 'Start'); ma.quit(); await until(() => mb.phase === 'warten' && mb.note === 'ende', 'abgebrochen');
+    await b.playMove(g.id, 'ergebnis 4:7'); await until(() => a.game(g.id).over?.winner === 1, 'Ergebnis'); assert.equal(open(a) + open(b), 0); await end();
+  });
+
   for (const net of [true, false]) test(`Wollen beide, werden sie Kontakte mit Konto, der Verlauf zieht mit (${net ? 'mit' : 'ohne'} Internet)`, async () => {
     const { a, b, ben, anna, end } = await found({ net }), moved = []; for (const m of [a, b]) m.addEventListener('change', e => { if (e.detail.type === 'moved') moved.push([m.me.name, e.detail.from, e.detail.to]); });
     const one = await a.send(ben, { text: 'eins' }), two = await b.send(anna, { text: 'zwei' }); await until(() => texts(a, ben).length === 2 && texts(b, anna).length === 2, 'Texte'); await b.react(one.id, '👍'); await until(() => a.message(one.id).reactions[ben], 'Reaktion'); await a.renameContact(ben, 'Benni');

@@ -52,6 +52,7 @@ a.notice { text-decoration: none; }
 .shelf a { flex: 1 1 auto; white-space: nowrap; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 60px; border-radius: 14px; font-size: .82rem; color: var(--muted); text-decoration: none; }
 .shelf a .icon { color: var(--brand); }
 .shelf.own { gap: 8px; padding: 0 12px 12px; } .shelf.own a { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 46px; padding: 4px 10px; border-radius: 14px; background: var(--brand-soft); color: var(--ink); font-size: .88rem; font-weight: 600; line-height: 1.15; } .shelf.own a span { white-space: normal; } .shelf.own .icon { width: 20px; height: 20px; flex: none; }
+.shelf.own { overflow-x: auto; scrollbar-width: none; } .shelf.own a { min-width: min-content; gap: 6px; padding-inline: 8px; font-size: .84rem; } .shelf.own a + a { flex: 0 0 auto; } .shelf.own a + a span { white-space: nowrap; } .shelf.own .icon { width: 18px; height: 18px; }
 .conv-list { padding-bottom: calc(96px + var(--safe-b)); }
 .conv { min-height: 72px; }
 .conv strong { font-weight: 600; }
@@ -168,5 +169,5 @@ a.notice { text-decoration: none; }
 .diary-field { flex: 1; width: 100%; min-height: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); resize: none; outline: none; overflow-y: auto; } .diary-field:focus { border-color: var(--brand); }
 .diary-tools { flex: none; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 8px calc(8px + var(--safe-b)); }
 .only-me { display: flex; align-items: center; gap: 6px; } .only-me .icon { width: 17px; height: 17px; }
-@media (max-width: 380px) { .shelf { padding-inline: 4px; } .shelf a { font-size: .76rem; } }
+@media (max-width: 380px) { .shelf { padding-inline: 4px; } .shelf a { font-size: .76rem; } .shelf.own { gap: 5px; padding-inline: 6px; } .shelf.own a { gap: 5px; padding-inline: 6px; font-size: .8rem; } }
 .check-row { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0; } .check-row input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--brand); } textarea.input { resize: vertical; } select.input { font: inherit; color: inherit; } .tags .chip { white-space: normal; }

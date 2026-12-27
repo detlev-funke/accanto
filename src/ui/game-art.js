@@ -1,0 +1,22 @@
+// Kleine Bilder der Spiele für Karten und Listen, von Hand gezeichnet. Farben stehen in css/game.css: a Hauptfarbe, b Gold, c hell, d Linien, s Schatten.
+const SVG = 'http://www.w3.org/2000/svg';
+const round = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
+const board = Array.from({ length: 16 }, (_, i) => (i % 8 + (i >> 3)) % 2 ? '' : box((i % 8) * 15, 42 + (i >> 3) * 15, 15, 15)).join('');
+/** Ein Stein von schräg oben */
+const stone = (cls, x, y) => [[`${cls} dim`, `M${x - 15} ${y}v7a15 7 0 0 0 30 0v-7z`], [cls, `M${x - 15} ${y}a15 7 0 1 0 30 0a15 7 0 1 0 -30 0z`], ['line', `M${x - 9} ${y}a9 4 0 1 0 18 0a9 4 0 1 0 -18 0z`]];
+
+const ART = {
+  pong: [['d', 'M60 8v8M60 22v8M60 36v8M60 50v8M60 64v4'], ['a', 'M12 16h4a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3z'], ['b', 'M104 32h4a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V35a3 3 0 0 1 3-3z'],
+    ['c faint', round(38, 27, 3.5)], ['c dim', round(52, 32, 4.5)], ['c', round(70, 38, 6.5)]],
+  chess: [['c dim', box(0, 42, 120, 30)], ['a dim', board], ['a', 'M27 58c0-13 11-15 11-26l-11 7-7-8L36 12l2-7 6 6c15 3 21 20 19 43l2 4v5H23v-5z'], ['b', 'M88 23a8 8 0 0 1 5 14.500c4 3 6 9 7 15.500h4v8H72v-8h4c1-6.500 3-12.500 7-15.500A8 8 0 0 1 88 23z']],
+  dame: [['c dim', box(0, 42, 120, 30)], ['a dim', board], ...stone('a', 36, 50), ...stone('a', 36, 42), ...stone('b', 84, 52)],
+  ships: [['d', 'M88 10v22M77 21h22'], ['d', round(88, 21, 8)], ['a', 'M16 46h64l-9 14H26z'], ['a dim', 'M30 45V34h12V22h10v12h14v11z'], ['b', 'M52 22v-9h11v5H54v4z'], ['wave', 'M0 60c8-6 14-6 20 0s14 6 20 0 14-6 20 0 14 6 20 0 14-6 20 0 14 6 20 0v12H0z'], ['wave', 'M0 66c8-5 14-5 20 0s14 5 20 0 14-5 20 0 14 5 20 0 14-5 20 0 14 5 20 0v6H0z']],
+  ttt: [['d', 'M50 8v56M70 8v56M32 27h56M32 45h56'], ['b line3', 'M36 12l9 9M45 12l-9 9M55.500 31.500l9 9M64.500 31.500l-9 9M75 50l9 9M84 50l-9 9'], ['a line3', `${round(80, 17, 5)}${round(41, 54, 5)}`]],
+};
+export function gameArt(id) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 72'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('preserveAspectRatio', id === 'pong' ? 'xMidYMid meet' : 'xMidYMid slice');
+  for (const [cls, d] of ART[id] ?? []) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); svg.append(p); }
+  return svg;
+}
