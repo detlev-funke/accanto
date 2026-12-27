@@ -5,6 +5,7 @@ import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes 
 import { safeUrl } from './blossom.js';
 import { ENTRY_BYTES, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
+import { openPicture } from './picture.js';
 import { marksOf, wayOf } from './rows.js';
 import { cleanStyle, isColor } from './styles.js';
 import { extractLinks, isTag } from './text.js';
@@ -60,7 +61,7 @@ const row = (id, fields, own = {}) => {
 };
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
-const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool }, {
+const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool, show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: maybe(obj({ state: str(40), at: ts })) }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -93,11 +94,12 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts }) }),
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500), pages: num(200) }),
+  pics: row(like(/^[0-9a-f]{64}(:ich)?$/), { pic: maybe(obj({ data: x => x === '' || openPicture(x) ? x : BAD, at: ts })) }),
   outbox: entry,
   held: obj({ id: hex, conv: hex, event, at: ts, left: list(hex, 100) }, { via }),
 };

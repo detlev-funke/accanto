@@ -99,15 +99,26 @@ export function toast(text, ms = 3200) {
   setTimeout(() => { el.remove(); if (!box.children.length) box.hidePopover(); }, ms);
 }
 
-/** Avatar aus Initialen; Farbe folgt dem Schlüssel. Fremde Profilbilder laden wir nicht (verrät die IP). */
-let tintOf = () => undefined;
+let tintOf = () => undefined, faceOf = () => '';
 /** Selbst gewählte Chatfarben gehen vor, sonst entscheidet der Schlüssel. */
 export const useTints = f => { tintOf = f; };
 export const hueVar = id => ({ '--h': tintOf(id) ?? parseInt(id.slice(0, 6), 16) % 360 });
+/** Woher Profilbilder kommen (faces.js): id → Objekt-URL oder ''. Nie eine Adresse im Netz, das verriete die eigene. */
+export const useFaces = f => { faceOf = f; };
+/** Bilder haben sich geändert: alle gezeigten Kürzel nachziehen */
+export const showFaces = () => { for (const el of document.querySelectorAll('.avatar[data-face]')) paintFace(el); };
+function paintFace(el) {
+  const { face, letters } = el.dataset, url = faceOf(face), img = el.querySelector('img');
+  if ((img?.src ?? '') === url && el.childNodes.length) return;
+  el.replaceChildren(url ? h('img', { src: url, alt: '', draggable: false, onerror: () => el.replaceChildren(letters) }) : letters);
+}
+/** Profilbild oder Anfangsbuchstaben; deren Farbe folgt dem Schlüssel. */
 export function avatar(id, name, { group = false, small = false } = {}) {
   const words = (name || '?').trim().split(/\s+/);
   const initials = ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
-  return h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'aria-hidden': 'true' }, initials);
+  const el = h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'data-face': id, 'data-letters': initials, 'aria-hidden': 'true' });
+  paintFace(el);
+  return el;
 }
 
 const fmt = opts => ts => date(ts, opts);

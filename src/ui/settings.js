@@ -1,8 +1,9 @@
-// Einstellungen: Name, Schlüssel, Galerie, Darstellung, Sprache, Server, Blockierte, Installation, Abmelden.
+// Einstellungen: Name und Bild, Schlüssel, Galerie, Darstellung, Sprache, Server, Blockierte, Installation, Abmelden.
 import { KEEPS } from '../core/messenger.js';
 import { openBackup } from './backup.js';
 import { devicesSection } from './devices.js';
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
+import { myFace } from './faces.js';
 import { t } from './lang.js';
 import { lookName, pickLook } from './look.js';
 import { galleryChanged, guard, langName, live, page, pickLang, section, topBar, unlockGallery } from './parts.js';
@@ -28,10 +29,11 @@ export function render(root, _params, ctx) {
     h('span', { class: 'grow' }, t(q.label), h('span', { class: 'block muted small' }, t(q.hint))),
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(t(e.message))) }), h('span', { class: 'tick' }, icon('check'))));
 
-  const devices = devicesSection(ctx, () => showSecret(m)), keep = keepSection(ctx);
+  const face = myFace(ctx), devices = devicesSection(ctx, () => showSecret(m)), keep = keepSection(ctx);
   const looks = h('span', { class: 'block muted small' }, lookName());
   root.append(topBar(ctx, t('Einstellungen')), page(
-    section(t('Mein Name'), h('p', { class: 'muted small' }, t('Nur deine Kontakte und Gruppen sehen ihn.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save)),
+    section(t('Mein Profil'), h('p', { class: 'muted small' }, t('Deinen Namen sehen nur deine Kontakte und Gruppen. Deine Bilder sieht nur, wem du sie zeigst.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save), face.el,
+      h('div', { class: 'rows' }, toggle('showPic', t('Neue Kontakte sehen meine Bilder'), t('Ausgeschaltet erfahren sie nur, dass es welche gibt, und du gibst sie jedem einzeln frei.')))),
     section(t('Dafür brenne ich'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Ansehen und ergänzen'), h('span', { class: 'block muted small' }, t('Was du gern tust und magst. Deine Kontakte können es sehen.'))), icon('next')))),
     section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Zugang. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
       h('div', { class: 'rows' },
@@ -135,7 +137,7 @@ export function render(root, _params, ctx) {
   if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['account', 'contacts', 'pics'], face.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
   return () => { offs.forEach(off => off && off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
 }
 

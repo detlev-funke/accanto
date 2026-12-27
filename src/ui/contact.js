@@ -1,7 +1,8 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
 import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
-import { avatar, confirmSheet, fmtDay, fmtTime, h, icon, toast } from './dom.js';
+import { confirmSheet, fmtDay, fmtTime, h, icon, toast } from './dom.js';
+import { bigAvatar, faceForRow, faceRows } from './faces.js';
 import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { t, tn } from './lang.js';
@@ -31,7 +32,7 @@ export function render(root, { pubkey }, ctx) {
     const save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
     field.addEventListener('input', () => { save.disabled = field.value.trim() === (contact?.name ?? ''); });
     root.replaceChildren(topBar(ctx, t('Kontakt')), page(
-      h('div', { class: 'person' }, avatar(pubkey, name), h('h2', {}, name),
+      h('div', { class: 'person' }, bigAvatar(ctx, pubkey, name), h('h2', {}, name),
         profile && profile !== name && h('p', { class: 'muted small' }, t('Nennt sich „{name}“', { name: profile })),
         status === 'blocked' ? h('p', { class: 'danger small' }, t('Blockiert – Nachrichten kommen nicht an')) : !status && h('p', { class: 'muted small' }, t('Nicht in deinen Kontakten')),
         status === 'contact' && metLines(m, pubkey).map(line => h('p', { class: 'muted small' }, line)),
@@ -44,6 +45,7 @@ export function render(root, { pubkey }, ctx) {
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },
+        status === 'contact' && [faceForRow(ctx, pubkey, name), faceRows(ctx, pubkey, name)],
         status === 'contact' && muteRow(ctx, pubkey, draw),
         status === 'contact' && liveRow(ctx, pubkey, name),
         status === 'contact' && colorRow(ctx, pubkey, draw),
@@ -60,5 +62,5 @@ export function render(root, { pubkey }, ctx) {
   };
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['contacts', 'groups', 'invites'], () => { if (!typing()) draw(); });
+  return live(ctx, ['contacts', 'groups', 'invites', 'pics'], () => { if (!typing()) draw(); });
 }

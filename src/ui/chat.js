@@ -9,6 +9,7 @@ import { askCall } from './call.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createGhost } from './drafts.js';
+import { createFaceStrip } from './faces.js';
 import { trusted } from './files.js';
 import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
@@ -52,8 +53,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
-  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag);
-  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
+  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), faces = createFaceStrip(ctx, id, tag);
+  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, faces.el, h('div', { class: 'chat-body' }, scroller, down), foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -264,6 +265,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     const { type, message: msg, isNew } = detail;
     if (type === 'moved') { if (detail.from === id) ctx.go(`chat/${detail.to}`, { replace: true }); return; }
     if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
+    if (['pics', 'contacts'].includes(type)) faces.draw();
     if (type === 'message') {
       if (msg.conv !== id) return;
       touch(msg.id);

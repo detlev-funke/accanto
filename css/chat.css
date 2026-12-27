@@ -17,6 +17,11 @@
 .thread-bar .chip { position: relative; } .thread-bar .chip::after { content: ''; position: absolute; inset: -5px 0; }
 .thread-count { font-weight: 400; opacity: .8; font-size: .85em; translate: 0 1px; font-variant-numeric: tabular-nums; }
 
+/* Profilbilder tauschen */
+.face-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; flex: none; padding: 2px 6px 2px 16px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: .9rem; } .face-strip[hidden] { display: none; }
+.face-strip p { flex: 1 1 10em; min-width: 0; padding: 6px 0; overflow-wrap: anywhere; } .face-strip > div { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin-left: auto; } .face-strip .btn { min-height: 44px; padding: 0 12px; } .face-strip .btn.primary { min-height: 36px; margin: 4px; }
+.face-strip.asked { background: var(--brand-soft); }
+
 /* Verlauf */
 .bond { flex: none; padding: 10px 14px 12px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: .9rem; } .bond > * { max-width: var(--col); margin: 0 auto; } .bond p { display: flex; gap: 10px; } .bond p .icon { flex: none; width: 20px; height: 20px; color: var(--brand); }
 .bond-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; } .bond .btn { flex: 1 1 auto; min-height: 44px; } .bond.asked { background: var(--brand-soft); }

@@ -1,5 +1,6 @@
 // Chat-Info: Name, Mitglieder, Übersichten, Threads, Löschen.
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
+import { bigAvatar } from './faces.js';
 import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { num, t } from './lang.js';
@@ -25,7 +26,7 @@ export function render(root, { id }, ctx) {
     const link = (href, name, label, count) => h('a', { class: 'row', href }, icon(name), h('span', { class: 'grow ellipsis' }, label), h('span', { class: 'muted' }, num(count)));
 
     root.replaceChildren(topBar(ctx, t('Info')), page(
-      h('div', { class: 'person' }, avatar(id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder'))),
+      h('div', { class: 'person' }, bigAvatar(ctx, id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder'))),
       conv.group && rename(conv),
       !conv.group && !notes && loves(ctx, id, conv.name, { state, few: 5 }),
       h('div', { class: 'rows' },
@@ -56,5 +57,5 @@ export function render(root, { id }, ctx) {
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['conversations', 'contacts'], () => { if (!typing()) draw(); }, 200);
+  return live(ctx, ['conversations', 'contacts', 'pics'], () => { if (!typing()) draw(); }, 200);
 }

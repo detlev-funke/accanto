@@ -4,6 +4,7 @@ import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
 import { h, toast } from './dom.js';
+import { startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
 import { startNotices } from './notices.js';
@@ -128,7 +129,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startTints(ctx.m); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
+  startTints(ctx.m); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
