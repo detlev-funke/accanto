@@ -149,9 +149,9 @@ export class Sync {
     if (!count(x.i, MAX_PARTS) || !count(x.of, MAX_PARTS) || x.i >= x.of || gap.got.includes(part) || this.#parts.has(part)) return;
     this.#parts.add(part); this.#busy++;
     // Nicht in der Empfangsschlange: Eine große Datei soll neue Nachrichten nicht aufhalten
-    this.#fetch(x, gap, part, from).catch(async e => { console.warn('Abgleich', e.message); if (!this.#closed) await this.#note('fehler', from); }).finally(() => { this.#parts.delete(part); this.#busy--; });
+    this.#collect(x, gap, part, from).catch(async e => { console.warn('Abgleich', e.message); if (!this.#closed) await this.#note('fehler', from); }).finally(() => { this.#parts.delete(part); this.#busy--; });
   }
-  async #fetch(x, gap, part, from) {
+  async #collect(x, gap, part, from) {
     let raw;
     for (let tries = 0; ; tries++) try { raw = await this.#open(x.pack); break; } catch (e) { if (this.#closed || tries >= 4 || !e.passing) throw e; await new Promise(r => this.host.later(r, 3000 * 2 ** tries)); }
     let news = 0, at = 0;

@@ -8,7 +8,7 @@ Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, a
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 Video- und Sprachanrufe mit Kontakten und in Gruppen bis fünf Personen, direkt von Gerät zu Gerät, auf Wunsch mit Latenz, Datenraten und Datenmenge ·
 Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
-auf Wunsch mehrere Geräte mit einem Konto (Kontakte, Gruppen, To-dos, Tagebuch und Notizen gleichen sich verschlüsselt ab).
+auf Wunsch mehrere Geräte mit einem Schlüssel (Kontakte, Gruppen, To-dos, Tagebuch und Notizen gleichen sich verschlüsselt ab).
 
 **Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.
 **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
@@ -37,7 +37,7 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 |---|---|
 | Empfangene Bilder in die Galerie | Chrome/Edge (Android, Desktop): automatisch in einen einmal gewählten Ordner. iPhone und Firefox: einzeln über „Sichern“ – Browser dürfen dort nicht selbst in die Fotos schreiben. |
 | Bluetooth | Nur in der Android-App: Browser können Bluetooth-Geräte nur suchen, nicht selbst gefunden werden. |
-| Mehrere Geräte | Muss in den Einstellungen eingeschaltet werden, vorher bleibt alles Eigene auf dem Gerät. Verlauf kommt nur so weit zurück, wie die Server ihn aufheben. Was auf einem Gerät gelesen ist, gilt auf allen. |
+| Mehrere Geräte | Muss in den Einstellungen eingeschaltet werden, vorher bleibt alles Eigene auf dem Gerät. Server heben Nachrichten nur eine Weile auf (Vorgabe zwei Wochen, einstellbar). War ein Gerät länger aus, holt es sich das Fehlende von einem anderen eigenen Gerät, sobald dort Accanto läuft. Was auf einem Gerät gelesen ist, gilt auf allen. |
 | Benachrichtigungen | Nur solange die App offen ist (Zähler). Die Android-App meldet Nachrichten auch im Hintergrund. |
 | Anrufe | Gehen direkt von Gerät zu Gerät, in Gruppen mit höchstens fünf Personen, jede mit jeder verbunden: Das eigene Bild geht dann mehrfach hinaus. Lassen die Netze das nicht zu, braucht es einen eigenen TURN-Server (Einstellungen). Klingeln kann es nur, solange die App offen ist, in der Android-App auch im Hintergrund. |
 | Löschen/Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
