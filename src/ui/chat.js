@@ -9,7 +9,7 @@ import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createGhost } from './drafts.js';
 import { trusted } from './files.js';
-import { pickGame } from './game.js';
+import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
@@ -50,8 +50,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
-  const bond = createBond(ctx, id, tag);
-  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
+  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag);
+  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, h('div', { class: 'chat-body' }, scroller, down), foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -126,6 +126,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     const top = scroller.getBoundingClientRect().top;
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
   }
+  const play = () => pickGame(m, id, () => { toBottom(); schedule(); });
   /** Am Lagerfeuer kennengelernt: womit man anfangen könnte */
   const topics = texts => texts.map(interestName).join(', ');
   const sparkHint = spark => spark && [h('p', {}, t('Ihr habt euch am Lagerfeuer gefunden.'), spark.warm?.length > 0 && ` ${t('Das mögt ihr beide: {topics}.', { topics: topics(spark.warm) })}`),
@@ -134,6 +135,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Hier kannst du dir selbst etwas merken. Es bleibt auf diesem Gerät.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
         sparkHint(m.contact(conv.id)?.spark),
         !notes && !conv.group && conv.accepted && starters(m, conv, text => composer?.suggest(text)),
+        m.isContact(id) && h('button', { type: 'button', class: 'btn', onclick: play }, icon('game'), t('Zusammen spielen')),
         conv.waiting && h('p', {}, t('{name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.', { name: conv.name }))]);
 
   let size = '';
@@ -209,10 +211,10 @@ export function render(root, { id, tag, msgId }, ctx) {
       iconBtn('search', t('In diesem Chat suchen'), () => search.open()),
       iconBtn('more', t('Mehr'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
+        m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: play },
         !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('Dafür brennt {name}', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
         { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },
-        m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: () => pickGame(m, id, () => { toBottom(); schedule(); }) },
       ], { title: conv.name })));
   }
   function showThreads() {
@@ -263,13 +265,14 @@ export function render(root, { id, tag, msgId }, ctx) {
       for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
-      schedule();
+      schedule(); if (msg.type === 'game') strip.draw();
+    } else if (type === 'field') { if (m.message(detail.id)?.conv === id) { touch(detail.id); strip.draw(); schedule(); }
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
     } else if (type === 'draft') ghost.draw();
     else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
-      if (type !== 'conversations') { epoch++; composer?.refresh(); schedule(); } // Namen und Vertrauen können sich geändert haben
+      if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Namen und Vertrauen können sich geändert haben
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
   const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg) fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder

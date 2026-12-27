@@ -6,7 +6,7 @@ Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 **Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
 Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, auf dem Gerät erkannt), Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
-Schach, Dame, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
+Pong, Schach, Dame, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
 auf Wunsch mehrere Geräte mit einem Konto (Kontakte, Gruppen, To-dos, Tagebuch und Notizen gleichen sich verschlüsselt ab).
 
 **Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.

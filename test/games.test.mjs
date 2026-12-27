@@ -6,7 +6,7 @@ import { GAMES } from '../src/games/index.js';
 import { fromFen, index } from '../src/games/chess.js';
 import * as sea from '../src/games/ships.js';
 
-const { ttt, dame, chess, ships } = GAMES;
+const { ttt, dame, chess, ships } = GAMES; // Pong ist in Echtzeit, siehe pong.test.mjs
 const random = (seed = 7) => () => (seed = seed * 48271 % 2147483647) / 2147483647;
 const freeze = x => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze); } return x; };
 /** Spielt abwechselnd; jeder Zug muss gelten, und kein Zustand darf sich nachträglich ändern. */
@@ -20,7 +20,7 @@ const JUNK = [undefined, null, 0, 4, NaN, true, {}, [], ['0'], ['e2e4'], new Str
 const refuses = (game, state) => { const legal = game.moves(state, state.turn); for (const m of JUNK) if (!legal.includes(m) || game === ships) for (const p of [0, 1, 2, '0', null, undefined]) assert.equal(game.play(freeze(state), p, m), null); };
 
 test('Alle: gleiche Form, Müll ergibt null, nur wer dran ist, darf', () => {
-  for (const [id, game] of Object.entries(GAMES)) {
+  for (const [id, game] of Object.entries(GAMES)) if (!game.live) {
     const s = game.start();
     assert.equal(game.id, id); assert.ok(game.title); assert.equal(s.turn, 0); assert.equal(s.over, null); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); assert.deepEqual(game.moves(s, 1), []);
     if (id === 'ttt') assert.equal(game.play(s, 0, 4), null, 'Zahl statt String');

@@ -120,9 +120,19 @@ export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 6
 /** Wie steht es in der Partie? */
 export function gameStatus(m, g) {
   const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
+  if (g.engine.live) return liveStatus(m, g, other);
   if (g.over) return g.over.winner === null ? t('Unentschieden') : g.over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name: other });
   if (g.state.phase === 'zeig') return t('Letzter Abgleich läuft');
   return g.turn ? t('Du bist dran') : t('{name} ist dran', { name: other });
+}
+
+/** Punktestand aus Sicht eines Spielers */
+export const points = (score, player) => `${score[player]}\u2009:\u2009${score[1 - player]}`;
+function liveStatus(m, g, name) {
+  const { over, state: { score } } = g, stand = text => over.score ? `${text} · ${points(over.score, over.winner)}` : text;
+  if (over) return over.winner === null ? t(over.reason) : stand(over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name }));
+  if (score) return g.turn ? t('{name} meldet {score}. Stimmt das?', { name, score: points(score, 1 - g.me) }) : t('{name} muss {score} noch bestätigen', { name, score: points(score, g.me) });
+  return m.awaits(g.id) ? t('{name} ist auf dem Spielfeld', { name }) : t('Noch nicht gespielt');
 }
 
 /** Textzeile für eine Nachricht (Liste, Benachrichtigung). n: wie viele Bilder zusammen verschickt wurden */

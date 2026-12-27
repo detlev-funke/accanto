@@ -22,7 +22,7 @@ export function render(root, _params, ctx) {
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
-      h('nav', { class: 'shelf own', 'aria-label': t('Für mich und euch') }, h('a', { href: '#/favorites' }, icon('star'), h('span', {}, t('Dafür brennen wir'))), h('a', { href: '#/todos' }, icon('diary'), h('span', {}, t('Für mich')))),
+      h('nav', { class: 'shelf own', 'aria-label': t('Für mich und euch') }, h('a', { href: '#/favorites' }, icon('star'), h('span', {}, t('Dafür brennen wir'))), h('a', { href: '#/todos' }, icon('diary'), h('span', {}, t('Für mich'))), h('a', { href: '#/games' }, icon('game'), h('span', {}, t('Spiele')))),
       notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
       { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }, { icon: 'game', label: t('Spielen'), run: () => go('games') }]) }, icon('plus')));
@@ -69,7 +69,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); };
 
-  const offs = [live(ctx, ['conversations', 'contacts', 'typing'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
+  const offs = [live(ctx, ['conversations', 'contacts', 'typing', 'field'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();
