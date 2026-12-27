@@ -12,7 +12,7 @@ export function render(root, { id: wanted }, ctx) {
   const { m } = ctx;
   const field = h('input', { class: 'input', maxLength: TODO_MAX, autocomplete: 'off', enterkeyhint: 'done', placeholder: t('Was ist zu tun?'), 'aria-label': t('Neues To-do') });
   const add = h('form', { class: 'inline', onsubmit: guard(async () => { await m.addTodo({ text: field.value }); field.value = ''; draw(); field.focus(); }) }, field, h('button', { class: 'btn', 'aria-label': t('Hinzufügen') }, icon('plus')));
-  const list = h('ul', { class: 'todos' }), done = h('ul', { class: 'todos' }), none = h('div', { class: 'empty' }, h('p', {}, t('Nichts offen. Aus jeder Nachricht kannst du ein To-do machen: lange drücken und „Als To-do merken“.')), onlyMe());
+  const list = h('ul', { class: 'todos' }), done = h('ul', { class: 'todos' }), none = h('div', { class: 'empty' }, h('p', {}, t('Nichts offen. Aus jeder Nachricht kannst du ein To-do machen: lange drücken und „Als To-do merken“.')), onlyMe(m));
   const count = h('span', { class: 'grow' }), clear = h('button', { type: 'button', class: 'btn wide danger', onclick: guard(async () => { if (await confirmSheet({ title: t('Alle erledigten To-dos löschen?'), ok: t('Löschen'), danger: true })) await m.clearDone(); }) }, t('Erledigte löschen'));
   const fold = h('details', { class: 'topic', open: open ||= m.todos().some(x => x.id === wanted && x.done), ontoggle: () => { open = fold.open; if (open) draw(); } }, h('summary', {}, count, icon('down')), done, clear);
   let stop = [];

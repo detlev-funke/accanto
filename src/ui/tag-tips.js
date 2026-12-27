@@ -1,0 +1,61 @@
+// Hashtags vorschlagen, während im Eingabefeld „#…“ entsteht. Die Auswahl steht als Leiste über dem Feld.
+import { cleanTag, extractTags, normalize } from '../core/text.js';
+import { h, icon } from './dom.js';
+import { t, tn } from './lang.js';
+
+const MOST = 12;
+/** Steht der Cursor am Ende eines angefangenen Hashtags? → { from, to, word } */
+export function tagAt(text, caret) {
+  const m = /(?:^|[\s(])#([\p{L}\p{M}\p{N}_-]*)$/u.exec(text.slice(0, caret));
+  return m && !/^[\p{L}\p{M}\p{N}_-]/u.test(text.slice(caret)) ? { from: caret - m[1].length - 1, to: caret, word: m[1] } : null;
+}
+/** Wortanfänge vor Treffern mittendrin, sonst bleibt die Reihenfolge. */
+export function pickTags(all, word, skip = []) {
+  const q = normalize(cleanTag(word)), hits = all.filter(x => x !== cleanTag(word) && !skip.includes(x) && normalize(x).includes(q));
+  return [...hits.filter(x => normalize(x).startsWith(q)), ...hits.filter(x => !normalize(x).startsWith(q))].slice(0, MOST);
+}
+
+/** load() → alle Hashtags, die passendsten zuerst; own: der Thread, in dem geschrieben wird; changed(): Text wurde ergänzt */
+export function createTagTips({ field, load, own, changed }) {
+  const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': t('Hashtags zur Auswahl'), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
+  let all = null, at = null, shown = [], now = -1, shut = null;
+  field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', list.id);
+  function mark(i) {
+    now = i;
+    [...list.children].forEach((x, n) => x.setAttribute('aria-selected', String(n === i)));
+    if (i < 0) return field.removeAttribute('aria-activedescendant');
+    field.setAttribute('aria-activedescendant', list.children[i].id); list.children[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function hide() { if (list.hidden) return; list.hidden = true; shown = []; said.textContent = ''; mark(-1); }
+  function take(tag) {
+    const space = /^\s/.test(field.value.slice(at.to)) ? '' : ' ';
+    field.setRangeText(`#${tag}${space}`, at.from, at.to, 'end');
+    if (!space) field.setSelectionRange(field.selectionEnd + 1, field.selectionEnd + 1);
+    hide(); field.focus(); changed();
+  }
+  function draw() {
+    at = document.activeElement === field && field.selectionStart === field.selectionEnd ? tagAt(field.value, field.selectionStart) : null;
+    if (!at) { all = null; shut = null; return hide(); }
+    if (shut === at.from) return hide();
+    if (!all) { const mine = all = []; load().then(tags => { if (all === mine) { all = tags; if (all.length) draw(); } }, () => {}); return; } // je Hashtag einmal frisch
+    const rest = field.value.slice(0, at.from) + field.value.slice(at.to), next = pickTags(all, at.word, [...extractTags(rest), ...own ? [own] : []]);
+    if (!next.length) return hide();
+    if (next.join() === shown.join() && !list.hidden) return;
+    shown = next; list.hidden = false;
+    list.replaceChildren(...shown.map((tag, i) => h('button', { type: 'button', role: 'option', id: `${list.id}-${i}`, class: 'chip thread', tabIndex: -1, 'aria-selected': 'false', onpointerdown: e => e.preventDefault(), onclick: () => take(tag) }, icon('hash'), h('span', { class: 'ellipsis' }, tag))));
+    list.scrollLeft = 0; mark(-1); said.textContent = tn(shown.length, '{n} Hashtag zur Auswahl', '{n} Hashtags zur Auswahl');
+  }
+  /** true: Die Taste galt den Vorschlägen. */
+  function key(e) {
+    if (list.hidden || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) mark(now < 0 ? (step > 0 ? 0 : shown.length - 1) : (now + step + shown.length) % shown.length);
+    else if (e.key === 'Escape') { shut = at.from; hide(); }
+    else if (e.key === 'Tab' && !e.shiftKey || e.key === 'Enter' && now >= 0) take(shown[Math.max(now, 0)]);
+    else return false;
+    e.preventDefault(); return true;
+  }
+  const watch = () => { if (document.activeElement === field || !list.hidden) draw(); };
+  document.addEventListener('selectionchange', watch); field.addEventListener('blur', hide);
+  return { el: [list, said], draw, key, hide, destroy: () => document.removeEventListener('selectionchange', watch) };
+}

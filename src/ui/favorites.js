@@ -2,7 +2,7 @@
 // Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
 import { guess, suggest, toInterest } from '../core/interests.js';
 import { normalize, words } from '../core/text.js';
-import { confirmSheet, h, icon, sheet, toast } from './dom.js';
+import { avatar, confirmSheet, h, icon, sheet, toast } from './dom.js';
 import { t, tk, tn } from './lang.js';
 import { catalog, interestName, languages, storedInterest } from './names.js';
 import { guard, live, page, section, topBar } from './parts.js';
@@ -35,17 +35,19 @@ export function render(root, _params, ctx) {
   }
   drawOpen();
 
-  root.append(topBar(ctx, t('Dafür brenne ich')), page(
+  const others = theirs(ctx), own = h('div', { class: 'stack lists' },
     mine.el,
     h('div', { class: 'who-sees' }, h('p', { class: 'secret-note' }, icon('user'), secret),
       h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Kategorien allen in der Nähe zeigen'), h('span', { class: 'block muted small' }, t('Zum Beispiel „Schach“ statt „Spiele und Rätsel“, schon vor dem Zuwinken. Selbst geschriebene Kategorien sieht nur, wer dieselbe hat.'))), open)),
-    pickers.map(p => p.el)));
-  const off = [live(ctx, ['settings'], () => { refresh(); drawOpen(); }), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
+    pickers.map(p => p.el));
+  const both = twoTabs([[t('Ich'), own], [t('Meine Kontakte'), others.el]]);
+  root.append(topBar(ctx, t('Dafür brennen wir')), both.bar, page(own, others.el));
+  const off = [live(ctx, ['contacts', 'favorites'], others.draw), live(ctx, ['settings'], () => { refresh(); drawOpen(); }), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
 }
 
 /** Vorlieben mit Kategorien zum Filtern. pick(f): antippen erlaubt. view.only: gewählte Kategorie */
-export function favoriteList(m, source, pick) {
+export function favoriteList(m, source, pick, shared) {
   const view = { only: null }; let many = FEW;
   const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Kategorien') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { many += MORE; draw(); } });
   const search = h('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: t('In der Liste suchen'), 'aria-label': t('In der Liste suchen'), oninput: () => { many = FEW; draw(); } });
@@ -54,17 +56,35 @@ export function favoriteList(m, source, pick) {
   function draw() {
     const items = source(), topics = m.topics(items);
     if (!topics.some(x => x.id === view.only)) view.only = null;
-    const terms = words(search.value), has = f => { const s = normalize(`${f.title} ${f.why ?? ''} ${interestName(f.topic)}`); return terms.every(x => s.includes(x)); };
+    const terms = words(search.value), has = f => { const s = normalize(`${f.title} ${f.why ?? ''} ${interestName(f.topic)} ${f.who ?? ''}`); return terms.every(x => s.includes(x)); };
     const seen = items.filter(f => (!view.only || f.topic.id === view.only) && has(f));
     search.hidden = items.length <= FEW && !search.value;
     filters.hidden = topics.length < 2;
     filters.replaceChildren(chip(null, t('Alle'), items.length), ...topics.map(x => chip(x.id, interestName(x), x.n)));
     list.replaceChildren(...seen.slice(0, many).map(f => h('li', {}, h(pick ? 'button' : 'div', { ...(pick && { type: 'button', onclick: () => pick(f) }), class: 'favorite' },
-      h('span', { class: 'favorite-title' }, f.title), h('span', { class: 'favorite-topic' }, interestName(f.topic)), f.why && h('span', { class: 'favorite-why' }, f.why)))));
+      h('span', { class: 'favorite-title' }, f.title), h('span', { class: 'favorite-topic' }, shared?.(f) && icon('star', t('Das mögt ihr beide')), interestName(f.topic)), f.why && h('span', { class: 'favorite-why' }, f.why), f.who && h('span', { class: 'favorite-who' }, avatar(f.pubkey, f.who, { small: true }), h('span', { class: 'ellipsis' }, f.who))))));
     none.hidden = seen.length > 0 || !items.length; more.hidden = seen.length <= many; more.textContent = seen.length - many > MORE ? t('{n} weitere zeigen (von {all})', { n: MORE, all: seen.length }) : t('Noch {n} zeigen', { n: seen.length - many });
   }
   draw();
   return Object.assign(view, { draw, el: h('div', { class: 'stack' }, search, filters, list, none, more) });
+}
+/** Was die Kontakte mögen, alles zusammen: zuerst, was uns verbindet */
+function theirs(ctx) {
+  const { m, go } = ctx, none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, t('Sobald deine Kontakte etwas eintragen, steht es hier.')));
+  const mine = () => new Set(m.topics().map(x => x.id));
+  const all = () => { const own = mine(); return m.contacts().flatMap(({ id }) => m.theirFavorites(id).map(f => ({ ...f, pubkey: id, who: m.displayName(id) }))).sort((a, b) => own.has(b.topic.id) - own.has(a.topic.id)); };
+  const list = favoriteList(m, all, f => go(`contact/${f.pubkey}`), f => mine().has(f.topic.id)), draw = () => { list.draw(); none.hidden = all().length > 0; };
+  draw();
+  return { draw, el: h('section', { class: 'stack' }, none, list.el) };
+}
+/** [[Titel, Inhalt], …], einer sichtbar */
+let lastTab = 0;
+function twoTabs(tabs) {
+  const show = i => { lastTab = i; tabs.forEach(([, el], n) => { el.hidden = n !== i; buttons[n].setAttribute('aria-selected', String(n === i)); buttons[n].tabIndex = n === i ? 0 : -1; }); };
+  const buttons = tabs.map(([label], i) => h('button', { type: 'button', role: 'tab', onclick: () => show(i) }, h('span', { class: 'ellipsis' }, label)));
+  const bar = h('div', { class: 'tabs two', role: 'tablist', 'aria-label': t('Dafür brennen wir'), onkeydown: e => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { show((lastTab + step + tabs.length) % tabs.length); buttons[lastTab].focus(); } } }, buttons);
+  show(lastTab);
+  return { bar };
 }
 function collection(m) {
   const none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, h('strong', { class: 'block' }, t('Wofür brennst du?')), t('Klettern, ein Buch, ein Ort, Kochen für Freunde: Schreib es auf, wenn dir etwas einfällt, und such dir eine Kategorie dazu aus.')));

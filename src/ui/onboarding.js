@@ -41,13 +41,15 @@ function importKey(m) {
         if (!m.me.name) askName(m);
       } catch (err) { error.textContent = t(err.message); submit.disabled = false; submit.textContent = t('Anmelden'); }
     },
-  }, h('p', { class: 'muted' }, t('Du findest den geheimen Schlüssel auf deinem anderen Gerät in den Einstellungen. Name, Kontakte und Gruppen kommen damit von selbst.')),
+  }, h('p', { class: 'muted' }, t('Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.')),
   h('label', { class: 'field' }, h('span', {}, t('Geheimer Schlüssel')), key), error, submit), { title: t('Mit Schlüssel anmelden') });
 }
 
 function askName(m) {
   const name = h('input', { class: 'input', required: true, maxLength: 60, autocomplete: 'nickname' });
   const s = sheet(h('form', { class: 'stack', onsubmit: guard(async () => { if (name.value.trim()) { await m.setName(name.value); s.close(); } }) },
-    h('p', { class: 'muted' }, t('Zu diesem Schlüssel liegt noch kein Accanto-Konto auf den Servern. Du fängst also neu an.')),
-    h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name), h('button', { class: 'btn primary wide' }, t('Fertig'))), { title: t('Wie heißt du?') });
+    h('p', { class: 'muted' }, t('Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.')),
+    h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name), h('button', { class: 'btn primary wide' }, t('Fertig'))), { title: t('Wie heißt du?'), onclose: () => m.removeEventListener('change', came) });
+  const came = ({ detail }) => { if (detail.type === 'account' && m.me?.name) s.close(); }; // das andere Gerät hat inzwischen geliefert
+  m.addEventListener('change', came);
 }

@@ -21,7 +21,8 @@ export function render(root, _params, ctx) {
       iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
-        .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label)), h('a', { href: '#/todos' }, icon('diary'), t('Für mich'))),
+        .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
+      h('nav', { class: 'shelf own', 'aria-label': t('Für mich und euch') }, h('a', { href: '#/favorites' }, icon('star'), h('span', {}, t('Dafür brennen wir'))), h('a', { href: '#/todos' }, icon('diary'), h('span', {}, t('Für mich')))),
       notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
       { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }, { icon: 'game', label: t('Spielen'), run: () => go('games') }]) }, icon('plus')));

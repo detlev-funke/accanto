@@ -1,6 +1,7 @@
 // „Über Accanto“ und Datenschutz. Jede Aussage hier ist am Code belegt; Fundstellen stehen in docs/ARCHITEKTUR.md unter „Datenschutzseite“.
 import { h, icon, sheet, toast } from './dom.js';
 import { date, t } from './lang.js';
+import { dataMap } from './data-map.js';
 import { logo, page, section, topBar } from './parts.js';
 
 /** App: Fassung der Hülle. Browser: wann die geladene Seite veröffentlicht wurde; sagt der Server es nicht, nennt der Browser die Ladezeit, dann lieber nichts. */
@@ -33,15 +34,36 @@ export function render(root, _params, ctx) {
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
 }
 
-export function renderPrivacy(root, _params, ctx) { root.append(topBar(ctx, t('Datenschutz')), page(privacy(ctx.platform))); }
+export function renderPrivacy(root, { at }, ctx) {
+  root.append(topBar(ctx, t('Datenschutz')), page(privacy(ctx.platform, ctx.m.devices)));
+  if (at) requestAnimationFrame(() => root.querySelector('.data-map')?.closest('section').scrollIntoView());
+}
 /** Vor der Anmeldung gibt es keine Bildschirme, deshalb als Blatt. */
 export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' }, privacy(platform)), { title: t('Datenschutz') });
 
 /** Bluetooth und Galerie gibt es so nur in der App; der Browser bekommt dafür, was für ihn gilt. */
-function privacy({ native }) {
+function privacy({ native }, devices) {
   const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
   return [
     part(t('Kurz gesagt'), t('Lesen kannst deine Nachrichten nur du und wem du schreibst. Accanto fragt weder nach Telefonnummer noch nach E-Mail-Adresse, zeigt keine Werbung und wertet nicht aus, was du tust.')),
+    section(t('So reisen deine Daten'), dataMap(devices), native && h('p', {}, t('Seid ihr in Bluetooth-Reichweite, gehen dieselben verschlüsselten Umschläge direkt von Handy zu Handy.'))),
+    section(t('So wird verschlüsselt'), h('ol', { class: 'steps' }, [
+      t('Jeder Chat und jede Gruppe hat einen eigenen Schlüssel. Er entsteht, wenn ihr euch verbindet, und kein Server bekommt ihn zu sehen.'),
+      t('Dein Gerät unterschreibt jede Nachricht, verschlüsselt sie mit diesem Schlüssel und steckt sie in einen Umschlag. Als Absender steht darauf ein Schlüssel, den es nur für diesen einen Umschlag gibt.'),
+      t('Jedes Bild und jede Datei bekommt einen eigenen Schlüssel. Er reist im Umschlag mit, die verschlüsselte Datei liegt getrennt davon.'),
+      t('Deine Ablage für weitere Geräte verschlüsselt ein Schlüssel, der sich nur aus deinem geheimen Schlüssel berechnen lässt.')].map(x => h('li', {}, x))),
+    h('details', { class: 'topic exact' }, h('summary', {}, h('span', { class: 'grow' }, t('Ganz genau')), icon('down')), h('ul', {}, [
+      t('Umschläge: NIP-44, also ChaCha20 mit HMAC-SHA256. Die Uhrzeit darauf liegt zufällig bis zu zwei Tage zurück.'),
+      t('Unterschrift: Schnorr auf secp256k1, erst nach dem Öffnen des Umschlags zu sehen.'),
+      t('Dateien: AES-256-GCM.'),
+      t('Ablage: jeder Eintrag für sich mit NIP-44. Die Server sehen, wie viele es sind und wann sich einer ändert, aber nicht, was darin steht oder wie er heißt.'),
+      t('Sicherung: AES-256-GCM, der Schlüssel entsteht aus dem Kennwort mit PBKDF2 und einer Million Runden.'),
+      t('Der Schlüssel eines Chats bleibt gleich, bis ihr euch neu verbindet. Wer ihn in die Hände bekäme, könnte auch ältere Umschläge öffnen.')].map(x => h('li', {}, x))))),
+    part(t('Mehrere Geräte'),
+      t('Ausgeschaltet bleiben Kontakte, Gruppen, Listen, To-dos, Tagebuch und Notizen auf diesem Gerät. Geht es verloren, bekommst du sie nur aus einer Sicherung wieder. Die Umschläge deiner Chats laufen trotzdem über die Server, sonst kämen sie nicht an.'),
+      t('Eingeschaltet legt dein Gerät all das Eintrag für Eintrag verschlüsselt auf deine Server. Einem neuen Gerät gibst du deinen geheimen Schlüssel, damit holt und öffnet es die Einträge und deine Chats. Der geheime Schlüssel selbst geht nie auf einen Server.'),
+      t('War ein Gerät lange aus, auch über Monate, holt es beim nächsten Start nach, was auf den Servern liegt. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
+      t('Schaltest du es wieder aus, löscht Accanto die Ablage von den Servern. Dort bleibt nur ein verschlüsselter Hinweis für deine anderen Geräte. Umschläge mit früheren Notizen an dich kann Accanto nicht zurückholen, sie bleiben verschlossen liegen, bis der Betreiber aufräumt.')),
     part(t('Auf deinem Gerät'),
       !native || native.safe.failed ? t('Dein Schlüssel, deine Kontakte und dein Verlauf liegen auf diesem Gerät. Accanto verschlüsselt sie dort nicht noch einmal, sie sind so gut geschützt wie das Gerät selbst.')
         : t('Dein geheimer Schlüssel und die Schlüssel deiner Chats liegen verschlossen auf diesem Gerät. Öffnen kann sie nur Accanto mithilfe des Schlüsselbunds deines Handys.'),
@@ -53,7 +75,7 @@ function privacy({ native }) {
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),
     part(t('Auf den Servern'),
-      t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Auch deine Kontakte, Gruppen, To-dos und dein Tagebuch liegen dort, verschlüsselt, damit du sie auf einem neuen Gerät wiederbekommst.'),
+      t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Deine eigenen Dinge wie Kontakte, To-dos und Tagebuch liegen dort nur, wenn du „Mehrere Geräte“ einschaltest.'),
       t('Bilder, Aufnahmen und Dateien verschlüsselt dein Gerät, bevor sie auf einen Datei-Server gehen.'),
       t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern. Wie lange sie etwas aufheben, entscheiden ihre Betreiber.'),
       t('Schaltest du bei einem Kontakt „Live mittippen“ ein, sieht diese Person schon beim Schreiben, was du tippst. Auch das ist verschlüsselt, und Accanto hebt es nicht auf.'),

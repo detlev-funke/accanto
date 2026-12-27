@@ -11,7 +11,7 @@ import org.json.JSONObject;
 /** Das wenige, was die Hülle auch ohne Seite wissen muss: hell oder dunkel, ihre Texte in der gewählten Sprache und ob jemand auf „Stopp“ getippt hat. */
 final class Memo {
   private static final String LOOK = "ansicht", STOPPED = "gestoppt";
-  static final String[] WORDS = {"title", "text", "stop", "messages", "background"};
+  static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "background"};
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("huelle", Context.MODE_PRIVATE); }
 

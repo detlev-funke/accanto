@@ -1928,6 +1928,16 @@ export class Messenger extends EventTarget {
   }
 
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
+  /** Hashtags zum Vorschlagen: erst die dieses Gesprächs, dann die aus anderen; viel benutzt zählt, verblasst aber mit den Tagen. */
+  async usedTags(conv) {
+    const rank = list => {
+      const tags = new Map(), now = nostr.now();
+      for (const m of list) if (!m.gone && !m.deleted) for (const tag of m.tags ?? []) { const e = tags.get(tag) ?? { n: 0, ts: 0 }; e.n++; e.ts = Math.max(e.ts, m.ts); tags.set(tag, e); }
+      const weight = ({ n, ts }) => n / (1 + Math.max(0, now - ts) / DAY);
+      return [...tags].sort((a, b) => weight(b[1]) - weight(a[1]) || (a[0] < b[0] ? -1 : 1)).map(([tag]) => tag);
+    };
+    return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);
+  }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
   async search(query, { conv, limit = 200 } = {}) {

@@ -56,7 +56,7 @@ const ROUTES = [
   [/^settings$/, settings, []],
   [/^about$/, about, []],
   [/^feedback$/, feedback, []],
-  [/^privacy$/, { render: about.renderPrivacy }, []],
+  [/^privacy(?:\/(geraete))?$/, { render: about.renderPrivacy }, ['at']],
   [/^intro$/, intro, []],
 ];
 
