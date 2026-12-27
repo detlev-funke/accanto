@@ -1,0 +1,26 @@
+/* Technikdetails (src/ui/tech.js). Kästen und Linien der Schaubilder stehen in intro.css. */
+.jumps ol { margin: 0; padding: 0; list-style: none; counter-reset: kapitel; } .jumps li { counter-increment: kapitel; } .jumps li + li { border-top: 1px solid var(--line); }
+.jumps button { display: grid; grid-template-columns: 28px 1fr; align-items: center; width: 100%; min-height: 44px; padding: 6px 0; text-align: start; color: var(--link); } .jumps button::before { content: counter(kapitel); color: var(--muted); font-size: .9rem; }
+.chapter { scroll-margin-top: 8px; overflow-wrap: break-word; hyphens: auto; } .chapter > h2 { font-size: 1.35rem; text-wrap: balance; outline: none; } .chapter > h2:focus-visible { outline: 2px solid var(--brand); }
+.page section > h3, .privacy-sheet section > h3 { margin-top: 8px; }
+.chapter > .data-map { margin: 6px 0 4px; }
+.facts { margin: 0; padding: 0 0 0 20px; display: grid; gap: 10px; }
+.map-pair.three { grid-template-columns: repeat(3, 1fr); } .map-pair.three h3 { align-items: center; text-align: center; font-size: .92rem; }
+.map-box > .map-box { margin-top: 4px; }
+.map-aside { margin: 16px 0 8px; }
+
+/* Vom geheimen Schlüssel abgeleitete */
+.branches { list-style: none; margin: 0 0 0 24px; padding: 14px 0 0; display: grid; gap: 12px; }
+.branches li { position: relative; display: grid; gap: 2px; padding: 0 0 0 28px; } .branches li > span { color: var(--muted); font-size: .92rem; }
+.branches li::before { content: ''; position: absolute; left: 0; top: -28px; bottom: calc(100% - 12px); width: 18px; border: solid var(--brand); border-width: 0 0 2.5px 2.5px; border-radius: 0 0 0 10px; }
+.branches li:first-child::before { top: -14px; }
+.branches li:not(:last-child)::after { content: ''; position: absolute; left: 0; top: -14px; bottom: 0; border-left: 2.5px solid var(--brand); }
+
+/* Ablauf: ein Punkt je Schritt, die andere Seite in der zweiten Farbe */
+.course { list-style: none; margin: 0; padding: 0; } .course li { position: relative; display: grid; gap: 2px; padding: 0 0 18px 30px; } .course li:last-child { padding-bottom: 0; } .course li > span { color: var(--muted); }
+.course li::before { content: ''; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--brand); z-index: 1; } .course li.other::before { background: var(--thread); }
+.course li:not(:last-child)::after { content: ''; position: absolute; left: 9.5px; top: 14px; bottom: -8px; border-left: 2px solid var(--line); }
+.course li.other strong { color: var(--thread); }
+
+.outcome { width: 100%; border-collapse: collapse; margin-top: 8px; } .outcome caption { text-align: start; padding-bottom: 6px; } .outcome tr { border-top: 1px solid var(--line); }
+.outcome th, .outcome td { text-align: start; vertical-align: top; padding: 10px 0; } .outcome th { width: 40%; padding-inline-end: 14px; font-weight: 600; } .outcome td { color: var(--muted); }
