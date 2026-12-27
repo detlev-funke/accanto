@@ -24,6 +24,12 @@ jobs:
         run: ios/test.sh
       - name: Bauen
         run: ACCANTO_OUT="$RUNNER_TEMP/bau" ios/build.sh
+      - name: Datei für echte iPhones
+        run: ACCANTO_OUT="$RUNNER_TEMP/datei" ios/build.sh datei
+      - uses: actions/upload-artifact@v7
+        with:
+          name: accanto-iphone-ohne-signatur
+          path: ${{ runner.temp }}/datei/Accanto.ipa
       - name: Im Simulator starten
         run: ios/simulator.sh "$RUNNER_TEMP/bau/Build/Products/Debug-iphonesimulator/Accanto.app" "$RUNNER_TEMP/probe"
       - uses: actions/upload-artifact@v7

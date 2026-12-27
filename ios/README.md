@@ -10,10 +10,13 @@ einen QR-Leser. Die Brücke ist dieselbe wie in `android/`. Verschlüsselt wird 
 | Ziel | Mac | Apple-Konto |
 |---|---|---|
 | Prüfen, ob es baut, und ein Bild sehen | nein, GitHub baut (`.github/workflows/ios.yml`) | nein |
-| Auf dem eigenen iPhone ausprobieren | ja, mit Xcode ab 16 | kostenlos; höchstens 3 Geräte, nach 7 Tagen neu aufspielen |
+| Auf dem eigenen iPhone ausprobieren | nein, siehe „Ohne Mac“; bequemer mit Xcode ab 16 | kostenlos; höchstens 3 Geräte, nach 7 Tagen neu aufspielen |
 | An andere verteilen (TestFlight, App Store) | ja | Apple Developer Program, 99 USD im Jahr |
 
-Eine Datei zum Herunterladen und Installieren wie das APK gibt es für iPhones nicht.
+Eine Datei zum Antippen und Installieren wie das APK gibt es für iPhones nicht.
+
+**Ohne Mac:** Der Ablauf „iPhone“ auf GitHub legt `accanto-iphone-ohne-signatur` ab (darin `Accanto.ipa`). Unter Windows signiert sie ein Programm wie Sideloadly mit einer Apple-ID und spielt sie per Kabel auf.
+Danach auf dem iPhone unter „Einstellungen > Allgemein > VPN & Geräteverwaltung“ der Apple-ID vertrauen und unter „Datenschutz & Sicherheit“ den Entwicklermodus einschalten. Zum Auffrischen darüber installieren, sonst sind die Daten weg.
 
 ## Bauen
 
@@ -22,6 +25,7 @@ ios/test.sh                               # Verbindungslogik; geht auch unter Li
 ios/build.sh                              # für den Simulator, ohne Signatur
 ios/simulator.sh <Accanto.app> <Ordner>   # startet sie zweimal, prüft die Selbstauskunft, macht Bilder
 ACCANTO_TEAM=ABCDE12345 ios/build.sh iphone
+ios/build.sh datei                        # Accanto.ipa ohne Signatur
 ```
 
 Fürs eigene iPhone am einfachsten: `ios/Accanto.xcodeproj` öffnen, unter „Signing & Capabilities“ das eigene Team wählen, iPhone anstecken, Entwicklermodus einschalten, Start drücken.
@@ -111,4 +115,4 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] Gruppenanruf zu dritt und zu fünft: Bild, Ton, Wärme
 - [ ] Anruf iPhone/iPhone und iPhone/Android: Bild und Ton in beide Richtungen, Kamera wechseln, Kopfhörer; App verlassen und zurückkehren
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen: Verbindung kommt von selbst zurück
-- [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, auch quer; mit gesperrtem iPhone in der Tasche geht es im Takt weiter, iOS zeigt den blauen Hinweis, und er verschwindet nach „Nicht mehr teilen“; Ortungsdienste aus und nur ungefährer Standort werden erklärt
+- [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, auch quer; ausprobieren, ob es mit gesperrtem iPhone weitergeht (WebKit hält die Seite vermutlich an, deshalb verspricht die App es nicht), und ob der blaue Hinweis nach „Nicht mehr teilen“ verschwindet; Ortungsdienste aus und nur ungefährer Standort werden erklärt

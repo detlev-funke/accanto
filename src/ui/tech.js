@@ -212,7 +212,7 @@ const CHAPTERS = [
     ...text(t('Dein Gerät schickt deinen Ort in dem Takt, den du einstellst, in flüchtigen Umschlägen. Relays reichen sie nur weiter und heben sie nicht auf. Wer die Karte öffnet, meldet sich damit bei den anderen und bekommt erst dann einen Ort.')),
     ...why(t('So siehst du immer, wer zusieht. Der Takt ist fest, egal ob du dich bewegst oder stehst, und jeder Umschlag ist gleich groß. Von außen lässt sich daran nichts ablesen.'),
       t('Die Karte zeichnet Accanto selbst und lädt dafür nur grobe Felder von OpenFreeMap, die in Mitteleuropa etwa eineinhalb Kilometer breit sind. Der Server sieht so nur ungefähr, um welche Gegend es geht, und nichts darüber, wer dort ist.')),
-    ...limits(t('Wer deinen Ort gesehen hat, kann ihn sich merken. Im Browser endet das Teilen, sobald du Accanto schließt; die App teilt weiter, bis die Zeit um ist.')),
+    ...limits(t('Wer deinen Ort gesehen hat, kann ihn sich merken. Weiter teilt nur die Android-App, wenn du Accanto verlässt. Im Browser und auf dem iPhone muss es offen bleiben.')),
   ]],
   ['grenzen', 'search', () => t('Was Server sehen und wo die Technik endet'), () => t('Server sehen deine IP-Adresse und wann etwas kommt, aber nie den Inhalt.'), () => [
     ...text(t('Verschlüsselung schützt, was ihr schreibt. Unsichtbar macht sie dich nicht, denn irgendwohin muss dein Gerät die Umschläge bringen.')),

@@ -134,7 +134,7 @@ export function render(root, { id }, ctx) {
         conv.group && conv.peers.some(p => m.contact(p)?.status === 'blocked') && h('p', { class: 'small muted' }, t('In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du teilst, aber nicht, wo du bist.'))].filter(Boolean));
     if (focus) foot.querySelector('.btn')?.focus();
   }
-  function until(view) { return native ? t('Du teilst bis {time}, auch wenn das Handy in der Tasche steckt.', { time: fmtTime(view.until) }) : t('Du teilst bis {time}, solange Accanto offen ist.', { time: fmtTime(view.until) }); }
+  function until(view) { return native?.staysAwake ? t('Du teilst bis {time}, auch wenn das Handy in der Tasche steckt.', { time: fmtTime(view.until) }) : t('Du teilst bis {time}, solange Accanto offen ist.', { time: fmtTime(view.until) }); }
 }
 
 /** Richtung und Entfernung im Kreis, mit mir in der Mitte. */
