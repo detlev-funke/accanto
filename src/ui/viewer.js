@@ -9,32 +9,34 @@ const allowed = new Set(); // Bilder von Fremden, die der Nutzer selbst angetipp
 export const mayLoad = (ctx, msg) => trusted(ctx, msg) || allowed.has(msg.id);
 export const allowLoad = msg => allowed.add(msg.id);
 
-export function openViewer(ctx, messages, index = 0) {
+/** own: Bilder, die keine Nachrichten sind (shots.js): { load(x) → url, preview(x), title(x), when(x), note(x), shown(x), closed() } */
+export function openViewer(ctx, messages, index = 0, own) {
   const { m } = ctx, slides = new Map();
   let zoom = { s: 1, x: 0, y: 0 }, busy = false;
-  const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' });
+  const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('p', { class: 'viewer-note', 'aria-live': 'polite' });
   const prev = iconBtn('back', t('Vorheriges Bild'), () => step(-1)), next = iconBtn('back', t('Nächstes Bild'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
   // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
   const save = h('button', { class: 'icon-btn', 'aria-label': t('In der Galerie sichern'), title: t('In der Galerie sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
-  const showSave = () => { const msg = messages[index]; save.hidden = msg.mine || inGallery(ctx, messages[index]); };
+  const showSave = () => { const msg = messages[index]; save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Bildansicht') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Schließen'), () => el.close()), h('div', { class: 'title' }, title, when),
       save),
-    prev, next, h('footer', {}, h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
+    prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
 
   function slide(i) {
     if (slides.has(i)) return slides.get(i);
     const msg = messages[i], fig = h('figure', {});
     slides.set(i, fig);
     const load = async () => {
-      fig.replaceChildren(h('p', {}, t('Lädt …')));
+      const early = own?.preview(msg);
+      fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Lädt …'))].filter(Boolean));
       try {
-        const img = h('img', { alt: msg.file.name || t('Bild'), draggable: false, src: await fileUrl(ctx, msg) });
+        const img = h('img', { alt: (own ? own.note(msg) : msg.file.name) || t('Bild'), draggable: false, src: await (own ? own.load(msg) : fileUrl(ctx, msg)) });
         await img.decode(); fig.replaceChildren(img); showSave();
       } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Dieses Bild lässt sich nicht anzeigen.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Noch einmal versuchen'))); }
     };
-    if (mayLoad(ctx, msg)) load();
+    if (own || mayLoad(ctx, msg)) load();
     else fig.replaceChildren(h('p', {}, t('Dieses Bild kommt von jemandem, den du nicht kennst.')), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, t('Bild laden')));
     return fig;
   }
@@ -43,8 +45,9 @@ export function openViewer(ctx, messages, index = 0) {
     for (const i of slides.keys()) if (Math.abs(i - index) > 1) slides.delete(i);
     track.replaceChildren(...[-1, 0, 1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; }));
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
-    title.textContent = msg.mine ? t('Du') : m.displayName(msg.from);
-    when.textContent = `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
+    title.textContent = own ? own.title(msg) : msg.mine ? t('Du') : m.displayName(msg.from);
+    when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
+    if (own) { note.textContent = own.note(msg) ?? ''; note.hidden = !note.textContent; own.shown(msg); }
     showSave(); prev.hidden = index === 0; next.hidden = index === messages.length - 1;
   }
   function move(x, y) { track.style.setProperty('transform', `translate(${x}px, ${y}px)`); }
@@ -112,7 +115,7 @@ export function openViewer(ctx, messages, index = 0) {
   const onPop = () => el.close(), onSaved = e => { if (e.detail.type === 'message' && e.detail.message.id === messages[index].id) showSave(); };
   m.addEventListener('change', onSaved);
   el.addEventListener('close', () => {
-    m.removeEventListener('change', onSaved); window.removeEventListener('popstate', onPop); el.remove();
+    m.removeEventListener('change', onSaved); window.removeEventListener('popstate', onPop); el.remove(); own?.closed();
     if (history.state?.viewer) history.back();
   });
   history.pushState({ inside: true, viewer: true }, '');

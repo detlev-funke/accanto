@@ -8,6 +8,7 @@ import { Messenger } from '../src/core/messenger.js';
 import * as nostr from '../src/core/nostr.js';
 import { Relay } from '../src/core/relay.js';
 import { MemoryStore } from './memory-store.mjs';
+import { Air } from './radio.mjs';
 
 export const until = async (check, what, ms = 6000) => {
   const end = Date.now() + ms;
@@ -50,3 +51,11 @@ export async function inject(server, m, K, ...events) {
 /** So heißt b bei a, solange sie sich nur über Funk kennen: der Wegwerfschlüssel; danach das Konto. */
 export const known = (a, b) => a.isContact(b.me.pubkey) ? b.me.pubkey : a.contacts().find(c => c._funk && b.contacts().some(d => d._funk?.me === c.id))?.id;
 export const like = async (m, ...ids) => { for (const id of ids) if (!m.topics().some(x => x.id === id)) await m.saveFavorite({ title: `Mein ${id}`, topic: { id, text: id } }); };
+/** Zwei Bekanntschaften vom Lagerfeuer */
+export const found = async ({ net = true, swap, ...rest } = {}) => {
+  const s = await startServer({ port: 0 }), air = new Air(), users = await Promise.all(['Anna', 'Ben'].map(n => user(s, n, rest))), [a, b] = users; if (!net) await s.close();
+  for (const m of users) { if (swap) await swap(m); await like(m, 'jazz'); await m.useRadio(air.radio()); await m.lightFire(); }
+  const sparks = m => m.fire().people.filter(p => !p.contact); await until(() => users.every(m => sparks(m).length), 'Funken');
+  for (const m of users) m.giveHeart(sparks(m)[0].id, true); await until(() => a.near.has(known(a, b)) && b.near.has(known(b, a)), 'gefunden');
+  return { s, air, a, b, ben: known(a, b), anna: known(b, a), end: async () => { users.forEach(m => m.stop()); air.close(); if (net) await s.close(); } };
+};

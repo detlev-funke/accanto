@@ -9,21 +9,12 @@ import * as nostr from '../src/core/nostr.js';
 import { MAX_PIC, openPicture } from '../src/core/picture.js';
 import { PROJECT } from '../src/core/project.js';
 import { jpeg, png, svg, webp } from './bilder.mjs';
-import { connect, inject, known, like, link, pair, pause, secretOf, until, user } from './helpers.mjs';
+import { connect, found, inject, link, pair, pause, secretOf, until, user } from './helpers.mjs';
 import { MemoryStore } from './memory-store.mjs';
-import { Air } from './radio.mjs';
 
 const PIC = 1034, b64 = toBase64, A1 = jpeg(1), A2 = jpeg(2), B1 = jpeg(3);
 const shows = (m, id, bytes, what = 'Bild') => until(() => m.picture(id) === (bytes ? b64(bytes) : ''), what);
 const holds = (m, bytes) => JSON.stringify([...m.rows.pics.values(), ...m.rows.contacts.values()]).includes(b64(bytes));
-/** Zwei Bekanntschaften vom Lagerfeuer */
-const found = async ({ net = true, swap } = {}) => {
-  const s = await startServer({ port: 0 }), air = new Air(), users = await Promise.all(['Anna', 'Ben'].map(n => user(s, n))), [a, b] = users; if (!net) await s.close();
-  for (const m of users) { if (swap) await swap(m); await like(m, 'jazz'); await m.useRadio(air.radio()); await m.lightFire(); }
-  const sparks = m => m.fire().people.filter(p => !p.contact); await until(() => users.every(m => sparks(m).length), 'Funken');
-  for (const m of users) m.giveHeart(sparks(m)[0].id, true); await until(() => a.near.has(known(a, b)) && b.near.has(known(b, a)), 'gefunden');
-  return { s, air, a, b, ben: known(a, b), anna: known(b, a), end: async () => { users.forEach(m => m.stop()); air.close(); if (net) await s.close(); } };
-};
 
 describe('Profilbilder', { concurrency: 4 }, () => {
   test('Nur echte, kleine, stehende Bilder zählen', () => {

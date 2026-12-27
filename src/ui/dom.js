@@ -100,24 +100,29 @@ export function toast(text, ms = 3200) {
   setTimeout(() => { el.remove(); if (!box.children.length) box.hidePopover(); }, ms);
 }
 
-let tintOf = () => undefined, faceOf = () => '';
+let tintOf = () => undefined, faceOf = () => '', isFresh = () => false;
 /** Selbst gewählte Chatfarben gehen vor, sonst entscheidet der Schlüssel. */
 export const useTints = f => { tintOf = f; };
 export const hueVar = id => ({ '--h': tintOf(id) ?? parseInt(id.slice(0, 6), 16) % 360 });
 /** Woher Profilbilder kommen (faces.js): id → Objekt-URL oder ''. Nie eine Adresse im Netz, das verriete die eigene. */
-export const useFaces = f => { faceOf = f; };
+export const useFaces = (f, fresh) => { faceOf = f; isFresh = fresh; }; // fresh(id): Es gibt neue Statusbilder
 /** Bilder haben sich geändert: alle gezeigten Kürzel nachziehen */
 export const showFaces = () => { for (const el of document.querySelectorAll('.avatar[data-face]')) paintFace(el); };
 function paintFace(el) {
   const { face, letters } = el.dataset, url = faceOf(face), img = el.querySelector('img');
+  if ('ring' in el.dataset) {
+    const fresh = isFresh(face); el.classList.toggle('fresh', fresh);
+    for (const [k, v] of Object.entries(fresh ? { role: 'img', 'aria-label': t('Neue Statusbilder') } : { 'aria-hidden': 'true' })) el.setAttribute(k, v);
+    for (const k of fresh ? ['aria-hidden'] : ['role', 'aria-label']) el.removeAttribute(k);
+  }
   if ((img?.src ?? '') === url && el.childNodes.length) return;
   el.replaceChildren(url ? h('img', { src: url, alt: '', draggable: false, onerror: () => el.replaceChildren(letters) }) : letters);
 }
-/** Profilbild oder Anfangsbuchstaben; deren Farbe folgt dem Schlüssel. */
-export function avatar(id, name, { group = false, small = false } = {}) {
+/** Profilbild oder Anfangsbuchstaben; deren Farbe folgt dem Schlüssel. ring: zeigt an, wenn es neue Statusbilder gibt. */
+export function avatar(id, name, { group = false, small = false, ring = false } = {}) {
   const words = (name || '?').trim().split(/\s+/);
   const initials = ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
-  const el = h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'data-face': id, 'data-letters': initials, 'aria-hidden': 'true' });
+  const el = h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'data-face': id, 'data-letters': initials, 'data-ring': ring && '', 'aria-hidden': 'true' });
   paintFace(el);
   return el;
 }

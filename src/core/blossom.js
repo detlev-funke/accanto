@@ -58,16 +58,21 @@ export async function removeBlob(url, hash, sign) {
 
 export async function download(file) {
   let last;
-  for (const url of [file.url, ...(file.fallback ?? [])]) try { return await unpack(file, await get(url)); } catch (e) { last ??= e; }
+  for (const url of [file.url, ...(file.fallback ?? [])]) try { return await unpack(file, await fetchRaw(url, file.max)); } catch (e) { last ??= e; }
   throw last;
 }
 /** Fehler, der vergeht, sobald Netz oder Funk wieder da sind; eine gelöschte oder kaputte Datei bleibt es dagegen. */
 export const passing = error => Object.assign(error, { passing: true });
-async function get(url) {
+/** Holt die verschlüsselten Bytes, höchstens max. */
+export async function fetchRaw(url, max = Infinity) {
   let res;
   try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' }); } catch { throw passing(new Error('Datei-Server nicht erreichbar')); }
-  if (!res.ok) throw new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
+  if (!res.ok) throw Object.assign(new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`), { missing: res.status === 404 });
+  const large = () => new Error('Die Datei ist größer als angekündigt');
+  if (Number(res.headers.get('content-length')) > max) { res.body?.cancel().catch(() => {}); throw large(); }
+  const data = new Uint8Array(await res.arrayBuffer());
+  if (data.length > max) throw large();
+  return data;
 }
 /** Prüft und entschlüsselt, egal auf welchem Weg die Bytes kamen. */
 export async function unpack({ x, key, nonce }, data) {

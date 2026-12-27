@@ -67,3 +67,6 @@ export function matchRanges(text, query) {
   ranges.sort((a, b) => a[0] - b[0]);
   return ranges.reduce((out, r) => { const last = out.at(-1); if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else out.push([...r]); return out; }, []);
 }
+
+/** Ohne Steuerzeichen und ohne Zeichen, die die Schreibrichtung verdrehen */
+export const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';

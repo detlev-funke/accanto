@@ -4,6 +4,7 @@ import { PROJECT } from '../core/project.js';
 import { avatar, h, icon, iconBtn, menuSheet, sheet, showFaces, toast, useFaces } from './dom.js';
 import { t } from './lang.js';
 import { guard, live } from './parts.js';
+import { myShotsRow, pickImage, shotsLabel, shotsRow, viewShots } from './shots.js';
 
 const NONE = { data: '', url: '' }, urls = new Map(); // id → { data, url }
 /** Objekt-URL des Bildes oder ''. Hat es sich geändert, wird das alte freigegeben, sobald es niemand mehr zeigt. */
@@ -16,25 +17,19 @@ function urlOf(m, id) {
 }
 export function startFaces(ctx) {
   const { m } = ctx;
-  useFaces(id => urlOf(m, id));
+  useFaces(id => urlOf(m, id), id => !!m.me && m.shots(id).some(s => s.fresh));
   live(ctx, ['pics', 'contacts', 'account'], showFaces);
   m.addEventListener('change', ({ detail: { type, conv } }) => { if (type === 'picwish' && !document.hidden && !location.hash.startsWith(`#/chat/${conv}`)) toast(t('{name} möchte Bilder mit dir tauschen', { name: m.displayName(conv) })); });
 }
-/** Für die Kontakt- und Infoseite: mit Bild lässt es sich groß ansehen. */
-export function bigAvatar({ m }, id, name, options) {
-  const face = avatar(id, name, options), url = urlOf(m, id);
+/** Für die Kontakt- und Infoseite: Statusbilder und Profilbild lassen sich groß ansehen. */
+export function bigAvatar(ctx, id, name, options) {
+  const { m } = ctx, face = avatar(id, name, { ...options, ring: true }), url = urlOf(m, id), shots = m.shots(id);
+  if (shots.length) return h('button', { type: 'button', class: 'face-open', 'aria-label': shotsLabel(shots, name), onclick: () => viewShots(ctx, id, { face: urlOf(m, id) }) }, face);
   return url ? h('button', { type: 'button', class: 'face-open', 'aria-label': t('Bild von {name} ansehen', { name }), onclick: () => sheet(h('img', { class: 'face-big', src: urlOf(m, id), alt: t('Bild von {name}', { name }) }), { title: name }) }, face) : face;
 }
 
 // --- Aussuchen und zuschneiden ---
 const VIEW = 560, ZOOM = 4; // Kantenlänge der Vorschau in Bildpunkten
-let input = null, picked = null;
-function choose(platform, save) {
-  picked = file => crop(platform, file, save);
-  // Liegt fest im Dokument: Die Seite darunter zeichnet sich vielleicht neu, während jemand aussucht.
-  if (!input) document.body.append(input = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const [file] = input.files; input.value = ''; if (file) picked(file).catch(e => toast(t(e.message))); } }));
-  input.click();
-}
 async function crop(platform, file, save) {
   const image = await platform.openFace(file), short = Math.min(image.width, image.height), at = { zoom: 1, x: image.width / 2, y: image.height / 2 };
   const canvas = h('canvas', { class: 'crop', width: VIEW, height: VIEW, tabindex: '0', role: 'img', 'aria-label': t('Ausschnitt. Verschieben mit den Pfeiltasten.') }), pen = canvas.getContext('2d'), fingers = new Map();
@@ -65,7 +60,7 @@ async function crop(platform, file, save) {
 }
 /** Zeile, über die man ein Bild aussucht, wechselt oder entfernt */
 function pickRow({ platform }, { face, label, hint, has, title, remove, save }) {
-  const start = () => choose(platform, async bytes => { await save(bytes); toast(t('Bild gespeichert')); });
+  const start = () => pickImage(file => crop(platform, file, async bytes => { await save(bytes); toast(t('Bild gespeichert')); }));
   return h('button', { type: 'button', class: 'row', onclick: () => has ? menuSheet([{ icon: 'image', label: t('Anderes Bild wählen'), run: start }, { icon: 'trash', label: remove, danger: true, run: guard(() => save(null)) }], { title }) : start() },
     face, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), icon(has ? 'edit' : 'plus'));
 }
@@ -79,7 +74,7 @@ export function myFace(ctx) {
     if (!m.me) return;
     const has = !!m.picture(m.me.pubkey), all = others(m), focus = [...el.children].indexOf(document.activeElement);
     el.replaceChildren(...[
-      pickRow(ctx, { face: avatar(m.me.pubkey, m.me.name), label: t('Mein Profilbild'), hint: has ? t('Ändern oder entfernen') : t('Noch keins ausgesucht'), has, title: t('Mein Profilbild'), remove: t('Bild entfernen'), save: bytes => m.setPicture(bytes) }),
+      pickRow(ctx, { face: avatar(m.me.pubkey, m.me.name), label: t('Mein Profilbild'), hint: has ? t('Ändern oder entfernen') : t('Noch keins ausgesucht'), has, title: t('Mein Profilbild'), remove: t('Bild entfernen'), save: bytes => m.setPicture(bytes) }), myShotsRow(ctx),
       all.length > 0 && h('button', { type: 'button', class: 'row', onclick: viewers }, icon('users'), h('span', { class: 'grow' }, t('Wer meine Bilder sieht'), h('span', { class: 'block muted small' }, t('{n} von {all} Kontakten', { n: all.filter(c => m.pictures(c.id).shown).length, all: all.length }))), icon('next')),
     ].filter(Boolean));
     el.children[focus]?.focus({ preventScroll: true });
@@ -92,16 +87,17 @@ export function myFace(ctx) {
 // --- Kontaktseite ---
 /** Mein eigenes Bild für die Person, gleich beim „Name bei dir“ */
 export const faceForRow = (ctx, id, name) => { const { m } = ctx, { own } = m.pictures(id); return pickRow(ctx, { face: icon('image'), label: t('Bild bei dir'), hint: own ? t('Selbst ausgesucht. Siehst nur du.') : t('Such dir selbst eins für {name} aus. Siehst nur du.', { name }), has: own, title: t('Bild bei dir'), remove: t('Bild entfernen'), save: bytes => m.setPictureFor(id, bytes) }); };
-const ask = (m, id, name) => guard(async () => { await m.askPicture(id); toast(m.picture(m.me.pubkey) ? t('{name} bekommt deine Anfrage', { name }) : t('{name} bekommt deine Anfrage. Ein eigenes Bild legst du in den Einstellungen fest.', { name }), 4500); });
+const ask = (m, id, name) => guard(async () => { await m.askPicture(id); toast(m.picture(m.me.pubkey) || m.shots(m.me.pubkey).length ? t('{name} bekommt deine Anfrage', { name }) : t('{name} bekommt deine Anfrage. Ein eigenes Bild legst du in den Einstellungen fest.', { name }), 4500); });
 /** Tauschen und freigeben */
-export function faceRows({ m }, id, name) {
+export function faceRows(ctx, id, name) {
   if (id === PROJECT.pubkey) return [];
-  const { wants, has, asked } = m.pictures(id), row = (label, hint, button, run, primary) => h('div', { class: 'row face-row' }, icon('user'), h('span', { class: 'grow' }, label, hint && h('span', { class: 'block muted small' }, hint)), h('button', { type: 'button', class: `btn ${primary ? 'primary' : ''}`, onclick: run }, button));
+  const { m } = ctx, { wants, has, asked } = m.pictures(id), row = (label, hint, button, run, primary) => h('div', { class: 'row face-row' }, icon('user'), h('span', { class: 'grow' }, label, hint && h('span', { class: 'block muted small' }, hint)), h('button', { type: 'button', class: `btn ${primary ? 'primary' : ''}`, onclick: run }, button));
   return [
+    shotsRow(ctx, id),
     wants ? row(t('{name} möchte Bilder mit dir tauschen', { name }), '', t('Tauschen'), guard(() => m.showPicture(id, true)), true)
       : asked ? row(t('Bildertausch angefragt'), t('Sobald {name} zustimmt, seht ihr eure Bilder.', { name }), t('Doch nicht'), guard(() => m.askPicture(id, false)))
         : has && row(t('Von {name} gibt es Bilder', { name }), '', t('Bilder tauschen'), ask(m, id, name)),
-    showToggle(m, id, icon('image'), h('span', { class: 'grow' }, t('Meine Bilder zeigen'), h('span', { class: 'block muted small' }, m.picture(m.me.pubkey) ? t('{name} sieht deine Bilder, auch neue.', { name }) : t('Du hast noch keine. Legst du welche fest, bekommt {name} sie.', { name })))),
+    showToggle(m, id, icon('image'), h('span', { class: 'grow' }, t('Meine Bilder zeigen'), h('span', { class: 'block muted small' }, m.picture(m.me.pubkey) || m.shots(m.me.pubkey).length ? t('{name} sieht deine Bilder, auch neue.', { name }) : t('Du hast noch keine. Legst du welche fest, bekommt {name} sie.', { name })))),
   ];
 }
 

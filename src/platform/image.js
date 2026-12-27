@@ -1,5 +1,6 @@
 // Bilder vor dem Verschicken auf eine der vier Stufen bringen; Profilbilder werden ein kleines Quadrat.
-import { MAX_PIC } from '../core/picture.js';
+import { toBase64 } from '../core/bytes.js';
+import { MAX_PIC, MAX_SHOT, MAX_THUMB, SHOT_SIDE } from '../core/picture.js';
 
 export const QUALITIES = [
   { id: 'sd', label: 'SD', hint: 'Bis 1024 Pixel, sehr klein', max: 1024, quality: 0.72 },
@@ -61,6 +62,23 @@ export async function encodeFace(source, x, y, size) {
     }
   } finally { canvas.width = canvas.height = 0; }
   throw new Error('Dieses Bild kann Accanto nicht verwenden.');
+}
+
+/** Statusbild: höchstens SHOT_SIDE Punkte lang, dazu eine winzige Vorschau. Neu gezeichnet, also ohne Metadaten. */
+export async function encodeShot(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error('Dieses Bild kann Accanto nicht verwenden.');
+  const draw = async (side, qualities, max) => {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height)), w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
+    for (const quality of qualities) { const blob = await toJpeg(bitmap, w, h, quality); if (blob?.size <= max) return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h }; }
+    return null;
+  };
+  try {
+    const shot = await draw(SHOT_SIDE, [.82, .7, .5], MAX_SHOT);
+    if (!shot) throw new Error('Dieses Bild kann Accanto nicht verwenden.');
+    const tiny = await draw(48, [.6, .4, .2], MAX_THUMB) ?? await draw(24, [.4, .2], MAX_THUMB);
+    return { ...shot, thumb: tiny ? toBase64(tiny.bytes) : '' };
+  } finally { bitmap.close(); }
 }
 
 /** Liefert null, wenn die Zeichenfläche die Grenzen des Browsers sprengt. */

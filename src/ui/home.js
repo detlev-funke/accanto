@@ -49,7 +49,7 @@ export function render(root, _params, ctx) {
   function row(c) {
     const { last } = c, busy = typingText(m, c), hint = c.group ? t('Gruppe ist bereit') : !c.accepted && t('Möchte dir schreiben');
     const who = last && !last.deleted && last.type !== 'game' && (last.mine ? `${t('Du')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
-    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group }),
+    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group, ring: true }),
       h('span', { class: 'grow' },
         h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('In der Nähe'), title: t('In der Nähe') })), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Stumm'))), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),

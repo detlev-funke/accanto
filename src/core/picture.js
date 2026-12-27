@@ -1,5 +1,8 @@
-// Profilbilder: klein genug für eine Nachricht, als Base64. Was von außen kommt, muss wirklich ein kleines, stehendes JPEG, PNG oder WebP sein.
-import { fromBase64 } from './bytes.js';
+// Profilbilder: klein genug für eine Nachricht, als Base64. Statusbilder: größer, als verschlüsselte Datei; in der Liste stehen Verweis, Schlüssel, Untertitel und eine winzige Vorschau.
+// Was von außen kommt, muss wirklich ein stehendes JPEG, PNG oder WebP in erlaubter Größe sein.
+import { safeUrl } from './blossom.js';
+import { fromBase64, isHex64 } from './bytes.js';
+import { printable } from './text.js';
 
 export const MAX_PIC = 16_384; // Byte
 const MAX_SIDE = 1024, MAX_TEXT = Math.ceil(MAX_PIC / 3) * 4; // Wenige Byte könnten sonst ein riesiges Bild beschreiben
@@ -21,15 +24,30 @@ function webp(b) {
   return null;
 }
 /** Art eines Bildes: { mime, w, h }, null bei allem anderen und bei Bewegtem */
-function read(b) {
+function read(b, max = MAX_SIDE) {
   if (b.length < 32) return null;
   const [mime, side] = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? ['image/jpeg', jpeg(b)]
     : text(b, 0, 8) === '\x89PNG\r\n\x1a\n' && text(b, 12, 4) === 'IHDR' && !text(b, 0, b.length).includes('acTL') ? ['image/png', [big(b, 16) * 65536 + big(b, 18), big(b, 20) * 65536 + big(b, 22)]]
       : text(b, 0, 4) === 'RIFF' && text(b, 8, 4) === 'WEBP' ? ['image/webp', webp(b)] : [];
-  return side?.every(n => n > 0 && n <= MAX_SIDE) ? { mime, w: side[0], h: side[1] } : null;
+  return side?.every(n => n > 0 && n <= max) ? { mime, w: side[0], h: side[1] } : null;
 }
 /** Base64 → { bytes, mime, w, h } oder null */
 export function openPicture(data) {
   if (typeof data !== 'string' || !data || data.length > MAX_TEXT) return null;
   try { const bytes = fromBase64(data), found = bytes.length <= MAX_PIC && read(bytes); return found ? { bytes, ...found } : null; } catch { return null; }
+}
+
+export const MAX_SHOTS = 10, MAX_CAPTION = 120, SHOT_SIDE = 1280, MAX_SHOT = 1_500_000, MAX_THUMB = 1400;
+export const openShot = bytes => bytes?.length <= MAX_SHOT ? read(bytes, SHOT_SIDE) : null;
+export const caption = text => printable(String(text ?? '')).slice(0, MAX_CAPTION).replace(/\p{Cs}$/u, '').trim();
+const whole = (n, max) => Number.isInteger(n) && n > 0 && n <= max;
+/** Liste der Statusbilder, streng geprüft: null, wenn etwas nicht stimmt. url ist leer, wenn die Datei nur über Funk zu haben ist. */
+export function cleanShots(list) {
+  if (!Array.isArray(list) || list.length > MAX_SHOTS) return null;
+  const all = list.map(s => {
+    const { x, url, key, nonce, w, h, ts, text, thumb } = s ?? {}, preview = thumb === '' || (typeof thumb === 'string' && thumb.length <= Math.ceil(MAX_THUMB / 3) * 4 && openPicture(thumb));
+    return isHex64(x) && isHex64(key) && typeof nonce === 'string' && /^[0-9a-f]{24}$/.test(nonce) && (url === '' || (typeof url === 'string' && url.length <= 300 && safeUrl(url) === url))
+      && whole(w, SHOT_SIDE) && whole(h, SHOT_SIDE) && whole(ts, 1e11) && typeof text === 'string' && text.length <= MAX_CAPTION && preview ? { x, url, key, nonce, w, h, ts, text: caption(text), thumb } : null;
+  });
+  return all.every(Boolean) && new Set(all.map(s => s.x)).size === all.length ? all : null;
 }

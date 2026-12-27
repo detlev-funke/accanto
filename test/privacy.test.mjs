@@ -6,6 +6,7 @@ import { distance, region } from '../src/core/geo.js';
 import { AREAS } from '../src/core/interests.js';
 import { decodeInvite, encodeInvite, newSecret, seal } from '../src/core/channel.js';
 import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/core/nostr.js';
+import { MAX_PIC, SHOT_SIDE } from '../src/core/picture.js';
 import { AWAY } from '../src/core/sync.js';
 import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
 
@@ -38,6 +39,13 @@ test('Zahlen auf der Technikseite stimmen mit dem Code überein', () => {
   says(/16 Byte Geheimnis/); const secret = newSecret(), code = encodeInvite({ pubkey: getPublicKey(generateKey()), secret }); assert.equal(secret.length, 32); assert.equal(decodeInvite(code).secret, secret);
 });
 
+test('Profil- und Statusbilder: gezeigt nur nach Freigabe, Grenzen stimmen, nichts davon geht in die Galerie', () => {
+  const messenger = read('src/core/messenger.js'), ui = ['src/ui/faces.js', 'src/ui/shots.js'].map(read).join();
+  assert.match(text, /sehen nur Kontakte, denen du sie zeigst\. Andere Kontakte erfahren höchstens, dass es welche gibt/); assert.equal(DEFAULTS.showPic, false); assert.match(messenger, /c\.show === 'yes' \? this\.#myShots : \[\]/); assert.match(messenger, /yes && mine && \{ pic: mine\.data \}/);
+  assert.match(tech, /höchstens 1280 Pixel lang/); assert.equal(SHOT_SIDE, 1280); assert.match(tech, /höchstens 16 Kilobyte/); assert.equal(MAX_PIC, 16 * 1024); // Verhalten: test/bild.test.mjs, test/status.test.mjs
+  assert.doesNotMatch(ui, /keepImage|saveFile|gallery|fileUrl/);
+});
+
 test('Vorhaltezeit und Abgleich stehen auf beiden Seiten gleich', () => {
   for (const page of [text, tech]) {
     assert.match(page, /zwei Wochen/); assert.match(page, /eine Woche, einen Monat, drei Monate oder keine Grenze wählen/); assert.match(page, /Einladungen und Gruppenschlüssel laufen mindestens 90 Tage/);
@@ -48,7 +56,7 @@ test('Vorhaltezeit und Abgleich stehen auf beiden Seiten gleich', () => {
   assert.equal(DEFAULTS.keep, 14); assert.deepEqual(KEEPS, [7, 14, 30, 90, 0]);
   const event = signEvent({ kind: 14, tags: [], content: 'x', created_at: now() }, generateKey()), due = days => { const wrap = seal(event, generateKey(), days), tag = wrap.tags.find(x => x[0] === 'expiration'); return tag && (tag[1] - wrap.created_at) / 86400; };
   assert.equal(due(14), 16); assert.equal(due(0), undefined);
-  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, OFFER, SWAP, LIKES, TITLE\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
+  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
   says(/Dein grober Ort läuft schon nach höchstens einer Woche ab/, [messenger, /kind === AREA \? Math\.min\(keep \|\| 7, 7\)/]);
   says(/etwa einen Tag vor dem Ablauf, spätestens nach 29 Tagen, und insgesamt bis zu 90 Tage/, [messenger, /\(Math\.min\(this\.settings\.keep \|\| 30, 30\) - 1\) \* DAY/], [messenger, /\bHELD_MAX = 90 \* DAY\b/]);
   says(/nach sechs Tagen, knapp unter der kürzesten Frist/); assert.equal(AWAY, 6 * 86400); says(/ersten sechs Byte ihrer Kennungen/, [sync, /\bSHORT = 6, ENTRY = SHORT \+ 1\b/]);

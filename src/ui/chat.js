@@ -10,6 +10,7 @@ import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createGhost } from './drafts.js';
 import { createFaceStrip } from './faces.js';
+import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
 import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
@@ -206,12 +207,14 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)} ${m.canCall(id)}`;
+    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)} ${m.canCall(id)}`;
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
+    const face = avatar(conv.id, conv.name, { group: conv.group, small: true, ring: true });
     head.replaceChildren(...[iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
-      h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
+      shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
+      h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
         h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('In der Nähe')) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder')))),
       m.canCall(id) && iconBtn('phone', t('Anrufen'), () => askCall(ctx, id)),
       iconBtn('search', t('In diesem Chat suchen'), () => search.open()),
@@ -265,7 +268,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     const { type, message: msg, isNew } = detail;
     if (type === 'moved') { if (detail.from === id) ctx.go(`chat/${detail.to}`, { replace: true }); return; }
     if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
-    if (['pics', 'contacts'].includes(type)) faces.draw();
+    if (['pics', 'contacts'].includes(type)) { faces.draw(); if (type === 'pics' && !search.active) showHead(); }
     if (type === 'message') {
       if (msg.conv !== id) return;
       touch(msg.id);

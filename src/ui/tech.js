@@ -112,7 +112,9 @@ const CHAPTERS = [
     more(t('Dateien genauer'),
       t('Verschlüsselt wird mit AES-256-GCM, Schlüssel und Startwert sind für jede Datei neu und zufällig. Geht die Prüfung schief, öffnet Accanto die Datei nicht.'),
       t('Beim Hochladen verlangen Datei-Server eine Unterschrift. Accanto nimmt dafür je Datei einen anderen Schlüssel. An ihm ist nicht zu erkennen, welche Dateien von derselben Person kommen.'),
-      t('Voreingestellt sind drei Datei-Server. Die Datei landet auf dem ersten, der sie annimmt.')),
+      t('Voreingestellt sind drei Datei-Server. Die Datei landet auf dem ersten, der sie annimmt.'),
+      t('Statusbilder sind höchstens 1280 Pixel lang und ohne Metadaten. Jedes wird einmal hochgeladen, Fundort und Schlüssel bekommen nur Kontakte, denen du deine Bilder zeigst. Kennt ihr euch nur über Bluetooth, kommt die Datei direkt von deinem Gerät.'),
+      t('Dein Profilbild ist höchstens 16 Kilobyte groß und passt in den Umschlag. Zeigst du jemandem deine Bilder nicht mehr, löscht seine App Profilbild, Fundorte und Schlüssel. Was die Person vorher selbst gesichert hat, behält sie.')),
   ]],
   ['geraete', () => t('Mehrere Geräte'), () => [
     ...text(t('Schaltest du „Mehrere Geräte“ ein, liegen Kontakte, Listen, To-dos und Tagebuch verschlüsselt auf deinen Servern. Mit älteren Nachrichten helfen sich deine Geräte gegenseitig aus.')),
