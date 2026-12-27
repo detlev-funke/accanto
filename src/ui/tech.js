@@ -7,6 +7,8 @@ import { t } from './lang.js';
 import { page, topBar } from './parts.js';
 
 const text = (...list) => list.map(x => h('p', {}, x));
+/** Drei nebeneinander: [Zeichen, Name] */
+const three = (kind, items) => h('div', { class: 'map-pair three' }, items.map(([sign, name]) => box(kind, sign, name)));
 const list = (...items) => h('ul', { class: 'facts' }, items.map(x => h('li', {}, x)));
 const more = (title, ...items) => h('details', { class: 'topic exact' }, h('summary', {}, h('span', { class: 'grow' }, title), icon('down')), h('ul', {}, items.map(x => h('li', {}, x))));
 const why = (...texts) => [h('h3', {}, t('Warum so?')), ...text(...texts)];
@@ -19,14 +21,19 @@ const course = steps => h('ol', { class: 'course' }, steps.map(([who, what, othe
 /** Kasten, in dem ein zweiter steckt */
 const nested = (outer, inner) => { outer.append(inner); return outer; };
 
+/** Steht immer da, auch wenn alles zugeklappt ist */
+const overview = () => [
+  h('div', { class: 'key-point' }, icon('lock'), h('div', {}, h('strong', {}, t('Auf den Relays liegt nur Verschlüsseltes')), h('p', {}, t('Dein Gerät verschlüsselt alles, bevor es hinausgeht: Nachrichten, Namen, Listen und die Verweise auf Bilder. Kein Relay bekommt den Inhalt je zu sehen.')))),
+  figure(t('Eine Nachricht nimmt mehrere Wege zugleich'),
+    box('here', 'phone', t('Dein Gerät'), null, t('Verschließt die Nachricht.')), way('split3', t('Derselbe Umschlag geht an mehrere Server')),
+    three('net', ['A', 'B', 'C'].map(name => ['globe', t('Server {name}', { name })])),
+    way('join3', t('Einer, der ihn annimmt, genügt')), box('them', 'users', t('Gerät deines Kontakts'), null, t('Öffnet den Umschlag und prüft die Unterschrift.'))),
+];
+
+/** [Kennung, Zeichen, Titel, das Wichtigste in einem Satz, Inhalt] */
 const CHAPTERS = [
-  ['nostr', () => t('Was Nostr ist'), () => [
+  ['nostr', 'globe', () => t('Was Nostr ist'), () => t('Viele unabhängige Server reichen verschlossene Umschläge weiter. Keiner davon gehört zu Accanto.'), () => [
     ...text(t('Nostr ist kein Dienst, sondern eine gemeinsame Sprache für viele unabhängige Server. Sie heißen Relays, nehmen kleine Datenpakete an, heben sie auf und geben sie weiter.')),
-    h('div', { class: 'key-point' }, icon('lock'), h('div', {}, h('strong', {}, t('Auf den Relays liegt nur Verschlüsseltes')), h('p', {}, t('Dein Gerät verschlüsselt alles, bevor es hinausgeht: Nachrichten, Namen, Listen und die Verweise auf Bilder. Kein Relay bekommt den Inhalt je zu sehen.')))),
-    figure(t('Eine Nachricht nimmt mehrere Wege zugleich'),
-      box('here', 'phone', t('Dein Gerät')), way('split3', t('Derselbe Umschlag geht an mehrere Server')),
-      h('div', { class: 'map-pair three' }, ['A', 'B', 'C'].map(name => box('net', 'globe', t('Server {name}', { name })))),
-      way('join3', t('Einer, der ihn annimmt, genügt')), box('them', 'users', t('Gerät deines Kontakts'))),
     ...why(t('Bei den meisten Messengern gehören die Server einer Firma. Fällt sie aus oder ändert sie die Regeln, trifft das alle. Bei Nostr kannst du die Server wechseln, und deine Kontakte erkennen dich weiter: Dein Accanto-Schlüssel liegt auf deinem Gerät und nicht bei ihnen.'),
       t('Accanto nutzt von Nostr nur den Briefkasten. Es veröffentlicht weder ein Profil noch eine Kontaktliste, und auf keinem Relay steht, wessen Schlüssel zu welchem Chat gehört.')),
     ...limits(t('Andere Nostr-Apps können in Accanto-Chats nicht mitschreiben. Accanto beschriftet seine Umschläge anders, damit weder dein öffentlicher Schlüssel noch der deiner Kontakte darauf steht.')),
@@ -35,7 +42,7 @@ const CHAPTERS = [
       t('Voreingestellt sind drei Relays, deinen Kontakten nennt Accanto bis zu sechs. Wechselst du sie, liest es die alten noch 30 Tage mit, damit nichts verloren geht.'),
       t('Verlangt ein Relay eine Anmeldung, bekommt es einen Wegwerfschlüssel und nie deinen Accanto-Schlüssel.')),
   ]],
-  ['schluessel', () => t('Schlüssel statt Konto'), () => [
+  ['schluessel', 'key', () => t('Schlüssel statt Konto'), () => t('Kein Konto, keine Telefonnummer. Dein Schlüssel entsteht bei dir und bleibt auf deinen Geräten.'), () => [
     ...text(t('Dein Accanto-Schlüssel ist ein Paar, das dein Gerät selbst erzeugt. Mit dem geheimen Teil unterschreibst du, am öffentlichen erkennen dich deine Kontakte.')),
     figure(t('Aus dem geheimen Schlüssel lassen sich die anderen berechnen, umgekehrt geht es nicht'),
       box('here', 'key', t('Geheimer Schlüssel'), null, t('Bleibt auf deinen Geräten')),
@@ -52,7 +59,7 @@ const CHAPTERS = [
       t('Abgeleitete Schlüssel entstehen mit HMAC-SHA256 aus dem geheimen Schlüssel und einem festen Zweck, etwa „accanto/ablage“. Wer einen davon kennt, kommt weder an den geheimen Schlüssel noch an die anderen.'),
       t('In den Apps verschließt der Schlüsselbund des Handys den geheimen Schlüssel, wenn das Handy es zulässt. Im Browser gibt es dafür keinen Ort, der mehr schützt als das Gerät selbst.')),
   ]],
-  ['nachricht', () => t('Der Weg einer Nachricht'), () => [
+  ['nachricht', 'send', () => t('Der Weg einer Nachricht'), () => t('Unterschreiben, verschlüsseln, einpacken, verschicken. Außen auf dem Umschlag steht fast nichts.'), () => [
     ...text(t('Dein Gerät unterschreibt die Nachricht, verschlüsselt sie und steckt sie in einen Umschlag, auf dem fast nichts steht. Öffnen kann ihn nur, wer den Schlüssel eures Chats hat.')),
     figure(t('Außen steht nur, was ein Server zum Weitergeben braucht'), nested(
       box('net', 'globe', t('Der Umschlag: Das sieht ein Server'), [
@@ -80,11 +87,10 @@ const CHAPTERS = [
       t('Nachgeschickt wird etwa einen Tag vor dem Ablauf, spätestens nach 29 Tagen, und insgesamt bis zu 90 Tage lang. Es ist dieselbe Nachricht in einem neuen Umschlag. Wer sie schon hat, bekommt sie nicht doppelt zu sehen.'),
       t('Dein grober Ort läuft schon nach höchstens einer Woche ab, auch wenn du keine Grenze gewählt hast.'),
       t('Vorbild ist der „Gift Wrap“ aus NIP-59. Dort steht außen der öffentliche Schlüssel des Empfängers, bei Accanto nur eine Adresse, die aus dem Schlüssel des Chats berechnet ist.'),
-      t('Auch in einer Gruppe gibt es je Nachricht nur einen Umschlag. Ihm ist nicht anzusehen, dass er für mehrere bestimmt ist.'),
       t('„Tippt gerade“, „Live mittippen“ und das Verbinden bei Anrufen nutzen flüchtige Umschläge der Art 21059. Relays sollen sie nur durchreichen, nicht aufheben.'),
       t('Das Relay, das einen Umschlag annimmt, merkt natürlich, wann er kommt. Die verschobene Zeit hilft gegen alle, die später nachsehen.')),
   ]],
-  ['einladung', () => t('Einladung und gemeinsamer Schlüssel'), () => [
+  ['einladung', 'link', () => t('Einladung und gemeinsamer Schlüssel'), () => t('Aus einem Link berechnen beide Geräte denselben Schlüssel, ohne ihn zu verschicken.'), () => [
     ...text(t('Eine Einladung ist ein Link oder QR-Code mit deinem öffentlichen Schlüssel und einem zufälligen Geheimnis. Daraus berechnen beide Geräte denselben Schlüssel für euren Chat, ohne ihn je zu verschicken.')),
     figure(t('Zwei Rechnungen, ein Ergebnis'),
       h('div', { class: 'map-pair' },
@@ -93,15 +99,31 @@ const CHAPTERS = [
       way('join', t('Jedes Gerät rechnet für sich')),
       box('here', 'lock', t('Derselbe Schlüssel für euren Chat'), null, t('Aus ihm entstehen die Adresse auf den Relays und der Schlüssel für die Inhalte.'))),
     ...why(t('Würde der fertige Schlüssel verschickt, könnte jeder mitlesen, der ihn unterwegs abfängt. So reist nur, was allein nicht reicht. Und weil das Ergebnis sofort feststeht, kann die eingeladene Person schon schreiben, während du offline bist.'),
-      t('Der wichtige Teil des Links steht hinter dem Zeichen #. Diesen Teil behält der Browser für sich, der Server der Webseite bekommt ihn nicht.'),
-      t('Für eine Gruppe erzeugt das Gerät, das sie gründet, einen neuen zufälligen Schlüssel und schickt ihn jedem Mitglied im verschlüsselten Einzelchat. Wer dazugehört, steht damit fest.')),
+      t('Der wichtige Teil des Links steht hinter dem Zeichen #. Diesen Teil behält der Browser für sich, der Server der Webseite bekommt ihn nicht.')),
     ...limits(t('Wer den Link hat, kann dir schreiben, bis du die Einladung zurückziehst. Deine anderen Chats lassen sich damit nicht mitlesen: Jede Annahme ergibt einen eigenen Schlüssel.')),
     more(t('Die Rechnung dahinter'),
       t('Beide Geräte verrechnen einen geheimen mit einem öffentlichen Schlüssel (Diffie-Hellman auf secp256k1) und kommen auf dieselbe Zahl. HMAC-SHA256 mischt das Geheimnis der Einladung und beide öffentlichen Schlüssel dazu.'),
       t('Im Code der Einladung stehen eine Versionsnummer, dein öffentlicher Schlüssel, 16 Byte Geheimnis und deine Relays, falls es nicht die üblichen sind. Dein Name hängt als Vorschlag daran.'),
       t('Bastelt jemand einen Link mit deinem öffentlichen Schlüssel, kann er damit nicht mitlesen. Für die Rechnung fehlt der geheime Teil, und den hat nur dein Gerät.')),
   ]],
-  ['dateien', () => t('Bilder und Dateien'), () => [
+  ['gruppen', 'users', () => t('Gruppen'), () => t('Ein gemeinsamer Schlüssel für alle Mitglieder und je Nachricht nur ein Umschlag.'), () => [
+    ...text(t('Beim Gründen einer Gruppe entsteht auf dem Gerät ein neuer zufälliger Schlüssel. Jedes Mitglied bekommt ihn einzeln, in einem verschlüsselten Umschlag im Einzelchat. Mit diesem Schlüssel verschließt und öffnet dann jedes Gerät die Nachrichten der Gruppe.')),
+    figure(t('Ein Umschlag für die ganze Gruppe'),
+      box('here', 'lock', t('Dein Gerät'), null, t('Unterschreibt die Nachricht und verschließt sie mit dem Schlüssel der Gruppe.')), way('one', t('Ein einziger Umschlag')),
+      box('net', 'globe', t('Relay'), null, t('Für wie viele er bestimmt ist, steht nicht darauf.')), way('split3', t('Alle holen denselben ab')),
+      three('them', [t('Anna'), t('Ben'), t('Cem')].map(name => ['key', name]))),
+    ...why(t('Würde jede Nachricht für jedes Mitglied einzeln verschlossen, gingen bei 50 Leuten 49 Umschläge hinaus. So genügt einer, auch für deine eigenen anderen Geräte.'),
+      t('Wer etwas geschrieben hat, zeigt die Unterschrift im Umschlag. Den Schlüssel der Gruppe haben zwar alle, aber niemand kann damit im Namen einer anderen Person schreiben.')),
+    ...limits(t('Die Mitglieder stehen beim Gründen fest. Verlässt du eine Gruppe, löscht Accanto ihren Schlüssel auf deinen Geräten, für die anderen bleibt er gleich. Soll jemand nicht mehr mitlesen, gründet ihr eine neue Gruppe.')),
+    more(t('Gruppen genauer'),
+      t('Der Schlüssel besteht aus 32 zufälligen Byte. Wie im Einzelchat entstehen aus ihm die Adresse auf den Relays und der Schlüssel für die Inhalte.'),
+      t('Mit dem Schlüssel kommen der Name der Gruppe und die Liste der Mitglieder: ihre öffentlichen Schlüssel, die Namen, die sie sich selbst geben, und ihre Relays, falls es nicht die üblichen sind.'),
+      t('Die Kennung der Gruppe ist eine Prüfsumme aus dem öffentlichen Schlüssel der Person, die sie gegründet hat, und einer Zufallszahl. So kann niemand eine fremde Gruppe unter ihrem Namen neu anlegen.'),
+      t('Jede Nachricht nennt innen ihre Gruppe. Sie zählt nur, wenn ein Mitglied sie unterschrieben hat.'),
+      t('Verschickt wird an Relays aller Mitglieder. Als gesendet gilt eine Nachricht, wenn für jede Person mindestens eines sie angenommen hat.'),
+      t('Eine Gruppe hat höchstens 100 Mitglieder. Sind es mehr als 20, gibt es keine Häkchen für „angekommen“ und „gelesen“.')),
+  ]],
+  ['dateien', 'image', () => t('Bilder und Dateien'), () => t('Die Datei liegt verschlossen auf einem Datei-Server, ihr Schlüssel reist getrennt davon.'), () => [
     ...text(t('Dein Gerät verschließt jede Datei mit einem eigenen Schlüssel und legt sie auf einen Datei-Server. Der Schlüssel reist getrennt davon in einem Umschlag.')),
     figure(t('Datei und Schlüssel gehen getrennte Wege'),
       box('here', 'image', t('Dein Gerät'), null, t('Verschließt das Bild mit einem neuen Schlüssel.')), way('split'),
@@ -117,7 +139,7 @@ const CHAPTERS = [
       t('Statusbilder sind höchstens 1280 Pixel lang und ohne Metadaten. Jedes wird einmal hochgeladen, Fundort und Schlüssel bekommen nur Kontakte, denen du deine Bilder zeigst. Kennt ihr euch nur über Bluetooth, kommt die Datei direkt von deinem Gerät.'),
       t('Dein Profilbild ist höchstens 16 Kilobyte groß und passt in den Umschlag. Zeigst du jemandem deine Bilder nicht mehr, löscht seine App Profilbild, Fundorte und Schlüssel. Was die Person vorher selbst gesichert hat, behält sie.')),
   ]],
-  ['geraete', () => t('Mehrere Geräte'), () => [
+  ['geraete', 'sliders', () => t('Mehrere Geräte'), () => t('Auf Wunsch gleichen sich deine Geräte ab und helfen sich mit älteren Nachrichten aus.'), () => [
     ...text(t('Schaltest du „Mehrere Geräte“ ein, liegen Kontakte, Listen, To-dos und Tagebuch verschlüsselt auf deinen Servern. Mit älteren Nachrichten helfen sich deine Geräte gegenseitig aus.')),
     figure(t('Frage und Antwort reisen in verschlüsselten Umschlägen an dich selbst'), course([
       [t('Neues Gerät'), t('Holt zuerst alles, was noch auf den Servern liegt.')],
@@ -135,7 +157,7 @@ const CHAPTERS = [
       t('In der Ablage trägt jedes Feld eines Eintrags seine eigene Zeit, das jüngere gewinnt. Änderst du auf einem Gerät den Namen eines Kontakts und auf dem anderen seine Farbe, bleibt beides erhalten.'),
       t('Die Ablage hat kein Ablaufdatum, denn sie soll bleiben, solange „Mehrere Geräte“ an ist. Schaltest du es aus, löscht Accanto sie von den Servern, bis auf einen verschlüsselten Hinweis für deine anderen Geräte.')),
   ]],
-  ['bluetooth', () => t('Bluetooth'), () => [
+  ['bluetooth', 'near', () => t('Bluetooth'), () => t('Dieselben Umschläge, direkt von Handy zu Handy und ohne Internet.'), () => [
     ...text(t('Seid ihr nah beieinander, schicken sich eure Handys die Umschläge direkt über Bluetooth, auch ohne Internet. Das können nur die Apps, nicht der Browser.')),
     figure(t('So erkennen sich zwei Handys'), course([
       [t('Kennung'), t('Beide Handys senden eine Zufallszahl, die alle 15 Minuten wechselt.')],
@@ -151,7 +173,7 @@ const CHAPTERS = [
       t('Beim Wiedersehen nennen beide die Anfänge der Kennungen ihrer eigenen Nachrichten aus den letzten sieben Tagen. Was fehlt, fordert die andere Seite an.'),
       t('Verbindet ihr euch über Bluetooth neu, zeigen beide Handys einen sechsstelligen Code. Säße jemand dazwischen, wären die Codes so gut wie sicher verschieden.')),
   ]],
-  ['naehe', () => t('Neue Leute in der Nähe'), () => [
+  ['naehe', 'find', () => t('Neue Leute in der Nähe'), () => t('Die Handys vergleichen geheim, was ihr gemeinsam habt. Namen gibt es erst, wenn beide winken.'), () => [
     ...text(t('Zeigst du dich Leuten in der Nähe, vergleichen die Handys geheim, was ihr gemeinsam habt. Namen gibt es erst, wenn ihr euch beide zugewunken habt.')),
     figure(t('Verglichen werden nur Bereiche und Sprachen, keine einzelnen Kategorien'),
       h('div', { class: 'map-pair' },
@@ -172,7 +194,7 @@ const CHAPTERS = [
       t('Beim Zuwinken rechnen beide mit demselben Punkt, wenn sie winken, sonst mit einem zufälligen. Nur wenn beide denselben hatten, geht die Probe auf.'),
       t('Mehr als drei Vergleiche in der Minute beantwortet dein Handy einer Gegenseite nicht.')),
   ]],
-  ['anrufe', () => t('Anrufe'), () => [
+  ['anrufe', 'phone', () => t('Anrufe'), () => t('Ton und Bild gehen direkt von Gerät zu Gerät.'), () => [
     ...text(t('Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät. Server helfen nur beim Klingeln und dabei, dass sich die Geräte finden.')),
     figure(t('Wer bei einem Anruf welche Aufgabe hat'),
       box('here', 'phone', t('Dein Gerät')), way('one', t('Ton und Bild, verschlüsselt'), 'lock'), box('them', 'phone', t('Gerät deines Kontakts')),
@@ -186,7 +208,7 @@ const CHAPTERS = [
       t('Ton und Bild verschlüsselt WebRTC mit DTLS und SRTP. Der Fingerabdruck dieser Schlüssel reist in einem unterschriebenen Umschlag, ein Relay kann ihn deshalb nicht austauschen.'),
       t('Voreingestellt ist der STUN-Server von Cloudflare, du kannst ihn in den Einstellungen ändern. Ein TURN-Server ist nicht eingetragen.')),
   ]],
-  ['grenzen', () => t('Was Server sehen und wo die Technik endet'), () => [
+  ['grenzen', 'search', () => t('Was Server sehen und wo die Technik endet'), () => t('Server sehen deine IP-Adresse und wann etwas kommt, aber nie den Inhalt.'), () => [
     ...text(t('Verschlüsselung schützt, was ihr schreibt. Unsichtbar macht sie dich nicht, denn irgendwohin muss dein Gerät die Umschläge bringen.')),
     figure(t('Der Blick von außen'), h('div', { class: 'map-pair' },
       box('net', 'search', t('Das sehen Server'), [['globe', t('Deine IP-Adresse und wann du verbunden bist')], ['file', t('Wie groß etwas ist und wann es ankommt')], ['find', t('Welche Adressen eine Verbindung abfragt und wer noch danach fragt')]]),
@@ -199,7 +221,7 @@ const CHAPTERS = [
       t('Kein Zurückholen: Wer deine Nachricht gelesen hat, kann sie abschreiben oder fotografieren. Weil sie unterschrieben ist, ließe sich auch belegen, dass sie von dir kam.'),
       t('Kein Ersatz für ein sicheres Gerät: Wer dein entsperrtes Handy in der Hand hat, liest mit.')),
   ]],
-  ['verfahren', () => t('Alle Verfahren auf einen Blick'), () => [
+  ['verfahren', 'lock', () => t('Alle Verfahren auf einen Blick'), () => t('Welche Verschlüsselung wo steckt.'), () => [
     list(
       t('Umschläge: NIP-44, also ChaCha20 mit HMAC-SHA256. Die Uhrzeit darauf liegt zufällig bis zu zwei Tage zurück.'),
       t('Unterschrift: Schnorr auf secp256k1, erst nach dem Öffnen des Umschlags zu sehen.'),
@@ -215,13 +237,13 @@ const CHAPTERS = [
 
 /** inside: innerhalb der App, sonst als Blatt vor der Anmeldung, wo es noch keine anderen Seiten gibt */
 function chapters(inside) {
-  const all = CHAPTERS.map(([id, title, body]) => { const head = h('h2', { tabIndex: -1 }, title()); return { id, title: title(), head, el: h('section', { class: 'chapter' }, head, body()) }; });
-  const show = ({ el, head }) => { el.scrollIntoView(); head.focus({ preventScroll: true }); };
+  const all = CHAPTERS.map(([id, sign, title, gist, body]) => ({ id, el: h('details', { class: 'chapter' },
+    h('summary', {}, icon(sign), h('div', { class: 'grow' }, h('h2', {}, title()), h('p', { class: 'muted small' }, gist())), icon('down')), h('section', {}, body())) }));
+  const go = id => { const el = all.find(c => c.id === id)?.el; if (el) { el.open = true; el.scrollIntoView(); el.querySelector('summary').focus({ preventScroll: true }); } };
   const out = (href, sign, name, away) => h('a', { class: 'row', href, ...(away && { target: '_blank', rel: 'noopener noreferrer' }) }, icon(sign), h('span', { class: 'grow' }, name), icon(away ? 'share' : 'next'));
-  return { go: id => { const c = all.find(c => c.id === id); if (c) show(c); }, nodes: [
-    h('div', { class: 'stack' }, h('p', {}, t('Hier steht, wie Accanto arbeitet und warum es so gebaut ist. Vorwissen brauchst du nicht: Jedes Kapitel fängt einfach an, das Genaueste steckt zum Aufklappen dahinter.')),
-      h('nav', { class: 'jumps', 'aria-label': t('Inhalt') }, h('ol', {}, all.map(c => h('li', {}, h('button', { type: 'button', onclick: () => show(c) }, c.title)))))),
-    ...all.map(c => c.el),
+  return { go, nodes: [
+    h('section', {}, h('p', {}, t('Accanto verschickt Nachrichten über Nostr, ein offenes Netz aus vielen unabhängigen Servern, den Relays.')), overview()),
+    h('div', { class: 'chapters' }, h('p', { class: 'muted small' }, t('Tippe an, worüber du mehr wissen möchtest.')), all.map(c => c.el)),
     h('div', { class: 'rows' }, inside && out('#/privacy', 'lock', t('Datenschutz')), out(REPO, 'file', t('Quelltext auf GitHub'), true)),
   ] };
 }
