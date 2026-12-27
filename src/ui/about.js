@@ -31,7 +31,7 @@ export function render(root, _params, ctx) {
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next')),
-      h('a', { class: 'row', href: '#/tech' }, icon('settings'), h('span', { class: 'grow' }, t('Technikdetails')), icon('next'))),
+      h('a', { class: 'row', href: '#/tech' }, icon('sliders'), h('span', { class: 'grow' }, t('Technikdetails')), icon('next'))),
     h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).')),
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
 }
@@ -46,7 +46,7 @@ export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' 
 /** Bluetooth und Galerie gibt es so nur in der App; der Browser bekommt dafür, was für ihn gilt. */
 function privacy({ native }, devices) {
   const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
-  const label = [icon('settings'), h('span', { class: 'grow' }, t('Wie es genau funktioniert')), icon('next')]; // vor der Anmeldung gibt es die Adresse noch nicht
+  const label = [icon('sliders'), h('span', { class: 'grow' }, t('Wie es genau funktioniert')), icon('next')]; // vor der Anmeldung gibt es die Adresse noch nicht
   return [
     part(t('Kurz gesagt'), t('Lesen kannst deine Nachrichten nur du und wem du schreibst. Accanto fragt weder nach Telefonnummer noch nach E-Mail-Adresse, zeigt keine Werbung und wertet nicht aus, was du tust.')),
     section(t('So reisen deine Daten'), dataMap(devices), native && h('p', {}, t('Seid ihr in Bluetooth-Reichweite, gehen dieselben verschlüsselten Umschläge direkt von Handy zu Handy.'))),
