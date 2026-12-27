@@ -12,7 +12,7 @@ const FILES = [
   'src/core/album.js', 'src/core/backup.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/call.js', 'src/core/channel.js', 'src/core/find.js', 'src/core/fire.js', 'src/core/geo.js', 'src/core/interests.js', 'src/core/jots.js', 'src/core/match.js', 'src/core/messenger.js', 'src/core/meter.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/project.js', 'src/core/rows.js',
   'src/core/sealed.js', 'src/core/styles.js', 'src/core/sync.js', 'src/core/text.js', 'src/core/trace.js',
   'src/data/emoji-de.json', 'src/data/emoji-en.json', 'src/data/emoji-es.json', 'src/data/emoji-fr.json', 'src/data/emoji-it.json', 'src/data/emoji-nl.json', 'src/data/emoji-pl.json', 'src/data/emoji-pt.json', 'src/data/emoji-uk.json',
-  'src/games/chess.js', 'src/games/dame.js', 'src/games/index.js', 'src/games/pong.js', 'src/games/ships.js', 'src/games/ttt.js',
+  'src/games/chess.js', 'src/games/dame.js', 'src/games/index.js', 'src/games/pong.js', 'src/games/ships.js', 'src/games/ttt.js', 'src/games/vier.js',
   'src/lang/en.js', 'src/lang/es.js', 'src/lang/fr.js', 'src/lang/it.js', 'src/lang/nl.js', 'src/lang/pl.js', 'src/lang/pt.js', 'src/lang/tr.js', 'src/lang/uk.js',
   'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/media.js', 'src/platform/native.js', 'src/platform/place.js', 'src/platform/qr.js',
   'src/platform/recorder.js', 'src/platform/speech.js', 'src/platform/store.js',

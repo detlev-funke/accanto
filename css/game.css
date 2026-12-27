@@ -25,6 +25,22 @@
 .ttt button:disabled { opacity: 1; } .ttt button { display: grid; place-items: center; border-radius: 16px; background: var(--surface); } .ttt button.last { background: var(--raised); box-shadow: inset 0 0 0 2px var(--line); } .ttt button.win { background: var(--brand-soft); }
 .ttt svg { width: 76%; height: 76%; fill: none; stroke: var(--brand); stroke-width: 4.5; stroke-linecap: round; } .ttt .p1 svg { stroke: var(--thread); }
 
+/* Vier gewinnt: Die Vorderseite mit den Löchern liegt über den Steinen, damit sie dahinter fallen. */
+.four { display: grid; gap: 12px; } .vier { --plate: light-dark(#a2738f, #6a4560); --hole: light-dark(#f5f3f7, #161118); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border-radius: 14px; }
+.vier button { position: relative; isolation: isolate; display: grid; min-width: 0; overflow: hidden; background: var(--hole); touch-action: manipulation; } .vier button[aria-disabled=true] { cursor: default; }
+.vier button::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--plate); -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 89%) 0 0 / 100% calc(100% / 6); mask: radial-gradient(circle closest-side, transparent 86%, #000 89%) 0 0 / 100% calc(100% / 6); }
+@media (hover: hover) { .vier button[aria-disabled=false]:hover::before { background: color-mix(in srgb, var(--plate) 80%, #fff); } }
+.vier button:focus-visible { outline: none; } .vier button:focus-visible::after { content: ''; position: absolute; inset: 0; z-index: 3; border: 4px solid light-dark(#0b5cad, #8fc3ff); }
+.vier button > span { position: relative; aspect-ratio: 1; } .vier .coin { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vier :is(.last, .win)::after { content: ''; position: absolute; inset: 4%; z-index: 2; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px light-dark(#3a1f33, transparent); } .vier.won .last:not(.win)::after { content: none; }
+.vier.won span:not(.win) > .coin { opacity: .35; }
+.coin { stroke-width: 2; } .coin.p0 { fill: light-dark(#8a2f6d, #cf6aae); stroke: light-dark(#5c1b47, #f7dcee); } .coin.p1 { fill: #f3bd58; stroke: light-dark(#7a4600, #fff0d2); }
+.coin.p0 path + path { fill: none; stroke: #fff; stroke-width: 3; } .coin.p1 path + path { fill: #4a2a00; stroke: none; }
+.vier.fresh .last .coin { animation: four-fall calc(150ms * sqrt(var(--rows)) + 180ms) var(--wait) backwards; }
+@keyframes four-fall { 0% { transform: translateY(calc(var(--rows) * -100%)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 70% { transform: none; animation-timing-function: ease-out; } 84% { transform: translateY(-9%); animation-timing-function: ease-in; } 100% { transform: none; } }
+.vier.won.fresh span:not(.win) > .coin { animation: four-fade .3s calc(var(--wait) + .5s) backwards; } @keyframes four-fade { from { opacity: 1; } }
+.four-who { display: flex; justify-content: center; gap: 24px; min-width: 0; } .four-who > span { display: flex; align-items: center; gap: 8px; min-width: 0; } .four-who .coin { width: 26px; height: 26px; flex: none; }
+
 .sea { --water: light-dark(#cfe0ee, #22384b); display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); gap: 2px; width: 100%; aspect-ratio: 1; } .sea.small-sea { width: 66%; justify-self: start; }
 .sea > * { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 4px; background: var(--water); }
 .sea.open button:hover { background: color-mix(in srgb, var(--water) 70%, var(--brand)); } .sea .ship { background: light-dark(#7c8796, #8d99aa); }
@@ -42,7 +58,7 @@
 .game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .game-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-align: left; }
 .game-tile .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 0; } .game-tile .game-name { display: grid; gap: 2px; padding: 10px 12px 13px; min-width: 0; overflow-wrap: anywhere; } .game-tile b { font: 700 1.05rem/1.2 var(--display); }
-.tile-pong { grid-column: 1 / -1; flex-direction: row; align-items: center; } .tile-pong .game-art { width: 46%; flex: none; align-self: stretch; } .game-tile .game-art { flex: none; }
+.game-tile .game-art { flex: none; }
 @media (hover: hover) { .game-tile:hover { background: color-mix(in srgb, var(--brand) 6%, var(--surface)); } }
 /* Laufende Partie oben im Chat */
 .play-strip { display: flex; align-items: center; gap: 10px; flex: none; min-height: 44px; padding: 4px 12px 4px 16px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .9rem; text-decoration: none; }
