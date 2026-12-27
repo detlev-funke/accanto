@@ -9,6 +9,8 @@ import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/cor
 import { MAX_PIC, SHOT_SIDE } from '../src/core/picture.js';
 import { AWAY } from '../src/core/sync.js';
 import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
+import { startServer } from '../dev/server.mjs';
+import { got, pair, until, user } from './helpers.mjs';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8'), text = read('src/ui/about.js'), tech = read('src/ui/tech.js');
 const all = ['src/', 'android/java/', 'ios/'].flatMap(dir => readdirSync(new URL(dir, root), { recursive: true }).map(f => dir + f.replaceAll('\\', '/'))).filter(f => /\.(js|java|swift)$/.test(f));
@@ -90,4 +92,18 @@ test('Sprachnachrichten in Text: nur mit der Erkennung auf dem Gerät', () => {
   assert.equal(iphone.match(/SFSpeech(AudioBuffer|URL)RecognitionRequest\(/g).length, iphone.match(/requiresOnDeviceRecognition = true/g).length); assert.match(iphone, /r\.supportsOnDeviceRecognition else \{ return nil \}/); // ohne das bleibt die Vorgabe wirkungslos
   assert.equal(web.match(/new api\(/g).length, 1); assert.match(web, /rec\.processLocally = true;\n\s+if \(rec\.processLocally !== true\) return reject/);
   assert.deepEqual(all.filter(f => /\bsaid\b/.test(read(f)) && f.startsWith('src/core/')).sort(), ['src/core/backup.js', 'src/core/messenger.js']); // wird nirgends verschickt
+});
+
+test('Auf den Relays liegt nur Verschlüsseltes: Nachrichten, Namen, Listen, Dateiverweise und die eigene Ablage', async () => {
+  assert.match(tech, /Kein Relay bekommt den Inhalt je zu sehen/);
+  const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), a2 = await user(s, '', { nsec: a.me.nsec });
+  await a.saveFavorite({ title: 'Geheimliste', topic: { id: 'jazz', text: 'Geheimthema' } }); await until(() => JSON.stringify(b.likesOf?.(fromA) ?? [...b.rows.likes.values()]).includes('Geheimliste'), 'Liste');
+  await a.renameContact(toB, 'Geheimname'); await a.addTodo({ text: 'Geheimaufgabe' }); const m = await a.send(toB, { text: 'Geheimtext #geheimtag' }), file = await a.sendFile(toB, { bytes: new TextEncoder().encode('Geheiminhalt'.repeat(20)), mime: 'text/plain', name: 'geheimdatei.txt' });
+  await got(b, m.id); await got(b, file.id); await until(() => a2.contact(toB)?.name === 'Geheimname' && a2.todos().length, 'zweites Gerät'); await until(() => !a.outbox.size && !b.outbox.size, 'verschickt');
+  const events = [...s.events.values()]; assert.ok(events.length > 10);
+  for (const e of events) {
+    assert.doesNotMatch(JSON.stringify(e), /geheim|Anna|Ben\b|https?:|text\/plain/i); assert.equal(e.tags.some(x => x.includes(a.me.pubkey) || x.includes(toB)) || [a.me.pubkey, toB].includes(e.pubkey), false, 'öffentlicher Schlüssel außen');
+    if (e.content) assert.equal(Buffer.from(e.content, 'base64')[0], 2, 'NIP-44, Fassung 2');
+  }
+  await s.close();
 });

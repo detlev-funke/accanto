@@ -4,6 +4,7 @@
 .chapter { scroll-margin-top: 8px; overflow-wrap: break-word; hyphens: auto; } .chapter > h2 { font-size: 1.35rem; text-wrap: balance; outline: none; } .chapter > h2:focus-visible { outline: 2px solid var(--brand); }
 .page section > h3, .privacy-sheet section > h3 { margin-top: 8px; }
 .chapter > .data-map { margin: 6px 0 4px; }
+.key-point { display: flex; gap: 14px; padding: 16px; border-radius: 16px; border: 1.5px solid var(--brand); background: var(--brand-soft); } .key-point > .icon { flex: none; margin-top: 2px; color: var(--brand); } .key-point strong { display: block; margin-bottom: 4px; font-size: 1.08rem; text-wrap: balance; } .key-point p { margin: 0; }
 .facts { margin: 0; padding: 0 0 0 20px; display: grid; gap: 10px; }
 .map-pair.three { grid-template-columns: repeat(3, 1fr); } .map-pair.three h3 { align-items: center; text-align: center; font-size: .92rem; }
 .map-box > .map-box { margin-top: 4px; }

@@ -22,6 +22,7 @@ const nested = (outer, inner) => { outer.append(inner); return outer; };
 const CHAPTERS = [
   ['nostr', () => t('Was Nostr ist'), () => [
     ...text(t('Nostr ist kein Dienst, sondern eine gemeinsame Sprache für viele unabhängige Server. Sie heißen Relays, nehmen kleine Datenpakete an, heben sie auf und geben sie weiter.')),
+    h('div', { class: 'key-point' }, icon('lock'), h('div', {}, h('strong', {}, t('Auf den Relays liegt nur Verschlüsseltes')), h('p', {}, t('Dein Gerät verschlüsselt alles, bevor es hinausgeht: Nachrichten, Namen, Listen und die Verweise auf Bilder. Kein Relay bekommt den Inhalt je zu sehen.')))),
     figure(t('Eine Nachricht nimmt mehrere Wege zugleich'),
       box('here', 'phone', t('Dein Gerät')), way('split3', t('Derselbe Umschlag geht an mehrere Server')),
       h('div', { class: 'map-pair three' }, ['A', 'B', 'C'].map(name => box('net', 'globe', t('Server {name}', { name })))),
