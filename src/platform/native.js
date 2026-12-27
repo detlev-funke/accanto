@@ -78,6 +78,9 @@ export const native = bridge ? {
   share: text => call('share', { text }),
   /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
+  /** Anrufe: ring klingelt mit dem Rufton des Handys, bis clear es beendet; calling stellt Ton, Bildschirm und Hintergrund darauf ein; quiet: Das Handy ist auf lautlos. */
+  ring: (tag, title, text, path) => bridge.qr ? native.notify(tag, title, text, path) : call('ring', { tag, title, text, path }),
+  calling: on => call('call', { on }), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
   /** still: Steht die Meldung schon da, ändert sich nur ihr Text. */
   notify: (tag, title, text, path, still = false) => call('notify', { tag, title, text, path, still }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),

@@ -1,0 +1,82 @@
+// Anrufe durch den ganzen Messenger: Einladung im Verlauf, flüchtige Vermittlung über echte lokale Relays. Nur die Verbindung selbst ist nachgebaut.
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../dev/server.mjs';
+import * as channel from '../src/core/channel.js';
+import * as nostr from '../src/core/nostr.js';
+import { pack, unpack } from '../src/core/backup.js';
+import { Relay } from '../src/core/relay.js';
+import { SealedStore } from '../src/core/sealed.js';
+import { MemoryStore } from './memory-store.mjs';
+import { fakeTrack, LiveNet } from './phones.mjs';
+import { connect, inject, pair, pause, secretOf, until, user, wrapsTo } from './helpers.mjs';
+
+const CALL = 1023, SIGNAL = 1024, CALLED = 1025, media = () => ({ audio: fakeTrack('audio'), video: fakeTrack('video') });
+const net = new LiveNet(), wire = (...all) => all.forEach(m => { m.rtc = net.rtc; }), at = m => m.phone.view()?.state, why = m => m.phone.view()?.why;
+const last = (m, conv) => m.byConv.get(conv)?.at(-1), how = (m, conv) => last(m, conv)?.call?.how;
+/** Flüchtig in den Kanal, wie es eine veränderte App könnte */
+async function whisper(server, m, K, ...events) { const relay = new Relay(server.relay); for (const e of events) await relay.publish(channel.sealLive(e.sig ? e : nostr.signEvent(e, nostr.decodeSecret(m.me.nsec)), K)); relay.close(); }
+
+describe('Anrufe durch den Messenger', { concurrency: 4 }, () => {
+  test('Anrufen, annehmen, auflegen: Verlauf auf beiden Seiten, nichts vom Verbindungsaufbau bleibt auf dem Relay', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s); wire(a, b); assert.ok(a.canCall(toB)); assert.ok(!a.canCall(a.me.pubkey));
+    await a.startCall(toB, media()); await until(() => at(b) === 'ring' && a.phone.view().there, 'klingelt'); assert.equal(b.waking(), 'Anruf'); assert.equal(last(b, fromA).unread, true);
+    const from = Date.now(); await b.acceptCall(media()); await until(() => at(a) === 'on' && at(b) === 'on', 'verbunden'); const took = Date.now() - from; assert.ok(took < 3000, `${took} ms`); assert.equal(last(b, fromA).unread, false);
+    await until(() => how(a, toB) === 'on', 'angenommen steht im Verlauf'); await pause(1100); a.phone.hangup(); await until(() => at(b) === 'over' && how(a, toB) === 'end' && how(b, fromA) === 'end', 'beendet'); assert.equal(last(b, fromA).call.secs, last(a, toB).call.secs); assert.ok(last(a, toB).call.secs >= 1); assert.equal(a.waking() === 'Anruf', false);
+    const stored = wrapsTo(s, secretOf(a, toB)).map(w => channel.open(w, secretOf(a, toB))); assert.ok(stored.every(e => e.kind !== SIGNAL && !/candidate|fingerprint/.test(e.content))); assert.deepEqual(stored.map(e => e.kind).filter(k => k >= CALL).sort(), [CALL, CALLED, CALLED]);
+    assert.ok([...s.events.values()].every(e => !/fingerprint|candidate/.test(JSON.stringify(e))));
+    // Neu gestartet: Der Verlauf ist noch da und nichts klingelt.
+    b.stop(); const again = await user(s, '', { store: b.mem }); wire(again); await until(() => how(again, fromA) === 'end', 'Verlauf'); await pause(300); assert.equal(again.phone.view(), null); [a, again].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Ablehnen, verpasst, abgebrochen, besetzt', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'); await connect(b, c); wire(a, b, c); const toBc = b.me.pubkey;
+    await a.startCall(toB, media()); await until(() => at(b) === 'ring', '1'); b.phone.hangup(); await until(() => why(a) === 'no' && how(a, toB) === 'no' && how(b, fromA) === 'no', 'abgelehnt');
+    await a.startCall(toB, media(), false); await until(() => at(b) === 'ring', '2'); a.phone.hangup(); await until(() => why(b) === 'missed' && how(b, fromA) === 'none', 'verpasst'); assert.equal(last(b, fromA).unread, true); assert.equal(last(b, fromA).call.video, false);
+    await a.startCall(toB, media()); await until(() => at(b) === 'ring', '3'); await b.acceptCall(media()); await until(() => at(b) === 'on', 'spricht'); await c.startCall(toBc, media()); await until(() => why(c) === 'busy' && how(c, toBc) === 'busy' && how(b, c.me.pubkey) === 'busy', 'besetzt'); assert.equal(at(b), 'on');
+    [a, b, c].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Beide rufen gleichzeitig an', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s); wire(a, b); await Promise.all([a.startCall(toB, media()), b.startCall(fromA, media())]); await until(() => at(a) === 'on' && at(b) === 'on', 'ein Anruf'); assert.equal(a.phone.view().id, b.phone.view().id);
+    await until(() => [[a, toB], [b, fromA]].every(([m, c]) => m.byConv.get(c).filter(x => x.call?.how === 'same').length === 1), 'der andere ist aufgegangen'); [a, b].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Mein zweites Gerät klingelt mit und hört auf, sobald das erste annimmt oder ablehnt; das des Anrufers klingelt nicht', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), [b2, a2] = await Promise.all([b, a].map(m => user(s, '', { nsec: m.me.nsec }))); wire(a, b, a2, b2); await until(() => b2.isContact(a.me.pubkey) && a2.isContact(toB), 'Abgleich');
+    await a.startCall(toB, media()); await until(() => at(b) === 'ring' && at(b2) === 'ring', 'beide klingeln'); assert.equal(at(a2), undefined); await b2.acceptCall(media()); await until(() => at(a) === 'on' && why(b) === 'other', 'nur eines'); a.phone.hangup(); await until(() => at(b2) === 'over', 'Ende');
+    await a.startCall(toB, media()); await until(() => at(b) === 'ring' && at(b2) === 'ring', 'wieder beide'); b.phone.hangup(); await until(() => why(a) === 'no' && why(b2) === 'other', 'beide still'); [a, b, a2, b2].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Alte und wiederholte Einladungen, Fremde, Blockierte und Anfragen klingeln nicht', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s); wire(a, b); const K = secretOf(a, toB), now = nostr.now(), invite = (more = {}) => ({ kind: CALL, content: JSON.stringify({ video: true, s: 'f000000000000001' }), tags: [['p', toB]], created_at: now, ...more }); let rang = 0;
+    b.addEventListener('change', e => { if (e.detail.type === 'call' && at(b) === 'ring') rang++; });
+    await inject(s, a, K, invite({ created_at: now - 50 })); await until(() => last(b, fromA)?.type === 'call', 'steht im Verlauf'); assert.equal(rang, 0); assert.equal(how(b, fromA), '');
+    const x = await user(s, 'Xaver'), old = b.msgs.size; await inject(s, x, K, invite()); await inject(s, a, K, invite({ tags: [['p', x.me.pubkey]] })); await pause(400); assert.equal(rang, 0); assert.equal(b.msgs.size, old, 'fremder Absender, fremder Empfänger'); // Xaver kennt sogar das Geheimnis
+    const ring = nostr.signEvent(invite(), nostr.decodeSecret(a.me.nsec)); await inject(s, a, K, ring); await until(() => at(b) === 'ring', 'eine echte klingelt'); b.phone.hangup(); await until(() => why(b) === 'no', 'aus'); rang = 0; await inject(s, a, K, ring); await pause(400); assert.equal(rang, 0, 'dieselbe noch einmal, neu verpackt');
+    // Noch nicht angenommen: kein Klingeln, und anrufen geht auch nicht
+    const c = await user(s, 'Cem'); wire(c); await c.join(channel.decodeInvite(b.inviteCode(await b.newInvite('')))); await until(() => b.contact(c.me.pubkey), 'Anfrage'); assert.ok(!c.canCall(toB)); await assert.rejects(c.startCall(toB, media()), /angenommen/);
+    await inject(s, c, secretOf(c, toB), invite({ tags: [['p', toB]] })); await until(() => last(b, c.me.pubkey)?.type === 'call', 'liegt in der Anfrage'); assert.equal(rang, 0);
+    await b.block(fromA); await inject(s, a, K, invite({ created_at: nostr.now() })); await pause(400); assert.equal(rang, 0); assert.ok(!b.canCall(fromA)); [a, b, c, x].forEach(m => m.stop()); await s.close();
+  });
+
+  test('Untergeschobene Verbindungsdaten: falscher Absender, falscher Empfänger, zu alt, wiederholt', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), x = await user(s, 'Xaver'); wire(a, b); const K = secretOf(a, toB), heard = []; await a.startCall(toB, media()); await until(() => at(b) === 'ring' && a.phone.view().there, 'klingelt');
+    const hearing = a.phone.heard.bind(a.phone); a.phone.heard = (conv, from, m) => { heard.push(m); hearing(conv, from, m); };
+    const id = a.phone.view().id, sdp = 'v=0\r\na=fingerprint:sha-256 EE:EE\r\n', msg = { c: id, s: '0000000000000001', t: a.phone.call.s, n: 1, y: 'desc', g: 1, d: { type: 'offer', sdp }, k: [], a: true, v: true };
+    const sig = more => ({ kind: SIGNAL, content: JSON.stringify(msg), tags: [['p', fromA]], created_at: nostr.now(), ...more });
+    await whisper(s, x, K, sig()); await whisper(s, b, K, sig({ tags: [['p', x.me.pubkey]] })); await whisper(s, b, K, sig({ created_at: nostr.now() - 3600 })); await whisper(s, a, K, sig({ tags: [['p', toB]] }));
+    const broken = nostr.signEvent(sig(), nostr.decodeSecret(b.me.nsec)); await whisper(s, b, K, { ...broken, content: broken.content.replace('EE:EE', 'FF:FF') });
+    await pause(400); assert.equal(heard.length, 0); assert.equal(at(a), 'call'); assert.equal(net.pcs.some(p => /EE:EE|FF:FF/.test(p.remoteDescription?.sdp)), false);
+    await b.acceptCall(media()); await until(() => at(a) === 'on', 'die echte geht durch'); [a, b, x].forEach(m => m.stop()); await s.close();
+  });
+
+  test('STUN und TURN: gleichen sich ab, stehen in der Sicherung, das Kennwort liegt nie offen', async () => {
+    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'); assert.equal(a.settings.stun, 'stun:stun.cloudflare.com:3478'); assert.equal(a.settings.turn, null);
+    await a.setSettings({ stun: 'stun.example.org', turn: { url: 'turn.example.org:3478', name: 'anna', pass: 'geheimes Wort' } }); await assert.rejects(a.setSettings({ stun: 'https://x' }), /STUN/); await assert.rejects(a.setSettings({ turn: { url: 'stun:x' } }), /TURN/);
+    const a2 = await user(s, '', { nsec: a.me.nsec }); await until(() => a2.settings.turn?.pass === 'geheimes Wort', 'Abgleich'); assert.equal(a2.settings.stun, 'stun:stun.example.org'); assert.ok(![...s.events.values()].some(e => JSON.stringify(e).includes('geheimes')));
+    const store = new MemoryStore(); await unpack(store, await pack(a.mem, 'Drei gelbe Pflaumen'), 'Drei gelbe Pflaumen'); assert.deepEqual((await store.getAll('self'))[0].turn, { url: 'turn:turn.example.org:3478', name: 'anna', pass: 'geheimes Wort' });
+    let held = ''; const sealed = new SealedStore(store, { failed: false, seal: async t => { held = t; return 'zu'; }, open: async () => held, forget: async () => {} }); await sealed.unlock(); assert.equal((await sealed.getAll('self'))[0].turn.pass, 'geheimes Wort'); assert.ok(!JSON.stringify(await store.getAll('self')).includes('geheimes'));
+    await a.setSettings({ stun: '', turn: null }); await until(() => a2.settings.stun === '' && a2.settings.turn === null, 'aus'); [a, a2].forEach(m => m.stop()); await s.close();
+  });
+});

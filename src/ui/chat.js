@@ -5,6 +5,7 @@ import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
 import { createBond } from './bond.js';
+import { askCall } from './call.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createGhost } from './drafts.js';
@@ -198,20 +199,21 @@ export function render(root, { id, tag, msgId }, ctx) {
   function showHead(force) {
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)}`;
+    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), sig = `${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)} ${m.canCall(id)}`;
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
-    head.replaceChildren(iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
+    head.replaceChildren(...[iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, avatar(conv.id, conv.name, { group: conv.group, small: true }),
         h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('In der Nähe')) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder')))),
+      m.canCall(id) && iconBtn('phone', t('Anrufen'), () => askCall(ctx, id)),
       iconBtn('search', t('In diesem Chat suchen'), () => search.open()),
       iconBtn('more', t('Mehr'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
         { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },
         m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: () => pickGame(m, id, () => { toBottom(); schedule(); }) },
-      ], { title: conv.name })));
+      ], { title: conv.name }))].filter(Boolean));
   }
   function showThreads() {
     if (tag) return;
@@ -263,6 +265,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule();
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
+    } else if (type === 'call') { for (const x of everything) if (x.type === 'call') touch(x.id); schedule();
     } else if (type === 'draft') ghost.draw();
     else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();

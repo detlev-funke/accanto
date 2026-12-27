@@ -19,9 +19,12 @@
   <uses-permission android:name="android.permission.CAMERA" />
 
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- Ein Anruf läuft weiter, während man kurz etwas anderes ansieht -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
@@ -55,6 +58,6 @@
     </activity>
     <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />
-    <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location" />
+    <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location|microphone" />
   </application>
 </manifest>

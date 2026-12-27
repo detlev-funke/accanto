@@ -40,6 +40,7 @@ final class Shell {
   final Place place;
   final Bridge bridge;
   final Nap nap;
+  final Talk talk;
   private final MutableContextWrapper context;
   private WebView web;
   private MainActivity window;
@@ -54,6 +55,7 @@ final class Shell {
     context = new MutableContextWrapper(app);
     Camera.tidy(app);
     nap = new Nap(this);
+    talk = new Talk(this);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
@@ -135,6 +137,7 @@ final class Shell {
   /** Beendet die Seite und gibt ihren Speicher frei. */
   void close(String path) {
     if (web == null) return;
+    talk.set(false);
     WebView old = web;
     web = null; loaded = false; hash = null;
     if (back == null || !path.isEmpty()) back = path; // im Hintergrund geweckt und wieder eingeschlafen: der alte Ort gilt noch
@@ -149,7 +152,10 @@ final class Shell {
   /** Ältere WebViews melden in env(safe-area-inset-*) nur Kameralöcher, deshalb die Ränder selbst setzen (css/base.css). */
   void applyInsets() { run("(s=>{if(s){s.setProperty('--safe-t','" + top + "px');s.setProperty('--safe-b','" + bottom + "px')}})(document.documentElement&&document.documentElement.style)"); }
 
-  void loading() { loaded = false; }
+  void keepScreen(boolean on) { if (web != null) web.setKeepScreenOn(on); }
+
+  /** Mit der Seite endet auch ihr Anruf. */
+  void loading() { loaded = false; talk.set(false); }
   void loaded() {
     loaded = true; applyInsets();
     if (hash != null) { String h = hash; hash = null; go(h); }
@@ -159,6 +165,7 @@ final class Shell {
   void crashed(WebView old) {
     if (old != web) return;
     Trail.note("Seite", "beendet, neue wird geladen");
+    talk.set(false);
     web = null; loaded = false;
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
     old.destroy();

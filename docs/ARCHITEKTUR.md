@@ -45,7 +45,7 @@ Nachrichten merken sich ihre Wege (`via`). Werden Geheimnisse vergessen, verschw
 
 Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Datei abgeleitetem Schlüssel), 7 Reaktion, 5 Löschen, 1010 Bearbeiten, 1011 Vorstellung (Name, Relays, an einzelne Kontakte auch `likes`: wofür ich brenne, höchstens 24 kB),
 1012 Gruppe, 1013 Gruppenname, 1014 Anfrage an ein Gruppenmitglied (enthält eine Einladung, nur für diese Person lesbar),
-1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort.
+1015 Quittung, 1016 „tippt gerade“, 1017 Spiel, 1018 Spielzug, 1021 Kontakte austauschen (nur über Funk), 1022 grober Ort, 1023 Anruf, 1024 Vermittlung eines Anrufs (nur flüchtig), 1025 Vermerk zu einem Anruf.
 
 **Im Hintergrund** (`messenger.calm`, gesetzt in `app.js`): Unsichtbar wird nichts gezeichnet (`parts.js` `whenSeen`, `every`), beim Zurückkommen einmal alles. Der Winken-Vergleich läuft alle 4 statt 2 Sekunden, ein Treffer bleibt damit unter 5 Sekunden. Relays werden ohne Netz höchstens alle 5 Minuten versucht; kommt Internet zurück, meldet die Hülle `net` und es geht sofort los. Bilder, die nirgends zu sehen sind, verlassen den Speicher. In der Android-Hülle: schmalere Suche, Bekannte nur alle 8 Sekunden gemeldet, Wachhalter 5 statt 10 Sekunden.
 
@@ -61,7 +61,7 @@ Kinds im Umschlag: 14 Text, 15 Datei (AES-256-GCM auf Blossom, Upload mit je Dat
 
 **Einführung** (`src/ui/intro.js`): wischbare Seiten vor der ersten Namenseingabe, im Browser vier, in der App fünf; „Kein Konto nötig“ und „Deine Daten gehören dir“ stehen vorn. Die Namenseingabe ist die letzte Seite derselben Wischleiste, deshalb lässt sich alles mit einem Tipp überspringen. Eingeladene und wer sie schon gesehen hat (`localStorage`, je Gerät), beginnen gleich dort. Noch einmal ansehen unter `#/intro`.
 
-**Datenschutzseite** (`src/ui/about.js`): Jede Aussage muss am Code belegt sein; wer etwas daran ändert, prüft den Text mit. Fundstellen: Speicher `platform/store.js`, verschlossene Schlüssel `core/sealed.js`, Umschläge `core/channel.js`, Dateien `core/blossom.js`, Zufallszahl `ROTATE` in `core/near.js`, Vergleich am Feuer `core/fire.js`, grober Ort `core/geo.js` und `AREA_OLD`, genauer Ort `core/find.js`, Zwischenlager `#tidyNear`, Löschen `remove` und `logout` in `core/messenger.js`. `test/privacy.test.mjs` hält Zahlen und Netzzugriffe fest. Die Seite ist keine vollständige Datenschutzerklärung im Sinne der DSGVO, dafür fehlen verantwortliche Stelle und Kontakt.
+**Datenschutzseite** (`src/ui/about.js`): Jede Aussage muss am Code belegt sein; wer etwas daran ändert, prüft den Text mit. Fundstellen: Speicher `platform/store.js`, verschlossene Schlüssel `core/sealed.js`, Umschläge `core/channel.js`, Dateien `core/blossom.js`, Zufallszahl `ROTATE` in `core/near.js`, Vergleich am Feuer `core/fire.js`, grober Ort `core/geo.js` und `AREA_OLD`, genauer Ort `core/find.js`, Anrufe `core/call.js`, STUN `DEFAULTS` in `core/messenger.js`, Zwischenlager `#tidyNear`, Löschen `remove` und `logout` in `core/messenger.js`. `test/privacy.test.mjs` hält Zahlen und Netzzugriffe fest. Die Seite ist keine vollständige Datenschutzerklärung im Sinne der DSGVO, dafür fehlen verantwortliche Stelle und Kontakt.
 
 **Verschlossene Schlüssel** (`core/sealed.js`, `Safe.java`, `Safe.swift`): In den Apps liegt zwischen Messenger und Datenbank `SealedStore`. Der Kontoschlüssel steht dort nur umhüllt, mit einem AES-GCM-Schlüssel aus dem Schlüsselbund (Android: nicht auslesbar, ohne Entsperren nutzbar, weil die Seite auch im Hintergrund aufwacht; iOS: Keychain, nur dieses Gerät). Die Schlüssel in Kontakten (`keys`, `_funk`, `_once`) und Gruppen (`key`) sind mit einem aus dem Kontoschlüssel abgeleiteten Schlüssel verschlossen: ein einziger Gang zum Schlüsselbund je Start, und wer den Kontoschlüssel eingibt, hat alles wieder. Im Klartext bleiben Nachrichten samt den Schlüsseln ihrer Dateien, Namen, Einladungen und die Warteschlange. Beim Umzug aus einer älteren Fassung wird erst umhüllt geschrieben, zurückgelesen und geöffnet, dann verschwindet der Klartext; Reste in alten Datenbankdateien räumt erst Chromium auf. Scheitert das Verschließen, bleibt der Klartext und der nächste Start versucht es wieder (`safe.failed`, die Datenschutzseite sagt es). Scheitert das Öffnen, startet der Messenger gar nicht: `src/ui/locked.js` bietet neuen Versuch, Schlüssel und Sicherung an und nimmt nur den Schlüssel desselben Kontos (`pub`). Der Browser bleibt beim Klartext: Ein nicht auslesbarer WebCrypto-Schlüssel läge im selben Profilordner wie die Daten und schützte vor niemandem, der diese lesen kann.
 
@@ -110,6 +110,12 @@ Grenzen: Wer meinen Ort bekommen hat, kann ihn sich merken. Blockierte in dersel
 **Spiele** (`play.js`, `src/games`): Die Einladung ist eine Nachricht (1017), wer eingeladen wird, beginnt. Jeder Zug (1018) nennt Partie (`e`) und vorigen Zug (`prev`), jedes Gerät spielt die Partie daraus selbst nach und verwirft Unerlaubtes. Gibt es zwei Züge auf dieselbe Stellung, gilt der, auf den geantwortet wurde. Schiffe versenken: Beide legen sich per Hash auf ihre Flotte fest und decken am Ende auf.
 Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
 
+**Anrufe** (`call.js`, `src/ui/call.js`, `src/platform/media.js`): WebRTC des Browsers, Ton und Bild direkt von Gerät zu Gerät. `call.js` ist eine Zustandsmaschine ohne DOM; Verbindung, Uhr und Wege werden eingereicht. Die Einladung ist eine Nachricht (1023: `{video, s}`), damit sie auch eine schlafende Seite weckt und als Anruf im Verlauf bleibt; ihre Kennung ist die Anrufkennung. Älter als 45 Sekunden klingelt sie nicht mehr. Was daraus wurde, steht in bleibenden Vermerken (1025: `{s: on | no | busy | end | same, secs}`), die auch die eigenen anderen Geräte verstummen lassen.
+Der rasche Austausch reist in flüchtigen Umschlägen (21059, innen 1024: `{c: Anruf, s: meine Sitzung, t: gemeinte Sitzung, n, y}`; `y`: `ring`, `here`, `desc`, `cand`, `ack`, `again`, `bye`). Jedes Gerät würfelt je Anruf eine Sitzung. Die kleinere bietet an, das ist immer die Seite, die annimmt: Angebot und Antwort, zwei Wege bis zum Bild. Gefundene Adressen reisen gleich mit, Nachzügler einzeln. Weil Flüchtiges verloren gehen kann, wird wiederholt, bis die andere Seite bestätigt oder die Verbindung steht. Reißt sie ab, sucht dieselbe Seite neue Wege (ICE-Neustart), nach 30 Sekunden ist Schluss.
+Die Fingerabdrücke der Verschlüsselung (DTLS) stehen nur in diesen signierten, verschlüsselten Umschlägen. Gültig ist eine Beschreibung nur von der Person des Gesprächs, für diesen Anruf und meine Sitzung, mit einem noch nie gesehenen Zähler, und innerhalb eines Anrufs darf sich der Fingerabdruck nicht ändern. Vor dem Annehmen entsteht keine Verbindung und reist keine Adresse. Anrufen können nur angenommene Kontakte.
+Rufen beide gleichzeitig an, gilt der Anruf mit der kleineren Kennung, der andere wird zu `same`. Kamera und Mikrofon aus- und einschalten tauscht nur die Spur, neu ausgehandelt wird nichts; ein Datenkanal sagt der anderen Seite, was gerade an ist, und verabschiedet sich.
+Adressen von STUN und TURN stehen in `settings.stun` und `settings.turn` und gleichen sich zwischen den eigenen Geräten ab. TURN ist nicht voreingestellt; ohne ihn klappt es zwischen manchen Netzen nicht, das sagt die App dann.
+
 **Was trotzdem sichtbar bleibt:** Ein Relay sieht IP-Adressen und welche Adressen dieselbe Verbindung abfragt, also dass zwei Verbindungen denselben Kanal lesen, nicht wer dahintersteht.
 Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Relays liegt (keine Vorwärtsgeheimhaltung). Wer länger als 30 Tage nach einem Umzug noch an die alten Relays schreibt, erreicht niemanden mehr.
 
@@ -122,7 +128,8 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
   tags: ['urlaub'],          // Threads, kleingeschrieben, ohne #
   replyTo: id | null, album /*nur bei zusammen verschickten Bildern*/,
   file: { url, mime, size, name, w, h, duration, waveform /*[0..100]*/, x, key, nonce } | null,
-  type: 'text' | 'image' | 'audio' | 'file' | 'game' | 'find', until /*nur find*/,
+  type: 'text' | 'image' | 'audio' | 'file' | 'game' | 'find' | 'call', until /*nur find*/,
+  call: { video, how /*'' offen, on, end, lost, no, busy, none, same*/, secs } | null,
   saved: 'dateiname.jpg' | null,   // Name im Galerie-Ordner
   links: ['https://…'], reactions: { <pubkey>: '❤️' },
   editedAt: ts | null, deleted: bool, status: 'pending' | 'sent' | 'failed' | null }
@@ -146,6 +153,7 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.find(conv)` → `{on, until, me, people: [{id, here, lat, lon, acc, at, distance /*m*/, bearing /*Grad*/, heat}]}`, `m.finding()` → [conv], `m.stopFind(conv)`, `m.setPlace({lat, lon, acc} | null)`;
 `m.favorites()` → `[{id, title, why, topic: {id, text}, created}]`, `m.saveFavorite({id?, title, why, topic})`, `m.removeFavorite(id)`, Ereignis `favorites`: „Dafür brenne ich“, je Eintrag eine Zeile in der Ablage. `m.topics(liste?)` → `[{id, text, n}]`: ihre Kategorien. `m.theirFavorites(pubkey)` → `[{title, why, topic}]`: die Liste eines Kontakts (Ereignis `contacts`). Kontakte bekommen Änderungen gesammelt mit der nächsten Vorstellung, Gruppen und Anfragende nicht.
 `m.todos()` → `[{id, text, done, top, created, from: {conv, id} | null}]`, `m.addTodo({text, from?})` → id, `m.saveTodo(id, text)`, `m.tickTodo(id, an)`, `m.raiseTodo(id)`, `m.removeTodo(id)`, `m.clearDone()`, Ereignis `todos`; `m.diary()` → `[{id, day: '2026-03-09', text, style, created, version}]`, `m.saveDiary({id?, version?, day, text, style})` → Eintrag, `m.removeDiary(id)`, Ereignis `diary`. `m.search` liefert beides mit.
+`m.canCall(conv)`, `m.phone` → `view()`, `hangup()`, `mute(an)`, `use('video', spur | null)`; Ereignis `call`;
 `m.settings.doubts` → `[{id, text}]`, `m.settings.languages` → `['de']` (gleichen sich zwischen den eigenen Geräten ab).
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
@@ -158,7 +166,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `edit(id, {text, style})`, `remove(id, {everyone})`, `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
 `search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `unsaved()` → empfangene Bilder ohne Galerie, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
-`offerSwap(conv, an)`, `shareArea(id, an)`, `sharesArea(id)`, `wantsArea()`, `setArea(ort)`, `distanceTo(id)` (`{at, distance: Meter oder null}` oder null), `setSaved(id, name)`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
+`offerSwap(conv, an)`, `shareArea(id, an)`, `sharesArea(id)`, `wantsArea()`, `setArea(ort)`, `distanceTo(id)` (`{at, distance: Meter oder null}` oder null), `setSaved(id, name)`, `startCall(id, {audio, video}, mitBild)`, `acceptCall({audio, video})`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
 
 Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
 `message` (`{message, isNew}`), `typing` (`{conv}`), `near`, `nearby`, `paired` (`{conv}`), `find` (`{conv}`), `fire`, `sparked` (`{conv, warm: [Text], cold: [Text], on}`, beide haben gewunken; on: Bluetooth-Chat wurde dabei eingeschaltet), `swap` (`{conv}`, möchte austauschen), `moved` (`{from, to}`, aus der Bekanntschaft ist ein Kontakt geworden; `m.movedTo(id)`), `conversations`, `contacts`, `groups`, `invites`, `relays`, `account`, `settings`.
@@ -176,6 +184,8 @@ QUALITIES = [{id:'sd',label:'SD'}, {id:'hd',label:'HD'}, {id:'full',label:'Volle
 encodeImage(file, qualityId) → {bytes, mime, name, w, h}   // original: Bytes unverändert
 // recorder.js
 startRecording({onLevel}) → {stop() → {bytes, mime, duration, waveform}, cancel()}
+// media.js  – für Anrufe
+openMedia(mitBild) → {audio, video, problem}, openCamera('user' | 'environment') → Spur, cameras() → Anzahl, play('ring' | 'wait') → anhalten()
 // gallery.js
 gallery.supported, gallery.state() → 'unsupported'|'none'|'locked'|'ready'
 gallery.choose(), gallery.unlock()   // brauchen Nutzer-Geste
@@ -204,6 +214,7 @@ nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft 
 ### Benachrichtigungen, Stummschalten, Gesprächseinstiege
 - `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.
 - Stumm ist ein Zeitpunkt (`muted`) in der Kontakt- oder Gruppenzeile und gleicht sich deshalb zwischen den eigenen Geräten ab. Nachrichten kommen an und zählen in der Liste, aber nicht im App-Symbol. Die andere Seite erfährt nichts.
+- Anrufe: `native.ring` klingelt, bis der Zustand `ring` endet; danach steht einmal „Verpasster Anruf“ da. Bei stumm geschalteten Gesprächen klingelt nichts, der Anruf ist nur zu sehen.
 - „Jemand Neues ist in der Nähe“ gibt es nur, solange man selbst sichtbar ist: höchstens alle zehn Minuten und je Person einmal. Funken behalten ihre id auch, wenn die Funkkennung wechselt.
 - `ui/starters.js` schlägt im leeren Chat Sätze zu Gemeinsamem vor. Ein Tipp füllt nur das Eingabefeld, gesendet wird nichts von selbst.
 

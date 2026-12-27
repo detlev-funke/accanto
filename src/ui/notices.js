@@ -1,12 +1,12 @@
 // Benachrichtigungen der nativen Hülle: Nachrichten, Zuwinken, Kontakttausch, neue Leute in der Nähe. Nur, wenn niemand hinsieht.
 import { cut, log } from '../core/trace.js';
-import { h, icon, menuSheet, preview, toast } from './dom.js';
+import { callText, h, icon, menuSheet, preview, toast } from './dom.js';
 import { date, list, t } from './lang.js';
 import { areaNames } from './fire.js';
 import { interestName } from './names.js';
 import { guard } from './parts.js';
 
-const NEARBY = 'feuer', LOOK = 5000, AGAIN = 10 * 60; // höchstens alle zehn Minuten; wer nur kurz aufblitzt, zählt nicht
+const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, AGAIN = 10 * 60; // höchstens alle zehn Minuten; wer nur kurz aufblitzt, zählt nicht
 const HOUR = 3600, FOREVER = 9_999_999_999;
 
 export function startNotices(ctx, native, up) {
@@ -17,13 +17,32 @@ export function startNotices(ctx, native, up) {
     native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still).catch(() => {});
   };
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
-    if (type !== 'message') return;
+    if (type !== 'message' || msg.type === 'call') return;
     await up; // vorher ist nicht klar, ob jemand hinsieht
     const conv = m.conversation(msg.conv);
     if (!msg.unread || msg.gone || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Meldung', () => `für ${cut(msg.id)}${conv.muted ? ', stumm' : ''}`);
     const n = m.together(msg.id).length; // mehrere Bilder auf einmal: eine Meldung, die mitzählt, statt für jedes zu klingeln
     tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1);
+  });
+  // Anrufe: Es klingelt, solange die Einladung gilt; danach bleibt höchstens „Verpasster Anruf“ stehen.
+  let rings = '', told = new Set();
+  const missed = msg => {
+    if (!msg?.unread || msg.gone || told.has(msg.id) || looking()) return;
+    const { title, missed } = callText(msg, m);
+    if (!missed) return;
+    told.add(msg.id); tell(msg.conv, name(msg.conv), title, title);
+  };
+  const ring = async () => {
+    const v = m.me && m.phone.view(), id = v?.state === 'ring' && !m.isMuted(v.conv) && m.settings.notes ? v.id : '';
+    await up;
+    if (id && id !== rings && !looking()) { rings = id; log('Meldung', () => `Anruf ${cut(id)}`); native.ring(RINGING, name(v.conv), v.video ? t('Videoanruf') : t('Sprachanruf'), `chat/${v.conv}`).catch(() => {}); }
+    else if (rings && (!id || looking())) { rings = ''; native.clear(RINGING).catch(() => {}); }
+  };
+  native.on('visible', ring);
+  m.addEventListener('change', async ({ detail: { type, message: msg, isNew } }) => {
+    if (type === 'call') { ring(); const v = m.phone.view(); if (v?.why === 'missed') { await up; missed(m.message(v.id)); } }
+    if (type === 'message' && msg.type === 'call' && (msg.call?.how || (isNew && Date.now() / 1000 - msg.ts > 50))) { await up; missed(msg); }
   });
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type === 'sparked' && !looking()) { const text = t('{name} hat dir auch zugewunken.', { name: name(e.conv) }); tell(e.conv, t('Ihr habt euch gefunden'), text, text); }

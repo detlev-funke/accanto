@@ -12,6 +12,7 @@ import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
 import * as add from './add.js';
 import * as area from './area.js';
+import { startCalls } from './call.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
 import * as diary from './diary.js';
@@ -70,7 +71,7 @@ let cleanMain, cleanList, started = false;
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
   cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
-  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close());
   if (!ctx.m.me) {
     cleanList?.(); cleanList = null; list.replaceChildren();
     app.dataset.pane = 'main';
@@ -123,7 +124,7 @@ async function start() {
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
-  startTints(ctx.m); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx);
+  startTints(ctx.m); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
@@ -145,7 +146,7 @@ async function startNative(native) {
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {

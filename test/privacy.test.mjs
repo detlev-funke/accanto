@@ -20,7 +20,7 @@ test('Zahlen auf der Datenschutzseite stimmen mit dem Code überein', () => {
 test('Was auf dem Gerät verschlossen ist und wer das Protokoll bekommt', () => {
   const sealed = read('src/core/sealed.js'), backup = read('src/core/backup.js');
   assert.match(text, /!native \|\| native\.safe\.failed \?/, 'ohne Schlüsselbund muss der andere Satz erscheinen');
-  assert.match(sealed, /SECRET = \{ contacts: \['keys', '_funk', '_once'\], groups: \['key'\] \}/);
+  assert.match(sealed, /SECRET = \{ contacts: \['keys', '_funk', '_once'\], groups: \['key'\], self: \['turn'\] \}/);
   assert.equal(backup.match(/\bsk: secret/g).length, 3, 'neuer geheimer Schlüssel in der Datenbank? Dann gehört er auch in sealed.js'); // Konto, _funk, _once
   const manifest = read('android/AndroidManifest.xml'); assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /<provider android:name="\.LogFile"[^>]*android:exported="false"/);
   assert.match(read('ios/App/Safe.swift'), /ThisDeviceOnly/);

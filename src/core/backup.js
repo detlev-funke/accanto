@@ -65,8 +65,8 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: na
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
-const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find'), type: one('text', 'image', 'audio', 'file', 'game', 'find'), text: str(60_000) }, {
-  game: str(20), until: ts, file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
+const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call'), text: str(60_000) }, {
+  game: str(20), until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num() }), file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
   via, unread: bool, quiet: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool,
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
@@ -86,11 +86,11 @@ const TABLES = {
     m.links = m.kind === 'text' ? extractLinks(m.text) : [];
     return { ...m, way: wayOf(m), marks: marksOf(m, Array.isArray(marks) && marks.includes('wach')) };
   },
-  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool }),
+  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool }),
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), shared: str(64) }),
+  self: row(one('ich'), { name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 8), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(64) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts }) }),

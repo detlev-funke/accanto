@@ -145,6 +145,12 @@ final class Bridge implements Radio.Events, Place.Events {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still");
         ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still)))); break;
       }
+      case "ring": {
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");
+        ui(r, () -> r.ok(json("shown", Notes.ring(shell.app, tag, title, text, path)))); break;
+      }
+      case "call": { boolean on = a.getBoolean("on"); ui(r, () -> { shell.talk.set(on); r.ok(null); }); break; }
+      case "quiet": ui(r, () -> r.ok(json("quiet", shell.talk.quiet()))); break;
       case "notify.clear": { String tag = a.optString("tag"); ui(r, () -> { Notes.clear(shell.app, tag); r.ok(null); }); break; }
       case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { Memo.stopped(shell.app, false); BackgroundService.set(shell.app, on); r.ok(null); }); break; }
       case "words": ui(r, () -> { if (Memo.words(shell.app, a)) { Notes.renamed(shell.app); BackgroundService.renamed(); } r.ok(null); }); break;

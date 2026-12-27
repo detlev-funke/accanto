@@ -86,9 +86,9 @@ extension Shell: WKNavigationDelegate, WKUIDelegate {
     return nil
   }
   func webView(_ w: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { bridge.newPage() }
-  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { bridge.newPage(); w.load(URLRequest(url: WebFiles.start)) } // iOS beendet die Seite, wenn der Speicher knapp wird
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { UIApplication.shared.isIdleTimerDisabled = false; bridge.newPage(); w.load(URLRequest(url: WebFiles.start)) } // iOS beendet die Seite, wenn der Speicher knapp wird
 
-  /// Mikrofon: Nach der App selbst fragt iOS dann einmal; hier fiele sonst bei jeder Aufnahme eine zweite Frage an.
+  /// Mikrofon und Kamera: Nach der App selbst fragt iOS dann einmal; hier fiele sonst bei jeder Aufnahme und jedem Anruf eine zweite Frage an.
   func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) {
     decisionHandler(frame.isMainFrame && WebFiles.ours(origin) ? .grant : .deny)
   }

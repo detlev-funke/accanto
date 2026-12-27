@@ -6,7 +6,7 @@ import { deriveKey, getPublicKey } from './nostr.js';
 import { xchacha20poly1305 } from '../../vendor/noble/ciphers/chacha.js';
 
 const ACCOUNT = 'account', NONCE = 24, PATIENCE = 6000;
-const SECRET = { contacts: ['keys', '_funk', '_once'], groups: ['key'] };
+const SECRET = { contacts: ['keys', '_funk', '_once'], groups: ['key'], self: ['turn'] };
 const toJson = (_, x) => x instanceof Uint8Array ? { $bytes: bytesToHex(x) } : x, fromJson = (_, x) => typeof x?.$bytes === 'string' ? hexToBytes(x.$bytes) : x;
 const timed = (promise, ms) => { let timer; return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error('stumm')), ms); })]).finally(() => clearTimeout(timer)); };
 

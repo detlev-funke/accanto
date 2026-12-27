@@ -12,7 +12,7 @@ globalThis.addEventListener?.('appinstalled', () => { installPrompt = null; onIn
 
 export function render(root, _params, ctx) {
   const { m, platform } = ctx;
-  const boxes = Object.fromEntries(['gallery', 'relays', 'blossom', 'blocked', 'install', 'native'].map(id => [id, h('div', { class: 'stack' })]));
+  const boxes = Object.fromEntries(['gallery', 'relays', 'blossom', 'calls', 'blocked', 'install', 'native'].map(id => [id, h('div', { class: 'stack' })]));
 
   const name = h('input', { class: 'input', maxLength: 60, required: true, autocomplete: 'nickname', value: m.me.name, 'aria-label': t('Mein Name') });
   const save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
@@ -54,6 +54,7 @@ export function render(root, _params, ctx) {
     !platform.native && section(t('App installieren'), boxes.install),
     section(t('Relays'), h('p', { class: 'muted small' }, t('Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie. Entfernst du ein Relay, liest Accanto dort noch 30 Tage mit, damit nichts verloren geht.')), boxes.relays, adder('relays', 'wss://…', t('Relay hinzufügen'))),
     section(t('Datei-Server'), h('p', { class: 'muted small' }, t('Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.')), boxes.blossom, adder('blossom', 'https://…', t('Datei-Server hinzufügen'))),
+    section(t('Server für Anrufe'), h('p', { class: 'muted small' }, t('Ton und Bild gehen direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Der STUN-Server hilft euch, einander zu finden. Wo Netze keine direkte Verbindung zulassen, leitet ein eigener TURN-Server weiter.')), boxes.calls),
     boxes.blocked,
     section(t('Über Accanto'), h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/about' }, icon('info'), h('span', { class: 'grow' }, t('Was Accanto ist'), h('span', { class: 'block muted small' }, t('Einführung und Version'))), icon('next')),
@@ -74,6 +75,16 @@ export function render(root, _params, ctx) {
   function drawServers() {
     boxes.relays.replaceChildren(h('div', { class: 'rows' }, m.relays().map(r => server('relays', r.url, h('span', { class: `dot ${r.connected ? 'on' : ''}`, role: 'img', 'aria-label': r.connected ? t('Verbunden') : t('Nicht verbunden'), title: r.connected ? t('Verbunden') : t('Nicht verbunden') })))));
     boxes.blossom.replaceChildren(h('div', { class: 'rows' }, m.settings.blossom.map(url => server('blossom', url))));
+  }
+  /** Felder für STUN und TURN; ein leeres Feld schaltet den Server aus. */
+  function drawCalls() {
+    const { stun, turn } = m.settings, bare = url => (url ?? '').replace(/^(stun|turn):/, '');
+    const field = (label, value, placeholder, props = {}) => { const input = h('input', { class: 'input', value, placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', ...props }); return [input, h('label', { class: 'field' }, h('span', {}, label), input)]; };
+    const [s, sBox] = field('STUN', bare(stun), 'stun.example.org:3478', { inputmode: 'url' }), [u, uBox] = field('TURN', bare(turn?.url), 'turn.example.org:3478', { inputmode: 'url' });
+    const [n, nBox] = field(t('Benutzername'), turn?.name ?? '', ''), [p, pBox] = field(t('Kennwort'), turn?.pass ?? '', '', { type: 'password', autocomplete: 'new-password' });
+    const more = h('div', { class: 'stack', hidden: !turn }, nBox, pBox), save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
+    const form = h('form', { class: 'stack', onsubmit: guard(async () => { await m.setSettings({ stun: s.value, turn: u.value.trim() ? { url: u.value, name: n.value, pass: p.value } : null }); drawCalls(); toast(t('Gespeichert')); }), oninput: () => { save.disabled = false; more.hidden = !u.value.trim(); } }, sBox, uBox, more, save);
+    boxes.calls.replaceChildren(form);
   }
   function drawBlocked() {
     const list = m.blocked();
@@ -115,11 +126,11 @@ export function render(root, _params, ctx) {
           : [say(t('Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.'))]));
   }
 
-  drawServers(); drawBlocked(); drawGallery(); drawInstall();
+  drawServers(); drawCalls(); drawBlocked(); drawGallery(); drawInstall();
   if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [live(ctx, ['relays', 'settings'], drawServers), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
   return () => { offs.forEach(off => off && off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
 }
 

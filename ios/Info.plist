@@ -19,8 +19,8 @@
 
   <!-- Die Texte stehen in de.lproj und en.lproj; diese hier gelten, falls keiner davon passt -->
   <key>NSBluetoothAlwaysUsageDescription</key><string>Accanto findet deine Kontakte in der Nähe und schickt Nachrichten direkt von Handy zu Handy.</string>
-  <key>NSCameraUsageDescription</key><string>Mit der Kamera scannst du Einladungen und machst Bilder zum Verschicken.</string>
-  <key>NSMicrophoneUsageDescription</key><string>Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst.</string>
+  <key>NSCameraUsageDescription</key><string>Mit der Kamera scannst du Einladungen, machst Bilder zum Verschicken und zeigst dich in Videoanrufen.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst oder telefonierst.</string>
   <key>NSPhotoLibraryUsageDescription</key><string>Accanto legt empfangene Bilder in deine Fotos und zeigt sie von dort. „Eingeschränkter Zugriff“ genügt.</string>
   <key>NSLocationWhenInUseUsageDescription</key><string>Dein Standort hilft Freunden, dich auf Events zu finden, und zeigt grob, wie weit ihr voneinander entfernt seid, wenn du ihn teilst. Nur solange Accanto offen ist.</string>
   <key>NSLocationTemporaryUsageDescriptionDictionary</key>

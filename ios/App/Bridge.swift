@@ -133,6 +133,7 @@ import WebKit
     case "notify":
       let tag: String = try a.need("tag")
       Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"), still: a.all["still"] as? Bool ?? false)]) }
+    case "call": UIApplication.shared.isIdleTimerDisabled = try a.need("on"); r.ok()
     case "notify.clear": Notes.clear(a.text("tag")); r.ok()
     case "look":
       guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "Unbekannte Ansicht.") }

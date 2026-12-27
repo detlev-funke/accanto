@@ -3,6 +3,7 @@
 import { extractTags, isEmojiOnly } from '../core/text.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
+import { callCard } from './call.js';
 import { findCard } from './find.js';
 import { gameCard } from './game.js';
 import { t, tk } from './lang.js';
@@ -11,7 +12,7 @@ import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 
-const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Zueinander finden')] };
+const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Zueinander finden')], call: ['phone', tk('Anruf')] };
 /** Kurzfassung für Zitat und Antwortleiste. */
 export function summary(msg) {
   if (!msg) return h('span', {}, t('Nachricht nicht verfügbar'));
@@ -58,6 +59,7 @@ function content(msg, view) {
   if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
+  if (msg.type === 'call') return callCard(msg, view);
   return view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
 }
 

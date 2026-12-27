@@ -28,6 +28,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
+| `Talk` | Während eines Anrufs: Ton über Kopfhörer oder Lautsprecher, Bildschirm an |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
@@ -35,6 +36,10 @@ Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` l
 
 **Standort:** `place.start {}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
 `{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
+
+**Anrufe:** Alles Wesentliche macht die WebView (WebRTC). `ring {tag, title, text, path}` meldet auf dem Kanal „Anrufe“ mit dem Rufton des Handys, bis `notify.clear {tag}` kommt, höchstens 50 s; Lautlos und „Bitte nicht stören“ gelten dort von selbst.
+`quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
+gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiterläuft. Danach und wenn die Seite verschwindet, gilt wieder der alte Stand. Die Kamera geht aus, sobald man die App verlässt, und beim Zurückkehren wieder an.
 
 ## Funkformat
 
@@ -93,4 +98,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
 - [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer gehalten; bei verstecktem Accanto verschwindet das Standortzeichen des Systems
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
+- [ ] Anruf bei ausgeschaltetem Bildschirm („Im Hintergrund erreichbar“ an): klingelt, Antippen öffnet den Anruf, Klingeln endet beim Auflegen drüben; ebenso auf lautlos
+- [ ] Im Anruf: Lautsprecher, Bluetooth- und Kabel-Kopfhörer im laufenden Gespräch an- und abstecken, kein Echo; danach spielt Musik wieder wie vorher
+- [ ] Anruf über Mobilfunk auf beiden Seiten, Wechsel zwischen WLAN und Mobilfunk mitten im Gespräch; App verlassen: Ton läuft weiter, Kamera geht aus und kommt wieder
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`

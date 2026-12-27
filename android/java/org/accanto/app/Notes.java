@@ -6,24 +6,29 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.provider.Settings;
 
 /** Benachrichtigungen. */
 final class Notes {
   static final String PATH = "org.accanto.path";
-  private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund";
+  private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe";
   private static final int MESSAGE = 1;
   static final int SERVICE = 2;
 
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);
-    if (m.getNotificationChannel(MESSAGES) == null) channels(c, m);
+    if (m.getNotificationChannel(CALLS) == null) channels(c, m);
     return m;
   }
   private static void channels(Context c, NotificationManager m) {
     NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Nachrichten"), NotificationManager.IMPORTANCE_HIGH);
     NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Im Hintergrund erreichbar"), NotificationManager.IMPORTANCE_LOW);
     b.setShowBadge(false);
-    m.createNotificationChannel(a); m.createNotificationChannel(b);
+    NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Anrufe"), NotificationManager.IMPORTANCE_HIGH);
+    x.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+    x.enableVibration(true); x.setVibrationPattern(new long[]{0, 600, 400, 600, 1000});
+    m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
   }
   /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
@@ -44,11 +49,21 @@ final class Notes {
         .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }
+  /** Klingelt mit dem Rufton des Handys, bis jemand {@link #clear} ruft, höchstens so lange, wie eine Einladung gilt. */
+  static boolean ring(Context c, String tag, String title, String text, String path) {
+    NotificationManager m = manager(c);
+    if (!m.areNotificationsEnabled()) return false;
+    Notification n = builder(c, CALLS, tag, path).setContentTitle(title).setContentText(text).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setTimeoutAfter(50_000).build();
+    n.flags |= Notification.FLAG_INSISTENT;
+    m.notify(tag, MESSAGE, n);
+    return true;
+  }
   /** Ohne tag: alle Nachrichten; die Dauer-Benachrichtigung des Dienstes bleibt. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }
 
   static Notification background(Context c) {
     manager(c);
+    if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Anruf läuft")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
     return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
         .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stopp"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
         .setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();

@@ -1,4 +1,5 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
+import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
 import { avatar, confirmSheet, fmtDay, fmtTime, h, icon, toast } from './dom.js';
 import { favoriteList } from './favorites.js';
@@ -46,6 +47,7 @@ export function render(root, { pubkey }, ctx) {
         farText(m, pubkey) && h('p', { class: 'muted small' }, farText(m, pubkey)),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Nur über Bluetooth, nur auf diesem Gerät. Im Chat könnt ihr die Nostr-Kontakte austauschen.'))),
       (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
+      callButtons(ctx, pubkey),
       status === 'contact' && h('button', { class: 'btn wide', onclick: () => pickGame(m, pubkey, () => go(`chat/${pubkey}`)) }, icon('game'), t('Zusammen spielen')),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
         h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),

@@ -5,6 +5,7 @@ import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes 
 import * as backup from './backup.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
+import { iceUrl, Phone } from './call.js';
 import { Finder, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
 import { distance, isPlace, region } from './geo.js';
@@ -23,11 +24,12 @@ import { cleanTag, extractLinks, extractTags, isTag, normalize, words } from './
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022;
+const TEXT = 14, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
+  stun: 'stun:stun.cloudflare.com:3478', turn: null, // für Anrufe; turn: { url, name, pass }
   plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, imageQuality: 'hd', fireMinutes: 120, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
@@ -58,7 +60,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -92,7 +94,7 @@ export class Messenger extends EventTarget {
       for (const c of [...this.rows.contacts.values()]) for (const o of alive(c)?._once ?? []) if (this.rows.contacts.has(o.id)) await this.#settle(o.id, c.id); // ging die App mitten im Umzug aus
       await this.#forget(); // Ging die App mitten im Entfernen aus, den Rest jetzt aufräumen
       // … oder mitten im Senden: Was in der Warteschlange steht, gehört auch in den Verlauf.
-      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME, FIND].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE].includes(event.kind) && this.#addOp(event, conv, via));
+      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME, FIND, CALL].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE, CALLED].includes(event.kind) && this.#addOp(event, conv, via));
       this.#connect(); this.#syncHome();
       if (this.rows.favorites.size) this.#share(8000); // falls die App vor dem Verschicken zuging
       for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
@@ -144,7 +146,7 @@ export class Messenger extends EventTarget {
   }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
+    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -155,7 +157,7 @@ export class Messenger extends EventTarget {
   /** Kontakte und Gruppen erfahren den neuen Namen verschlüsselt, sonst niemand. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, openTopics, doubts, languages, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, doubts, languages, stun, turn, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('Diese Relay-Adresse ist zu lang');
@@ -166,6 +168,13 @@ export class Messenger extends EventTarget {
       if (!url) throw new Error('Datei-Server müssen mit https:// beginnen');
       return url.replace(/\/$/, '');
     }));
+    // Server für Anrufe: leer heißt keiner
+    if (stun !== undefined && (mine.stun = stun.trim() && iceUrl(stun, 'stun')) === null) throw new Error('Das ist keine STUN-Adresse, zum Beispiel stun.example.org:3478');
+    if (turn !== undefined) {
+      const url = turn && iceUrl(turn.url, 'turn');
+      if (turn && !url) throw new Error('Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478');
+      mine.turn = turn && { url, name: printable(turn.name).slice(0, 200), pass: String(turn.pass ?? '').slice(0, 500) };
+    }
     Object.assign(this.settings, local);
     await this.#setKv('settings', { ...(await this.#kv('settings')), ...local });
     // Was andere über mich erfahren, gilt für alle meine Geräte.
@@ -276,7 +285,7 @@ export class Messenger extends EventTarget {
     this.me.name = cleanName(row.name);
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing;
-    this.settings.openTopics = row.openTopics === true;
+    this.settings.openTopics = row.openTopics === true; this.settings.stun = row.stun ?? this.defaults.stun; this.settings.turn = row.turn ?? this.defaults.turn;
     for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
     if (seen !== this.#seen()) this.#fire?.update();
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
@@ -486,7 +495,7 @@ export class Messenger extends EventTarget {
   }
   /** Warum die Seite gerade nicht schlafen darf, sonst '' */
   waking() {
-    return !this.me || this.stopped ? 'kein Konto' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Zueinander finden' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
+    return !this.me || this.stopped ? 'kein Konto' : this.#phone?.busy ? 'Anruf' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Zueinander finden' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
       : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.outbox.size && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
   }
   /**
@@ -937,8 +946,8 @@ export class Messenger extends EventTarget {
       const used = !mine && contact?.keys?.find(k => k.id === key);
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
-    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
-    if ([DELETE, REACTION, EDIT, MOVE].includes(kind)) return this.#addOp(event, conv, key && [key]);
+    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && !group && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
+    if ([DELETE, REACTION, EDIT, MOVE, CALLED].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
     if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
     if (mine) return; // den Rest gleicht die Ablage ab
@@ -1078,8 +1087,9 @@ export class Messenger extends EventTarget {
     let e;
     try { e = channel.open(wrap, route.secret); } catch { return; }
     const { group } = route, conv = this.#who(route.conv), from = this.#who(e.pubkey);
-    if (![TYPING, PLACE].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
+    if (![TYPING, PLACE, SIGNAL].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || this.#who(tagValue(e.tags, 'p')) !== this.me.pubkey) return;
+    if (e.kind === SIGNAL) return void (!group && this.phone.heard(conv, from, parse(e.content)));
     if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content));
     if (!this.settings.typing) return;
     if (e.content[0] !== '{') return this.#typer(conv, from, e.content === '1');
@@ -1096,6 +1106,33 @@ export class Messenger extends EventTarget {
     if (on) { const mine = { draft }; list.set(from, mine); this.#later(() => { if (list.get(from) === mine) this.#typer(conv, from, false); }, wait); } else list.delete(from);
     this.typers.set(conv, list);
     if (known !== on) this.#emit('typing', { conv }); else if (draft) this.#emit('draft', { conv });
+  }
+
+  // --- Anrufe (call.js): Die Einladung ist eine Nachricht, was aus ihr wurde ein bleibender Vermerk, alles dazwischen flüchtig ---
+  /** Das Telefon dieses Geräts; rtc wird im Test ausgetauscht. */
+  get phone() {
+    return this.#phone ??= new Phone({
+      rtc: config => new this.rtc(config), change: () => { this.#emit('call'); if (!this.#phone?.busy) this.#emit('conversations'); },
+      servers: () => { const { stun, turn } = this.settings; return [iceUrl(stun, 'stun') && { urls: stun }, iceUrl(turn?.url, 'turn') && { urls: turn.url, username: turn.name ?? '', credential: turn.pass ?? '' }].filter(Boolean); },
+      send: (conv, to, x) => { if (this.me && this.#small(conv)) this.#sendLive(conv, SIGNAL, JSON.stringify(x)); },
+      invite: async (conv, x) => (await this.#post(conv, { kind: CALL, content: JSON.stringify(x), tags: [] })).id,
+      note: async (id, x) => { const msg = await this.#msg(id); if (msg && !msg.gone && !msg.deleted) await this.#sendOp(msg, CALLED, JSON.stringify(x), [['e', id]]); },
+    });
+  }
+  rtc = globalThis.RTCPeerConnection;
+  /** Geht gerade ein Anruf? Nur mit Kontakten, die auch mich angenommen haben und zu denen es einen Weg gibt. */
+  canCall(conv) { return !!this.rtc && conv !== this.me.pubkey && this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv)); }
+  async startCall(conv, media, video) {
+    if (!this.canCall(conv)) { for (const t of Object.values(media)) t?.stop(); throw new Error('Anrufen geht nur mit Kontakten, die dich angenommen haben.'); }
+    await this.phone.start(conv, media, video);
+  }
+  async acceptCall(media) { const { id } = this.phone.call ?? {}; if (this.phone.accept(media)) await this.markSeen(id); else for (const t of Object.values(media)) t?.stop(); }
+  #rings(msg, s) { if (!msg.call.how && this.rtc && this.#small(msg.conv)) this.phone.invited({ id: msg.id, conv: msg.conv, from: msg.from, ts: msg.ts, video: msg.call.video, s }); }
+  /** how: '' offen | on angenommen | end verbunden, secs lang | lost angenommen, nie verbunden | no | busy | none unbeantwortet | same im gleichzeitigen Anruf aufgegangen */
+  #called(msg, ops) {
+    const all = ops.map(o => ({ ...parse(o.content), from: o.from })), has = s => all.some(x => x.s === s), secs = Math.max(0, ...all.map(x => Number.isSafeInteger(x.secs) ? Math.min(x.secs, 7 * DAY) : 0)), ended = has('end');
+    const met = has('on') || all.some(x => x.on === true);
+    msg.call = { video: msg.call.video, how: has('same') ? 'same' : secs || (ended && met) ? secs ? 'end' : 'lost' : met ? 'on' : has('no') ? 'no' : has('busy') ? 'busy' : ended ? 'none' : '', secs };
   }
 
   // --- Freunde finden (find.js): Die Einladung ist eine Nachricht, die Orte sind flüchtig ---
@@ -1213,7 +1250,7 @@ export class Messenger extends EventTarget {
     const until = r.kind === FIND ? cleanUntil(Number(parse(r.content).until), r.created_at, nostr.now()) : undefined;
     const text = r.kind === TEXT ? r.content : '', file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
-      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : 'text', game, until,
+      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', game, until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
@@ -1231,6 +1268,7 @@ export class Messenger extends EventTarget {
       if (o.targets.length) await this.store.put('ops', o); else { this.ops.delete(o.id); await this.store.delete('ops', o.id); }
     }
     if (!mine) { this.#typer(conv, r.pubkey, false); this.#receiptSoon(conv); }
+    if (msg.call && !mine) this.#rings(msg, parse(r.content).s);
     this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
     return msg;
   }
@@ -1270,16 +1308,18 @@ export class Messenger extends EventTarget {
       this.#emit('message', { message: msg, isNew: false });
     }
     if (affected.size) this.#emit('conversations');
+    if (r.kind === CALLED) this.#phone?.noted(op.targets[0], r.pubkey, r.pubkey === this.me.pubkey, parse(op.content));
   }
   #fold(msg) {
     const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
-      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
+      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, call: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
       return;
     }
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
     const edit = ops.filter(o => o.kind === EDIT && o.from === msg.from && msg.kind === 'text').sort(byTime).at(-1);
     if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, links: extractLinks(edit.content), editedAt: edit.ts });
+    if (msg.call) this.#called(msg, ops.filter(o => o.kind === CALLED));
     for (const o of ops) if (o.kind === RECEIPT) this.#receipt(msg, o);
     msg.reactions = {};
     for (const o of ops.filter(o => o.kind === REACTION).sort(byTime)) {
@@ -1432,7 +1472,7 @@ export class Messenger extends EventTarget {
   }
   /** Wartende Zustellung abbrechen, samt noch wartenden Bearbeitungen und Reaktionen dazu. */
   async #cancel(id) {
-    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) { await this.#drop(key); this.recent.delete(key); await this.store.delete('near', key); }
+    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE, CALLED].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) { await this.#drop(key); this.recent.delete(key); await this.store.delete('near', key); }
   }
 
   // --- In der Nähe: dieselben Umschläge, nur über Funk statt über Relays (near.js) ---

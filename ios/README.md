@@ -48,6 +48,9 @@ Hostnamen, sonst scheitert die Aufnahme, und er darf nicht genau `localhost` hei
 
 **Sprachnachrichten.** iPhones nehmen AAC in MP4 auf, das spielt Chrome ab. Android nimmt ebenfalls AAC, wenn seine WebView es kann, sonst WebM/Opus; das spielen iPhones verlässlich erst ab iOS 17.4.
 
+**Anrufe.** Das macht WebKit selbst (WebRTC); die Hülle erlaubt Mikrofon und Kamera und lässt mit `call {on}` den Bildschirm an. Lautsprecher oder Kopfhörer wählt iOS. Ein iPhone klingelt nur, solange Accanto offen ist:
+WebKit hält Seiten im Hintergrund an, dann kommt keine Einladung an, und ein laufender Anruf verliert das Bild und reißt womöglich ab (auf Geräten zu prüfen). Klingeln wie beim Telefon ginge nur mit Push und einem Server dahinter.
+
 ## Funk
 
 Pakete und GATT-Dienst stehen in `android/README.md`; `Link/Tests` vergleicht den Mitschnitt `android/test/funkformat.txt` Byte für Byte.
@@ -99,5 +102,6 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] nRF Connect: Werbung enthält nur die UUID; nach 15 min eine andere; was steht in den Diensten von iOS selbst?
 - [ ] App verlassen: Die Gegenseite sieht das Ende nach etwa 20 s; nach dem Zurückkehren verbinden sich beide wieder
 - [ ] „Im Hintergrund erreichbar“: wie lange hält die Verbindung wirklich, was kostet sie an Akku?
+- [ ] Anruf iPhone/iPhone und iPhone/Android: Bild und Ton in beide Richtungen, Kamera wechseln, Kopfhörer; App verlassen und zurückkehren
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen: Verbindung kommt von selbst zurück
 - [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer; Ortungsdienste aus und nur ungefährer Standort werden erklärt

@@ -1,0 +1,154 @@
+// Anrufe: Klingelbildschirm, Gespräch, Leiste zum Zurückkehren, Zeile im Verlauf. Was gerade gilt, sagt m.phone (core/call.js), hier wird es nur gezeigt.
+import { cameras, openCamera, openMedia, play } from '../platform/media.js';
+import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { t } from './lang.js';
+import { guard } from './parts.js';
+
+let ui = null; // { show, busy } nach startCalls
+
+/** Anruf beginnen. Läuft mit dieser Person schon etwas, dahin zurück. */
+const call = (ctx, id, video) => guard(async () => {
+  if (ctx.m.phone.busy) return ui.show();
+  const { problem, ...media } = await openMedia(video);
+  await ctx.m.startCall(id, media, video);
+  if (problem) toast(t(problem), 5000);
+});
+export const askCall = (ctx, id) => ctx.m.phone.busy ? ui.show() : menuSheet([
+  { icon: 'video', label: t('Videoanruf'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Sprachanruf'), run: call(ctx, id, false) },
+], { title: t('{name} anrufen', { name: ctx.m.displayName(id) }) });
+/** Knöpfe auf der Kontaktseite */
+export const callButtons = (ctx, id) => ctx.m.canCall(id) && h('div', { class: 'actions' },
+  h('button', { class: 'btn', onclick: call(ctx, id, false) }, icon('phone'), t('Anrufen')), h('button', { class: 'btn', onclick: call(ctx, id, true) }, icon('video'), t('Videoanruf')));
+
+/** Der Anruf im Verlauf; Antippen ruft zurück. */
+export function callCard(msg, { m, ctx }) {
+  const { title, note, missed } = callText(msg, m);
+  return h('button', { type: 'button', class: `game-card call-card ${missed ? 'missed' : ''}`, disabled: !m.canCall(msg.conv), onclick: () => askCall(ctx, msg.conv) },
+    h('span', { class: 'game-sign' }, icon(msg.call?.video ? 'video' : 'phone')), h('span', { class: 'grow' }, h('b', {}, title), note && h('span', { class: 'block small' }, note)));
+}
+
+/** Warum es vorbei ist, in einem Satz; leer, wenn man es ohnehin weiß. */
+const farewell = (why, name) => ({
+  no: t('{name} kann gerade nicht.', { name }), busy: t('{name} telefoniert gerade.', { name }), none: t('{name} geht nicht ran.', { name }), other: t('Auf einem anderen Gerät beantwortet.'),
+  path: t('Eure Netze lassen keine direkte Verbindung zu. Mit einem TURN-Server in den Einstellungen klappt es trotzdem.'), lost: t('Die Verbindung ist abgerissen.'), end: t('Anruf beendet'),
+}[why] ?? '');
+
+export function startCalls(ctx) {
+  const { m, platform: { native } } = ctx, name = id => m.displayName(id), phone = () => m.phone;
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false;
+  const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
+  document.body.prepend(bar);
+
+  // --- Bild und Ton ---
+  /** Hängt eine Spur an ein Element, ohne unnötig neu anzusetzen. */
+  const attach = (node, track) => {
+    if (node.track === track) return;
+    node.track = track; node.srcObject = track ? new MediaStream([track]) : null;
+    if (track) node.play?.().catch(() => {});
+  };
+  function tile(id) {
+    const video = h('video', { autoplay: true, playsInline: true, muted: true, 'aria-hidden': 'true' }), audio = h('audio', { autoplay: true }), sign = h('span', { class: 'call-quiet', hidden: true }, icon('micOff', t('Mikrofon ist aus')));
+    video.addEventListener('resize', () => video.classList.toggle('whole', (video.videoWidth > video.videoHeight) !== (video.clientWidth > video.clientHeight)));
+    const box = h('div', { class: 'call-tile' }, video, audio, avatar(id, name(id)), sign);
+    return { box, video, update(p) { const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
+  }
+
+  // --- Der Bildschirm ---
+  function build() {
+    const stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Dein Bild') });
+    const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Anruf') });
+    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close());
+    el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, h('header', { class: 'call-head' }, small, h('div', { class: 'grow' }, title, line)), me, say, keys);
+    el.addEventListener('close', () => draw());
+    document.body.append(el);
+    Object.assign(el, { stage, me, titleEl: title, line, say, keys, sig: '' });
+  }
+  const key = (sign, label, run, { on, kind = '', text } = {}) => h('button', { type: 'button', class: `call-key ${kind}`, 'data-key': sign, 'aria-label': label, title: label, ...(on !== undefined && { 'aria-pressed': String(on) }), onclick: run }, h('span', { class: 'call-round' }, icon(sign)), text && h('span', { class: 'call-word' }, text));
+  const accept = video => guard(async () => {
+    if (phone().view()?.state !== 'ring') return;
+    const { problem, ...media } = await openMedia(video);
+    await m.acceptCall(media);
+    if (problem) toast(t(problem), 5000);
+  });
+  const hangup = () => { quit = true; phone().hangup(); };
+  const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing)); });
+  /** Handys geben oft nur eine Kamera auf einmal her: erst die alte aus, dann die neue an. */
+  const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next)); facing = next; } catch (e) { phone().use('video', await openCamera(facing)); throw e; } });
+  let many = 0; const count = () => cameras().then(n => { if (n !== many) { many = n; draw(); } });
+
+  const status = v => {
+    const p = v.people[0];
+    return v.state === 'ring' ? v.video ? t('Videoanruf') : t('Sprachanruf') : v.state === 'call' ? v.there ? t('Es klingelt …') : t('Wird angerufen …') : v.state === 'link' ? t('Wird verbunden …') : p && !p.up ? t('Verbindung wird wiederhergestellt …') : '';
+  };
+  const time = v => v.since ? fmtDuration(Math.floor((Date.now() - v.since) / 1000)) : '';
+
+  function keysOf(v) {
+    if (v.state === 'ring') return [key('hangup', t('Ablehnen'), hangup, { kind: 'no', text: t('Ablehnen') }), ...(v.video ? [true, false] : [false, true]).map((video, i) => key(video ? 'video' : 'phone', video ? t('Mit Video annehmen') : t('Nur mit Ton annehmen'), accept(video), { kind: i ? '' : 'yes', text: video ? t('Mit Video') : t('Nur Ton') }))];
+    return [key(v.a ? 'mic' : 'micOff', t('Mikrofon'), () => phone().mute(phone().view().a), { on: v.a }), key(v.v ? 'video' : 'videoOff', t('Kamera'), camera, { on: v.v }),
+      v.v && many > 1 && key('flip', t('Kamera wechseln'), flip), key('hangup', t('Auflegen'), hangup, { kind: 'no' })].filter(Boolean);
+  }
+  function draw() {
+    const v = phone().view();
+    if (!v || v.state === 'over') return end(v);
+    if (!was) { was = v.conv; quit = paused = false; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); count(); }
+    const line = status(v), people = v.people.length ? v.people.map(p => p.id) : [v.conv];
+    for (const [id, x] of tiles) if (!people.includes(id)) { x.box.remove(); tiles.delete(id); }
+    for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(v.people.find(p => p.id === id)); }
+    el.classList.toggle('seeing', [...tiles.values()].some(x => x.box.classList.contains('seen'))); el.dataset.state = v.state;
+    el.titleEl.textContent = v.state === 'ring' ? t('{name} ruft an', { name: name(v.conv) }) : name(v.conv);
+    el.line.textContent = line || time(v); el.line.classList.toggle('counting', !line);
+    const said = line || t('Verbunden'); if (el.say.textContent !== said) el.say.textContent = said;
+    for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => phone().ended(x);
+    attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video; el.me.classList.toggle('mirror', facing === 'user');
+    const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${many}`;
+    if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // nach dem Annehmen steht dort „Auflegen“, wo eben noch „Annehmen“ war
+      const held = el.keys.contains(document.activeElement) && [...el.keys.children].indexOf(document.activeElement); el.keys.replaceChildren(...keysOf(v)); if (held !== false) (el.keys.children[picked ? 0 : held] ?? el.keys.lastChild).focus(); }
+    // Leiste, solange der Bildschirm zu ist
+    if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
+    if (!el.open) {
+      if (!bar.firstChild) bar.append(h('button', { type: 'button', class: 'call-back', onclick: show }, icon('phone'), h('span', { class: 'grow ellipsis' }), h('span', { class: 'call-time' })), iconBtn('hangup', t('Auflegen'), hangup));
+      const [, text, secs] = bar.firstChild.children; text.textContent = v.state === 'ring' ? t('{name} ruft an', { name: name(v.conv) }) : t('Zurück zum Anruf mit {name}', { name: name(v.conv) }); secs.textContent = time(v);
+    }
+    ring(v); keepOn(v.state !== 'ring'); clock ||= setInterval(draw, 1000);
+  }
+  function end(v) {
+    ring(null); keepOn(false); clearInterval(clock); clock = 0;
+    if (!was) return;
+    was = '';
+    for (const { video, box } of tiles.values()) { attach(video, null); attach(box.querySelector('audio'), null); }
+    tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
+    bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');
+    const text = v && !(quit && v.why === 'end') && !(quit && v.why === 'no') && farewell(v.why, name(v.conv));
+    if (text) toast(text, v.why === 'path' ? 7000 : 3200);
+    phone().clear();
+  }
+  function show() { if (el && !el.open) { el.showModal(); draw(); } }
+  ui = { show };
+
+  // --- Klingeln, Bildschirm anlassen ---
+  /** Unsichtbar klingelt in der Hülle deren Meldung (notices.js). Stummgeschaltete zeigen sich nur. */
+  function ring(v) {
+    const want = v?.state === 'call' && v.there ? 'wait' : v?.state === 'ring' && !m.isMuted(v.conv) && !(native && !native.visible) ? 'ring' : '';
+    if (want === sound) { if (want === 'ring' && beat++ % 3 === 0) navigator.vibrate?.([400, 250, 400]); return; }
+    tone?.(); tone = null; if (sound === 'ring') navigator.vibrate?.(0); sound = want; beat = 0;
+    if (want) Promise.resolve(want === 'ring' && native?.quiet().catch(() => false)).then(quiet => { if (!quiet && sound === want && !tone) tone = play(want); });
+  }
+  function keepOn(on) {
+    if (native && on !== talking) { talking = on; native.calling(on).catch(() => {}); }
+    if (on === !!lock) return;
+    if (on) { const mine = lock = { free() {} }; const hold = () => navigator.wakeLock?.request('screen').then(w => { if (lock === mine) mine.free = () => w.release(); else w.release(); }, () => {}); hold(); mine.again = () => { if (!document.hidden) hold(); }; document.addEventListener('visibilitychange', mine.again); } else { document.removeEventListener('visibilitychange', lock.again); lock.free(); lock = null; }
+  }
+
+  m.addEventListener('change', ({ detail: { type } }) => { if (type === 'call' || (type === 'contacts' && was)) draw(); });
+  native?.on('visible', ({ on }) => {
+    if (!was) return;
+    draw();
+    // Unsichtbar bekommt eine App unter Android kein Kamerabild. Lieber sauber aus und beim Zurückkommen wieder an
+    const v = phone().view();
+    if (!native.staysAwake || !v || !['call', 'link', 'on'].includes(v.state)) return;
+    if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing).then(track => phone().use('video', track), e => toast(t(e.message))); }
+  });
+  addEventListener('hashchange', () => { if (el?.open && phone().view()?.state !== 'ring') el.close(); });
+  addEventListener('online', () => phone().refresh()); addEventListener('pagehide', () => phone().close());
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => was && count());
+}
