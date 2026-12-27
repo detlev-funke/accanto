@@ -1059,7 +1059,6 @@ export default {
   'Alle {n} ansehen': 'See all {n}',
   'Es geht um': 'About',
   'Bezug entfernen': 'Remove topic',
-  'Neue Leute in der Nähe': 'New people nearby',
   'Noch niemand Neues da': 'No one new here yet',
   'Bluetooth ist aus': 'Bluetooth is off',
   'Bluetooth ist nicht erlaubt': 'Bluetooth isn’t allowed',

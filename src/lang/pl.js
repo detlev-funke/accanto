@@ -1063,7 +1063,6 @@ export default {
   'Alle {n} ansehen': 'Zobacz wszystko ({n})',
   'Es geht um': 'Temat',
   'Bezug entfernen': 'Usuń temat',
-  'Neue Leute in der Nähe': 'Nowe osoby w pobliżu',
   'Noch niemand Neues da': 'Jeszcze nikogo nowego',
   'Bluetooth ist aus': 'Bluetooth jest wyłączony',
   'Bluetooth ist nicht erlaubt': 'Bluetooth nie jest dozwolony',

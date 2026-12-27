@@ -1063,7 +1063,6 @@ export default {
   'Alle {n} ansehen': 'Переглянути всі ({n})',
   'Es geht um': 'Ідеться про',
   'Bezug entfernen': 'Прибрати тему',
-  'Neue Leute in der Nähe': 'Нові люди поруч',
   'Noch niemand Neues da': 'Поки нікого нового',
   'Bluetooth ist aus': 'Bluetooth вимкнено',
   'Bluetooth ist nicht erlaubt': 'Bluetooth не дозволено',

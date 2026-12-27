@@ -1060,7 +1060,6 @@ export default {
   'Alle {n} ansehen': 'Alle {n} bekijken',
   'Es geht um': 'Het gaat over',
   'Bezug entfernen': 'Onderwerp verwijderen',
-  'Neue Leute in der Nähe': 'Nieuwe mensen in de buurt',
   'Noch niemand Neues da': 'Nog niemand nieuws',
   'Bluetooth ist aus': 'Bluetooth staat uit',
   'Bluetooth ist nicht erlaubt': 'Bluetooth is niet toegestaan',

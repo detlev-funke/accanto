@@ -1060,7 +1060,6 @@ export default {
   'Alle {n} ansehen': 'Voir les {n}',
   'Es geht um': 'À propos de',
   'Bezug entfernen': 'Retirer le sujet',
-  'Neue Leute in der Nähe': 'Nouvelles personnes à proximité',
   'Noch niemand Neues da': 'Encore personne de nouveau',
   'Bluetooth ist aus': 'Bluetooth désactivé',
   'Bluetooth ist nicht erlaubt': 'Bluetooth non autorisé',

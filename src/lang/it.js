@@ -1060,7 +1060,6 @@ export default {
   'Alle {n} ansehen': 'Vedi tutti e {n}',
   'Es geht um': 'A proposito di',
   'Bezug entfernen': 'Rimuovi l’argomento',
-  'Neue Leute in der Nähe': 'Persone nuove vicine',
   'Noch niemand Neues da': 'Ancora nessuno di nuovo',
   'Bluetooth ist aus': 'Bluetooth disattivato',
   'Bluetooth ist nicht erlaubt': 'Bluetooth non consentito',

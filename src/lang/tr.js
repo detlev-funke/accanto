@@ -1062,7 +1062,6 @@ export default {
   'Alle {n} ansehen': 'Tümünü gör ({n})',
   'Es geht um': 'Konu',
   'Bezug entfernen': 'Konuyu kaldır',
-  'Neue Leute in der Nähe': 'Yakınındaki yeni insanlar',
   'Noch niemand Neues da': 'Henüz yeni kimse yok',
   'Bluetooth ist aus': 'Bluetooth kapalı',
   'Bluetooth ist nicht erlaubt': 'Bluetooth izni yok',

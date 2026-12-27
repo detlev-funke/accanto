@@ -1060,7 +1060,6 @@ export default {
   'Alle {n} ansehen': 'Ver todos os {n}',
   'Es geht um': 'O assunto é',
   'Bezug entfernen': 'Remover o assunto',
-  'Neue Leute in der Nähe': 'Pessoas novas por perto',
   'Noch niemand Neues da': 'Ninguém novo ainda',
   'Bluetooth ist aus': 'O Bluetooth está desligado',
   'Bluetooth ist nicht erlaubt': 'O Bluetooth não está permitido',

@@ -1060,7 +1060,6 @@ export default {
   'Alle {n} ansehen': 'Ver los {n}',
   'Es geht um': 'Se trata de',
   'Bezug entfernen': 'Quitar el tema',
-  'Neue Leute in der Nähe': 'Gente nueva cerca',
   'Noch niemand Neues da': 'Todavía no hay nadie nuevo',
   'Bluetooth ist aus': 'El Bluetooth está desactivado',
   'Bluetooth ist nicht erlaubt': 'El Bluetooth no está permitido',
