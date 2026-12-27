@@ -1,5 +1,6 @@
 // Chat-Info: Name, Mitglieder, Übersichten, Threads, Löschen.
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
+import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { num, t } from './lang.js';
 import { muteRow } from './notices.js';
@@ -9,6 +10,7 @@ import { resetSearch } from './search.js';
 
 export function render(root, { id }, ctx) {
   const { m, go } = ctx;
+  const state = {};
   let token = 0;
   async function draw() {
     const mine = ++token, conv = m.conversation(id);
@@ -25,6 +27,7 @@ export function render(root, { id }, ctx) {
     root.replaceChildren(topBar(ctx, t('Info')), page(
       h('div', { class: 'person' }, avatar(id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder'))),
       conv.group && rename(conv),
+      !conv.group && !notes && loves(ctx, id, conv.name, { state, few: 5 }),
       h('div', { class: 'rows' },
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('Kontakt ansehen'))),
         m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Zusammen spielen'))),

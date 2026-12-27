@@ -53,16 +53,11 @@ export class Meter {
   }
 }
 
-/** Zusammenhängende Stücke einer Kurve. Wo nicht gemessen wurde, bleibt eine Lücke. */
-export function runs(points, key) {
-  const out = [];
-  let run = null, last = 0;
-  for (const p of points) {
-    if (p[key] === null) { run = null; continue; }
-    if (!run || p.at - last > GAP) out.push(run = []);
-    run.push(p); last = p.at;
-  }
-  return out;
+/** Balken einer Kurve: n Fächer über die letzte Spanne, das letzte endet beim jüngsten Punkt. Rate: Mittel, Umlaufzeit: höchster Wert. Wo nicht gemessen wurde, steht null. */
+export function bins(points, key, span = 60_000, n = 30) {
+  const wide = span / n, last = Math.floor((points.at(-1)?.at ?? 0) / wide), all = Array.from({ length: n }, () => []);
+  for (const p of points) { const i = n - 1 - last + Math.floor(p.at / wide); if (i >= 0 && p[key] !== null) all[i].push(p[key]); } // feste Fächer, damit nichts flimmert
+  return all.map(l => !l.length ? null : key === 'rtt' ? Math.max(...l) : l.reduce((a, b) => a + b) / l.length);
 }
 /** Runde Obergrenze einer Achse: 1, 2 oder 5 mal eine Zehnerpotenz, mindestens least */
 export function ceiling(max, least) {

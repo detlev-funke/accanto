@@ -15,6 +15,7 @@ import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
 import { interestName } from './names.js';
+import { startCard, startSig } from './chat-start.js';
 import { starters } from './starters.js';
 import { stopWriting } from './said.js';
 import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
@@ -40,7 +41,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const toChat = () => fromChat ? history.back() : ctx.go(`chat/${id}`, { replace: true });
   const notes = conv.peers[0] === m.me.pubkey;
 
-  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null;
+  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: der Verlauf ist bis zu seinem Anfang da
   const tiles = new Map(); // Bild → Schlüssel der Kachel, in der es steckt
   const nodes = new Map(), versions = new Map(), media = new Map();
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
@@ -96,7 +97,9 @@ export function render(root, { id, tag, msgId }, ctx) {
       wanted.push([msg.id, `${first} ${last} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last })]);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
-    if (!wanted.length) wanted.push(['empty', '', emptyHint]);
+    const opening = !tag && m.isContact(id) && conv.accepted, silent = !wanted.length;
+    if (opening && whole && !from) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
+    if (silent) wanted.unshift(['empty', '', emptyHint]);
 
     let ref = stick ? null : topVisible(); const refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
     const keys = new Set(wanted.map(w => w[0]));
@@ -135,8 +138,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.'))]
     : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Hier kannst du dir selbst etwas merken. Es bleibt auf diesem Gerät.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
         sparkHint(m.contact(conv.id)?.spark),
-        !notes && !conv.group && conv.accepted && starters(m, conv, text => composer?.suggest(text)),
-        m.isContact(id) && h('button', { type: 'button', class: 'btn', onclick: play }, icon('game'), t('Zusammen spielen')),
+        !notes && !conv.group && conv.accepted && !m.theirFavorites(id).length && starters(m, conv, text => composer?.suggest(text)),
         conv.waiting && h('p', {}, t('{name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.', { name: conv.name }))]);
 
   let size = '';
@@ -177,7 +179,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (first && first.length >= PAGE) { everything = first; all = tag ? first.filter(x => x.tags.includes(tag)) : first; if (all.length >= PAGE) paint(); }
     const now = await m.messages(id);
     if (dead) return;
-    everything = now;
+    everything = now; whole = true;
     if (first) { const had = new Set(first.map(x => x.id)); for (const x of first) if (x.replyTo && !had.has(x.replyTo)) touch(x.id); }
     all = tag ? everything.filter(x => x.tags.includes(tag)) : everything;
     paint(); showThreads(); markRead();
@@ -188,7 +190,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   function rest() {
     if (!document.hidden) { if (!release) schedule(); return; }
     release?.(); release = null;
-    if (from) { all = all.slice(from); from = 0; }
+    if (from) { all = all.slice(from); from = 0; whole = false; }
     everything = all;
   }
   // Viele Ereignisse auf einmal (Nachladen) ergeben einen einzigen Durchlauf.

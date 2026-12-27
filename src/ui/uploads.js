@@ -32,7 +32,7 @@ function run(ctx, entry) {
     if (!entries.has(entry)) return;
     let prime;
     try {
-      const data = await entry.prepare(), to = { replyTo: entry.replyTo, thread: entry.thread, album: entry.album };
+      const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
       // Die echte Nachricht meldet sich, bevor sendFile fertig ist: Bild sofort übernehmen, statt es wieder herunterzuladen.
       prime = ({ detail: { type, isNew, message: msg } }) => {

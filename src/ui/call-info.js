@@ -1,67 +1,70 @@
-// Im Anruf: Latenz und Datenraten der letzten Minute, dazu die Datenmenge. Die Werte misst core/meter.js, gezeichnet wird von Hand als SVG.
-import { ceiling, runs } from '../core/meter.js';
-import { fmtSize, h, iconBtn } from './dom.js';
+// Im Anruf: Latenz, Datenraten der letzten Minute als kleine Balken und die Datenmenge. Steht nach Möglichkeit neben dem Bild statt darauf. Gemessen wird in core/meter.js.
+import { bins, ceiling } from '../core/meter.js';
+import { fmtSize, h } from './dom.js';
 import { num, t } from './lang.js';
 
-const NS = 'http://www.w3.org/2000/svg', HIGH = 56, EDGE = 6, SIDE = 18, NONE = '–';
+const NS = 'http://www.w3.org/2000/svg', N = 30, HIGH = 26, NONE = '–';
 const svg = (tag, props = {}, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) el.setAttribute(k, v); el.append(...kids); return el; };
-export const fmtRate = bits => bits === null ? NONE : bits < 1e6 ? t('{n} kbit/s', { n: num(Math.round(bits / 1000)) }) : t('{n} Mbit/s', { n: num(bits / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
-const fmtMs = ms => ms === null ? NONE : t('{n} ms', { n: num(Math.round(ms)) });
+const fmtRate = bits => bits === null ? NONE : bits < 1e6 ? t('{n} kbit/s', { n: num(Math.round(bits / 1000)) }) : t('{n} Mbit/s', { n: num(bits / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
+export const fmtMs = ms => ms === null ? NONE : t('{n} ms', { n: num(Math.round(ms)) });
 
-/** Eine Fläche mit Kurven; lines: [{ key, sign }] */
-function plot(lines, format, least) {
-  const top = h('span', { class: 'info-top small' }), canvas = svg('svg', { role: 'img', height: HIGH }), el = h('div', { class: 'info-plot' }, top, canvas);
-  el.draw = (points, now, span, label, probe) => {
-    const wide = Math.max(60, canvas.clientWidth) - SIDE, all = points.flatMap(p => lines.map(l => p[l.key])).filter(x => x !== null), max = ceiling(Math.max(0, ...all), least);
-    const x = at => wide * (1 - (now - at) / span), y = v => HIGH - EDGE - (HIGH - 2 * EDGE) * v / max, f = n => n.toFixed(1), kids = [0, max].map(v => svg('line', { class: 'info-grid', x1: 0, x2: wide, y1: y(v), y2: y(v) }));
-    top.textContent = format(max);
-    if (probe) kids.push(svg('line', { class: 'info-cross', x1: x(probe.at), x2: x(probe.at), y1: EDGE, y2: HIGH - EDGE }));
-    const ends = [];
-    for (const { key, sign } of lines) {
-      const parts = runs(points, key), end = probe ?? points.at(-1);
-      kids.push(svg('path', { class: `info-line ${key}`, d: parts.map(r => r.length > 1 ? `M${r.map(p => `${f(x(p.at))} ${f(y(p[key]))}`).join('L')}` : `M${f(x(r[0].at))} ${f(y(r[0][key]))}h.1`).join('') }));
-      if (end && end[key] !== null) { kids.push(svg('circle', { class: `info-dot ${key}`, cx: x(end.at), cy: y(end[key]), r: 4 })); if (sign && !probe) ends.push({ sign, y: y(end[key]) }); }
-    }
-    // Treffen sich die Enden, stehen die Zeichen übereinander statt ineinander
-    ends.sort((a, b) => a.y - b.y);
-    if (ends.length > 1 && ends[1].y - ends[0].y < 13) { const mid = Math.min(HIGH - 12, Math.max(12, (ends[0].y + ends[1].y) / 2)); ends[0].y = mid - 6.5; ends[1].y = mid + 6.5; }
-    for (const e of ends) { const s = svg('text', { class: 'info-sign', x: wide + 8, y: e.y + 4 }); s.textContent = e.sign; kids.push(s); }
-    canvas.setAttribute('aria-label', t('{what} in den letzten 60 Sekunden, höchstens {max}', { what: label, max: all.length ? format(Math.max(...all)) : NONE }));
-    canvas.replaceChildren(...kids);
-  };
-  /** Zeitpunkt unter dem Finger oder Zeiger */
-  el.at = (clientX, now, span) => { const r = canvas.getBoundingClientRect(); return now - span * (1 - (clientX - r.left) / (r.width - SIDE)); };
-  return el;
+/** Name, jetziger Wert, Balken */
+function cell(key, sign, name, format) {
+  const now = h('b', { class: 'info-now' }), canvas = svg('svg', { class: `info-bars ${key}`, role: 'img', viewBox: `0 0 ${N * 4 - 1} ${HIGH}`, preserveAspectRatio: 'none' });
+  return { key, canvas, el: h('div', { class: 'info-cell' }, h('span', { class: 'info-name' }, sign, name), now, canvas),
+    draw(values, max, at, value) {
+      now.textContent = format(at === null ? value : values[at]);
+      canvas.replaceChildren(...values.flatMap((v, i) => { if (v === null) return []; const y = Math.max(1, HIGH * v / max); return [svg('rect', { x: i * 4, y: HIGH - y, width: 3, height: y, ...(at === i && { class: 'on' }) })]; }));
+      const all = values.filter(x => x !== null);
+      canvas.setAttribute('aria-label', t('{what} in den letzten 60 Sekunden, höchstens {max}', { what: name, max: format(all.length ? Math.max(...all) : null) }));
+    } };
 }
 
-/** people() → [{ id, name, v }]; close: Fläche zu */
-export function infoPanel({ meter, people, close }) {
-  const big = () => h('b', { class: 'info-now' }), key = kind => svg('svg', { class: 'info-key', width: 18, height: 10, 'aria-hidden': 'true' }, svg('path', { class: `info-line ${kind}`, d: 'M1 5H17' }));
-  const rtt = big(), down = big(), up = big(), when = h('span'), sum = h('p', { class: 'info-sum' }), list = h('ul', { class: 'info-people small' });
-  const delay = plot([{ key: 'rtt' }], fmtMs, 50), rates = plot([{ key: 'down', sign: '↓' }, { key: 'up', sign: '↑' }], fmtRate, 100_000);
-  let finger = null;
-  const el = h('section', { class: 'call-info', 'aria-label': t('Verbindungsdaten') },
-    h('div', { class: 'info-head' }, h('h2', {}, t('Verbindungsdaten')), iconBtn('close', t('Schließen'), close)),
-    h('div', { class: 'info-row' }, h('div', { class: 'info-side' }, h('span', { class: 'small' }, t('Latenz')), rtt), delay),
-    h('div', { class: 'info-row' }, h('div', { class: 'info-side' }, h('span', { class: 'small' }, key('down'), '↓ ', t('Empfangen|Daten')), down, h('span', { class: 'small' }, key('up'), '↑ ', t('Senden|Daten')), up), rates),
-    h('div', { class: 'info-axis small', 'aria-hidden': 'true' }, h('span', {}, t('vor {n} s', { n: 60 })), when), sum, list);
-  const draw = () => {
-    const now = meter.points.at(-1)?.at ?? Date.now(), span = meter.keep, probe = finger && meter.points.length ? meter.points.reduce((a, b) => Math.abs(b.at - finger.at(now)) < Math.abs(a.at - finger.at(now)) ? b : a) : null, p = probe ?? meter.points.at(-1) ?? { rtt: null, up: null, down: null };
-    delay.draw(meter.points, now, span, t('Latenz'), probe); rates.draw(meter.points, now, span, t('Datenrate'), probe);
-    rtt.textContent = fmtMs(p.rtt); down.textContent = fmtRate(p.down); up.textContent = fmtRate(p.up); when.textContent = probe ? t('vor {n} s', { n: Math.round((now - probe.at) / 1000) }) : t('jetzt');
-    const { total } = meter;
-    sum.replaceChildren(t('Datenmenge'), ' ', h('b', {}, fmtSize(total.up + total.down)), ' ', h('span', { class: 'small' }, `↓ ${fmtSize(total.down)} ↑ ${fmtSize(total.up)}`));
-    const all = people();
-    list.replaceChildren(...all.filter(x => meter.people.has(x.id)).map(x => {
-      const q = meter.people.get(x.id);
-      return h('li', {}, all.length > 1 && h('span', { class: 'grow ellipsis' }, x.name), [all.length > 1 && fmtMs(q.rtt), q.relay ? t('über TURN-Server') : t('direkt verbunden'), x.v && q.width > 0 && t('Bild {w} × {h}', { w: String(q.width), h: String(q.height) })].filter(Boolean).join(' · '));
-    }));
-  };
-  // Mit Zeiger oder Finger in den Kurven zurückschauen
-  for (const area of [delay, rates]) {
-    area.addEventListener('pointermove', e => { const { clientX } = e; finger = { at: now => area.at(clientX, now, meter.keep) }; draw(); });
-    for (const type of ['pointerleave', 'pointercancel', 'pointerup']) area.addEventListener(type, e => { if (type !== 'pointerup' || e.pointerType !== 'mouse') { finger = null; draw(); } });
+/** Freie Flächen neben einem Hindernis */
+const cut = (a, b) => b.left >= a.right || b.right <= a.left || b.top >= a.bottom || b.bottom <= a.top ? [a]
+  : [{ ...a, top: b.bottom }, { ...a, bottom: b.top }, { ...a, right: b.left }, { ...a, left: b.right }].filter(r => r.right > r.left && r.bottom > r.top);
+/** Wo das Bild wirklich liegt: Passt sein Format nicht zum Schirm, bleiben Ränder frei. */
+function picture(video) {
+  const r = video.getBoundingClientRect(), { videoWidth: w, videoHeight: hi } = video;
+  if (!video.classList.contains('whole') || !w || !hi) return r;
+  const k = Math.min(r.width / w, r.height / hi), x = (r.width - w * k) / 2, y = (r.height - hi * k) / 2;
+  return { left: r.left + x, right: r.right - x, top: r.top + y, bottom: r.bottom - y };
+}
+const ROW = { w: 280, h: 90 }, COLUMN = { w: 118, h: 216 }; // so viel Platz braucht es nebeneinander und untereinander
+
+/** people() → [{ id, name, v }]; stage: { screen, head, keys, me, tile() } */
+export function infoStrip({ meter, people, stage }) {
+  const cells = [cell('rtt', '', t('Latenz'), fmtMs), cell('down', '↓ ', t('Empfangen|Daten'), fmtRate), cell('up', '↑ ', t('Senden|Daten'), fmtRate)], sum = h('p', { class: 'info-sum' });
+  let at = null;
+  const el = h('section', { class: 'call-info', 'aria-label': t('Verbindungsdaten') }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
+  function draw() {
+    const last = meter.points.at(-1) ?? { rtt: null, up: null, down: null }, [rtt, down, up] = cells.map(c => bins(meter.points, c.key, meter.keep, N)), top = list => Math.max(0, ...list.filter(x => x !== null));
+    const rate = ceiling(top([...down, ...up]), 100_000); // beide Richtungen im selben Maßstab
+    cells[0].draw(rtt, ceiling(top(rtt), 50), at, last.rtt); cells[1].draw(down, rate, at, last.down); cells[2].draw(up, rate, at, last.up);
+    const { total } = meter, all = people().flatMap(x => meter.people.get(x.id) ?? []);
+    sum.replaceChildren(...at === null ? [t('Datenmenge'), ' ', h('b', {}, fmtSize(total.up + total.down)), h('span', { class: 'ways' }, ` · ↓ ${fmtSize(total.down)} ↑ ${fmtSize(total.up)}`), all.length > 0 && h('span', {}, ` · ${all.some(q => q.relay) ? t('über TURN-Server') : t('direkt verbunden')}`)].filter(Boolean)
+      : [t('vor {n} s', { n: (N - 1 - at) * meter.keep / N / 1000 })]);
+    place();
   }
+  /** Neben, über oder unter das Bild; nur wenn dort nichts frei ist, durchscheinend darauf */
+  function place() {
+    const { screen, head, keys, me, tile } = stage;
+    if (screen.classList.contains('crowd')) { el.classList.remove('over', 'tall'); return; } // in der Gruppe eine eigene Zeile zwischen Bildern und Knöpfen
+    const all = screen.getBoundingClientRect(), k = keys.getBoundingClientRect(), side = k.top < all.height / 3 && k.left > all.width / 2, box = tile(), seen = box?.classList.contains('seen');
+    const area = { left: 8, right: side ? k.left : all.width - 8, top: head.getBoundingClientRect().bottom, bottom: side ? all.height - 8 : k.top + 12 };
+    const rects = list => list.filter(x => x && !x.hidden).map(x => x.getBoundingClientRect()), own = rects([me]), taken = !box ? [] : seen ? [picture(box.querySelector('video'))] : rects([box.querySelector('.avatar'), box.querySelector('.call-quiet')]);
+    const free = list => list.reduce((areas, x) => areas.flatMap(a => cut(a, x)), [area]), fits = (r, s) => r.right - r.left >= s.w && r.bottom - r.top >= s.h, big = (a, b) => (b.right - b.left) * (b.bottom - b.top) - (a.right - a.left) * (a.bottom - a.top);
+    const open = free([...taken, ...own]).sort(big), row = open.filter(r => fits(r, ROW)).sort((a, b) => b.top - a.top)[0], column = !row && open.find(r => fits(r, COLUMN)), over = !row && !column;
+    const spot = row || column || free(own).filter(r => fits(r, ROW)).sort((a, b) => b.bottom - a.bottom || big(a, b))[0] || area, wide = Math.min(column ? 190 : 440, spot.right - spot.left - 8);
+    el.classList.toggle('over', over && seen); el.classList.toggle('tall', !!column);
+    el.classList.toggle('narrow', wide < 330);
+    el.style.setProperty('--w', `${Math.round(wide)}px`); el.style.setProperty('--x', `${Math.round((spot.left + spot.right - wide) / 2)}px`);
+    el.style.setProperty('--y', `${Math.round(over ? spot.bottom - el.offsetHeight : (spot.top + spot.bottom - el.offsetHeight) / 2)}px`);
+  }
+  // Mit Finger oder Zeiger zurückschauen
+  el.addEventListener('pointermove', e => { const bars = cells.find(c => c.el.contains(e.target))?.canvas.getBoundingClientRect(); at = bars ? Math.max(0, Math.min(N - 1, Math.floor((e.clientX - bars.left) / bars.width * N))) : null; draw(); });
+  for (const type of ['pointerleave', 'pointercancel', 'pointerup']) el.addEventListener(type, e => { if (type !== 'pointerup' || e.pointerType !== 'mouse') { at = null; draw(); } });
+  const sizes = new ResizeObserver(place); sizes.observe(stage.screen); sizes.observe(stage.keys);
   meter.onpoint = () => { if (el.isConnected) draw(); };
-  return { el, draw };
+  return { el, draw, end() { sizes.disconnect(); meter.onpoint = null; el.remove(); } };
 }

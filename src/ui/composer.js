@@ -19,13 +19,19 @@ const drafts = new Map(); // je Chat und Thread, nur solange die App offen ist
 let writing = null;
 /** Steht irgendwo etwas Angefangenes? */
 export const unsent = () => drafts.size > 0 || !!writing?.();
+/** Öffnet den Chat; der Eintrag hängt schon an der nächsten Nachricht, den Text schreibt man selbst. */
+export function talkAbout(ctx, conv, item) {
+  const key = `${conv}/`;
+  drafts.set(key, { text: '', style: null, ...drafts.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
+  ctx.go(`chat/${conv}`);
+}
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
 /** on: { sent() } */
 export function createComposer({ ctx, conv, tag, on }) {
   const { m, platform } = ctx, key = `${conv.id}/${tag ?? ''}`;
-  let style = null, replyTo = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
+  let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Aufbau ---
   const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
@@ -86,20 +92,21 @@ export function createComposer({ ctx, conv, tag, on }) {
   // --- Antworten und Bearbeiten ---
   function setContext() {
     const msg = editing ?? (replyTo && m.message(replyTo));
-    context.hidden = !msg; live.draw();
+    context.hidden = !msg && !about; live.draw();
+    if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('Es geht um')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Bezug entfernen'), cancelContext));
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
       h('div', { class: 'grow' }, h('b', {}, editing ? t('Nachricht bearbeiten') : msg.mine ? t('Antwort an dich') : t('Antwort an {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
       iconBtn('close', editing ? t('Bearbeiten abbrechen') : t('Antwort verwerfen'), cancelContext));
   }
-  function cancelContext() { if (editing) stopEditing(); else { replyTo = null; setContext(); } field.focus(); }
-  function reply(msg) { stopEditing(); replyTo = msg.id; setContext(); field.focus(); }
+  function cancelContext() { if (editing) stopEditing(); else { replyTo = about = null; setContext(); } field.focus(); }
+  function reply(msg) { stopEditing(); replyTo = msg.id; about = null; setContext(); field.focus(); }
   function edit(msg) {
-    parked ??= { text: field.value, style, replyTo };
+    parked ??= { text: field.value, style, replyTo, about }; about = null;
     editing = msg; field.value = msg.text; styleBar.set(msg.style); setContext(); grow(); field.focus();
     field.setSelectionRange(msg.text.length, msg.text.length);
   }
   function stopEditing() { if (!editing) return; editing = null; restore(parked); parked = null; }
-  function restore(d) { field.value = d?.text ?? ''; replyTo = d?.replyTo ?? null; styleBar.set(d?.style ?? null); setContext(); grow(); }
+  function restore(d) { field.value = d?.text ?? ''; replyTo = d?.replyTo ?? null; about = d?.about ?? null; styleBar.set(d?.style ?? null); setContext(); grow(); }
 
   // --- Senden ---
   const outgoing = () => { const text = field.value.trim(); return m.settings.emoticons ? replaceEmoticons(text) : text; };
@@ -111,10 +118,10 @@ export function createComposer({ ctx, conv, tag, on }) {
       try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(t(e.message)); }
       return;
     }
-    const draft = { text: field.value, style, replyTo };
+    const draft = { text: field.value, style, replyTo, about };
     tips.hide(); restore(null); // sofort leeren, damit ein zweites Enter nichts doppelt sendet
     if (drawerKind) toggleDrawer(drawerKind);
-    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, thread: tag }); on.sent(msg); } catch (e) {
+    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, about: draft.about, thread: tag }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
       toast(t(e.message));
     }
@@ -122,7 +129,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   field.addEventListener('keydown', e => {
     if (tips.key(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches) { e.preventDefault(); if (canSend()) send(); }
-    if (e.key === 'Escape' && (editing || replyTo)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
+    if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });
 
   // --- Anhänge ---
@@ -130,10 +137,10 @@ export function createComposer({ ctx, conv, tag, on }) {
     m.isContact(conv.id) && { icon: 'game', label: t('Spiel'), run: () => pickGame(m, conv.id, () => on.sent()) },
     m.canFind(conv.id) && { icon: 'find', label: t('Zueinander finden'), run: () => ctx.go(`find/${conv.id}`) }], { title: t('Anhängen') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
-  const takeReply = () => { const id = replyTo; replyTo = null; setContext(); return id; };
+  const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs) {
-    const id = takeReply();
-    enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, replyTo: i ? null : id })));
+    const first = takeContext();
+    enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, ...(!i && first) })));
     on.sent();
   }
   /** photo: eben mit der Kamera aufgenommen und noch nicht in der Galerie des Nutzers */
@@ -147,7 +154,7 @@ export function createComposer({ ctx, conv, tag, on }) {
       const prepare = async f => { const data = await encode(f), saved = quality === 'original' && await kept; return saved ? { ...data, saved } : data; };
       const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, prepare: () => prepare(f) })), text = outgoing();
       // Getippter Text folgt den Bildern als eigene Nachricht.
-      if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const id = replyTo; restore(null); replyTo = id; }
+      if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const kept = { replyTo, about }; restore(kept); }
       submit(jobs);
     }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Kamera', e.message)); });
     else if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest));
@@ -186,15 +193,18 @@ export function createComposer({ ctx, conv, tag, on }) {
   }
 
   restore(drafts.get(key));
-  const mine = writing = () => !!(field.value || replyTo || editing || recorder || choosing);
+  const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
   return {
-    el, reply, edit, addFiles, suggest, refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
+    el, reply, edit, addFiles, suggest,
+    /** Die nächste Nachricht dreht sich um diesen Eintrag. */
+    talk(item) { stopEditing(); about = { title: item.title, topic: item.topic }; replyTo = null; setContext(); field.focus(); },
+    refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
     /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
       dead = true; tips.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
-      const d = editing ? parked : { text: field.value, style, replyTo };
-      d.text || d.replyTo ? drafts.set(key, d) : drafts.delete(key);
+      const d = editing ? parked : { text: field.value, style, replyTo, about };
+      d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
     },
   };
 }

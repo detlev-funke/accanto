@@ -7,6 +7,7 @@ import { callCard } from './call.js';
 import { findCard } from './find.js';
 import { gameCard } from './game.js';
 import { t, tk } from './lang.js';
+import { interestName } from './names.js';
 import { richText } from './richtext.js';
 import { saidNode } from './said.js';
 import { glowOnSight } from './glow.js';
@@ -27,7 +28,7 @@ export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain
 
 export function bubble(msg, view, { first, last }) {
   const { m } = view, name = m.displayName(msg.from);
-  const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && isEmojiOnly(msg.text);
+  const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && !msg.about && isEmojiOnly(msg.text);
   const inline = msg.type === 'text' ? extractTags(msg.text) : [];
   const threads = msg.deleted ? [] : msg.tags.filter(tag => tag !== view.tag && !inline.includes(tag));
   const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
@@ -39,6 +40,7 @@ export function bubble(msg, view, { first, last }) {
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
     threadChips(threads, view),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
+    msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
@@ -65,6 +67,8 @@ function content(msg, view) {
   return msg.type === 'audio' ? [media, saidNode(msg, view)] : media;
 }
 
+/** Bezug auf einen Eintrag aus „Dafür brenne ich“. Antippen führt zur Liste, aus der er stammt. */
+export const loveNote = ({ about, mine, conv }, view) => h('button', { type: 'button', class: 'love-note', onclick: () => view.ctx.go(mine && !view.group ? `contact/${conv}` : 'favorites') }, icon('star'), h('span', { class: 'grow' }, h('b', {}, about.title), h('span', { class: 'block small' }, interestName(about.topic))));
 export function quote(original, msg, view) {
   const known = original && !original.deleted;
   return h('button', { type: 'button', class: 'quote', disabled: !original, vars: original ? hueVar(original.from) : {}, 'aria-label': original ? t('Zur beantworteten Nachricht') : null, onclick: () => view.jump(msg.replyTo) },

@@ -1,7 +1,7 @@
 // Messwerte eines Anrufs (src/core/meter.js): Die Summe muss stimmen, egal was die Zähler des Browsers tun.
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { ceiling, Meter, runs } from '../src/core/meter.js';
+import { bins, ceiling, Meter } from '../src/core/meter.js';
 import { fakeTrack, Net } from './phones.mjs';
 
 /** Verbindung mit Zählern zum Stellen: pairs = { id: [gesendet, empfangen] } */
@@ -42,7 +42,7 @@ describe('Messwerte', () => {
     a.pc.getStats = stats; a.pc.pairs.x = [3000, 3000]; p = await take([a]); assert.equal(p.up, 8000, 'über zwei Sekunden gemittelt');
     a.up = false; p = await take([a]); assert.equal(p.rtt, null); assert.equal(p.up, 0); a.up = true;
     a.pc.pairs.x = [90_000, 3000]; p = await take([a], 20_000); assert.equal(p.up, null, 'die Seite schlief'); assert.equal(m.total.up, 90_000);
-    assert.deepEqual(runs(m.points, 'up').map(r => r.length), [1, 2]); assert.deepEqual(runs(m.points, 'rtt').map(r => r.length), [2, 1, 1]);
+    assert.ok(bins(m.points, 'up').includes(null));
     for (let i = 0; i < 80; i++) await take([a]); assert.ok(m.points.length <= 61);
   });
 
@@ -51,6 +51,11 @@ describe('Messwerte', () => {
     const one = m.read(a), two = m.read(a); await new Promise(setImmediate); assert.equal(slow.length, 1); a.pc.pairs.x = [200, 200]; slow[0](); await one; await new Promise(setImmediate); slow[1](); await two; assert.deepEqual(m.total, { up: 200, down: 200 });
   });
 
+  test('Balken: feste Fächer, Mittel der Raten, höchste Umlaufzeit, Lücken bleiben leer', () => {
+    const p = (at, up, rtt = null) => ({ at, up, rtt }), list = [p(1000, 9), p(56_000, 10, 20), p(57_000, 30, 80), p(58_000, null), p(60_500, 0, 5)];
+    assert.deepEqual(bins(list, 'up', 60_000, 30).slice(-4), [null, 20, null, 0]); assert.deepEqual(bins(list, 'rtt', 60_000, 30).slice(-4), [null, 80, null, 5]);
+    assert.equal(bins(list, 'up', 60_000, 30).filter(x => x !== null).length, 2, 'Älteres als eine Minute fällt heraus'); assert.deepEqual(bins([], 'up', 60_000, 2), [null, null]);
+  });
   test('Achsen', () => { assert.deepEqual([ceiling(0, 50), ceiling(51, 50), ceiling(180, 50), ceiling(1_200_000, 1e5)], [50, 100, 200, 2_000_000]); });
 
   test('Im Anruf: gemessen wird von selbst, die ganze Menge steht am Ende an der Nachricht', async () => {

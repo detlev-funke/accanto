@@ -2,7 +2,7 @@
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { t, tn } from './lang.js';
 import { nearbyPanel } from './nearby.js';
-import { playsRow } from './game.js';
+import { gamesButton } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -13,19 +13,19 @@ export function render(root, _params, ctx) {
   const notices = h('div'), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
-  const plays = playsRow(ctx);
-  notices.append(offline, gallery, plays.el);
+  const plays = gamesButton(ctx);
+  notices.append(offline, gallery);
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
-      iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
+      plays.el, iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
-      h('nav', { class: 'shelf own', 'aria-label': t('Für mich und euch') }, h('a', { href: '#/favorites' }, icon('star'), h('span', {}, t('Dafür brennen wir'))), h('a', { href: '#/todos' }, icon('diary'), h('span', {}, t('Für mich'))), h('a', { href: '#/games' }, icon('game'), h('span', {}, t('Spiele')))),
+      h('nav', { class: 'shelf own', 'aria-label': t('Für mich und euch') }, h('a', { href: '#/favorites' }, icon('star'), h('span', {}, t('Dafür brennen wir'))), h('a', { href: '#/todos' }, icon('diary'), h('span', {}, t('Für mich')))),
       notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([
-      { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }, { icon: 'game', label: t('Spielen'), run: () => go('games') }]) }, icon('plus')));
+      { icon: 'user', label: t('Einladen oder hinzufügen'), run: () => go('add') }, { icon: 'users', label: t('Neue Gruppe'), run: () => go('group') }]) }, icon('plus')));
 
   let showRequests = false;
   function draw() {

@@ -1,6 +1,6 @@
 // Zusammen verschickte Bilder als eine Kachel. Jedes Bild bleibt eine eigene Nachricht mit eigenen Aktionen, Reaktionen und eigenem Zustellstatus.
 import { sameAlbum } from '../core/album.js';
-import { meta, quote, reached, threadChips } from './bubble.js';
+import { loveNote, meta, quote, reached, threadChips } from './bubble.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
 import { fileUrl, onceReachable, saveFiles, trusted } from './files.js';
 import { t, tn } from './lang.js';
@@ -36,11 +36,12 @@ export function albumBubble(run, ups, view, { first, last }) {
     else if (x.status === 'pending' && live.some(y => y.status !== 'pending')) cells[i].append(h('span', { class: 'album-state' }, icon('clock', t('Wird gesendet'))));
   });
 
-  const answers = live.find(x => x.replyTo), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.displayName(head.from);
+  const answers = live.find(x => x.replyTo), talks = live.find(x => x.about), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.displayName(head.from);
   const box = h('div', { class: `bubble ${mine ? 'own' : 'other'} type-image type-album ${failed.length ? 'upload-failed' : ''}` },
     view.group && !mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(head.from), onclick: () => view.ctx.go(`contact/${head.from}`) }, name),
     threadChips(tags, view),
     answers && quote(m.message(answers.replyTo), answers, view),
+    talks && loveNote(talks, view),
     cells.length > 0 && h('div', { class: 'album', 'data-n': shown.length }, cells),
     gone > 0 && h('p', { class: 'msg-gone album-gone' }, icon('trash'), tn(gone, '{n} Bild gelöscht', '{n} Bilder gelöscht')),
     failed.length > 0 && h('div', { class: 'upload-note' }, h('p', {}, icon('warn'), failed[0].error), h('div', { class: 'upload-actions' },

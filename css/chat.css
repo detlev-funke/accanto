@@ -190,3 +190,10 @@
 .caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: currentColor; animation: caret 1.1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 .live-note { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; color: var(--brand); } .live-note[hidden] { display: none; } .live-note .icon { width: 16px; height: 16px; } .live-note .btn { min-height: 44px; }
+
+/* Anfang des Verlaufs (chat-start.js) */
+.chat-start { width: 100%; max-width: 400px; margin: 8px auto 20px; padding: 14px 16px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); } .chat-empty + .chat-start { margin-top: 0; margin-bottom: auto; } .chat-empty:has(+ .chat-start) { margin-bottom: 0; }
+.chat-start h3 { margin: 0; font-size: 1rem; } .chat-start .mini-games + h3 { margin-top: 18px; } .chat-start p { margin: 2px 0 0; }
+.start-loves { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.start-love { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; border-radius: 12px; background: var(--brand-soft); overflow-wrap: anywhere; } .start-love .icon { flex: none; width: 18px; height: 18px; color: var(--brand); } .start-love .grow { flex: 1; min-width: 0; } .start-love .small { flex: none; max-width: 38%; }
+.love-note { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 1px 0 6px; padding: 6px 12px; text-align: left; font-size: .87rem; line-height: 1.35; border-radius: 9px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; overflow-wrap: anywhere; } .love-note .icon { flex: none; width: 20px; height: 20px; } .love-note .grow { flex: 1; min-width: 0; } .love-note .small { opacity: .8; }

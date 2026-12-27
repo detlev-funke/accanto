@@ -25,6 +25,8 @@ export function pickGame(m, conv, done) {
   const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); invite(m, conv, id, done); } },
     h('span', { class: 'game-art small-art' }, gameArt(id)), h('span', { class: 'grow' }, t(title), h('span', { class: 'block muted small' }, t(ABOUT[id])))))), { title: t('Spiel aussuchen') });
 }
+/** Alle Spiele als kleine Karten, ein Tipp lädt ein. */
+export const gameTiles = (m, conv, done) => h('div', { class: 'mini-games' }, Object.values(GAMES).map(({ id, title }) => h('button', { type: 'button', class: `mini-game tile-${id}`, onclick: () => invite(m, conv, id, done) }, h('span', { class: 'game-art' }, gameArt(id)), h('span', { class: 'mini-name' }, t(title)))));
 const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
@@ -57,14 +59,13 @@ export function renderAll(root, _params, ctx) {
   draw();
   return live(ctx, ['message', 'contacts', 'conversations', 'field'], draw, 250);
 }
-/** Für die Startseite: verschwindet, wenn nichts läuft. Gibt es nur eine Partie oder wartet jemand, geht es direkt dorthin. */
-export function playsRow({ m }) {
-  const mine = h('span', { class: 'grow ellipsis' }), el = h('a', { class: 'notice action', hidden: true }, icon('game'), mine, icon('down'));
+/** Für die Kopfzeile der Startseite: alle Spiele, mit der Zahl der Partien, in denen jemand auf mich wartet */
+export function gamesButton({ m, go }) {
+  const n = h('span', { class: 'badge', hidden: true }), el = iconBtn('game', t('Spiele'), () => go('games'), { class: 'icon-btn games-btn' });
+  el.append(n);
   return { el, draw() {
-    const open = current(m), turns = open.filter(g => g.turn).length, one = open.length === 1 || (open.length && m.awaits(open[0].id)) ? open[0] : null;
-    el.hidden = !open.length; el.setAttribute('href', one ? `#/game/${one.id}` : '#/games');
-    const status = one && gameStatus(m, one), named = status?.includes(m.displayName(one.conv).split(' ')[0]);
-    mine.textContent = one ? `${named ? t(one.engine.title) : titled(m, one)}: ${status}` : turns ? tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran') : tn(open.length, 'Eine Partie läuft', '{n} Partien laufen');
+    const turns = current(m).filter(g => waiting(m, g)).length, label = turns ? `${t('Spiele')}, ${tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran')}` : t('Spiele');
+    n.hidden = !turns; n.textContent = turns; el.setAttribute('aria-label', label); el.title = label;
   } };
 }
 /** Schmale Zeile oben im Chat: die laufende Partie */

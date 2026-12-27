@@ -2,6 +2,7 @@
 // Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
 import { guess, suggest, toInterest } from '../core/interests.js';
 import { normalize, words } from '../core/text.js';
+import { talkAbout } from './composer.js';
 import { avatar, confirmSheet, h, icon, sheet, toast } from './dom.js';
 import { t, tk, tn } from './lang.js';
 import { catalog, interestName, languages, storedInterest } from './names.js';
@@ -47,12 +48,12 @@ export function render(root, _params, ctx) {
 }
 
 /** Vorlieben mit Kategorien zum Filtern. pick(f): antippen erlaubt. view.only: gewählte Kategorie */
-export function favoriteList(m, source, pick, shared) {
-  const view = { only: null }; let many = FEW;
+export function favoriteList(m, source, pick, shared, few = FEW) {
+  const view = { only: null }; let many = few;
   const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Kategorien') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { many += MORE; draw(); } });
-  const search = h('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: t('In der Liste suchen'), 'aria-label': t('In der Liste suchen'), oninput: () => { many = FEW; draw(); } });
+  const search = h('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: t('In der Liste suchen'), 'aria-label': t('In der Liste suchen'), oninput: () => { many = few; draw(); } });
   const none = h('p', { class: 'muted' }, t('Nichts gefunden.'));
-  const chip = (id, name, n) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view.only === id), onclick: () => { view.only = view.only === id ? null : id; many = FEW; draw(); filters.querySelector('[aria-pressed=true]')?.focus(); } }, h('span', { class: 'ellipsis' }, name), h('span', { class: 'count' }, n));
+  const chip = (id, name, n) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(view.only === id), onclick: () => { view.only = view.only === id ? null : id; many = few; draw(); filters.querySelector('[aria-pressed=true]')?.focus(); } }, h('span', { class: 'ellipsis' }, name), h('span', { class: 'count' }, n));
   function draw() {
     const items = source(), topics = m.topics(items);
     if (!topics.some(x => x.id === view.only)) view.only = null;
@@ -70,12 +71,20 @@ export function favoriteList(m, source, pick, shared) {
 }
 /** Was die Kontakte mögen, alles zusammen: zuerst, was uns verbindet */
 function theirs(ctx) {
-  const { m, go } = ctx, none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, t('Sobald deine Kontakte etwas eintragen, steht es hier.')));
+  const { m } = ctx, hint = h('p', { class: 'muted' }, t('Tipp etwas an, um darüber zu reden.')), none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, t('Sobald deine Kontakte etwas eintragen, steht es hier.')));
   const mine = () => new Set(m.topics().map(x => x.id));
   const all = () => { const own = mine(); return m.contacts().flatMap(({ id }) => m.theirFavorites(id).map(f => ({ ...f, pubkey: id, who: m.displayName(id) }))).sort((a, b) => own.has(b.topic.id) - own.has(a.topic.id)); };
-  const list = favoriteList(m, all, f => go(`contact/${f.pubkey}`), f => mine().has(f.topic.id)), draw = () => { list.draw(); none.hidden = all().length > 0; };
+  const list = favoriteList(m, all, f => talkAbout(ctx, f.pubkey, f), f => mine().has(f.topic.id)), draw = () => { list.draw(); none.hidden = all().length > 0; hint.hidden = !none.hidden; };
   draw();
-  return { draw, el: h('section', { class: 'stack' }, none, list.el) };
+  return { draw, el: h('section', { class: 'stack' }, none, hint, list.el) };
+}
+/** Wofür diese Person brennt, mit Kategorien zum Filtern; Antippen hängt den Eintrag an eine neue Nachricht. state.only: gewählte Kategorie, bleibt beim Neuzeichnen stehen */
+export function loves(ctx, id, name, { state = {}, few } = {}) {
+  const { m } = ctx, items = m.theirFavorites(id);
+  if (!items.length) return null;
+  const mine = new Set(m.topics().map(x => x.id)), both = m.topics(items).filter(x => mine.has(x.id)), talk = m.isContact(id), list = favoriteList(m, () => items, talk && (f => talkAbout(ctx, id, f)), undefined, few);
+  list.only = state.only ?? null; list.draw(); list.el.addEventListener('click', () => { state.only = list.only; });
+  return h('section', { class: 'stack' }, h('h2', {}, t('Dafür brennt {name}', { name })), both.length > 0 && h('p', { class: 'muted' }, t('Das mögt ihr beide: {topics}.', { topics: both.map(interestName).join(', ') })), talk && h('p', { class: 'muted small' }, t('Tipp etwas an, um darüber zu reden.')), list.el);
 }
 /** [[Titel, Inhalt], …], einer sichtbar */
 let lastTab = 0;

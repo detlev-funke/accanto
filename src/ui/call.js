@@ -1,6 +1,6 @@
 // Anrufe: Klingelbildschirm, Gespräch, Leiste zum Zurückkehren, Zeile im Verlauf. Was gerade gilt, sagt m.phone (core/call.js), hier wird es nur gezeigt.
 import { cameras, openCamera, openMedia, play } from '../platform/media.js';
-import { infoPanel } from './call-info.js';
+import { fmtMs, infoStrip } from './call-info.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
 import { guard } from './parts.js';
@@ -55,26 +55,25 @@ export function startCalls(ctx) {
     const video = h('video', { autoplay: true, playsInline: true, muted: true, 'aria-hidden': 'true' }), audio = h('audio', { autoplay: true }), sign = h('span', { class: 'call-quiet', hidden: true }, icon('micOff', t('Mikrofon ist aus')));
     video.addEventListener('resize', () => video.classList.toggle('whole', (video.videoWidth > video.videoHeight) !== (video.clientWidth > video.clientHeight)));
     const text = h('span', { class: 'ellipsis' }, own ? t('Du') : name(id)), how = h('span', { class: 'call-how' }), box = h('div', { class: 'call-tile' }, video, !own && audio, avatar(id, own ? m.me.name : name(id)), h('p', { class: 'call-tag' }, text, how), sign);
-    return { box, video, own, update(p) { how.textContent = own || !p || p.up ? '' : p.failed ? t('Keine Verbindung') : t('Wird verbunden …'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
+    return { box, video, own, update(p, note = '') { how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('Keine Verbindung') : t('Wird verbunden …'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
   }
 
   // --- Der Bildschirm ---
   function build() {
-    const stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Dein Bild') });
+    const front = h('header', { class: 'call-head' }), stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Dein Bild') });
     const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Anruf') });
-    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close()), more = iconBtn('info', t('Verbindungsdaten'), () => inform(!info), { 'aria-expanded': 'false' });
-    el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, h('header', { class: 'call-head' }, small, h('div', { class: 'grow' }, title, line), more), me, say, keys);
-    el.addEventListener('cancel', e => { if (info) { e.preventDefault(); inform(false); } });
+    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close()), more = iconBtn('info', t('Verbindungsdaten'), () => inform(!info), { 'aria-pressed': 'false' });
+    el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, front, me, say, keys);
+    front.append(small, h('div', { class: 'grow' }, title, line), more);
     el.addEventListener('close', () => draw());
     document.body.append(el);
-    Object.assign(el, { stage, me, more, titleEl: title, line, say, keys, sig: '' });
+    Object.assign(el, { stage, front, me, more, titleEl: title, line, say, keys, sig: '' });
   }
-  /** Fläche mit Latenz und Datenraten */
+  /** Latenz und Datenraten ein- und ausblenden */
   function inform(on) {
     const { meter } = phone().view() ?? {};
-    if (on && meter) { info = infoPanel({ meter, close: () => inform(false), people: () => (phone().view()?.people ?? []).map(p => ({ ...p, name: name(p.id) })) }); el.insertBefore(info.el, el.say); info.draw(); }
-    else if (info) { if (info.el.contains(document.activeElement)) el.more.focus(); info.el.remove(); info = null; if (meter) meter.onpoint = null; }
-    el.more.setAttribute('aria-expanded', String(!!info)); el.classList.toggle('informed', !!info);
+    if (on && meter) { info = infoStrip({ meter, people: () => phone().view()?.people ?? [], stage: { screen: el, head: el.front, keys: el.keys, me: el.me, tile: () => el.stage.firstElementChild } }); el.insertBefore(info.el, el.say); } else if (info) { info.end(); info = null; }
+    el.more.setAttribute('aria-pressed', String(!!info)); el.classList.toggle('informed', !!info); draw();
   }
   const key = (sign, label, run, { on, kind = '', text } = {}) => h('button', { type: 'button', class: `call-key ${kind}`, 'data-key': sign, 'aria-label': label, title: label, ...(on !== undefined && { 'aria-pressed': String(on) }), onclick: run }, h('span', { class: 'call-round' }, icon(sign)), text && h('span', { class: 'call-word' }, text));
   const accept = video => guard(async () => {
@@ -107,7 +106,7 @@ export function startCalls(ctx) {
     if (!was) { was = v.conv; quit = paused = false; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); count(); }
     const crowd = v.people.length > 1, line = status(v), people = v.people.length ? [...v.people.map(p => p.id), ...(crowd ? [m.me.pubkey] : [])] : [v.conv], me = { v: v.v, a: v.a, was: true, up: true, tracks: v.media };
     for (const [id, x] of tiles) if (!people.includes(id)) { x.box.remove(); tiles.delete(id); }
-    for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id)); }
+    for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id), info && crowd ? fmtMs(v.meter?.people.get(id)?.rtt ?? null) : ''); }
     if (crowd) el.stage.append(tiles.get(m.me.pubkey).box === el.stage.lastChild ? '' : tiles.get(m.me.pubkey).box); el.stage.dataset.count = people.length; el.classList.toggle('crowd', crowd); el.classList.toggle('named', v.group && v.people.length > 0); listen(crowd && el.open);
     el.classList.toggle('seeing', [...tiles.values()].some(x => x.box.classList.contains('seen'))); el.dataset.state = v.state;
     el.titleEl.textContent = v.state === 'ring' ? t('{name} ruft an', { name: name(v.conv) }) : name(v.conv);
@@ -132,7 +131,7 @@ export function startCalls(ctx) {
   function end(v) {
     ring(null); keepOn(false); clearInterval(clock); clock = 0;
     if (!was) return;
-    was = ''; info = there = null; listen(false);
+    info?.end(); was = ''; info = there = null; listen(false);
     for (const { box } of tiles.values()) for (const x of box.querySelectorAll('video, audio')) attach(x, null);
     tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
     bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');

@@ -171,3 +171,4 @@ a.notice { text-decoration: none; }
 .only-me { display: flex; align-items: center; gap: 6px; } .only-me .icon { width: 17px; height: 17px; }
 @media (max-width: 380px) { .shelf { padding-inline: 4px; } .shelf a { font-size: .76rem; } .shelf.own { gap: 5px; padding-inline: 6px; } .shelf.own a { gap: 5px; padding-inline: 6px; font-size: .8rem; } }
 .check-row { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0; } .check-row input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--brand); } textarea.input { resize: vertical; } select.input { font: inherit; color: inherit; } .tags .chip { white-space: normal; }
+.games-btn { position: relative; } .games-btn .badge { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; font-size: .7rem; }
