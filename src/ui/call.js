@@ -1,5 +1,6 @@
 // Anrufe: Klingelbildschirm, Gespräch, Leiste zum Zurückkehren, Zeile im Verlauf. Was gerade gilt, sagt m.phone (core/call.js), hier wird es nur gezeigt.
 import { cameras, openCamera, openMedia, play } from '../platform/media.js';
+import { infoPanel } from './call-info.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
@@ -35,7 +36,7 @@ const farewell = (why, name) => ({
 
 export function startCalls(ctx) {
   const { m, platform: { native } } = ctx, name = id => m.displayName(id), phone = () => m.phone;
-  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false;
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null;
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
   document.body.prepend(bar);
 
@@ -57,11 +58,19 @@ export function startCalls(ctx) {
   function build() {
     const stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Dein Bild') });
     const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Anruf') });
-    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close());
-    el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, h('header', { class: 'call-head' }, small, h('div', { class: 'grow' }, title, line)), me, say, keys);
+    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close()), more = iconBtn('info', t('Verbindungsdaten'), () => inform(!info), { 'aria-expanded': 'false' });
+    el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, h('header', { class: 'call-head' }, small, h('div', { class: 'grow' }, title, line), more), me, say, keys);
+    el.addEventListener('cancel', e => { if (info) { e.preventDefault(); inform(false); } });
     el.addEventListener('close', () => draw());
     document.body.append(el);
-    Object.assign(el, { stage, me, titleEl: title, line, say, keys, sig: '' });
+    Object.assign(el, { stage, me, more, titleEl: title, line, say, keys, sig: '' });
+  }
+  /** Fläche mit Latenz und Datenraten */
+  function inform(on) {
+    const { meter } = phone().view() ?? {};
+    if (on && meter) { info = infoPanel({ meter, close: () => inform(false), people: () => (phone().view()?.people ?? []).map(p => ({ ...p, name: name(p.id) })) }); el.insertBefore(info.el, el.say); info.draw(); }
+    else if (info) { if (info.el.contains(document.activeElement)) el.more.focus(); info.el.remove(); info = null; if (meter) meter.onpoint = null; }
+    el.more.setAttribute('aria-expanded', String(!!info)); el.classList.toggle('informed', !!info);
   }
   const key = (sign, label, run, { on, kind = '', text } = {}) => h('button', { type: 'button', class: `call-key ${kind}`, 'data-key': sign, 'aria-label': label, title: label, ...(on !== undefined && { 'aria-pressed': String(on) }), onclick: run }, h('span', { class: 'call-round' }, icon(sign)), text && h('span', { class: 'call-word' }, text));
   const accept = video => guard(async () => {
@@ -103,6 +112,7 @@ export function startCalls(ctx) {
     const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${many}`;
     if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // nach dem Annehmen steht dort „Auflegen“, wo eben noch „Annehmen“ war
       const held = el.keys.contains(document.activeElement) && [...el.keys.children].indexOf(document.activeElement); el.keys.replaceChildren(...keysOf(v)); if (held !== false) (el.keys.children[picked ? 0 : held] ?? el.keys.lastChild).focus(); }
+    el.more.classList.toggle('unready', !v.meter); info?.draw();
     // Leiste, solange der Bildschirm zu ist
     if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
     if (!el.open) {
@@ -114,7 +124,7 @@ export function startCalls(ctx) {
   function end(v) {
     ring(null); keepOn(false); clearInterval(clock); clock = 0;
     if (!was) return;
-    was = '';
+    was = ''; info = null;
     for (const { video, box } of tiles.values()) { attach(video, null); attach(box.querySelector('audio'), null); }
     tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
     bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');

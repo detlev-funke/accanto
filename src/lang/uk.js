@@ -1276,4 +1276,21 @@ export default {
   'Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478': 'Це не адреса TURN, наприклад turn.example.org:3478',
   'Anrufen geht nur mit Kontakten, die dich angenommen haben.': 'Дзвонити можна лише контактам, які прийняли твій запит.',
   'Anrufe gehen in diesem Browser nicht.': 'У цьому браузері дзвінки не працюють.',
+
+  // --- Anrufe: Verbindungsdaten ---
+  '{n} kbit/s': '{n} кбіт/с',
+  '{n} Mbit/s': '{n} Мбіт/с',
+  '{n} ms': '{n} мс',
+  '{what} in den letzten 60 Sekunden, höchstens {max}': '{what} за останні 60 секунд, щонайбільше {max}',
+  'Verbindungsdaten': 'Дані з’єднання',
+  'Latenz': 'Затримка',
+  'Empfangen|Daten': 'Отримання',
+  'Senden|Daten': 'Надсилання',
+  'vor {n} s': '{n} с тому',
+  'Datenrate': 'Швидкість даних',
+  'jetzt': 'зараз',
+  'Datenmenge': 'Використано даних',
+  'über TURN-Server': 'через TURN-сервер',
+  'direkt verbunden': 'пряме з’єднання',
+  'Bild {w} × {h}': 'Зображення {w} × {h}',
 };

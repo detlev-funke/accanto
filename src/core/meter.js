@@ -1,0 +1,71 @@
+// Messwerte eines Anrufs aus getStats(): Umlaufzeit, Datenraten, Datenmenge. Ohne DOM.
+//
+// Gezählt wird je Verbindung und je Weg (Kandidatenpaar), und nur, was seit dem letzten Mal dazukam. Verschwindet ein Weg nach einem ICE-Neustart oder geht jemand, bleibt das Gezählte stehen;
+// fängt ein Zähler von vorn an, zählt er ab null.
+const GAP = 2500, PATIENCE = 2000;
+
+/** Was ein Bericht über die Verbindung sagt */
+function digest(stats) {
+  const all = [...stats.values()], pairs = all.filter(s => s.type === 'candidate-pair'), picked = all.find(s => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
+  const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), film = all.find(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.frameWidth);
+  return { pairs, rtt: Number.isFinite(pair?.currentRoundTripTime) ? pair.currentRoundTripTime * 1000 : null, relay: !!pair && all.some(s => (s.id === pair.localCandidateId || s.id === pair.remoteCandidateId) && s.candidateType === 'relay'),
+    width: film?.frameWidth ?? 0, height: film?.frameHeight ?? 0 };
+}
+
+export class Meter {
+  /** Die letzte Minute: { at, rtt in ms, up und down in bit/s }; null heißt nicht gemessen. Bei mehreren Personen Summe der Raten und höchste Umlaufzeit. */
+  points = [];
+  /** Person → { rtt, relay, width, height } */
+  people = new Map();
+  /** Byte seit Beginn */
+  total = { up: 0, down: 0 };
+  onpoint = null;
+  #pcs = new WeakMap(); #last = 0; #before = { up: 0, down: 0 };
+  constructor({ now = Date.now, later, keep = 60_000 }) { Object.assign(this, { now, later, keep }); }
+
+  /** Liest eine Verbindung { id, pc, up }. Immer eine nach der anderen, sonst sähe ein überholter Bericht wie ein neu begonnener Zähler aus. → hat es geklappt? */
+  read({ id, pc, up }) {
+    const own = this.#pcs.get(pc) ?? this.#pcs.set(pc, { seen: new Map(), turn: null }).get(pc);
+    return own.turn = Promise.resolve(own.turn).then(async () => {
+      let stop;
+      const stats = await Promise.race([Promise.resolve().then(() => pc.getStats()).catch(() => null), new Promise(ok => { stop = this.later(() => ok(null), PATIENCE); })]);
+      stop();
+      if (!stats) return false;
+      const { pairs, rtt, ...more } = digest(stats);
+      for (const p of pairs) {
+        const old = own.seen.get(p.id) ?? { up: 0, down: 0 }, now = { up: p.bytesSent ?? 0, down: p.bytesReceived ?? 0 };
+        for (const way of ['up', 'down']) this.total[way] += now[way] >= old[way] ? now[way] - old[way] : now[way];
+        own.seen.set(p.id, now);
+      }
+      this.people.set(id, { ...more, rtt: up ? rtt : null });
+      return true;
+    });
+  }
+  /** Misst alle bestehenden Verbindungen; daraus wird ein Punkt der Kurven. */
+  async take(links) {
+    const whole = (await Promise.all(links.map(l => this.read(l)))).every(Boolean), at = this.now(), span = at - this.#last;
+    for (const id of this.people.keys()) if (!links.some(l => l.id === id)) this.people.delete(id);
+    const rtts = [...this.people.values()].map(p => p.rtt).filter(x => x !== null), rate = way => whole && this.#last && span > 0 && span <= GAP ? (this.total[way] - this.#before[way]) * 8000 / span : null;
+    this.points.push({ at, rtt: whole && rtts.length ? Math.max(...rtts) : null, up: rate('up'), down: rate('down') });
+    while (this.points[0].at < at - this.keep) this.points.shift();
+    if (whole) { this.#last = at; this.#before = { ...this.total }; }
+    this.onpoint?.();
+  }
+}
+
+/** Zusammenhängende Stücke einer Kurve. Wo nicht gemessen wurde, bleibt eine Lücke. */
+export function runs(points, key) {
+  const out = [];
+  let run = null, last = 0;
+  for (const p of points) {
+    if (p[key] === null) { run = null; continue; }
+    if (!run || p.at - last > GAP) out.push(run = []);
+    run.push(p); last = p.at;
+  }
+  return out;
+}
+/** Runde Obergrenze einer Achse: 1, 2 oder 5 mal eine Zehnerpotenz, mindestens least */
+export function ceiling(max, least) {
+  const x = Math.max(max, least), ten = 10 ** Math.floor(Math.log10(x));
+  return [1, 2, 5, 10].map(n => n * ten).find(n => n >= x);
+}

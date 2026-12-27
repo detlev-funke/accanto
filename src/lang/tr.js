@@ -1275,4 +1275,21 @@ export default {
   'Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478': 'Bu bir TURN adresi değil, örneğin turn.example.org:3478',
   'Anrufen geht nur mit Kontakten, die dich angenommen haben.': 'Yalnızca seni kabul eden kişileri arayabilirsin.',
   'Anrufe gehen in diesem Browser nicht.': 'Bu tarayıcıda arama yapılamıyor.',
+
+  // --- Anrufe: Verbindungsdaten ---
+  '{n} kbit/s': '{n} kbit/sn',
+  '{n} Mbit/s': '{n} Mbit/sn',
+  '{n} ms': '{n} ms',
+  '{what} in den letzten 60 Sekunden, höchstens {max}': '{what}, son 60 saniye, en fazla {max}',
+  'Verbindungsdaten': 'Bağlantı bilgileri',
+  'Latenz': 'Gecikme',
+  'Empfangen|Daten': 'Alınan',
+  'Senden|Daten': 'Gönderilen',
+  'vor {n} s': '{n} sn önce',
+  'Datenrate': 'Veri hızı',
+  'jetzt': 'şimdi',
+  'Datenmenge': 'Kullanılan veri',
+  'über TURN-Server': 'TURN sunucusu üzerinden',
+  'direkt verbunden': 'doğrudan bağlantı',
+  'Bild {w} × {h}': 'Görüntü {w} × {h}',
 };

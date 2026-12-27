@@ -6,7 +6,7 @@ Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 **Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
 Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, auf dem Gerät erkannt), Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
-Video- und Sprachanrufe mit Kontakten, direkt von Gerät zu Gerät ·
+Video- und Sprachanrufe mit Kontakten, direkt von Gerät zu Gerät, auf Wunsch mit Latenz, Datenraten und Datenmenge ·
 Schach, Dame, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
 mehrere Geräte mit einem Konto (Kontakte, Gruppen und Einladungen gleichen sich verschlüsselt ab).
 

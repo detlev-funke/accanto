@@ -1273,4 +1273,21 @@ export default {
   'Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478': 'Non è un indirizzo TURN, per esempio turn.example.org:3478',
   'Anrufen geht nur mit Kontakten, die dich angenommen haben.': 'Puoi chiamare solo i contatti che ti hanno accettato.',
   'Anrufe gehen in diesem Browser nicht.': 'Le chiamate non funzionano in questo browser.',
+
+  // --- Anrufe: Verbindungsdaten ---
+  '{n} kbit/s': '{n} kbit/s',
+  '{n} Mbit/s': '{n} Mbit/s',
+  '{n} ms': '{n} ms',
+  '{what} in den letzten 60 Sekunden, höchstens {max}': '{what} negli ultimi 60 secondi, massimo {max}',
+  'Verbindungsdaten': 'Dati della connessione',
+  'Latenz': 'Latenza',
+  'Empfangen|Daten': 'Ricevuti',
+  'Senden|Daten': 'Inviati',
+  'vor {n} s': '{n} s fa',
+  'Datenrate': 'Velocità dati',
+  'jetzt': 'adesso',
+  'Datenmenge': 'Dati usati',
+  'über TURN-Server': 'tramite server TURN',
+  'direkt verbunden': 'connessione diretta',
+  'Bild {w} × {h}': 'Video {w} × {h}',
 };

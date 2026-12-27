@@ -1280,4 +1280,21 @@ export default {
   'Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478': 'Ce n’est pas une adresse TURN, par exemple turn.example.org:3478',
   'Anrufen geht nur mit Kontakten, die dich angenommen haben.': 'Tu ne peux appeler que les contacts qui t’ont accepté.',
   'Anrufe gehen in diesem Browser nicht.': 'Les appels ne marchent pas dans ce navigateur.',
+
+  // --- Anrufe: Verbindungsdaten ---
+  '{n} kbit/s': '{n} kbit/s',
+  '{n} Mbit/s': '{n} Mbit/s',
+  '{n} ms': '{n} ms',
+  '{what} in den letzten 60 Sekunden, höchstens {max}': '{what} sur les 60 dernières secondes, maximum {max}',
+  'Verbindungsdaten': 'Détails de la connexion',
+  'Latenz': 'Latence',
+  'Empfangen|Daten': 'Reçu',
+  'Senden|Daten': 'Envoyé',
+  'vor {n} s': 'il y a {n} s',
+  'Datenrate': 'Débit',
+  'jetzt': 'maintenant',
+  'Datenmenge': 'Données utilisées',
+  'über TURN-Server': 'via le serveur TURN',
+  'direkt verbunden': 'connexion directe',
+  'Bild {w} × {h}': 'Image {w} × {h}',
 };

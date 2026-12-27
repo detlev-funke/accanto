@@ -53,6 +53,13 @@ describe('Sicherung', { concurrency: 4 }, () => {
     const e = await user(s, '', { store: a.mem }); await until(() => e.byConv.get(toB)?.at(-1).text === 'vom neuen', 'altes Gerät'); await b.send(fromA, { text: 'an beide' }); await until(() => [d, e].every(m => m.byConv.get(toB).at(-1).text === 'an beide'), 'beide'); [b, c, d, e].forEach(m => m.stop()); await s.close();
   });
 
+  test('Anrufe im Verlauf, ihre Datenmenge und die Server dafür', async () => {
+    const call = msg({ kind: 'call', type: 'call', text: '', call: { video: true, how: 'end', secs: 65 }, data: { up: 2_000_000, down: 5_000_000 } }), turn = { url: 'turn:turn.example.org:3478', name: 'anna', pass: 'geheim' }, store = new MemoryStore();
+    await unpack(store, await forge([account, ['self', { id: 'ich', v: 1, at: {}, stun: '', turn }], ['messages', call], ['messages', msg({ id: id(2), data: { up: 1, down: 1 } })], ['messages', { ...call, id: id(3), data: { up: -1, down: 0 } }]]), PASS);
+    const all = new Map((await store.getAll('messages')).map(m => [m.id, m])), [self] = await store.getAll('self'); assert.deepEqual([all.get(id(1)).call, all.get(id(1)).data], [call.call, call.data]);
+    assert.equal(all.get(id(2)).data, undefined, 'gehört nur zu Anrufen'); assert.equal(all.get(id(3))?.data, undefined); assert.deepEqual([self.stun, self.turn], ['', turn]);
+  });
+
   test('Bekanntschaften nur über Bluetooth kommen mit; beide Geräte schreiben weiter', async () => {
     const s = await startServer({ port: 0 }), air = new Air(), [a, b] = await Promise.all(['Anna', 'Ben'].map(n => user(s, n))); await s.close();
     for (const m of [a, b]) { await like(m, 'jazz'); await m.useRadio(air.radio()); await m.lightFire(); } const sparks = m => m.fire().people.filter(p => !p.contact); await until(() => [a, b].every(m => sparks(m).length), 'Funken');

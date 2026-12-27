@@ -35,14 +35,16 @@ class FakePc {
   async addIceCandidate({ candidate }) { if (!this.remoteDescription) throw new Error('noch keine Beschreibung'); this.#remote.add(candidate); this.net.check(); }
   /** Verbunden sind zwei, wenn jeder einen heutigen Weg des anderen kennt. */
   knows(peer) { return peer.#cands.some(c => !c.startsWith('candidate:0') && this.#remote.has(c)); }
-  become(state) { if (this.connectionState === 'closed' || this.connectionState === state) return; this.connectionState = state; if (state === 'connected') { if (this.line.readyState !== 'open') { this.line.readyState = 'open'; this.line.onopen?.(); } this.linked = this.#ufrag; } this.onconnectionstatechange?.(); }
+  become(state) { if (this.connectionState === 'closed' || this.connectionState === state) return; this.connectionState = state; if (state === 'connected') { this.since ??= this.net.time; if (this.line.readyState !== 'open') { this.line.readyState = 'open'; this.line.onopen?.(); } this.linked = this.#ufrag; } this.onconnectionstatechange?.(); }
   fresh() { return this.linked !== this.#ufrag; }
+  /** Jede Verbindung schickt und bekommt ein Byte je Millisekunde. */
+  async getStats() { const n = this.since ? this.net.time - this.since : 0; return new Map([['p', { id: 'p', type: 'candidate-pair', nominated: true, state: 'succeeded', bytesSent: n, bytesReceived: n, currentRoundTripTime: .03 }]]); }
   close() { this.connectionState = 'closed'; this.line.readyState = 'closed'; }
 }
 
 /** Uhr und Weg zwischen allen Geräten. drop(m), lag(von, an, m) und cut (keine Verbindung möglich) lassen sich setzen. */
 export class Net {
-  time = 1_800_000_000_000; pcs = []; notes = []; offers = 0; replaced = 0; devices = []; drop = () => false; lag = () => 40; slowNotes = 0; cut = false; watch() {}
+  time = 1_800_000_000_000; pcs = []; notes = []; bills = []; offers = 0; replaced = 0; devices = []; drop = () => false; lag = () => 40; slowNotes = 0; cut = false; watch() {}
   #jobs = []; #ids;
   constructor({ ids = [], late = 100 } = {}) { this.#ids = ids; this.lateBy = late; }
   later(fn, ms) { const job = { at: this.time + ms, fn, no: ++count }; this.#jobs.push(job); return () => { this.#jobs = this.#jobs.filter(j => j !== job); }; }
@@ -52,6 +54,7 @@ export class Net {
       now: () => this.time, later: (fn, ms) => this.later(() => { if (!d.gone) fn(); }, ms), rtc: config => new FakePc(this, config), servers: () => [{ urls: 'stun:test' }], change() {},
       send: (conv, to, x) => { const m = { from: who, to, x: structuredClone(x), y: x.y }; this.watch(m); if (!d.gone && !this.drop(m)) post(to, o => o.phone.heard(who, who, m.x), m); },
       invite: async (conv, x) => { const id = this.#ids.shift() ?? `anruf${++count}`, ts = Math.floor(this.time / 1000); post(conv, o => o.phone.invited({ id, conv: who, from: who, ts, ...x })); return id; },
+      data: (id, x) => this.bills.push({ who, id, ...x }),
       note: async (id, x) => { this.notes.push({ who, id, x }); if (d.gone) return; for (const o of this.devices) if (o !== d) this.later(() => o.phone.noted(id, who, o.who === who, x), this.lag(who, o.who, { y: 'note' }) + this.slowNotes); },
     });
     this.devices.push(d); return d;

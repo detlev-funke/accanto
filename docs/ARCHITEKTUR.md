@@ -120,6 +120,7 @@ Der rasche Austausch reist in flüchtigen Umschlägen (21059, innen 1024: `{c: A
 Die Fingerabdrücke der Verschlüsselung (DTLS) stehen nur in diesen signierten, verschlüsselten Umschlägen. Gültig ist eine Beschreibung nur von der Person des Gesprächs, für diesen Anruf und meine Sitzung, mit einem noch nie gesehenen Zähler, und innerhalb eines Anrufs darf sich der Fingerabdruck nicht ändern. Vor dem Annehmen entsteht keine Verbindung und reist keine Adresse. Anrufen können nur angenommene Kontakte.
 Rufen beide gleichzeitig an, gilt der Anruf mit der kleineren Kennung, der andere wird zu `same`. Kamera und Mikrofon aus- und einschalten tauscht nur die Spur, neu ausgehandelt wird nichts; ein Datenkanal sagt der anderen Seite, was gerade an ist, und verabschiedet sich.
 Adressen von STUN und TURN stehen in `settings.stun` und `settings.turn` und gleichen sich zwischen den eigenen Geräten ab. TURN ist nicht voreingestellt; ohne ihn klappt es zwischen manchen Netzen nicht, das sagt die App dann.
+Messwerte (`meter.js`, `src/ui/call-info.js`): Während eines Anrufs wird einmal je Sekunde `getStats()` gelesen, auch wenn niemand hinsieht, sonst fehlte später ein Teil der Datenmenge. Gezählt wird je Verbindung und Weg nur der Zuwachs; Neustarts und gehende Personen nehmen nichts weg. Lücken bleiben Lücken. Am Ende steht die Menge in `msg.data` an der Nachricht, nur auf diesem Gerät.
 
 **Was trotzdem sichtbar bleibt:** Ein Relay sieht IP-Adressen und welche Adressen dieselbe Verbindung abfragt, also dass zwei Verbindungen denselben Kanal lesen, nicht wer dahintersteht.
 Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Relays liegt (keine Vorwärtsgeheimhaltung). Wer länger als 30 Tage nach einem Umzug noch an die alten Relays schreibt, erreicht niemanden mehr.
@@ -134,7 +135,7 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
   replyTo: id | null, album /*nur bei zusammen verschickten Bildern*/,
   file: { url, mime, size, name, w, h, duration, waveform /*[0..100]*/, x, key, nonce } | null,
   type: 'text' | 'image' | 'audio' | 'file' | 'game' | 'find' | 'call', until /*nur find*/,
-  call: { video, how /*'' offen, on, end, lost, no, busy, none, same*/, secs } | null,
+  call: { video, how /*'' offen, on, end, lost, no, busy, none, same*/, secs } | null, data: { up, down } /*Byte, nur hier gemessen*/,
   saved: 'dateiname.jpg' | null,   // Name im Galerie-Ordner
   links: ['https://…'], reactions: { <pubkey>: '❤️' },
   editedAt: ts | null, deleted: bool, status: 'pending' | 'sent' | 'failed' | null }

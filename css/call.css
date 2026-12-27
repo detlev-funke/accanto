@@ -13,7 +13,7 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 .call-tile.seen .call-quiet { top: auto; left: 16px; bottom: calc(132px + var(--safe-b)); translate: none; background: rgb(20 8 24 / .6); color: #fff; }
 
 .call-head { position: relative; display: flex; align-items: center; gap: 4px; padding: calc(8px + var(--safe-t)) 12px 12px; }
-.call-head .grow { flex: 1; min-width: 0; text-align: center; padding-right: 44px; } .call-head h1 { font-size: 1.35rem; } .call-head h1:focus { outline: none; }
+.call-head .grow { flex: 1; min-width: 0; text-align: center; } .call-head h1 { font-size: 1.35rem; } .call-head h1:focus { outline: none; }
 .call-line { min-height: 1.4em; font-variant-numeric: tabular-nums; color: var(--muted); } 
 .call-me { position: absolute; z-index: 1; right: 12px; top: calc(76px + var(--safe-t)); width: 27vmin; max-width: 150px; min-width: 84px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: #000; box-shadow: var(--shadow); } .call-me.mirror { scale: -1 1; }
 
@@ -30,14 +30,30 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 .call.seeing .call-round { backdrop-filter: blur(12px); } .call.seeing .call-key[aria-pressed=false] .call-round { background: #fff; color: #221a26; }
 .call.seeing :focus-visible, .call.seeing .call-key:focus-visible .call-round { outline-color: #fff; }
 
+/* Verbindungsdaten: Fläche über dem Bild, direkt über den Knöpfen */
+.call-head .unready { visibility: hidden; }
+.call-info { --down: light-dark(#257de0, #338ced); --up: light-dark(#dc5a18, #e76624); grid-row: 2; position: relative; z-index: 2; align-self: end; justify-self: center; width: min(100% - 24px, 440px); max-height: 100%; overflow: auto; padding: 4px 14px 12px; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+.call.seeing .call-info :focus-visible { outline-color: var(--brand); }
+.info-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; } .info-head h2 { font-size: 1rem; }
+.info-row { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; align-items: center; } .info-row + .info-row { margin-top: 8px; }
+.info-side { display: grid; line-height: 1.25; } .info-side .small, .info-axis, .info-top, .info-sum .small, .info-people { color: var(--muted); } .info-side .small { font-size: .78rem; } .info-now { font-size: 1.12rem; white-space: nowrap; }
+.info-plot { position: relative; touch-action: pan-y; } .info-plot svg { display: block; width: 100%; } .info-top { position: absolute; left: 0; top: 7px; font-size: .7rem; line-height: 1; padding: 1px 3px 1px 0; background: var(--surface); }
+.info-key { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.info-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .info-line.down { stroke: var(--down); } .info-line.up { stroke: var(--up); stroke-dasharray: 3 4; }
+.info-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; } .info-dot.down { fill: var(--down); } .info-dot.up { fill: var(--up); }
+.info-grid { stroke: var(--line); } .info-cross { stroke: var(--muted); } .info-sign { fill: var(--ink); font-size: 13px; }
+.info-axis { display: flex; justify-content: space-between; margin: 2px 18px 0 126px; font-size: .7rem; }
+.info-sum { margin-top: 8px; } .info-sum > *, .info-side .small { white-space: nowrap; } .info-people { list-style: none; margin: 2px 0 0; padding: 0; } .info-people li { display: flex; gap: 8px; } .info-people .grow { flex: 1; min-width: 0; color: var(--ink); }
+
 /* Querformat auf dem Handy: Knöpfe rechts, damit das Bild Platz hat */
 @media (orientation: landscape) and (max-height: 520px) {
   dialog.call[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
   .call-keys { grid-area: 1 / 2 / 3 / 3; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 12px 12px; } .call.seeing .call-keys { background: linear-gradient(to right, transparent, rgb(0 0 0 / .6)); }
   .call-round { width: 52px; height: 52px; } [data-state=ring] .call-key { grid-auto-flow: column; align-items: center; } [data-state=ring] .call-keys { align-items: start; } .call-head { padding-block: 8px; }
+  .call-info { justify-self: end; width: min(56%, 400px); padding-bottom: 8px; } .info-head { margin-bottom: -4px; }
   .call-me { right: auto; left: 16px; top: auto; bottom: 16px; aspect-ratio: 4 / 3; } .call-tile.seen .call-quiet { left: auto; right: 104px; bottom: 16px; }
 }
-@media (max-width: 340px) { .call-keys { gap: 12px; } }
+@media (max-width: 340px) { .call-keys { gap: 12px; } .call-info { padding-inline: 12px; } .info-row { grid-template-columns: 106px minmax(0, 1fr); gap: 6px; } .info-axis { margin-left: 112px; } .info-now { font-size: 1rem; } .info-side .small { font-size: .74rem; } }
 @media (prefers-reduced-motion: reduce) { .call-tile > .avatar { box-shadow: 0 0 0 10px var(--brand-soft); } }
 
 /* Leiste, solange der Anruf im Hintergrund weiterläuft */

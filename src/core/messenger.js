@@ -1153,10 +1153,18 @@ export class Messenger extends EventTarget {
       servers: () => { const { stun, turn } = this.settings; return [iceUrl(stun, 'stun') && { urls: stun }, iceUrl(turn?.url, 'turn') && { urls: turn.url, username: turn.name ?? '', credential: turn.pass ?? '' }].filter(Boolean); },
       send: (conv, to, x) => { if (this.me && this.#small(conv)) this.#sendLive(conv, SIGNAL, JSON.stringify(x)); },
       invite: async (conv, x) => (await this.#post(conv, { kind: CALL, content: JSON.stringify(x), tags: [] })).id,
+      data: (id, x) => this.#billed(id, x),
       note: async (id, x) => { const msg = await this.#msg(id); if (msg && !msg.gone && !msg.deleted) await this.#sendOp(msg, CALLED, JSON.stringify(x), [['e', id]]); },
     });
   }
   rtc = globalThis.RTCPeerConnection;
+  /** Datenmenge eines Anrufs auf diesem Gerät, in Byte; kommt nur dazu. */
+  async #billed(id, { up, down }) {
+    const m = await this.#msg(id);
+    if (!m?.call || m.gone || m.deleted) return;
+    m.data = { up: Math.round((m.data?.up ?? 0) + up), down: Math.round((m.data?.down ?? 0) + down) };
+    await this.#save(m); this.#emit('message', { message: m, isNew: false });
+  }
   /** Geht gerade ein Anruf? Nur mit Kontakten, die auch mich angenommen haben und zu denen es einen Weg gibt. */
   /** Nur Kontakte, die mich angenommen haben und die gerade ein Weg erreicht; nicht das Projekt, das liest nur Rückmeldungen. */
   canCall(conv) { return !!this.rtc && conv !== this.me.pubkey && ![conv, this.me.pubkey].includes(PROJECT.pubkey) && this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv)); }
@@ -1351,7 +1359,7 @@ export class Messenger extends EventTarget {
   #fold(msg) {
     const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
-      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, call: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null, said: undefined });
+      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, call: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null, said: undefined, data: undefined });
       return;
     }
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);

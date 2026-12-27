@@ -8,6 +8,7 @@
 // Der Fingerabdruck der Verschlüsselung steht in der Beschreibung (desc) und darf sich je Sitzung nie ändern. Ein Relay kann ihn weder lesen noch austauschen.
 //
 // Flüchtiges geht verloren. Deshalb wiederholt jede Seite ihren Stand, bis die andere ihn bestätigt oder die Verbindung steht. Doppeltes schadet nicht.
+import { Meter } from './meter.js';
 import { bytesToHex, randomBytes } from './bytes.js';
 import { cut, log } from './trace.js';
 
@@ -164,11 +165,11 @@ const clock = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return ()
 /**
  * Ein Gerät, höchstens ein Anruf. state: ring (es klingelt hier) | call (es klingelt drüben) | link (angenommen) | on (verbunden) | over (vorbei, why sagt warum).
  * why: end | no | busy | none (keine Antwort) | missed | other (anderes Gerät) | path (kein Weg) | lost | error
- * io: rtc(config) → RTCPeerConnection, servers() → iceServers, send(conv, wer, text) flüchtig, invite(conv, x) → Anrufkennung, note(Kennung, x) bleibend, change(), later(fn, ms) → abbrechen(), now()
+ * io: rtc(config) → RTCPeerConnection, servers() → iceServers, send(conv, wer, text) flüchtig, invite(conv, x) → Anrufkennung, note(Kennung, x) bleibend, data(Kennung, { up, down }) Byte, change(), later(fn, ms) → abbrechen(), now()
  */
 export class Phone {
   call = null; #known = new Set(); #past = new Map();
-  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, ...io }; }
+  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, data() {}, ...io }; }
   changed() { this.io.change(); }
   /** Läuft oder klingelt hier etwas? */
   get busy() { return !!this.call && this.call.state !== 'over'; }
@@ -232,9 +233,21 @@ export class Phone {
   /** Der letzte Anruf ist gelesen. */
   clear() { if (!this.busy && this.call) { this.call = null; this.changed(); } }
 
+  /** Einmal je Sekunde messen, vom ersten Verbinden an: Nur so ist die Datenmenge später vollständig. */
+  #measure(call) {
+    if (call.meter) return;
+    call.meter = new Meter(this.io);
+    let stop; const go = () => { call.meter.take([...call.links.values()]); stop = this.io.later(go, 1000); };
+    stop = this.io.later(go, 0); call.stop.add(() => stop());
+  }
+  /** Hebt auf, was an Daten seit dem letzten Mal dazukam. */
+  #bill(call) {
+    const { up, down } = call.meter.total, { up: u, down: d } = call.billed ?? { up: 0, down: 0 };
+    if (up + down > u + d) { call.billed = { up, down }; this.io.data(call.id, { up: up - u, down: down - d }); }
+  }
   #meet(call, from, s) {
     const link = new Link(this, call, from, s, call.s < s);
-    call.links.set(from, link);
+    call.links.set(from, link); this.#measure(call);
     return link;
   }
   /** quiet: Die anderen wissen es schon. */
@@ -249,6 +262,8 @@ export class Phone {
       this.#note(call.id, why === 'no' ? { s: 'no' } : { s: 'end', secs, ...(met && { on: true }), ...(TORN.includes(grund) && { why: grund }) });
     }
     Object.assign(call, { state: 'over', why, secs });
+    // Erst aufheben, was gemessen ist (die Seite geht vielleicht gerade zu), dann den Rest seit der letzten Messung
+    if (call.meter) { this.#bill(call); Promise.all([...call.links.values()].map(l => call.meter.read(l))).then(() => this.#bill(call)); }
     for (const link of call.links.values()) link.close();
     this.#release(call.media); call.media = {};
     if (call.id) { this.#past.set(call.id, { call, at: 0 }); if (this.#past.size > 20) this.#past.delete(this.#past.keys().next().value); }
@@ -331,7 +346,7 @@ export class Phone {
 
   view() {
     const c = this.call;
-    return c && { id: c.id, conv: c.conv, state: c.state, why: c.why, out: c.out, video: c.video, there: c.there, since: c.since, secs: c.secs ?? 0, media: c.media, ...this.shows(),
+    return c && { id: c.id, conv: c.conv, state: c.state, why: c.why, out: c.out, video: c.video, there: c.there, since: c.since, secs: c.secs ?? 0, media: c.media, meter: c.meter, ...this.shows(),
       people: [...c.links.values()].map(l => ({ id: l.id, up: l.up, was: l.was, tracks: l.tracks, ...l.their })) };
   }
 }

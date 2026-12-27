@@ -1273,4 +1273,21 @@ export default {
   'Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478': 'Dat is geen TURN-adres, bijvoorbeeld turn.example.org:3478',
   'Anrufen geht nur mit Kontakten, die dich angenommen haben.': 'Je kunt alleen contacten bellen die je hebben geaccepteerd.',
   'Anrufe gehen in diesem Browser nicht.': 'Bellen werkt niet in deze browser.',
+
+  // --- Anrufe: Verbindungsdaten ---
+  '{n} kbit/s': '{n} kbit/s',
+  '{n} Mbit/s': '{n} Mbit/s',
+  '{n} ms': '{n} ms',
+  '{what} in den letzten 60 Sekunden, höchstens {max}': '{what} in de afgelopen 60 seconden, hoogstens {max}',
+  'Verbindungsdaten': 'Verbindingsgegevens',
+  'Latenz': 'Vertraging',
+  'Empfangen|Daten': 'Ontvangen',
+  'Senden|Daten': 'Verzonden',
+  'vor {n} s': '{n} s geleden',
+  'Datenrate': 'Datasnelheid',
+  'jetzt': 'nu',
+  'Datenmenge': 'Dataverbruik',
+  'über TURN-Server': 'via TURN-server',
+  'direkt verbunden': 'directe verbinding',
+  'Bild {w} × {h}': 'Beeld {w} × {h}',
 };

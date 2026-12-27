@@ -132,7 +132,7 @@ export function gameStatus(m, g) {
 export function callText(msg, m) {
   const { how = '', video, secs = 0 } = msg.call ?? {}, title = video ? t('Videoanruf') : t('Anruf'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
   if (live) return { title, note: now.state === 'ring' || now.state === 'call' ? t('Es klingelt …') : t('Läuft gerade') };
-  if (how === 'end') return { title, note: fmtDuration(secs) };
+  if (how === 'end') return { title, note: [fmtDuration(secs), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') };
   if (how === 'same') return { title, note: t('Ihr habt euch gleichzeitig angerufen') };
   if (how === 'lost') return { title, note: t('Keine Verbindung') };
   if (how === 'no') return { title, note: t('Abgelehnt') };
