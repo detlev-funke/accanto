@@ -17,7 +17,7 @@ export function createStyleBar({ m, onChange, label = t('Stil der nächsten Nach
     const probe = h('span', { class: 'probe', 'aria-hidden': 'true' }, t('Hallo'));
     return h('button', { type: 'button', class: 'style-chip', 'data-id': s.id, onclick: () => pick(s.id) }, probe, h('span', {}, t(s.label)));
   });
-  const adjust = h('button', { type: 'button', class: 'chip', 'aria-expanded': 'false', onclick: () => { open = !open; show(); } }, icon('settings'), t('Anpassen'));
+  const adjust = h('button', { type: 'button', class: 'chip', 'aria-expanded': 'false', onclick: () => { open = !open; show(); } }, icon('sliders'), t('Anpassen'));
   const size = h('input', { type: 'range', min: String(SIZE.min), max: String(SIZE.max), step: String(SIZE.step), 'aria-label': t('Schriftgröße'), oninput: () => tweak({ size: Number(size.value) }, false), onchange: () => tweak({ size: Number(size.value) }) });
   const sizeLabel = h('output', {}), inkLabel = h('output', {}), paperLabel = h('output', {});
   const swatches = (list, field, cls) => list.map(x => h('button', { type: 'button', class: `swatch msg-style ${cls}-${x.id}`, 'data-id': x.id, 'aria-label': t(x.label), title: t(x.label), onclick: () => tweak({ [field]: x.id }) }));
