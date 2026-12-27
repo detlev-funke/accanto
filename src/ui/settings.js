@@ -33,11 +33,11 @@ export function render(root, _params, ctx) {
   root.append(topBar(ctx, t('Einstellungen')), page(
     section(t('Mein Name'), h('p', { class: 'muted small' }, t('Nur deine Kontakte und Gruppen sehen ihn.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save)),
     section(t('Dafür brenne ich'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Ansehen und ergänzen'), h('span', { class: 'block muted small' }, t('Was du gern tust und magst. Deine Kontakte können es sehen.'))), icon('next')))),
-    section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Konto. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
+    section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Zugang. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),
     devices.el,
-    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Konto, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
+    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Schlüssel, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
       h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Alles in eine Datei sichern'))))),
     platform.native && section(t('Bluetooth und Hintergrund'), boxes.native),
     platform.native && section(t('Benachrichtigungen'), h('div', { class: 'rows' },
@@ -162,8 +162,8 @@ async function showSecret(m) {
 function logout(ctx) {
   const { m } = ctx;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', {}, m.devices ? t('Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern liegen. Ohne deinen geheimen Schlüssel ist das Konto danach für immer verloren.')
-      : t('Kontakte, Verlauf und Notizen gibt es nur auf diesem Gerät, und hier werden sie gelöscht. Mit einer Sicherung bekommst du sie wieder, mit dem geheimen Schlüssel allein nur dein Konto.')),
+    h('p', {}, m.devices ? t('Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern oder deinen anderen Geräten liegen. Ohne ihn ist alles für immer verloren.')
+      : t('Kontakte, Verlauf und Notizen gibt es nur auf diesem Gerät, und hier werden sie gelöscht. Nur mit einer Sicherung bekommst du sie wieder, der geheime Schlüssel allein reicht dafür nicht.')),
     !m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); openBackup(ctx); } }, icon('download'), t('Erst alles sichern')),
     m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); showSecret(m); } }, icon('key'), t('Erst Schlüssel sichern')),
     h('button', { class: 'btn danger wide', onclick: async () => {

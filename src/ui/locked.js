@@ -20,8 +20,8 @@ export function render(root, store, { gone }) {
   // Oft ist es gleich wieder gut. Auch im Hintergrund, sonst käme bis zum nächsten Öffnen nichts mehr an
   setInterval(() => { if (!document.querySelector('dialog[open]')) attempt(false); }, AGAIN);
   const rescue = async sk => { busy = true; try { await store.rescue(sk); location.reload(); } finally { busy = false; } };
-  root.replaceChildren(h('div', { class: 'locked' }, h('div', { class: 'stack' }, h('div', { class: 'wordmark' }, logo(), h('h1', { tabIndex: -1 }, t('Dein Konto ist gerade verschlossen'))),
-    h('p', {}, gone ? t('Der Schlüsselbund deines Handys kennt den Schlüssel zu deinem Konto nicht mehr. Bring ihn einmal selbst mit, dann geht alles weiter wie vorher.') : t('Der Schlüsselbund deines Handys antwortet nicht. Meist ist das gleich vorbei.')),
+  root.replaceChildren(h('div', { class: 'locked' }, h('div', { class: 'stack' }, h('div', { class: 'wordmark' }, logo(), h('h1', { tabIndex: -1 }, t('Accanto ist gerade verschlossen'))),
+    h('p', {}, gone ? t('Der Schlüsselbund deines Handys kennt deinen Accanto-Schlüssel nicht mehr. Bring ihn einmal selbst mit, dann geht alles weiter wie vorher.') : t('Der Schlüsselbund deines Handys antwortet nicht. Meist ist das gleich vorbei.')),
     h('p', { class: 'muted' }, t('Deine Kontakte und dein Verlauf sind noch auf diesem Gerät.')),
     retry, said,
     h('button', { class: 'btn wide', onclick: () => enterKey(rescue) }, t('Schlüssel eingeben')),

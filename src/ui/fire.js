@@ -58,12 +58,10 @@ export async function light({ m, platform: { native } }) {
 }
 const TIMES = [15, 60, 120, 240, 480];
 const brief = minutes => num(minutes < 60 ? minutes : minutes / 60, { style: 'unit', unit: minutes < 60 ? 'minute' : 'hour' }); // „15 Min.“, „2 Std.“
-/** Wie lange ich sichtbar bin. Bin ich es schon, zählt die neue Dauer ab jetzt. */
-export function timeChips({ m }, label) {
-  const chips = TIMES.map(minutes => h('button', { class: 'chip', onclick: guard(async () => { await m.setSettings({ fireMinutes: minutes }); m.feedFire(); draw(); }) }, brief(minutes)));
-  const draw = () => chips.forEach((chip, i) => chip.setAttribute('aria-pressed', String(m.settings.fireMinutes === TIMES[i])));
-  draw();
-  return { el: h('div', { class: 'time-chips' }, h('p', { class: 'small muted' }, label), h('div', { role: 'group', 'aria-label': label }, chips)), draw };
+/** Ein Tipp auf die Dauer macht sichtbar. */
+export function timeChips(ctx, label, done) {
+  const chips = TIMES.map(minutes => h('button', { class: 'chip', onclick: guard(async () => { await ctx.m.setSettings({ fireMinutes: minutes }); if (await light(ctx)) done(); }) }, brief(minutes)));
+  return h('div', { class: 'time-chips' }, h('p', { class: 'small muted' }, label), h('div', { role: 'group', 'aria-label': label }, chips));
 }
 
 // --- Bildschirm ---
@@ -123,7 +121,7 @@ function missing(root, ctx) {
 function unlit(root, ctx, draw) {
   const { m } = ctx, picture = hero(), mine = h('div');
   let shown = '';
-  const start = h('button', { class: 'btn primary wide', onclick: guard(async () => { if (await light(ctx)) draw(); }) }, sign('flame'), t('Feuer anzünden')), times = timeChips(ctx, t('So lange brennt es'));
+  const times = timeChips(ctx, t('Feuer anzünden für'), draw);
   root.append(topBar(ctx, t('Lagerfeuer')), page(picture.el,
     h('div', { class: 'stack' }, h('h2', { class: 'fire-title' }, t('Wer sitzt hier noch?')), h('p', {}, t('Menschen in deiner Nähe, die auch am Feuer sitzen, erscheinen als Funken. Je mehr ihr teilt, desto heller leuchten sie. Winkt ihr euch beide zu, könnt ihr euch über Bluetooth schreiben.'))),
     mine,
@@ -131,9 +129,8 @@ function unlit(root, ctx, draw) {
       point(icon('user'), t('Deinen Namen nicht'), t('Fremde erfahren höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Nur deine Kontakte erkennen dich.')),
       point(sign('hand'), t('Dein Winken bleibt erst geheim'), t('Die andere Person erfährt davon nur, wenn sie dir auch zuwinkt.')),
       point(sign('flame'), t('Nur solange dein Feuer brennt'), t('So lange kann ein Gerät, das dich schon am Feuer gesehen hat, dich wiedererkennen. Danach nicht mehr.'))))),
-  h('div', { class: 'footer' }, times.el, start, h('p', { class: 'muted small center' }, t('Löschen geht jederzeit.'))));
+  h('div', { class: 'footer' }, times, h('p', { class: 'muted small center' }, t('Löschen geht jederzeit.'))));
   return { destroy: picture.destroy, update() {
-    times.draw();
     const likes = m.topics().length, talks = m.settings.languages?.length ?? 0;
     if (shown === `${likes} ${talks}`) return;
     shown = `${likes} ${talks}`;

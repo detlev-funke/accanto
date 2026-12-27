@@ -41,7 +41,7 @@ export class SealedStore {
   /** Der Schlüssel, von Hand eingegeben oder aus einer Sicherung: Kontakte und Verlauf sind noch da und gelten weiter. */
   async rescue(sk) {
     const v = (await this.inner.get('kv', ACCOUNT)).v;
-    if (getPublicKey(sk) !== v.pub) throw new Error('Dieser Schlüssel gehört zu einem anderen Konto.');
+    if (getPublicKey(sk) !== v.pub) throw new Error('Das ist ein anderer Schlüssel als der bisherige.');
     await timed(this.safe.forget(), this.patience).catch(() => {}); // der alte taugt nicht mehr
     this.use({ sk, since: v.since });
     await this.#lock(this.#account, false);

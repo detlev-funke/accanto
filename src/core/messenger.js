@@ -134,7 +134,7 @@ export class Messenger extends EventTarget {
   }
   #vacant() {
     if (this.restoring) throw new Error('Deine Sicherung wird gerade eingespielt.');
-    if (this.me) throw new Error('Auf diesem Gerät ist schon ein Konto.');
+    if (this.me) throw new Error('Accanto ist auf diesem Gerät schon eingerichtet.');
   }
 
   async createAccount(name) {
