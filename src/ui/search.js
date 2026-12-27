@@ -91,7 +91,7 @@ export function render(root, _params, ctx) {
   function hit(msg, list, query) {
     const text = normalize(msg.text), tags = msg.tags.filter(tag => !text.includes(`#${normalize(tag)}`)).map(tag => `#${tag}`).join(' ');
     const label = { audio: `${t('Sprachnachricht')}${msg.file?.duration ? `, ${fmtDuration(msg.file.duration)}` : ''}`, image: t('Bild'), file: t('Datei') }[msg.type];
-    const line = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)]] : snippet(msg.text, query);
+    const line = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)], msg.said && [': ', snippet(msg.said, query)]] : snippet(msg.text, query);
     const link = h('a', { class: 'hit', href: `#/chat/${msg.conv}/m/${msg.id}` },
       h('span', { class: 'line small muted' }, h('span', { class: 'grow ellipsis' }, msg.mine ? t('Du') : m.displayName(msg.from)), h('time', {}, fmtWhen(msg.ts))),
       h('span', { class: 'hit-text' }, line, tags && h('span', { class: 'hit-tags' }, ' ', highlight(tags, query))));

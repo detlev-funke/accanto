@@ -38,6 +38,7 @@ final class Shell {
   final Context app;
   final Radio radio;
   final Place place;
+  final Speech speech;
   final Bridge bridge;
   final Nap nap;
   private final MutableContextWrapper context;
@@ -57,6 +58,7 @@ final class Shell {
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
+    speech = new Speech(app, bridge);
     WebView.setWebContentsDebuggingEnabled(debug());
     new Pulse(this);
     watchDevice();
@@ -294,6 +296,11 @@ final class Shell {
     place.again();
     if (ok && !place.on()) { r.fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Handys ein."); return; }
     r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.ROUGH)));
+  }
+
+  void startSpeech(String job, String lang, Radio.Result<Object> r) {
+    speech.want(job);
+    ask(Speech.RIGHTS, ok -> { if (ok) speech.start(job, lang, r); else r.fail("mic", "Accanto darf das Mikrofon nicht benutzen."); });
   }
 
   void permitNotes(Radio.Result<Object> r) {

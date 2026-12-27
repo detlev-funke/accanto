@@ -8,6 +8,7 @@ import WebKit
 
   private(set) var radio: Radio!
   private(set) var place: Place!
+  private(set) var dictation: Dictation!
   private(set) var bridge: Bridge!
   private(set) var web: WKWebView!
   private(set) var isVisible = false
@@ -19,6 +20,7 @@ import WebKit
     bridge = Bridge(self)
     radio = Radio(events: bridge)
     place = Place(events: bridge)
+    dictation = Dictation(events: bridge)
     keepOutOfBackup()
     web = build()
     web.load(URLRequest(url: WebFiles.start))

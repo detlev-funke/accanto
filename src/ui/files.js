@@ -13,25 +13,29 @@ export function fileName(msg) {
 
 // Kleiner Zwischenspeicher nur im Arbeitsspeicher, solange die App offen ist.
 const cache = new Map(), LIMIT = 40;
+const blobs = new Map(); // objectURL → Inhalt, denn die CSP lässt ihn nicht zurücklesen
+const link = blob => { const url = URL.createObjectURL(blob); blobs.set(url, blob); return url; }, unlink = url => { blobs.delete(url); URL.revokeObjectURL(url); };
 /** → Promise<objectURL>. Fremde Dateitypen bekommen nie einen ausführbaren MIME-Typ. */
 export function fileUrl(ctx, msg) {
   if (!cache.has(msg.id)) {
     const job = load(ctx, msg);
     job.catch(() => cache.delete(msg.id));
     cache.set(msg.id, job);
-    if (cache.size > LIMIT) { const [id, old] = cache.entries().next().value; cache.delete(id); old.then(url => setTimeout(() => URL.revokeObjectURL(url), 60_000), () => {}); }
+    if (cache.size > LIMIT) { const [id, old] = cache.entries().next().value; cache.delete(id); old.then(url => setTimeout(() => unlink(url), 60_000), () => {}); }
   }
   return cache.get(msg.id);
 }
 /** Im Hintergrund: Bilder, die gerade nirgends zu sehen sind, aus dem Speicher nehmen. */
 export function freeFiles() {
   const shown = new Set([...document.querySelectorAll('img, audio')].map(x => x.src));
-  for (const [id, job] of cache) job.then(url => { if (!shown.has(url) && cache.get(id) === job && !document.querySelector('dialog[open]')) { cache.delete(id); URL.revokeObjectURL(url); } }, () => {});
+  for (const [id, job] of cache) job.then(url => { if (!shown.has(url) && cache.get(id) === job && !document.querySelector('dialog[open]')) { cache.delete(id); unlink(url); } }, () => {});
 }
 async function load(ctx, msg) {
   const type = msg.type === 'file' ? 'application/octet-stream' : msg.file.mime;
-  return URL.createObjectURL(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));
+  return link(new Blob([await fromGallery(ctx, msg) ?? await ctx.m.fetchFile(msg)], { type }));
 }
+/** Dasselbe als Bytes, ohne ein zweites Mal zu laden */
+export const fileBytes = async (ctx, msg) => blobs.get(await fileUrl(ctx, msg))?.arrayBuffer() ?? (await ctx.m.fetchFile(msg)).slice().buffer;
 // null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server. moved: Der Verweis kam mit einer Sicherung und trifft hier vielleicht ein anderes Bild.
 const fromGallery = async (ctx, msg) => {
   const file = msg.saved ? await ctx.platform.gallery.read(msg.saved).catch(() => null) : null;
@@ -48,7 +52,7 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
   ctx.m.addEventListener('change', heard);
 }
 /** Selbst Gesendetes sofort zeigen, ohne es wieder herunterzuladen. */
-export const primeFile = (id, blob) => cache.set(id, Promise.resolve(URL.createObjectURL(blob)));
+export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob)));
 
 /** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);

@@ -36,6 +36,7 @@ const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_D
 const JOTS = ['todos', 'diary'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Nicht in der Nähe';
+const MAX_SAID = 60_000; // Zeichen, gut eine Stunde Sprache; steht auch in backup.js
 const ME = 'ich', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
 
 const uniq = a => [...new Set(a)];
@@ -1274,7 +1275,7 @@ export class Messenger extends EventTarget {
   #fold(msg) {
     const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
-      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null });
+      Object.assign(msg, { deleted: true, text: '', file: null, game: undefined, type: 'text', links: [], reactions: {}, style: null, tags: msg.tags, editedAt: null, said: undefined });
       return;
     }
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
@@ -1831,6 +1832,14 @@ export class Messenger extends EventTarget {
   }
   async setSaved(id, name) { const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; delete m.moved; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
 
+  /** Was in einer Sprachnachricht gesagt wird. Bleibt auf diesem Gerät. Während des Erkennens kann sie gelöscht worden sein. */
+  async setSaid(id, text) {
+    const m = await this.#msg(id);
+    if (m?.type !== 'audio' || m.gone || m.deleted) return;
+    if (text) m.said = text.slice(0, MAX_SAID); else delete m.said;
+    await this.#save(m); this.#emit('message', { message: m, isNew: false });
+  }
+
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted); }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
@@ -1838,7 +1847,7 @@ export class Messenger extends EventTarget {
     const terms = words(query);
     if (!terms.length) return { conversations: [], messages: [], todos: [], diary: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
-    const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
+    const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     const mine = !conv || conv === this.me.pubkey, own = list => mine ? list.filter(x => hit(x.text)) : [];
     return { conversations, messages, todos: own(this.todos()), diary: own(this.diary()) };
