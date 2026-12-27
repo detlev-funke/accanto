@@ -2,6 +2,7 @@
 import { GAMES } from '../games/index.js';
 import { RESIGN } from '../core/play.js';
 import { bytesToHex, randomBytes } from '../core/bytes.js';
+import { COLUMNS, ROWS } from '../games/vier.js';
 import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
 import { capital, t, tk, tn } from './lang.js';
@@ -12,6 +13,7 @@ import * as pong from './pong.js';
 const ABOUT = {
   pong: tk('Zu zweit gleichzeitig. Wer zuerst 7 Punkte hat, gewinnt.'),
   ttt: tk('Drei in einer Reihe, schnell gespielt.'), dame: tk('Schlagen ist Pflicht. Deutsche Regeln.'),
+  vier: tk('Vier Steine in eine Reihe. Sie fallen immer nach unten.'),
   chess: tk('Alle Regeln, auch Rochade und en passant.'), ships: tk('Verdeckte Flotten. Schummeln fliegt am Ende auf.'),
 };
 const fail = e => toast(t(e.message));
@@ -27,7 +29,7 @@ export function pickGame(m, conv, done) {
 }
 /** Alle Spiele als kleine Karten, ein Tipp lädt ein. */
 export const gameTiles = (m, conv, done) => h('div', { class: 'mini-games' }, Object.values(GAMES).map(({ id, title }) => h('button', { type: 'button', class: `mini-game tile-${id}`, onclick: () => invite(m, conv, id, done) }, h('span', { class: 'game-art' }, gameArt(id)), h('span', { class: 'mini-name' }, t(title)))));
-const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
+const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, vier: 'M4 8v27h32V8M11 24a4 4 0 1 0 .01 0zM29 24a4 4 0 1 0 .01 0zM20 24a4 4 0 1 0 .01 0zM20 12a4 4 0 1 0 .01 0z', chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
 const titled = (m, g) => t('{game} mit {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
@@ -108,7 +110,7 @@ export function watchGames(m) { m.addEventListener('change', ({ detail: { type, 
 export function render(root, { id }, ctx) {
   const { m } = ctx;
   if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
-  let path = [], fleet = null, sending = false, shown = '';
+  let path = [], fleet = null, sending = false, shown = '', fell = -Infinity;
   const bar = h('div'), body = h('div', { class: 'game' });
   root.append(bar, page(body));
 
@@ -124,21 +126,34 @@ export function render(root, { id }, ctx) {
     if (!document.hidden) m.markSeen(id);
     const sig = `${g.last} ${path} ${m.displayName(g.conv)}`;
     if (!force && sig === shown) return;
-    if (shown.split(' ')[0] !== g.last) path = [];
+    if (shown.split(' ')[0] !== g.last) { path = []; if (shown) fell = performance.now(); }
     shown = sig;
     const { over, state } = g, title = t(g.engine.title), foe = m.displayName(g.players[1 - g.me]);
     bar.replaceChildren(h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), ctx.back), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title), h('div', { class: 'small muted ellipsis' }, t('mit {name}', { name: foe }))),
       iconBtn('more', t('Mehr'), () => menuSheet([{ icon: 'reply', label: t('Zum Chat'), run: () => ctx.go(`chat/${g.conv}`) }, !over && { icon: 'close', label: t('Aufgeben'), danger: true, run: giveUp }], { title }))));
     const status = gameStatus(m, g), reason = over && capital(t(over.reason));
+    const column = [...body.querySelectorAll('.vier button')].indexOf(document.activeElement);
     body.replaceChildren(h('div', { class: `game-state ${g.turn ? 'turn' : ''}`, role: 'status' }, h('strong', {}, state.check && !over ? t('Schach! {status}', { status }) : status), reason && reason !== status && h('span', { class: 'small muted' }, reason)),
-      { ttt: ticTacToe, dame: squares, chess: squares, ships }[g.game](g),
+      { ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](g),
       ...(!over ? [] : [h('button', { class: 'btn primary wide', onclick: () => m.invitePlay(g.conv, g.game).then(msg => ctx.go(`game/${msg.id}`, { replace: true }), fail) }, t('Noch eine Partie'))]));
+    if (column >= 0) body.querySelectorAll('.vier button')[column].focus({ preventScroll: true });
   }
   const giveUp = async () => { if (await confirmSheet({ title: t('Partie aufgeben?'), text: t('Damit gewinnt die andere Person.'), ok: t('Aufgeben'), danger: true })) play(RESIGN); };
 
   function ticTacToe({ state, turn }) {
     return h('div', { class: 'ttt' }, state.board.map((p, i) => h('button', { type: 'button', class: `${state.line?.includes(i) ? 'win' : ''} ${state.last?.includes(i) ? 'last' : ''} p${p}`, disabled: !turn || p !== null, 'aria-label': `${t('Reihe {row}, Spalte {column}', { row: Math.floor(i / 3) + 1, column: i % 3 + 1 })}${p === null ? '' : `, ${p ? t('Kreis') : t('Kreuz')}`}`, onclick: () => play(String(i)) },
       p !== null && svg('0 0 40 40', p ? 'M20 9a11 11 0 1 0 .01 0z' : 'M10 10l20 20M30 10L10 30'))));
+  }
+
+  /** Vier gewinnt: Jede Spalte ist eine Taste. Nur ein eben gekommener Stein fällt; wird währenddessen neu gezeichnet, fällt er von dort weiter. */
+  function four({ engine, state, turn, me, players }) {
+    const free = turn ? engine.moves(state, me) : [], since = performance.now() - fell, names = [0, 1].map(p => p === me ? t('du') : m.displayName(players[p]));
+    const cells = c => Array.from({ length: ROWS }, (_, r) => r * COLUMNS + c), said = i => [names[state.board[i]], state.last?.includes(i) && t('zuletzt'), state.line?.includes(i) && t('Gewinnreihe')].filter(Boolean).join(' – ');
+    return h('div', { class: 'four' }, h('div', { class: `vier ${state.line ? 'won' : ''} ${since < 1500 ? 'fresh' : ''}`, role: 'group', 'aria-label': t('Spielbrett'), vars: { '--wait': `${-Math.round(Math.min(since, 1500))}ms` } }, Array.from({ length: COLUMNS }, (_, c) => {
+      const stones = cells(c).filter(i => state.board[i] !== null).reverse(), open = free.includes(String(c));
+      return h('button', { type: 'button', 'aria-label': stones.length ? t('Spalte {n}, von unten: {stones}', { n: c + 1, stones: stones.map(said).join(', ') }) : t('Spalte {n}, leer', { n: c + 1 }), 'aria-disabled': String(!open), onclick: () => open && play(String(c)) },
+        cells(c).map((i, r) => h('span', { class: `${state.line?.includes(i) ? 'win' : ''} ${state.last?.includes(i) ? 'last' : ''}`, vars: { '--rows': r + 1 } }, state.board[i] !== null && coin(state.board[i]))));
+    })), h('p', { class: 'four-who small', 'aria-hidden': 'true' }, [me, 1 - me].map(p => h('span', {}, coin(p), h('span', { class: 'ellipsis' }, p === me ? t('Du') : names[p])))));
   }
 
   /** Schach und Dame: Figur antippen, dann ihr Ziel. Bei Mehrfachschlägen Feld für Feld. */
@@ -213,3 +228,5 @@ const SHOT = { wasser: tk('wasser'), treffer: tk('treffer'), versenkt: tk('verse
 const colored = (el, white) => { el.setAttribute('class', `piece ${white ? 'white' : 'black'}`); return el; };
 const piece = p => colored(svg('0 0 40 40', PIECES[p.toLowerCase()]), p === p.toUpperCase());
 const disc = p => colored(svg('0 0 40 40', 'M20 5a15 15 0 1 0 .01 0z', p === p.toUpperCase() ? CROWN : 'M20 11a9 9 0 1 0 .01 0z'), p.toLowerCase() === 'w');
+/** Stein bei Vier gewinnt: Ring für den, der beginnt, sonst Punkt */
+const coin = p => { const el = svg('0 0 40 40', 'M20 4a16 16 0 1 0 .01 0z', p ? 'M20 14.500a5.500 5.500 0 1 0 .01 0z' : 'M20 11a9 9 0 1 0 .01 0z'); el.setAttribute('class', `coin p${p}`); return el; };

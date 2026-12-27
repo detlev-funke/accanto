@@ -64,6 +64,17 @@ describe('Partien', { concurrency: 3 }, () => {
     const a2 = await user(s, '', { nsec: a.me.nsec }); await until(() => a2.game(g.id)?.over, 'Zweitgerät'); assert.deepEqual(a2.game(g.id).state, a.game(g.id).state); assert.equal(a2.game(g.id).me, 1); await done(s, a, a2, b);
   });
 
+  test('Vier gewinnt über das Relay: Ungültiges vom Gegenüber zählt nicht, beide sehen denselben Sieg', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), g = await a.invitePlay(toB, 'vier'), K = secretOf(a, toB); await got(b, g.id); await assert.rejects(a.playMove(g.id, '3'), /geht gerade nicht/);
+    const step = async (x, y, move) => { await x.playMove(g.id, move); const n = x.game(g.id).moves.length; await until(() => y.game(g.id).moves.length === n, `Zug ${n}`); };
+    for (const move of ['7', '-1', '03', 'vier']) { await assert.rejects(b.playMove(g.id, move)); await inject(s, b, K, { kind: 1018, content: move, tags: [['p', fromA], ['e', g.id], ['prev', g.id]] }); }
+    await pause(200); assert.equal(a.game(g.id).moves.length, 0); assert.equal(a.game(g.id).turn, false);
+    for (const [i, move] of ['3', '3', '4', '4', '5', '5'].entries()) await step(...(i % 2 ? [a, b] : [b, a]), move);
+    await step(b, a, '2');
+    for (const m of [a, b]) { const { over, turn, state } = m.game(g.id); assert.deepEqual([over, turn, state.line], [{ winner: 0, reason: 'Vier in einer Reihe' }, false, [37, 38, 39, 40]]); }
+    assert.deepEqual(a.game(g.id).state, b.game(g.id).state); await assert.rejects(a.playMove(g.id, '0')); await done(s, a, b);
+  });
+
   test('Übersicht der Partien: erst wo ich dran bin, dann laufende, dann beendete', async () => {
     const s = await server(), [a, b, toB] = await pair(s), one = await a.invitePlay(toB, 'ttt'), two = await a.invitePlay(toB, 'dame'), three = await a.invitePlay(toB, 'chess'); await got(b, three.id); await got(b, two.id); await got(b, one.id);
     await b.playMove(three.id, 'aufgeben'); await b.playMove(two.id, b.game(two.id).engine.moves(b.game(two.id).state, 0)[0]); await until(() => a.game(three.id).over && a.game(two.id).turn, 'Züge');

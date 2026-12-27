@@ -4,7 +4,8 @@
 import ttt from './ttt.js';
 import dame from './dame.js';
 import chess from './chess.js';
+import vier from './vier.js';
 import ships from './ships.js';
 import pong from './pong.js';
 
-export const GAMES = { pong, chess, dame, ships, ttt };
+export const GAMES = { pong, chess, dame, vier, ships, ttt };
