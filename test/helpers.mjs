@@ -16,9 +16,9 @@ export const until = async (check, what, ms = 6000) => {
 export const pause = ms => new Promise(r => setTimeout(r, ms));
 const all = [];
 after(() => all.forEach(m => m.stop())); // auch nach Fehlschlägen: offene Verbindungen hielten den Testlauf am Leben
-export async function user(server, name, { store = new MemoryStore(), nsec, relays = [server.relay], ...defaults } = {}) {
+export async function user(server, name, { store = new MemoryStore(), nsec, devices = true, relays = [server.relay], ...defaults } = {}) {
   const m = await new Messenger({ store, defaults: { relays, blossom: [server.http], ...defaults } }).start();
-  if (nsec) await m.importAccount(nsec); else if (!m.me) await m.createAccount(name);
+  if (nsec) await m.importAccount(nsec); else if (!m.me) { await m.createAccount(name); if (devices) await m.setDevices(true); }
   m.mem = store; all.push(m);
   await until(() => m.relays()[0].connected, `${name} verbunden`);
   return m;

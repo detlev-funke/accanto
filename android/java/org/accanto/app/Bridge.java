@@ -125,7 +125,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "nap.listen": {
         List<String> relays = strings(a.getJSONArray("relays")), filters = strings(a.getJSONArray("filters"));
         for (String f : filters) new JSONObject(f); // muss gültig sein, wird ans Relay weitergereicht
-        String slow = a.getString("slow"); new JSONObject(slow); long minutes = a.getLong("minutes");
+        String slow = a.isNull("slow") ? null : a.getString("slow"); if (slow != null) new JSONObject(slow); long minutes = a.getLong("minutes");
         ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, r)); break;
       }
       case "nap.sleep": { String path = a.optString("path"); ui(r, () -> shell.nap.sleep(path)); break; }

@@ -6,6 +6,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 
 /** Benachrichtigungen. */
 final class Notes {
@@ -27,7 +30,11 @@ final class Notes {
   }
   /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
-  static void refresh(Context c) { manager(c).notify(SERVICE, background(c)); }
+  /** Weggewischt heißt weggewischt: Dann kommt sie erst wieder, wenn der Dienst neu startet. */
+  static void refresh(Context c) {
+    NotificationManager m = manager(c);
+    for (StatusBarNotification n : m.getActiveNotifications()) if (n.getId() == SERVICE) { m.notify(SERVICE, background(c)); return; }
+  }
 
   private static Notification.Builder builder(Context c, String channel, String tag, String path) {
     Intent open = new Intent(c, MainActivity.class).setIdentifier(tag).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -47,10 +54,16 @@ final class Notes {
   /** Ohne tag: alle Nachrichten; die Dauer-Benachrichtigung des Dienstes bleibt. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }
 
+  /** Ab Android 13 lässt sie sich wegwischen, der Dienst läuft weiter. Davor hält Android sie fest, dort führt ein Knopf zum Abschalten dieser Anzeige. */
   static Notification background(Context c) {
     manager(c);
-    return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
+    Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
         .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stopp"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
-        .setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
+        .setCategory(Notification.CATEGORY_SERVICE);
+    if (Build.VERSION.SDK_INT < 33) {
+      Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Ausblenden"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+    return b.build();
   }
 }
