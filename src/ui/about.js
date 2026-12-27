@@ -100,7 +100,7 @@ function privacy({ native }, devices) {
       : t('Nur wer eine Einladung von dir hat oder mit dir in einer Gruppe ist. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')),
     part(t('Rückmeldungen'), t('Accanto schickt von sich aus keine Fehlerberichte. Gibst du eine Rückmeldung, siehst du vorher, was mitgeht. Über Accanto liest sie nur das Projekt, es wird dabei zu einem Kontakt. Auf GitHub ist sie öffentlich.')),
     part(t('Löschen'),
-      t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann bis zu seinem Ablauf noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
+      t('Löschst du eine Nachricht für alle, verschwindet sie auch bei den anderen, sobald ihre App wieder verbunden ist. Es bleibt ein Hinweis stehen, außer du nimmst sie zurück. Den Datei-Server bittet Accanto, die Datei zu löschen. Der verschlüsselte Umschlag kann bis zu seinem Ablauf noch auf den Relays liegen, und ein Bild, das schon in einer Galerie ist, bleibt dort.'),
       t('Meldest du dich ab, löscht Accanto Schlüssel, Kontakte und Verlauf von diesem Gerät. Deine Bilder bleiben in der Galerie, und auf den Servern bleibt Verschlüsseltes, bis es abläuft oder die Betreiber es entfernen.')),
   ].filter(Boolean);
 }

@@ -16,14 +16,21 @@ export function startNotices(ctx, native, up) {
     if (!m.settings.notes || m.isMuted(conv)) return;
     native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still).catch(() => {});
   };
+  // Gelöscht oder zurückgenommen: Der Text soll auch nicht mehr in der Benachrichtigung stehen.
+  const shownText = new Map(); // Gespräch → Nachricht, deren Text dort steht
+  const takeBack = ({ id, conv: at, mine }, conv) => {
+    if (mine || looking()) return;
+    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('Neue Nachricht'), t('Neue Nachricht'), true); }
+  };
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type !== 'message' || late || msg.type === 'call') return; // late: von einem eigenen Gerät nachgereicht
     await up; // vorher ist nicht klar, ob jemand hinsieht
     const conv = m.conversation(msg.conv);
-    if (!msg.unread || msg.gone || looking() || !(isNew || msg.game) || !conv?.accepted) return;
+    if (msg.gone || msg.deleted) return takeBack(msg, conv);
+    if (!msg.unread || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Meldung', () => `für ${cut(msg.id)}${conv.muted ? ', stumm' : ''}`);
     const n = m.together(msg.id).length; // mehrere Bilder auf einmal: eine Meldung, die mitzählt, statt für jedes zu klingeln
-    tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1);
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1);
   });
   // Anrufe: Es klingelt, solange die Einladung gilt; danach bleibt höchstens „Verpasster Anruf“ stehen.
   let rings = '', told = new Set();

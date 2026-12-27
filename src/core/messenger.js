@@ -1656,6 +1656,7 @@ export class Messenger extends EventTarget {
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
+    if (this.#recalled(msg)) return void await this.#bury(msg); // schon zurückgenommen, bevor sie ankam
     this.#insert(msg);
     await this.#save(msg);
     // Vorausgeeilte Quittungen sind jetzt eingerechnet.
@@ -1678,7 +1679,8 @@ export class Messenger extends EventTarget {
     const targets = tagValues(r.tags, 'e').filter(isHex64);
     if (!targets.length) return;
     const before = kind => this.#opsFor(targets.at(-1)).filter(o => o.kind === kind && o.from === r.pubkey && o.conv === conv);
-    if (r.kind === DELETE) { if (targets.every(t => this.#opsFor(t).some(o => o.kind === DELETE && o.from === r.pubkey))) return; } else if (r.kind === MOVE) { if (before(MOVE).length >= MAX_MOVES || r.content.length > 3000) return; } else {
+    const recall = r.kind === DELETE && r.tags.some(t => t[0] === 'recall'); // zurückgenommen: auch der Hinweis verschwindet
+    if (r.kind === DELETE) { if (targets.every(t => this.#opsFor(t).some(o => o.kind === DELETE && o.from === r.pubkey && (o.recall || !recall)))) return; } else if (r.kind === MOVE) { if (before(MOVE).length >= MAX_MOVES || r.content.length > 3000) return; } else {
       // Nur die jüngste Bearbeitung oder Reaktion je Person zählt; ältere gar nicht erst sammeln.
       const newer = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1), others = before(r.kind);
       if (others.some(o => newer(o, { id: r.id, ts: r.created_at }) > 0)) return;
@@ -1686,6 +1688,7 @@ export class Messenger extends EventTarget {
     }
     const op = { id: r.id, conv, via, kind: r.kind, from: r.pubkey, ts: r.created_at, targets: r.kind === DELETE ? targets : targets.slice(-1), content: r.kind === DELETE ? '' : r.kind === REACTION ? r.content.slice(0, 64) : r.content };
     if (r.kind === MOVE) op.prev = tagValue(r.tags, 'prev');
+    if (recall) op.recall = true;
     if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r) });
     await this.#keepOp(op);
     if (r.kind === MOVE) this.#typer(conv, r.pubkey, false);
@@ -1703,6 +1706,7 @@ export class Messenger extends EventTarget {
     for (const id of affected) {
       const msg = await this.#msg(id);
       if (!msg || msg.gone) continue;
+      if (this.#recalled(msg)) { await this.#vanish(msg); continue; }
       this.#fold(msg);
       if (op.kind === MOVE) this.#turn(msg);
       await this.#save(msg);
@@ -1710,6 +1714,7 @@ export class Messenger extends EventTarget {
     }
     if (affected.size) this.#emit('conversations');
   }
+  #recalled(msg) { return this.#opsFor(msg.id).some(o => o.kind === DELETE && o.recall && o.from === msg.from && o.conv === msg.conv); }
   #fold(msg) {
     const ops = this.#opsFor(msg.id).filter(o => o.conv === msg.conv);
     if (ops.some(o => o.kind === DELETE && o.from === msg.from)) {
@@ -1858,6 +1863,7 @@ export class Messenger extends EventTarget {
     const { way, marks, ...msg } = row;
     msg.status = null; // nicht von diesem Gerät verschickt
     if (msg.ts > nostr.now() - 14 * DAY) { delete msg.moved; msg.saved = null; } // Neueres kommt auch hier in die Galerie, Älteres lädt erst beim Ansehen
+    if (this.#recalled(msg)) { await this.#bury(msg); return false; }
     this.#insert(msg);
     await this.#save(msg);
     this.#emit('message', { message: msg, isNew: true, late: true }); this.#emit('conversations');
@@ -1929,7 +1935,8 @@ export class Messenger extends EventTarget {
     const mine = this.#opsFor(id).filter(o => o.kind === REACTION && o.from === this.me.pubkey);
     if (mine.length) await this.#sendOp(msg, DELETE, '', [...mine.map(o => ['e', o.id]), ['k', '7']]);
   }
-  async remove(id, { everyone }) {
+  /** everyone: bei allen; trace false: zurücknehmen, dann bleibt auch kein „Nachricht gelöscht“ stehen. */
+  async remove(id, { everyone, trace = true }) {
     await this.#msg(id); const msg = this.message(id);
     if (!msg) return;
     if (everyone) {
@@ -1939,16 +1946,19 @@ export class Messenger extends EventTarget {
       const reached = !waiting || !!waiting.done?.length || !!msg.got || !!this.recent.get(id)?.sent;
       if (file?.x) this.#removeFile(file.x, [file.url, ...(file.fallback ?? [])]);
       await this.#cancel(id);
-      if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14']]);
+      if (reached || this.#delivering.has(id)) return this.#sendOp(msg, DELETE, '', [['e', id], ['k', file ? '15' : '14'], ...(trace ? [] : [['recall', '1']])]);
     } else {
       if (msg.mine && msg.file?.x && this.outbox.has(id) && !this.recent.get(id)?.sent) await this.#dropBlob(msg.file.x);
       await this.#cancel(id);
     }
-    // Nur hier entfernen; der Grabstein verhindert, dass ein Relay sie zurückbringt.
-    const stone = { id, conv: msg.conv, ts: msg.ts, gone: true };
-    this.#sleep(stone);
-    this.byConv.set(msg.conv, this.#list(msg.conv).filter(m => m.id !== id));
-    await this.#store(stone);
+    await this.#vanish(msg);
+  }
+  /** Der Grabstein verhindert, dass ein Relay sie zurückbringt. */
+  async #bury({ id, conv, ts }) { const stone = { id, conv, ts, gone: true }; this.#sleep(stone); await this.#store(stone); }
+  /** Von diesem Gerät verschwinden lassen, ohne Spur im Verlauf */
+  async #vanish(msg) {
+    this.byConv.set(msg.conv, this.#list(msg.conv).filter(m => m.id !== msg.id));
+    await this.#bury(msg);
     this.#emit('message', { message: { ...msg, gone: true }, isNew: false }); this.#emit('conversations');
   }
   /** Wartende Zustellung abbrechen, samt noch wartenden Bearbeitungen und Reaktionen dazu. */

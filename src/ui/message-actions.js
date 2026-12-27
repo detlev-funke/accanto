@@ -45,15 +45,17 @@ function pickReaction(react) {
 /** list: eine Nachricht oder die Bilder einer Kachel */
 export function askRemove(m, list) {
   const msgs = [list].flat();
-  const remove = everyone => async () => {
+  const remove = (everyone, trace = true) => async () => {
     s.close();
-    try { for (const x of msgs) if (!everyone || !x.deleted) await m.remove(x.id, { everyone }); } catch (e) { toast(t(e.message)); }
+    try { for (const x of msgs) if (!everyone || !trace || !x.deleted) await m.remove(x.id, { everyone, trace }); } catch (e) { toast(t(e.message)); }
   };
-  const all = msgs[0].mine && msgs.some(x => !x.deleted);
+  const { mine } = msgs[0], all = mine && msgs.some(x => !x.deleted);
   const s = sheet(h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, all ? t('Für alle: Accanto entfernt sie auf allen Geräten. Wer sie schon gelesen oder kopiert hat, behält das natürlich.') : msgs.length > 1 ? t('Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
+    h('p', { class: 'muted' }, all ? t('Zurücknehmen entfernt sie bei allen, ohne dass etwas davon im Chat stehen bleibt. Beim Löschen sehen alle „Nachricht gelöscht“. Wer sie schon gelesen oder kopiert hat, behält das natürlich.')
+      : mine ? t('Zurücknehmen entfernt auch den Hinweis „Nachricht gelöscht“ bei allen.') : msgs.length > 1 ? t('Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
+    mine && h('button', { class: 'btn wide danger', onclick: remove(true, false) }, t('Zurücknehmen')),
     all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Für alle löschen')),
-    h('button', { class: `btn wide ${all ? '' : 'danger'}`, onclick: remove(false) }, t('Nur bei mir löschen')),
+    h('button', { class: `btn wide ${mine ? '' : 'danger'}`, onclick: remove(false) }, t('Nur bei mir löschen')),
     h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title: msgs.length > 1 ? t('Alle Bilder löschen?') : t('Nachricht löschen?') });
 }
 

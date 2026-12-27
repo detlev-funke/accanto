@@ -199,7 +199,7 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `messages(convId, {now}?)` → Message[] aufsteigend (gelöschte mit `deleted: true`; `now`: nur, was im Speicher liegt), `hasOlder(convId)`, `hold(convId)` → Abmeldung, `message(id)` (null auch für schlafende),
 `send(convId, {text, style, replyTo, thread})`,
 `sendFile(convId, {bytes, mime, name, w, h, duration, waveform, replyTo, thread}, onProgress)` – wirft bei Upload-Fehler,
-`edit(id, {text, style})`, `remove(id, {everyone})`, `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
+`edit(id, {text, style})`, `remove(id, {everyone, trace?})` (`trace: false` nimmt zurück: Löschung mit der Marke `recall`, die Nachricht verschwindet überall ganz, ältere Fassungen zeigen „Nachricht gelöscht“), `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
 `search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `unsaved()` → empfangene Bilder ohne Galerie, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
 `offerSwap(conv, an)`, `shareArea(id, an)`, `sharesArea(id)`, `wantsArea()`, `setArea(ort)`, `distanceTo(id)` (`{at, distance: Meter oder null}` oder null), `setSaved(id, name)`, `startCall(id, {audio, video}, mitBild)`, `acceptCall({audio, video})`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.

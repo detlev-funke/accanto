@@ -4,7 +4,7 @@ Privater Chat als installierbare Web-App (PWA). Öffentliche [Nostr](https://nos
 Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
 
 **Kann:** Einzel- und Gruppenchats · Hashtags als Threads · Schriftstile je Nachricht (Mittelerde, glühende Ringschrift und eine lesbare Fassung davon, Schwung, Sütterlin, Technik, Herzlich) ·
-Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, auf dem Gerät erkannt), Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Reaktionen ·
+Bilder in vier Qualitätsstufen, GIFs, Sprachnachrichten (auf Wunsch als Text, auf dem Gerät erkannt), Dateien (alles verschlüsselt) · Antworten, Bearbeiten, Löschen für alle, Zurücknehmen ohne Spur im Chat, Reaktionen ·
 Emojis und Emoticons · Teilwort-Suche · Übersichten für Bilder, Links, Dateien, Audio · empfangene Bilder direkt in den Galerie-Ordner ·
 Video- und Sprachanrufe mit Kontakten und in Gruppen bis fünf Personen, direkt von Gerät zu Gerät, auf Wunsch mit Latenz, Datenraten und Datenmenge ·
 Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
@@ -40,7 +40,7 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 | Mehrere Geräte | Muss in den Einstellungen eingeschaltet werden, vorher bleibt alles Eigene auf dem Gerät. Server heben Nachrichten nur eine Weile auf (Vorgabe zwei Wochen, einstellbar). War ein Gerät länger aus, holt es sich das Fehlende von einem anderen eigenen Gerät, sobald dort Accanto läuft. Was auf einem Gerät gelesen ist, gilt auf allen. |
 | Benachrichtigungen | Nur solange die App offen ist (Zähler). Die Android-App meldet Nachrichten auch im Hintergrund. |
 | Anrufe | Gehen direkt von Gerät zu Gerät, in Gruppen mit höchstens fünf Personen, jede mit jeder verbunden: Das eigene Bild geht dann mehrfach hinaus. Lassen die Netze das nicht zu, braucht es einen eigenen TURN-Server (Einstellungen). Klingeln kann es nur, solange die App offen ist, in der Android-App auch im Hintergrund. |
-| Löschen/Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
+| Löschen, Zurücknehmen und Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
 
 ## Android-App
 
