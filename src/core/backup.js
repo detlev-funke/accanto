@@ -65,9 +65,9 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: na
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
-const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call'), text: str(60_000) }, {
+const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call', 'love'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call', 'love'), text: str(60_000) }, {
   game: str(20), until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
-  via, unread: bool, quiet: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), data: obj({ up: num(1e15), down: num(1e15) }),
+  via, unread: bool, quiet: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
 const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello });
@@ -83,6 +83,7 @@ const TABLES = {
     if (!m.deleted) m.type = type;
     if (m.type !== 'audio') delete m.said;
     if (m.type !== 'call') delete m.data;
+    if (m.type !== 'love') delete m.loves; else if (!m.loves?.length) return BAD;
     // Der Verweis stammt vielleicht von einem anderen Gerät und zeigt hier auf ein fremdes Bild, siehe ui/files.js
     if (m.saved) m.moved = true;
     m.links = m.kind === 'text' ? extractLinks(m.text) : [];
@@ -92,22 +93,25 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts }) }),
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500), pages: num(200) }),
   outbox: entry,
+  held: obj({ id: hex, conv: hex, event, at: ts, left: list(hex, 100) }, { via }),
 };
 const KV = {
   account: obj({ sk: secret, since: ts }, { devices: bool }),
   settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'full', 'original'), fireMinutes: num(1440), nearbyOpen: bool, styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
 };
 /**
- * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
+ * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; auch geraet und abgleich, denn wo eine Sicherung eingespielt wird, ist ein neues Gerät; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
  * blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
  */
 const LEFT = { contacts: ['_area', '_region'], settings: ['near', 'background', 'distance'] };
+/** Geprüfte Zeile oder null; auch für das, was ein anderes eigenes Gerät schickt (sync.js) */
+export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };
 
 // --- Verschlüsseln ---

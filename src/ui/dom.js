@@ -164,6 +164,7 @@ export function preview(msg, m, n = 1) {
   if (!msg) return '';
   if (msg.deleted) return t('Nachricht gelöscht');
   if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Spiel')}`; }
+  if (msg.type === 'love') return `⭐ ${t('Brennt jetzt für {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
   if (msg.type === 'find') return `📍 ${t('Zueinander finden')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
   return { image: `📷 ${n > 1 ? tn(n, '{n} Bild', '{n} Bilder') : t('Bild')}`, audio: `🎤 ${t('Sprachnachricht')}`, file: `📎 ${msg.file?.name || t('Datei')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');

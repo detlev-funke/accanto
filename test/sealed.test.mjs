@@ -82,7 +82,7 @@ describe('Verschlossene Schlüssel', { concurrency: false }, () => {
     const row = { id: 'c1', v: 1, name: 'Ben', keys: [{ id: 'k', k: 'v' }], _funk: { me: 'm', sk: generateKey() }, _once: [{ id: 'o', sk: generateKey() }] }; await s.put('contacts', row); await s.fill('groups', [{ id: 'g', v: 1, key: 'geheim', name: 'G' }]);
     assert.equal(leaks(mem, row._funk.sk), false); assert.deepEqual(Object.keys(await mem.get('contacts', 'c1')).sort(), ['_zu', 'id', 'name', 'v']); assert.equal((await mem.get('groups', 'g')).key, undefined);
     safe.lose(); const b = new SealedStore(mem, safe, quick); await assert.rejects(b.unlock(), Locked);
-    await assert.rejects(b.rescue(generateKey()), /anderen Konto/); assert.equal((await raw(mem)).pub, getPublicKey(a.sk));
+    await assert.rejects(b.rescue(generateKey()), /anderer Schlüssel/); assert.equal((await raw(mem)).pub, getPublicKey(a.sk));
     await b.rescue(a.sk); assert.equal(leaks(mem, a.sk), false);
     const c = new SealedStore(mem, safe, quick); await c.unlock(); assert.deepEqual((await c.get('kv', 'account')).v, a);
     assert.deepEqual(await c.get('contacts', 'c1'), row); assert.deepEqual(await c.part('contacts', undefined, 5), [row]); assert.equal((await c.getAll('groups'))[0].key, 'geheim');

@@ -25,7 +25,7 @@ export function render(root, _params, ctx) {
   root.append(topBar(ctx, t('Über Accanto')), page(
     h('div', { class: 'stack' }, h('div', { class: 'wordmark about-mark' }, logo(), h('h2', {}, 'Accanto')),
       h('p', {}, t('„Accanto“ ist italienisch und heißt „nebenan“. Die App ist für Menschen, die dir nah sind oder es werden könnten: private Chats, in denen jede Nachricht ihre eigene Schrift haben darf.')),
-      h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Dein Konto ist ein Schlüssel, der nur dir gehört.')),
+      h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Du hast nur einen Accanto-Schlüssel, und der gehört allein dir.')),
       h('p', { class: 'muted small' }, version(ctx))),
     h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
@@ -59,7 +59,7 @@ function privacy({ native }, devices) {
     h('div', { class: 'rows' }, devices === undefined ? h('button', { class: 'row', onclick: techSheet }, label) : h('a', { class: 'row', href: '#/tech' }, label))),
     part(t('Wie lange etwas liegen bleibt'),
       t('Auf deinen Geräten bleibt alles, bis du es löschst. Auf den Servern trägt jeder Umschlag ein Ablaufdatum: Nach zwei Wochen sollen sie ihn löschen. In den Einstellungen kannst du stattdessen eine Woche, einen Monat, drei Monate oder keine Grenze wählen.'),
-      t('Erzwingen kann Accanto das nicht, und Server dürfen auch früher löschen. Ist eine Nachricht laut Quittung noch nicht angekommen, verschickt dein Gerät sie vor dem Ablauf noch einmal.'),
+      t('Erzwingen kann Accanto das nicht, und Server dürfen auch früher löschen. Kam seit einer Nachricht weder eine Quittung noch etwas Neues zurück, verschickt dein Gerät sie vor dem Ablauf noch einmal.'),
       t('Einladungen und Gruppenschlüssel laufen mindestens 90 Tage, damit sie auch jemand bekommt, der länger weg war. Dateien auf dem Datei-Server und die Ablage für deine eigenen Geräte haben kein Ablaufdatum.')),
     part(t('Mehrere Geräte'),
       t('Ausgeschaltet bleiben Kontakte, Gruppen, Listen, To-dos, Tagebuch und Notizen auf diesem Gerät. Geht es verloren, bekommst du sie nur aus einer Sicherung wieder. Die Umschläge deiner Chats laufen trotzdem über die Server, sonst kämen sie nicht an.'),
@@ -74,6 +74,7 @@ function privacy({ native }, devices) {
       native ? t('Bilder kommen in die Galerie deines Handys, Accanto merkt sich nur, wo sie liegen. Was ein Kontakt über Bluetooth noch abholen könnte, etwa eine Sprachnachricht, bleibt höchstens sieben Tage verschlüsselt in der App.')
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
       t('Eine Sprachnachricht wandelt nur dein Gerät selbst in Text um, nie ein Dienst im Netz. Der Text wird nicht verschickt.'),
+      t('Bringt ein Kontakt etwas Neues in seine Liste, steht das als Zeile im Chat. Dein Gerät bildet sie selbst, verschickt wird dafür nichts Zusätzliches.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),

@@ -1,4 +1,5 @@
 // Einstellungen: Name, Schlüssel, Galerie, Darstellung, Sprache, Server, Blockierte, Installation, Abmelden.
+import { KEEPS } from '../core/messenger.js';
 import { openBackup } from './backup.js';
 import { devicesSection } from './devices.js';
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
@@ -27,16 +28,16 @@ export function render(root, _params, ctx) {
     h('span', { class: 'grow' }, t(q.label), h('span', { class: 'block muted small' }, t(q.hint))),
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(t(e.message))) }), h('span', { class: 'tick' }, icon('check'))));
 
-  const devices = devicesSection(ctx, () => showSecret(m));
+  const devices = devicesSection(ctx, () => showSecret(m)), keep = keepSection(ctx);
   const looks = h('span', { class: 'block muted small' }, lookName());
   root.append(topBar(ctx, t('Einstellungen')), page(
     section(t('Mein Name'), h('p', { class: 'muted small' }, t('Nur deine Kontakte und Gruppen sehen ihn.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save)),
     section(t('Dafür brenne ich'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('Ansehen und ergänzen'), h('span', { class: 'block muted small' }, t('Was du gern tust und magst. Deine Kontakte können es sehen.'))), icon('next')))),
-    section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Konto. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
+    section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Zugang. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),
     devices.el,
-    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Konto, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
+    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Schlüssel, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
       h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Alles in eine Datei sichern'))))),
     platform.native && section(t('Bluetooth und Hintergrund'), boxes.native),
     platform.native && section(t('Benachrichtigungen'), h('div', { class: 'rows' },
@@ -53,6 +54,7 @@ export function render(root, _params, ctx) {
       toggle('receipts', t('Lesebestätigungen'), t('Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.')),
       toggle('typing', t('„Tippt gerade“'), t('Ihr seht gegenseitig, wenn jemand schreibt. Das wird nirgends gespeichert.')),
       toggle('distance', t('Entfernung anzeigen'), t('Nutzt deinen groben Ort nur auf diesem Gerät, wenn Kontakte ihren mit dir teilen. Ob du deinen teilst, entscheidest du bei jedem Kontakt einzeln.')))),
+    keep.el,
     section(t('Bildqualität beim Senden'), h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, t('Beim Verschicken kannst du sie für jedes Bild ändern.'))),
     !platform.native && section(t('App installieren'), boxes.install),
     section(t('Relays'), h('p', { class: 'muted small' }, t('Über diese Server laufen deine Nachrichten, verschlüsselt, ohne Absender und ohne deinen Namen. Nur deine IP-Adresse sehen sie. Entfernst du ein Relay, liest Accanto dort noch 30 Tage mit, damit nichts verloren geht.')), boxes.relays, adder('relays', 'wss://…', t('Relay hinzufügen'))),
@@ -133,8 +135,21 @@ export function render(root, _params, ctx) {
   if (platform.native) { drawNative(); platform.native.radio.onstate = drawNative; }
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account'], devices.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  const offs = [live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
   return () => { offs.forEach(off => off && off()); onInstallable = () => {}; if (platform.native) platform.native.radio.onstate = null; window.removeEventListener('gallerychange', drawGallery); };
+}
+
+/** Wie lange Server Nachrichten aufheben sollen */
+function keepSection({ m }) {
+  const NAMES = { 7: t('1 Woche'), 14: t('2 Wochen'), 30: t('1 Monat'), 90: t('3 Monate'), 0: t('Ohne Grenze') };
+  const chips = KEEPS.map(days => h('button', { class: 'chip', onclick: guard(() => m.setSettings({ keep: days })) }, NAMES[days])), title = t('Aufheben auf den Servern'), hint = h('p', { class: 'muted small' });
+  const draw = () => {
+    chips.forEach((chip, i) => chip.setAttribute('aria-pressed', String(m.settings.keep === KEEPS[i])));
+    hint.textContent = m.settings.keep ? t('Danach sollen die Server deine Nachrichten löschen. Auf euren Geräten bleiben sie. Hat jemand eine Nachricht bis dahin nicht abgeholt, schickt Accanto sie noch einmal.')
+      : t('Die Server entscheiden selbst, wie lange sie deine Nachrichten aufheben, oft ein bis zwei Monate. Auf euren Geräten bleiben sie.');
+  };
+  draw();
+  return { draw, el: section(title, h('div', { class: 'chips keep-chips', role: 'group', 'aria-label': title }, chips), hint) };
 }
 
 async function showSecret(m) {
@@ -147,8 +162,8 @@ async function showSecret(m) {
 function logout(ctx) {
   const { m } = ctx;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', {}, m.devices ? t('Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern liegen. Ohne deinen geheimen Schlüssel ist das Konto danach für immer verloren.')
-      : t('Kontakte, Verlauf und Notizen gibt es nur auf diesem Gerät, und hier werden sie gelöscht. Mit einer Sicherung bekommst du sie wieder, mit dem geheimen Schlüssel allein nur dein Konto.')),
+    h('p', {}, m.devices ? t('Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern oder deinen anderen Geräten liegen. Ohne ihn ist alles für immer verloren.')
+      : t('Kontakte, Verlauf und Notizen gibt es nur auf diesem Gerät, und hier werden sie gelöscht. Nur mit einer Sicherung bekommst du sie wieder, der geheime Schlüssel allein reicht dafür nicht.')),
     !m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); openBackup(ctx); } }, icon('download'), t('Erst alles sichern')),
     m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); showSecret(m); } }, icon('key'), t('Erst Schlüssel sichern')),
     h('button', { class: 'btn danger wide', onclick: async () => {

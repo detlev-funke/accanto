@@ -1,15 +1,15 @@
 // Neue Leute in der Nähe, als einklappbare Liste auf dem Startbildschirm: sichtbar werden, Dauer wählen, zuwinken. Kontakte stehen schon in der Liste darunter und fehlen deshalb hier.
 // Ohne Bluetooth bleibt der Bereich zu und sagt nur das. Das Lagerfeuer (fire.js) zeigt dasselbe als Bild.
 import { h, icon, iconBtn, toast } from './dom.js';
-import { areaNames, burning, distance, light, sign, sparkSheet, speaks, timeChips, timeLeft, topicNames, trouble } from './fire.js';
+import { areaNames, burning, distance, sign, sparkSheet, speaks, timeChips, timeLeft, topicNames, trouble } from './fire.js';
 import { capital, t } from './lang.js';
 import { every, guard, live } from './parts.js';
 
 export function nearbyPanel(ctx) {
   const { m, platform: { native } } = ctx, rows = new Map();
-  const dot = h('span', { class: 'nearby-dot', 'aria-hidden': 'true' }), title = h('span', { class: 'ellipsis' }), count = h('span', { class: 'badge', hidden: true }), status = h('p', { class: 'small muted', role: 'status' });
-  const start = h('button', { class: 'btn primary', onclick: guard(async () => { await light(ctx); draw(); }) }, t('Sichtbar werden')), stop = h('button', { class: 'btn', onclick: guard(async () => { await m.leaveFire(); draw(); }) }, t('Beenden'));
-  const times = timeChips(ctx, t('Sichtbar für')), problem = h('p', { class: 'nearby-trouble small', role: 'alert', hidden: true });
+  const dot = h('span', { class: 'nearby-dot', 'aria-hidden': 'true' }), title = h('span'), count = h('span', { class: 'badge', hidden: true }), status = h('p', { class: 'small muted', role: 'status' });
+  const stop = h('button', { class: 'btn', onclick: guard(async () => { await m.leaveFire(); draw(); }) }, t('Beenden'));
+  const times = timeChips(ctx, t('Sichtbar werden für'), () => { draw(); stop.focus(); }), problem = h('p', { class: 'nearby-trouble small', role: 'alert', hidden: true });
   const list = h('ul', { class: 'nearby-list', 'aria-label': t('Neue Leute in der Nähe') });
   const none = h('p', { class: 'small muted nearby-text' }, h('strong', { class: 'block' }, t('Noch niemand Neues da')), t('Sobald sich in deiner Nähe jemand sichtbar macht, steht das hier. Das kann ein wenig dauern.'));
   const secret = h('p', { class: 'small muted nearby-text' }, t('Die andere Person erfährt davon nur, wenn sie dir auch zuwinkt.'));
@@ -20,7 +20,7 @@ export function nearbyPanel(ctx) {
   const fold = h('button', { type: 'button', class: 'nearby-title', 'aria-controls': 'nearby-body', onclick: () => {
     if (silent()) { peek = !peek; draw(); } else m.setSettings({ nearbyOpen: !m.settings.nearbyOpen }).catch(e => toast(t(e.message)));
   } }, dot, title, count, icon('down'));
-  const body = h('div', { id: 'nearby-body' }, times.el, start, problem, list, none, secret, tell, asFire);
+  const body = h('div', { id: 'nearby-body' }, times, problem, list, none, secret, tell, asFire);
   const el = h('section', { class: 'nearby', 'aria-label': t('Neue Leute in der Nähe') }, h('div', { class: 'nearby-head' }, h('div', { class: 'grow' }, h('h2', {}, fold), status), fireIcon, stop), body);
   const silent = () => ['off', 'denied'].includes(native.radio.state);
 
@@ -47,8 +47,7 @@ export function nearbyPanel(ctx) {
     set(title, on && !mute ? t('Du bist sichtbar') : t('Neue Leute in der Nähe'));
     count.hidden = open || !people.length; set(count, String(people.length));
     set(status, mute ? native.radio.state === 'off' ? t('Bluetooth ist aus') : t('Bluetooth ist nicht erlaubt') : on ? t('Noch {time}', { time: timeLeft(fire) }) : open ? t('Fremde sehen deinen Namen nicht.') : ''); status.hidden = !status.textContent;
-    const focus = [start, stop].includes(document.activeElement); start.hidden = on; stop.hidden = !on || !open; if (focus && open) (on ? stop : start).focus();
-    times.draw();
+    const focus = document.activeElement === stop; stop.hidden = !on || !open; times.hidden = on; if (focus && !on && open) times.querySelector('button').focus();
     problem.hidden = !why; if (why) set(problem, why);
     for (const [id, r] of rows) if (!people.some(p => p.id === id)) { r.el.remove(); rows.delete(id); }
     people.forEach((p, i) => {

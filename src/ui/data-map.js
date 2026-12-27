@@ -13,7 +13,7 @@ export const way = (shape, text, sign) => {
 /** items: [[Zeichen, Text, Zusatz, blass]] */
 export const box = (kind, sign, title, items, foot) => h('div', { class: `map-box ${kind}` }, h('h3', {}, icon(sign), title), items?.length > 0 && h('ul', {}, items.map(([sign, text, more, off]) => h('li', { class: off ? 'off' : '' }, icon(sign), h('span', {}, text, more && h('span', { class: 'block small' }, more))))), foot && h('p', { class: 'small' }, foot));
 
-/** devices: ob „Mehrere Geräte“ an ist; undefined, solange es noch kein Konto gibt */
+/** devices: ob „Mehrere Geräte“ an ist; undefined, solange es noch keinen Schlüssel gibt */
 export function dataMap(devices) {
   const state = devices === undefined ? t('Nur wenn du „Mehrere Geräte“ einschaltest') : devices ? t('„Mehrere Geräte“ ist bei dir an') : t('Leer, denn „Mehrere Geräte“ ist bei dir aus');
   return h('figure', { class: 'data-map' },

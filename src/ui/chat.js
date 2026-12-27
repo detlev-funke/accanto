@@ -15,7 +15,7 @@ import { compare, t, tn, tx } from './lang.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
 import { interestName } from './names.js';
-import { startCard, startSig } from './chat-start.js';
+import { loveNews, startCard, startSig } from './chat-start.js';
 import { starters } from './starters.js';
 import { stopWriting } from './said.js';
 import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
@@ -85,19 +85,20 @@ export function render(root, { id, tag, msgId }, ctx) {
     from = at >= 0 ? Math.min(at, recent) : recent; // was vor der ersten gezeigten einsortiert wird (fremde Uhr geht nach), gehört mit ins Bild
     while (sameAlbum(all[from - 1], all[from])) from--; // keine Kachel durchschneiden
     anchor = all[from] ?? null;
-    const wanted = [], waiting = new Set(uploadsFor(id, tag)); let day = '';
+    const wanted = [], waiting = new Set(uploadsFor(id, tag)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
     tiles.clear();
     const take = album => { const list = album ? [...waiting].filter(u => u.album === album) : []; list.forEach(u => waiting.delete(u)); return list; };
     for (let i = from, end; i < all.length; i = end) {
       end = albumEnd(all, i);
       const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
+      if (msg.type === 'love') { wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last })); continue; }
       wanted.push([msg.id, `${first} ${last} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last })]);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
-    const opening = !tag && m.isContact(id) && conv.accepted, silent = !wanted.length;
+    const opening = !tag && m.isContact(id) && conv.accepted;
     if (opening && whole && !from) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
     if (silent) wanted.unshift(['empty', '', emptyHint]);
 
@@ -125,7 +126,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   }
   /** Unter welchem Schlüssel steht eine Nachricht gerade? Sie kann inzwischen in einer Kachel stecken. */
   const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;
-  const joins = (a, b) => a && b && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
+  const joins = (a, b) => a && b && a.type !== 'love' && b.type !== 'love' && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
   function topVisible() {
     const top = scroller.getBoundingClientRect().top;
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
@@ -268,7 +269,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       touch(msg.id);
       for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
-      if (isNew && !msg.mine && !stick && (!tag || msg.tags.includes(tag))) missed++;
+      if (isNew && !msg.mine && msg.type !== 'love' && !stick && (!tag || msg.tags.includes(tag))) missed++;
       schedule(); if (msg.type === 'game') strip.draw();
     } else if (type === 'field') { if (m.message(detail.id)?.conv === id) { touch(detail.id); strip.draw(); schedule(); }
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
@@ -280,7 +281,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Namen und Vertrauen können sich geändert haben
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
-  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg) fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder
+  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder
   attachGestures(timeline, { open: byId((msg, all) => all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
   const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };

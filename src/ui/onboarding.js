@@ -17,7 +17,7 @@ export function render(root, _params, { m, platform }) {
     h('form', { class: 'stack', onsubmit: guard(() => name.value.trim() && m.createAccount(name.value)) },
       h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name),
       h('button', { class: 'btn primary wide' }, t('Loslegen'))),
-    h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('Ich habe schon ein Accanto-Konto')),
+    h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('Ich habe schon einen Accanto-Schlüssel')),
     h('button', { class: 'btn plain wide', onclick: () => openRestore({ m }) }, t('Aus Sicherung wiederherstellen')),
     h('div', { class: 'welcome-more' },
       h('button', { class: 'btn plain small', onclick: () => view.go(0) }, t('Einführung')),
@@ -35,7 +35,7 @@ function importKey(m) {
   sheet(h('form', {
     class: 'stack', onsubmit: async e => {
       e.preventDefault();
-      error.textContent = ''; submit.disabled = true; submit.textContent = t('Suche dein Konto …');
+      error.textContent = ''; submit.disabled = true; submit.textContent = t('Suche deine Daten …');
       try {
         await m.importAccount(key.value);
         if (!m.me.name) askName(m);

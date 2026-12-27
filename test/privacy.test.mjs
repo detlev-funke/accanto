@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { distance, region } from '../src/core/geo.js';
 import { AREAS } from '../src/core/interests.js';
-import { decodeInvite, encodeInvite, newSecret } from '../src/core/channel.js';
-import { fuzzyPast, generateKey, getPublicKey, now } from '../src/core/nostr.js';
-import { DEFAULTS } from '../src/core/messenger.js';
+import { decodeInvite, encodeInvite, newSecret, seal } from '../src/core/channel.js';
+import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/core/nostr.js';
+import { AWAY } from '../src/core/sync.js';
+import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8'), text = read('src/ui/about.js'), tech = read('src/ui/tech.js');
 const all = ['src/', 'android/java/', 'ios/'].flatMap(dir => readdirSync(new URL(dir, root), { recursive: true }).map(f => dir + f.replaceAll('\\', '/'))).filter(f => /\.(js|java|swift)$/.test(f));
@@ -40,9 +41,20 @@ test('Zahlen auf der Technikseite stimmen mit dem Code überein', () => {
 test('Vorhaltezeit und Abgleich stehen auf beiden Seiten gleich', () => {
   for (const page of [text, tech]) {
     assert.match(page, /zwei Wochen/); assert.match(page, /eine Woche, einen Monat, drei Monate oder keine Grenze wählen/); assert.match(page, /Einladungen und Gruppenschlüssel laufen mindestens 90 Tage/);
-    assert.match(page, /laut Quittung noch nicht angekommen, verschickt dein Gerät sie vor dem Ablauf noch einmal/); assert.match(page, /(dürfen|darf) auch früher löschen/); assert.match(page, /[Bb]ilder selbst sind nicht dabei, nur ihr Verweis/i);
+    assert.match(page, /weder eine Quittung noch etwas Neues zurück, verschickt dein Gerät sie vor dem Ablauf noch einmal/); assert.match(page, /(dürfen|darf) auch früher löschen/); assert.match(page, /[Bb]ilder selbst sind nicht dabei, nur ihr Verweis/i);
   }
   assert.match(tech, /Zeit auf dem Umschlag plus zwei Tage plus die eingestellte Frist/); assert.match(text, /Dateien auf dem Datei-Server und die Ablage für deine eigenen Geräte haben kein Ablaufdatum/);
+  const messenger = read('src/core/messenger.js'), sync = read('src/core/sync.js'), says = (what, ...rest) => { assert.match(tech, what); for (const [file, code] of rest) assert.match(file, code); };
+  assert.equal(DEFAULTS.keep, 14); assert.deepEqual(KEEPS, [7, 14, 30, 90, 0]);
+  const event = signEvent({ kind: 14, tags: [], content: 'x', created_at: now() }, generateKey()), due = days => { const wrap = seal(event, generateKey(), days), tag = wrap.tags.find(x => x[0] === 'expiration'); return tag && (tag[1] - wrap.created_at) / 86400; };
+  assert.equal(due(14), 16); assert.equal(due(0), undefined);
+  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, OFFER, SWAP, LIKES, TITLE\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
+  says(/Dein grober Ort läuft schon nach höchstens einer Woche ab/, [messenger, /kind === AREA \? Math\.min\(keep \|\| 7, 7\)/]);
+  says(/etwa einen Tag vor dem Ablauf, spätestens nach 29 Tagen, und insgesamt bis zu 90 Tage/, [messenger, /\(Math\.min\(this\.settings\.keep \|\| 30, 30\) - 1\) \* DAY/], [messenger, /\bHELD_MAX = 90 \* DAY\b/]);
+  says(/nach sechs Tagen, knapp unter der kürzesten Frist/); assert.equal(AWAY, 6 * 86400); says(/ersten sechs Byte ihrer Kennungen/, [sync, /\bSHORT = 6, ENTRY = SHORT \+ 1\b/]);
+  says(/bis 20 000 Byte passt direkt/, [sync, /\bINLINE = 20_000\b/]); says(/Nach 90 Tagen ohne Antwort/, [sync, /\bGIVE_UP = 90 \* DAY\b/]); says(/nur über Bluetooth gibt, sind beim Abgleich nicht dabei/, [messenger, /this\.isContact\(conv\) && !this\.nearOnly\(conv\)\)\),/]);
+  assert.match(text, /nach dem Abholen gelöscht/); assert.match(sync, /this\.#clean\(x\.pack\)/); assert.match(text, /steht das als Zeile im Chat\. Dein Gerät bildet sie selbst/); assert.match(messenger, /type !== 'love' && !this\.outbox/);
+  assert.doesNotMatch(text + tech, /\b(dein|deine[mns]?|Accanto-)\s?Kont(o|en)\b/i);
   assert.match(text, /Der Schlüssel eines Chats bleibt gleich/); assert.match(text, /kannst du in den Einstellungen ansehen und ändern/);
   assert.doesNotMatch(text + tech, /\bHerz/);
 });

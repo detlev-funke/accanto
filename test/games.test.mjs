@@ -1,4 +1,4 @@
-// Spielregeln: Tic-Tac-Toe, Dame, Schach, Schiffe versenken
+// Spielregeln: Tic-Tac-Toe, Vier gewinnt, Dame, Schach, Schiffe versenken
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { GAMES } from '../src/games/index.js';
 import { fromFen, index } from '../src/games/chess.js';
 import * as sea from '../src/games/ships.js';
 
-const { ttt, dame, chess, ships } = GAMES; // Pong ist in Echtzeit, siehe pong.test.mjs
+const { ttt, vier, dame, chess, ships } = GAMES; // Pong ist in Echtzeit, siehe pong.test.mjs
 const random = (seed = 7) => () => (seed = seed * 48271 % 2147483647) / 2147483647;
 const freeze = x => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(freeze); } return x; };
 /** Spielt abwechselnd; jeder Zug muss gelten, und kein Zustand darf sich nachträglich ändern. */
@@ -23,7 +23,7 @@ test('Alle: gleiche Form, Müll ergibt null, nur wer dran ist, darf', () => {
   for (const [id, game] of Object.entries(GAMES)) if (!game.live) {
     const s = game.start();
     assert.equal(game.id, id); assert.ok(game.title); assert.equal(s.turn, 0); assert.equal(s.over, null); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); assert.deepEqual(game.moves(s, 1), []);
-    if (id === 'ttt') assert.equal(game.play(s, 0, 4), null, 'Zahl statt String');
+    if (id === 'ttt' || id === 'vier') assert.equal(game.play(s, 0, 4), null, 'Zahl statt String');
     refuses(game, s);
   }
   assert.equal(chess.play(chess.start(), 1, 'e2e4'), null); assert.equal(chess.play(chess.start(), 0, 'e7e5'), null);
@@ -31,7 +31,7 @@ test('Alle: gleiche Form, Müll ergibt null, nur wer dran ist, darf', () => {
 
 test('Alle: Zufallspartien enden immer, moves und play sind sich einig', () => {
   const rnd = random();
-  for (const [game, rounds] of [[ttt, 200], [dame, 60], [chess, 12]]) for (let i = 0; i < rounds; i++) {
+  for (const [game, rounds] of [[ttt, 200], [vier, 120], [dame, 60], [chess, 12]]) for (let i = 0; i < rounds; i++) {
     let s = game.start(), n = 0;
     while (!s.over) {
       const list = game.moves(s, s.turn), before = s;
@@ -51,6 +51,57 @@ test('Tic-Tac-Toe: Reihe und Unentschieden', () => {
   assert.deepEqual(run(ttt, words('0 2 3 4 1 6')).line, [2, 4, 6]);
   const draw = run(ttt, words('0 1 2 4 3 5 7 6 8')); assert.deepEqual([draw.over.winner, draw.line], [null, null]);
   assert.equal(ttt.play(run(ttt, ['4']), 1, '4'), null, 'besetzt');
+});
+
+// --- Vier gewinnt ---
+/** Stellung aus sechs Zeilen von oben: x beginnt, o antwortet */
+const four = (rows, turn = 0) => ({ ...vier.start(), turn, board: words(rows).flatMap(r => [...r].map(c => ({ x: 0, o: 1 })[c] ?? null)) });
+const place = (column, height) => (6 - height) * 7 + column; // Spalte ab 0, Höhe ab 1
+/** Prüft unabhängig von der Spielregel, ob irgendwo vier gleiche in einer Linie liegen */
+const lines = [...Array(42).keys()].flatMap(i => [[1, 0], [0, 1], [1, 1], [-1, 1]].flatMap(([dx, dy]) => { const x = i % 7, y = Math.floor(i / 7); return x + 3 * dx > 6 || x + 3 * dx < 0 || y + 3 * dy > 5 ? [] : [[0, 1, 2, 3].map(k => i + k * (dy * 7 + dx))]; }));
+
+test('Vier gewinnt: Steine fallen und stapeln sich, volle Spalten sind zu', () => {
+  assert.equal(lines.length, 69);
+  const s = run(vier, words('3 3 3 0')); assert.deepEqual([s.board[place(3, 1)], s.board[place(3, 2)], s.board[place(3, 3)], s.board[place(0, 1)], s.last, s.turn], [0, 1, 0, 1, [place(0, 1)], 0]); assert.equal(s.board.filter(p => p !== null).length, 4);
+  const full = run(vier, words('2 2 2 2 2 2')); assert.equal(full.over, null); assert.deepEqual(vier.moves(full, 0), words('0 1 3 4 5 6'));
+  assert.equal(vier.play(full, 0, '2'), null, 'Spalte voll'); assert.equal(vier.play(full, 1, '3'), null, 'nicht dran');
+  for (const move of ['7', '-1', '3 ', '03', '3.0', 3, ['3'], { toString: () => '3' }, 'aufgeben']) assert.equal(vier.play(full, 0, move), null, String(move));
+});
+
+test('Vier gewinnt: jede der 69 Linien gewinnt, für beide und mit jedem Stein zuletzt', () => {
+  for (const line of lines) for (const player of [0, 1]) for (const last of line) {
+    // Darunter abwechselnd gefüllt, sodass sonst nichts zählt; über dem letzten Stein ist nichts
+    const board = Array(42).fill(null), top = Object.groupBy(line, i => i % 7);
+    if (Object.values(top).some(l => l.length > 1) && last !== Math.min(...line)) continue; // senkrecht fällt der oberste zuletzt
+    for (const i of line) { if (i !== last) board[i] = player; for (let j = i + 7; j < 42; j += 7) if (!line.includes(j)) board[j] = 2; }
+    const s = vier.play(freeze({ ...vier.start(), turn: player, board }), player, String(last % 7));
+    assert.deepEqual([s.over, s.line, s.last], [{ winner: player, reason: 'Vier in einer Reihe' }, line.toSorted((a, b) => a - b), [last]]); assert.deepEqual(vier.moves(s, 1 - player), []);
+  }
+});
+
+test('Vier gewinnt: gespielte Partien in alle Richtungen', () => {
+  assert.deepEqual(run(vier, words('0 0 1 1 2 2 3')).line, [35, 36, 37, 38], 'waagrecht');
+  assert.deepEqual(run(vier, words('0 1 0 1 0 1 0')).line, [14, 21, 28, 35], 'senkrecht');
+  assert.deepEqual(run(vier, words('0 1 1 2 2 3 2 3 3 6 3')).line, [place(3, 4), place(2, 3), place(1, 2), place(0, 1)], 'steigend');
+  assert.deepEqual(run(vier, words('6 5 5 4 4 3 4 3 3 0 3')).line, [place(3, 4), place(4, 3), place(5, 2), place(6, 1)], 'fallend');
+  const second = run(vier, words('6 0 6 1 5 2 5 3')); assert.deepEqual([second.over.winner, second.line], [1, [35, 36, 37, 38]]);
+  assert.equal(run(vier, words('4 0 5 0 6 1')).over, null, 'drei reichen nicht'); assert.equal(run(vier, words('4 0 5 0 6 1 1')).over, null, 'nicht um den Rand herum');
+  assert.deepEqual(run(vier, ['3'], four('....... ....... ....... ....... ....... xxx.xxx')).line, [35, 36, 37, 38, 39, 40, 41], 'sieben auf einmal');
+  assert.equal(run(vier, ['3'], four('....... ....... x...... ox..... oox.... xxx....')).line.length, 7, 'zwei Reihen zugleich');
+});
+
+test('Vier gewinnt: volles Brett', () => {
+  const rows = 'xxoo.xo ooxxoox xxooxxo ooxxoox xxooxxo ooxxoox', before = four(rows, 1), draw = run(vier, ['4'], before);
+  assert.ok(!lines.some(l => l.every(i => draw.board[i] === draw.board[l[0]]))); assert.deepEqual([draw.over, draw.line], [{ winner: null, reason: 'Unentschieden' }, null]); for (const p of [0, 1]) for (let c = 0; c < 7; c++) assert.equal(vier.play(draw, p, String(c)), null);
+  assert.equal(run(vier, ['0'], four('.xoxoxo xoxoxox xoxoxox xoxoxox oxoxoxo oxoxoxo')).over.reason, 'Vier in einer Reihe', 'der letzte Stein kann noch gewinnen');
+});
+
+test('Vier gewinnt: Zufallspartien, der Sieg stimmt mit einer zweiten Rechnung überein', () => {
+  const rnd = random(11);
+  for (let i = 0; i < 300; i++) for (let s = vier.start(); !s.over;) {
+    const list = vier.moves(s, s.turn), player = s.turn; s = vier.play(s, player, list[Math.floor(rnd() * list.length)]);
+    const won = [...new Set(lines.filter(l => l.every(j => s.board[j] === player)).flat())].sort((a, b) => a - b); assert.deepEqual(s.line ?? [], won); assert.equal(s.over?.winner ?? null, won.length ? player : null);
+  }
 });
 
 // --- Schach ---

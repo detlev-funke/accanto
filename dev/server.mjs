@@ -13,7 +13,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 
 export async function startServer({ port = 8787, requireAuth = false } = {}) {
   const events = new Map(), blobs = new Map(), clients = new Set();
-  const control = {}; // für Tests. reject: Relay lehnt alles ab; hang: Relay antwortet nicht
+  const control = { ahead: 0 }; // für Tests. reject: Relay lehnt alles ab; hang: Relay antwortet nicht; ahead: Uhr geht so viele Sekunden vor (für Ablaufdaten, NIP-40)
+  const expired = e => Number(e.tags.find(t => t[0] === 'expiration')?.[1] ?? Infinity) < Date.now() / 1000 + control.ahead;
 
   // --- Relay ---
   const matches = (f, e) => (!f.ids || f.ids.includes(e.id)) && (!f.kinds || f.kinds.includes(e.kind)) && (!f.authors || f.authors.includes(e.pubkey))
@@ -39,6 +40,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
       for (const c of clients) for (const [id, filters] of c.subs) if (filters.some(f => matches(f, e))) c.send(JSON.stringify(['EVENT', id, e]));
     } else if (type === 'REQ') {
       const [id, ...filters] = args;
+      for (const e of events.values()) if (expired(e)) events.delete(e.id);
       if (requireAuth && !client.authed && filters.some(f => f.kinds?.includes(1059))) return send('CLOSED', id, 'auth-required: bitte anmelden');
       client.subs.set(id, filters);
       const hits = new Set(filters.flatMap(f => [...events.values()].filter(e => matches(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, Math.min(f.limit ?? 500, 500))));

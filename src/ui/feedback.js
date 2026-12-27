@@ -82,7 +82,7 @@ export function render(root, _params, ctx) {
       h('div', { class: 'field' }, h('span', {}, t('Wo in der App?')), place, spot),
       ...cfg.more.map(f => area(f, false)),
       h('label', { class: 'check-row' }, send, h('span', { class: 'grow' }, t('Version und Gerät mitschicken'), h('span', { class: 'block muted small' }, env))),
-      ...own ? [] : [h('button', { type: 'button', class: 'btn primary wide', onclick: toProject }, icon('send'), t('Über Accanto schicken')), h('p', { class: 'muted small' }, t('Verschlüsselt an das Projekt, ohne weiteres Konto. Es sieht deinen Namen in Accanto und kann dir antworten.'))],
+      ...own ? [] : [h('button', { type: 'button', class: 'btn primary wide', onclick: toProject }, icon('send'), t('Über Accanto schicken')), h('p', { class: 'muted small' }, t('Verschlüsselt an das Projekt, ganz ohne Anmeldung. Es sieht deinen Namen in Accanto und kann dir antworten.'))],
       h('button', { type: 'button', class: 'btn wide', onclick: toGitHub }, icon('globe'), t('Auf GitHub melden')), h('p', { class: 'muted small' }, t('Öffentlich, dafür können andere mitreden und abstimmen. Du brauchst dort ein Konto und siehst alles noch einmal, bevor du es abschickst.')));
   }
   draw();
