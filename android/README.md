@@ -107,6 +107,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
 - [ ] Anruf bei ausgeschaltetem Bildschirm („Im Hintergrund erreichbar“ an): klingelt, Antippen öffnet den Anruf, Klingeln endet beim Auflegen drüben; ebenso auf lautlos
 - [ ] Im Anruf: Lautsprecher, Bluetooth- und Kabel-Kopfhörer im laufenden Gespräch an- und abstecken, kein Echo; danach spielt Musik wieder wie vorher
+- [ ] Gruppenanruf zu fünft: Wärme, Akku, Ton und Bild über WLAN und Mobilfunk
 - [ ] Anruf über Mobilfunk auf beiden Seiten, Wechsel zwischen WLAN und Mobilfunk mitten im Gespräch; App verlassen: Ton läuft weiter, Kamera geht aus und kommt wieder
 - [ ] „Als Text“ an einer kurzen und einer Aufnahme über zwei Minuten mit Pausen (Android 13 oder neuer): nichts fehlt, Zwischentext erscheint, Abbrechen wirkt sofort, das Mikrofonzeichen bleibt aus. Dasselbe im Flugmodus
 - [ ] „Als Text“ in einer Sprache ohne Sprachpaket: laden, danach geht es von selbst weiter. Mikrofonrecht ablehnen: Die App erklärt es. Unter Android 12 fehlt der Knopf

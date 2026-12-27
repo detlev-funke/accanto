@@ -1,5 +1,5 @@
 // Kleine Helfer für die Oberfläche. Texte landen immer als Textknoten im DOM, nie als HTML.
-import { capital, date, num, t, tn } from './lang.js';
+import { capital, date, list, num, t, tn } from './lang.js';
 
 /** h('button', {class: 'btn', onclick: fn}, 'Text', knoten, null) */
 export function h(tag, props = {}, ...children) {
@@ -130,7 +130,16 @@ export function gameStatus(m, g) {
 
 /** Was im Verlauf bei einem Anruf steht: { title, note, missed } */
 export function callText(msg, m) {
-  const { how = '', video, secs = 0 } = msg.call ?? {}, title = video ? t('Videoanruf') : t('Anruf'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
+  const { how = '', video, secs = 0, people } = msg.call ?? {}, title = video ? t('Videoanruf') : t('Anruf'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
+  if (m?.groupCreator(msg.conv)) {
+    const inside = m.phone.inside(msg.id), names = ids => list([...ids.filter(id => id !== m.me.pubkey).map(id => m.displayName(id).split(' ')[0]), ...(ids.includes(m.me.pubkey) ? [t('du')] : [])]), missed = !msg.mine && !people?.includes(m.me.pubkey) && how !== 'no' && how !== 'same';
+    if (live && now.state === 'call' && !inside.length) return { title, note: t('Es klingelt …') };
+    if (inside.length || (live && now.state !== 'ring')) return { title, live: true, note: `${t('Läuft gerade')} · ${names([...inside, ...(live && now.state !== 'ring' ? [m.me.pubkey] : [])])}` };
+    if (live) return { title, note: t('Es klingelt …') };
+    if (how === 'same') return { title, note: t('Ihr habt euch gleichzeitig angerufen') };
+    const note = people?.length > 1 ? [secs && fmtDuration(secs), names(people), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') : how === 'no' ? t('Abgelehnt') : msg.mine ? t('Keine Antwort') : '';
+    return missed ? { title: video ? t('Verpasster Videoanruf') : t('Verpasster Anruf'), note, missed: true } : { title, note };
+  }
   if (live) return { title, note: now.state === 'ring' || now.state === 'call' ? t('Es klingelt …') : t('Läuft gerade') };
   if (how === 'end') return { title, note: [fmtDuration(secs), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') };
   if (how === 'same') return { title, note: t('Ihr habt euch gleichzeitig angerufen') };

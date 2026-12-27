@@ -1225,7 +1225,6 @@ export default {
   'Finnisch': 'finés', 'Vietnamesisch': 'vietnamita', 'Chinesisch': 'chino', 'Japanisch': 'japonés', 'Koreanisch': 'coreano', 'Hindi': 'hindi', 'Plattdeutsch': 'bajo alemán', 'Esperanto': 'esperanto',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'En una llamada, el sonido y la imagen van directamente de dispositivo a dispositivo, cifrados de extremo a extremo. La otra persona y el servidor STUN, por defecto el de Cloudflare, ven tu dirección IP. Si la llamada pasa por un servidor TURN, la ve ese servidor. No se graba nada.',
   'Anrufe': 'Llamadas',
   'Anruf läuft': 'Llamada en curso',
   'Anruf': 'Llamada',
@@ -1294,4 +1293,14 @@ export default {
   'über TURN-Server': 'por servidor TURN',
   'direkt verbunden': 'conexión directa',
   'Bild {w} × {h}': 'Imagen {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'En una llamada, el sonido y la imagen van directamente de dispositivo a dispositivo, cifrados de extremo a extremo. Todas las personas con las que hablas y el servidor STUN, por defecto el de Cloudflare, ven tu dirección IP. Si la llamada pasa por un servidor TURN, la ve ese servidor. No se graba nada.',
+  'Beim Anruf dazukommen': 'Unirse a la llamada',
+  'Der Anruf ist voll.': 'La llamada está completa.',
+  'Niemand ist dazugekommen.': 'No se ha unido nadie.',
+  '{name} ist dabei': '{name} está en la llamada',
+  '{name} ist gegangen': '{name} ha salido',
+  'du': 'tú',
+  'Diesen Anruf gibt es nicht mehr.': 'Esta llamada ya no existe.',
 };

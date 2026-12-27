@@ -1221,7 +1221,6 @@ export default {
   'Deutsche Gebärdensprache': 'lingua dei segni tedesca',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Durante una chiamata, audio e video vanno direttamente da dispositivo a dispositivo, crittografati end-to-end. L’altra persona e il server STUN, di base quello di Cloudflare, vedono il tuo indirizzo IP. Se la chiamata passa da un server TURN, lo vede quel server. Non viene registrato nulla.',
   'Anrufe': 'Chiamate',
   'Anruf läuft': 'Chiamata in corso',
   'Anruf': 'Chiamata',
@@ -1290,4 +1289,14 @@ export default {
   'über TURN-Server': 'tramite server TURN',
   'direkt verbunden': 'connessione diretta',
   'Bild {w} × {h}': 'Video {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Durante una chiamata, audio e video vanno direttamente da dispositivo a dispositivo, crittografati end-to-end. Tutte le persone con cui parli e il server STUN, di base quello di Cloudflare, vedono il tuo indirizzo IP. Se la chiamata passa da un server TURN, lo vede quel server. Non viene registrato nulla.',
+  'Beim Anruf dazukommen': 'Unisciti alla chiamata',
+  'Der Anruf ist voll.': 'La chiamata è al completo.',
+  'Niemand ist dazugekommen.': 'Non si è unito nessuno.',
+  '{name} ist dabei': '{name} è in chiamata',
+  '{name} ist gegangen': '{name} non è più in chiamata',
+  'du': 'tu',
+  'Diesen Anruf gibt es nicht mehr.': 'Questa chiamata non c’è più.',
 };

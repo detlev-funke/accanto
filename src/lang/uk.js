@@ -1224,7 +1224,6 @@ export default {
   'Deutsche Gebärdensprache': 'німецька жестова мова',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Під час дзвінка звук і зображення йдуть напряму з пристрою на пристрій, із наскрізним шифруванням. Твою IP-адресу при цьому бачать інша людина та STUN-сервер, типово сервер Cloudflare. Якщо дзвінок іде через TURN-сервер, її бачить він. Нічого не записується.',
   'Anrufe': 'Дзвінки',
   'Anruf läuft': 'Триває дзвінок',
   'Anruf': 'Дзвінок',
@@ -1293,4 +1292,14 @@ export default {
   'über TURN-Server': 'через TURN-сервер',
   'direkt verbunden': 'пряме з’єднання',
   'Bild {w} × {h}': 'Зображення {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Під час дзвінка звук і зображення йдуть напряму з пристрою на пристрій, із наскрізним шифруванням. Твою IP-адресу при цьому бачать усі, з ким ти говориш, і STUN-сервер, типово сервер Cloudflare. Якщо дзвінок іде через TURN-сервер, її бачить він. Нічого не записується.',
+  'Beim Anruf dazukommen': 'Приєднатися до дзвінка',
+  'Der Anruf ist voll.': 'У дзвінку немає місця.',
+  'Niemand ist dazugekommen.': 'Ніхто не долучається.',
+  '{name} ist dabei': '{name} у дзвінку',
+  '{name} ist gegangen': '{name} вже не в дзвінку',
+  'du': 'ти',
+  'Diesen Anruf gibt es nicht mehr.': 'Цього дзвінка вже немає.',
 };

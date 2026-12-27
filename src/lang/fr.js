@@ -1228,7 +1228,6 @@ export default {
   '{n} B': '{n} o', '{n} KB': '{n} ko', '{n} MB': '{n} Mo',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Pendant un appel, le son et l’image vont directement d’un appareil à l’autre, chiffrés de bout en bout. L’autre personne et le serveur STUN, celui de Cloudflare par défaut, voient ton adresse IP. Si l’appel passe par un serveur TURN, c’est lui qui la voit. Rien n’est enregistré.',
   'Anrufe': 'Appels',
   'Anruf läuft': 'Appel en cours',
   'Anruf': 'Appel',
@@ -1297,4 +1296,14 @@ export default {
   'über TURN-Server': 'via le serveur TURN',
   'direkt verbunden': 'connexion directe',
   'Bild {w} × {h}': 'Image {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Pendant un appel, le son et l’image vont directement d’un appareil à l’autre, chiffrés de bout en bout. Les personnes avec qui tu parles et le serveur STUN, celui de Cloudflare par défaut, voient ton adresse IP. Si l’appel passe par un serveur TURN, c’est lui qui la voit. Rien n’est enregistré.',
+  'Beim Anruf dazukommen': 'Rejoindre l’appel',
+  'Der Anruf ist voll.': 'L’appel est complet.',
+  'Niemand ist dazugekommen.': 'Personne n’a rejoint l’appel.',
+  '{name} ist dabei': '{name} est là',
+  '{name} ist gegangen': '{name} n’est plus là',
+  'du': 'toi',
+  'Diesen Anruf gibt es nicht mehr.': 'Cet appel n’existe plus.',
 };

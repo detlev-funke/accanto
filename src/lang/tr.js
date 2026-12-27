@@ -1223,7 +1223,6 @@ export default {
   'Deutsche Gebärdensprache': 'Alman İşaret Dili',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Aramada ses ve görüntü doğrudan cihazdan cihaza, uçtan uca şifreli gider. Karşıdaki kişi ve STUN sunucusu, varsayılan olarak Cloudflare sunucusu, IP adresini görür. Arama bir TURN sunucusu üzerinden giderse adresi o görür. Hiçbir şey kaydedilmez.',
   'Anrufe': 'Aramalar',
   'Anruf läuft': 'Arama sürüyor',
   'Anruf': 'Arama',
@@ -1292,4 +1291,14 @@ export default {
   'über TURN-Server': 'TURN sunucusu üzerinden',
   'direkt verbunden': 'doğrudan bağlantı',
   'Bild {w} × {h}': 'Görüntü {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Aramada ses ve görüntü doğrudan cihazdan cihaza, uçtan uca şifreli gider. Konuştuğun herkes ve STUN sunucusu, varsayılan olarak Cloudflare sunucusu, IP adresini görür. Arama bir TURN sunucusu üzerinden giderse adresi o görür. Hiçbir şey kaydedilmez.',
+  'Beim Anruf dazukommen': 'Aramaya katıl',
+  'Der Anruf ist voll.': 'Arama dolu.',
+  'Niemand ist dazugekommen.': 'Kimse katılmadı.',
+  '{name} ist dabei': '{name} katıldı',
+  '{name} ist gegangen': '{name} ayrıldı',
+  'du': 'sen',
+  'Diesen Anruf gibt es nicht mehr.': 'Bu arama artık yok.',
 };

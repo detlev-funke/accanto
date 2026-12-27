@@ -1,7 +1,7 @@
 // Nachgebaute Telefone für test/call.test.mjs: eigene Uhr, ein verlustreicher Weg und Verbindungen, die sich wie RTCPeerConnection verhalten.
 import { Phone } from '../src/core/call.js';
 
-export const fakeTrack = kind => ({ kind, enabled: true, readyState: 'live', stop() { this.readyState = 'ended'; } });
+export const fakeTrack = kind => ({ kind, enabled: true, readyState: 'live', getSettings: () => ({ width: 1280, height: 720 }), stop() { this.readyState = 'ended'; } });
 const turns = async () => { for (let i = 0; i < 30; i++) await null; };
 let count = 0;
 
@@ -9,9 +9,9 @@ class FakePc {
   connectionState = 'new'; iceGatheringState = 'new'; signalingState = 'stable'; localDescription = null; remoteDescription = null;
   #cands = []; #remote = new Set(); #ufrag = ''; #trs = []; #print = `AA:${(++count).toString(16).padStart(2, '0')}`;
   constructor(net, config) { Object.assign(this, { net, config, no: count }); net.pcs.push(this); }
-  createDataChannel() { const line = { readyState: 'connecting', send: data => { if (line.readyState === 'open') this.net.later(() => this.peer?.line.onmessage?.({ data }), 15); } }; return this.line = line; }
+  createDataChannel() { const line = { readyState: 'connecting', send: data => { if (line.readyState === 'open' && this.connectionState === 'connected') this.net.later(() => this.peer?.line.onmessage?.({ data }), 15); } }; return this.line = line; }
   addTransceiver(x, { direction }) { const t = this.#transceiver(x.kind ?? x, direction); t.sender.track = x.kind ? x : null; this.#trs.push(t); return t; }
-  #transceiver(kind, direction) { return { direction, receiver: { track: { kind } }, sender: { track: null, replaceTrack: async track => { this.net.replaced++; this.#sender(kind).track = track; } } }; }
+  #transceiver(kind, direction) { return { direction, receiver: { track: { kind } }, sender: { track: null, p: { encodings: [{}] }, getParameters() { return structuredClone(this.p); }, async setParameters(p) { this.p = p; }, replaceTrack: async track => { this.net.replaced++; this.#sender(kind).track = track; } } }; }
   #sender(kind) { return this.#trs.find(t => t.receiver.track.kind === kind).sender; }
   getTransceivers() { return this.#trs; }
   get kinds() { return this.#trs; }
@@ -44,16 +44,17 @@ class FakePc {
 
 /** Uhr und Weg zwischen allen Geräten. drop(m), lag(von, an, m) und cut (keine Verbindung möglich) lassen sich setzen. */
 export class Net {
-  time = 1_800_000_000_000; pcs = []; notes = []; bills = []; offers = 0; replaced = 0; devices = []; drop = () => false; lag = () => 40; slowNotes = 0; cut = false; watch() {}
+  time = 1_800_000_000_000; pcs = []; notes = []; bills = []; offers = 0; replaced = 0; devices = []; drop = () => false; lag = () => 40; slowNotes = 0; cut = false; parted = () => false; group = []; watch() {}
   #jobs = []; #ids;
   constructor({ ids = [], late = 100 } = {}) { this.#ids = ids; this.lateBy = late; }
   later(fn, ms) { const job = { at: this.time + ms, fn, no: ++count }; this.#jobs.push(job); return () => { this.#jobs = this.#jobs.filter(j => j !== job); }; }
   device(who) {
-    const d = { who }, others = to => this.devices.filter(x => x.who === to && !x.gone && x !== d), post = (to, fn, m, ms = 0) => { for (const x of others(to)) this.later(() => fn(x), this.lag(who, to, m) + ms); };
+    // Gespräch „G“ ist die Gruppe, sonst heißt es wie die andere Person
+    const d = { who }, others = to => this.devices.filter(x => (to === 'G' ? this.group.includes(x.who) : x.who === to) && !x.gone && x !== d), seen = conv => conv === 'G' ? 'G' : who, post = (to, fn, m, ms = 0) => { for (const x of others(to)) this.later(() => fn(x), this.lag(who, x.who, m) + ms); };
     d.phone = new Phone({
-      now: () => this.time, later: (fn, ms) => this.later(() => { if (!d.gone) fn(); }, ms), rtc: config => new FakePc(this, config), servers: () => [{ urls: 'stun:test' }], change() {},
-      send: (conv, to, x) => { const m = { from: who, to, x: structuredClone(x), y: x.y }; this.watch(m); if (!d.gone && !this.drop(m)) post(to, o => o.phone.heard(who, who, m.x), m); },
-      invite: async (conv, x) => { const id = this.#ids.shift() ?? `anruf${++count}`, ts = Math.floor(this.time / 1000); post(conv, o => o.phone.invited({ id, conv: who, from: who, ts, ...x })); return id; },
+      now: () => this.time, later: (fn, ms) => this.later(() => { if (!d.gone) fn(); }, ms), many: conv => conv === 'G', rtc: config => Object.assign(new FakePc(this, config), { owner: d }), servers: () => [{ urls: 'stun:test' }], change() {},
+      send: (conv, to, x) => { const m = { from: who, to, x: structuredClone(x), y: x.y }; this.watch(m); if (!d.gone && !this.drop(m)) post(to, o => o.phone.heard(seen(conv), who, m.x, o.who === who), m); },
+      invite: async (conv, x) => { const id = this.#ids.shift() ?? `anruf${++count}`, ts = Math.floor(this.time / 1000); post(conv, o => o.who !== who && o.phone.invited({ id, conv: seen(conv), from: who, ts, ...x })); return id; },
       data: (id, x) => this.bills.push({ who, id, ...x }),
       note: async (id, x) => { this.notes.push({ who, id, x }); if (d.gone) return; for (const o of this.devices) if (o !== d) this.later(() => o.phone.noted(id, who, o.who === who, x), this.lag(who, o.who, { y: 'note' }) + this.slowNotes); },
     });
@@ -61,8 +62,10 @@ export class Net {
   }
   check() {
     if (this.cut) return;
-    for (const p of this.pcs) if (p.peer && p.peer.peer === p && p.fresh() && p.signalingState === 'stable' && p.peer.signalingState === 'stable' && p.knows(p.peer) && p.peer.knows(p)) this.later(() => { if (!this.cut) { p.become('connected'); p.peer.become('connected'); } }, 60);
+    for (const p of this.pcs) if (p.peer && p.peer.peer === p && p.fresh() && p.signalingState === 'stable' && p.peer.signalingState === 'stable' && p.knows(p.peer) && p.peer.knows(p) && !this.parted(p.owner, p.peer.owner)) this.later(() => { if (!this.cut) { p.become('connected'); p.peer.become('connected'); } }, 60);
   }
+  /** Ohne Abschied weg: Die anderen merken es nach fünf Sekunden an der Verbindung. */
+  crash(d) { d.gone = true; const mates = this.pcs.filter(p => p.owner === d).map(p => p.peer); this.later(() => mates.forEach(p => p?.become('disconnected')), 5000); }
   async run(ms) {
     const end = this.time + ms;
     for (;;) {

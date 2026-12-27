@@ -1221,7 +1221,6 @@ export default {
   'Deutsche Gebärdensprache': 'Duitse Gebarentaal',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Bij een gesprek gaan geluid en beeld rechtstreeks van apparaat naar apparaat, end-to-end versleuteld. De ander en de STUN-server, standaard die van Cloudflare, zien daarbij je IP-adres. Loopt het gesprek via een TURN-server, dan ziet die het. Er wordt niets opgenomen.',
   'Anrufe': 'Oproepen',
   'Anruf läuft': 'Gesprek bezig',
   'Anruf': 'Oproep',
@@ -1290,4 +1289,14 @@ export default {
   'über TURN-Server': 'via TURN-server',
   'direkt verbunden': 'directe verbinding',
   'Bild {w} × {h}': 'Beeld {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Bij een gesprek gaan geluid en beeld rechtstreeks van apparaat naar apparaat, end-to-end versleuteld. Iedereen met wie je praat en de STUN-server, standaard die van Cloudflare, zien daarbij je IP-adres. Loopt het gesprek via een TURN-server, dan ziet die het. Er wordt niets opgenomen.',
+  'Beim Anruf dazukommen': 'Meedoen met het gesprek',
+  'Der Anruf ist voll.': 'Het gesprek is vol.',
+  'Niemand ist dazugekommen.': 'Er deed niemand mee.',
+  '{name} ist dabei': '{name} doet mee',
+  '{name} ist gegangen': '{name} is weg',
+  'du': 'jij',
+  'Diesen Anruf gibt es nicht mehr.': 'Dit gesprek is er niet meer.',
 };

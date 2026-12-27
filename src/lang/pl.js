@@ -1224,7 +1224,6 @@ export default {
   'Deutsche Gebärdensprache': 'niemiecki język migowy',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Podczas połączenia dźwięk i obraz idą prosto z urządzenia na urządzenie, szyfrowane od końca do końca. Druga osoba i serwer STUN, domyślnie ten od Cloudflare, widzą przy tym twój adres IP. Jeśli połączenie idzie przez serwer TURN, widzi go ten serwer. Nic nie jest nagrywane.',
   'Anrufe': 'Połączenia',
   'Anruf läuft': 'Trwa połączenie',
   'Anruf': 'Połączenie',
@@ -1293,4 +1292,14 @@ export default {
   'über TURN-Server': 'przez serwer TURN',
   'direkt verbunden': 'połączenie bezpośrednie',
   'Bild {w} × {h}': 'Obraz {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'Podczas połączenia dźwięk i obraz idą prosto z urządzenia na urządzenie, szyfrowane od końca do końca. Wszystkie osoby, z którymi rozmawiasz, i serwer STUN, domyślnie ten od Cloudflare, widzą przy tym twój adres IP. Jeśli połączenie idzie przez serwer TURN, widzi go ten serwer. Nic nie jest nagrywane.',
+  'Beim Anruf dazukommen': 'Dołącz do połączenia',
+  'Der Anruf ist voll.': 'Brak wolnych miejsc w połączeniu.',
+  'Niemand ist dazugekommen.': 'Nikt nie dołącza.',
+  '{name} ist dabei': '{name} dołącza',
+  '{name} ist gegangen': '{name} kończy rozmowę',
+  'du': 'ty',
+  'Diesen Anruf gibt es nicht mehr.': 'Tego połączenia już nie ma.',
 };

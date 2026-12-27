@@ -27,16 +27,17 @@ export function startNotices(ctx, native, up) {
   });
   // Anrufe: Es klingelt, solange die Einladung gilt; danach bleibt höchstens „Verpasster Anruf“ stehen.
   let rings = '', told = new Set();
+  const room = conv => m.conversation(conv)?.name ?? name(conv);
   const missed = msg => {
     if (!msg?.unread || msg.gone || told.has(msg.id) || looking()) return;
     const { title, missed } = callText(msg, m);
     if (!missed) return;
-    told.add(msg.id); tell(msg.conv, name(msg.conv), title, title);
+    told.add(msg.id); tell(msg.conv, room(msg.conv), title, title);
   };
   const ring = async () => {
     const v = m.me && m.phone.view(), id = v?.state === 'ring' && !m.isMuted(v.conv) && m.settings.notes ? v.id : '';
     await up;
-    if (id && id !== rings && !looking()) { rings = id; log('Meldung', () => `Anruf ${cut(id)}`); native.ring(RINGING, name(v.conv), v.video ? t('Videoanruf') : t('Sprachanruf'), `chat/${v.conv}`).catch(() => {}); }
+    if (id && id !== rings && !looking()) { rings = id; log('Meldung', () => `Anruf ${cut(id)}`); native.ring(RINGING, room(v.conv), `${v.group ? `${name(v.from)}: ` : ''}${v.video ? t('Videoanruf') : t('Sprachanruf')}`, `chat/${v.conv}`).catch(() => {}); }
     else if (rings && (!id || looking())) { rings = ''; native.clear(RINGING).catch(() => {}); }
   };
   native.on('visible', ring);

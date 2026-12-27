@@ -1220,7 +1220,6 @@ export default {
   'Deutsche Gebärdensprache': 'German Sign Language',
 
   // --- Anrufe ---
-  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen die andere Person und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'During a call, sound and video go straight from device to device, end-to-end encrypted. The other person and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.',
   'Anrufe': 'Calls',
   'Anruf läuft': 'Call in progress',
   'Anruf': 'Call',
@@ -1289,4 +1288,14 @@ export default {
   'über TURN-Server': 'via TURN server',
   'direkt verbunden': 'direct connection',
   'Bild {w} × {h}': 'Video {w} × {h}',
+
+  // --- Anrufe: Gruppen ---
+  'Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.': 'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.',
+  'Beim Anruf dazukommen': 'Join the call',
+  'Der Anruf ist voll.': 'The call is full.',
+  'Niemand ist dazugekommen.': 'Nobody joined.',
+  '{name} ist dabei': '{name} joined',
+  '{name} ist gegangen': '{name} left',
+  'du': 'you',
+  'Diesen Anruf gibt es nicht mehr.': 'This call is no longer there.',
 };

@@ -358,6 +358,7 @@ export class Messenger extends EventTarget {
     if (table === 'self') { this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
     this.#emit(table); this.#emit('conversations');
+    if (table !== 'invites') this.#recheck();
     this.#reroute();
   }
   /** Bekanntschaften über Funk gehören nur auf dieses Gerät. */
@@ -982,7 +983,7 @@ export class Messenger extends EventTarget {
       const used = !mine && contact?.keys?.find(k => k.id === key);
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
-    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && !group && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
+    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
     if ([DELETE, REACTION, EDIT, MOVE, CALLED].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
     if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
@@ -1124,9 +1125,9 @@ export class Messenger extends EventTarget {
     let e;
     try { e = channel.open(wrap, route.secret); } catch { return; }
     const { group } = route, conv = this.#who(route.conv), from = this.#who(e.pubkey);
-    if (![TYPING, PLACE, SIGNAL].includes(e.kind) || from === this.me.pubkey || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
+    if (![TYPING, PLACE, SIGNAL].includes(e.kind) || (from === this.me.pubkey && !(group && e.kind === SIGNAL)) || !this.#small(conv) || Math.abs(e.created_at - nostr.now()) > 600) return;
     if (group ? tagValue(e.tags, 'g') !== conv || !this.#group(conv).members.some(m => m.pubkey === from) || this.contact(from)?.status === 'blocked' : from !== conv || this.#who(tagValue(e.tags, 'p')) !== this.me.pubkey) return;
-    if (e.kind === SIGNAL) return void (!group && this.phone.heard(conv, from, parse(e.content)));
+    if (e.kind === SIGNAL) { const x = group ? this.#aside(from, parse(e.content)) : parse(e.content); return void (x && this.phone.heard(conv, from, x, from === this.me.pubkey)); }
     if (e.kind === PLACE) return this.#finder?.receive(conv, from, parse(e.content));
     if (!this.settings.typing) return;
     if (e.content[0] !== '{') return this.#typer(conv, from, e.content === '1');
@@ -1151,13 +1152,27 @@ export class Messenger extends EventTarget {
     return this.#phone ??= new Phone({
       rtc: config => new this.rtc(config), change: () => { this.#emit('call'); if (!this.#phone?.busy) this.#emit('conversations'); },
       servers: () => { const { stun, turn } = this.settings; return [iceUrl(stun, 'stun') && { urls: stun }, iceUrl(turn?.url, 'turn') && { urls: turn.url, username: turn.name ?? '', credential: turn.pass ?? '' }].filter(Boolean); },
-      send: (conv, to, x) => { if (this.me && this.#small(conv)) this.#sendLive(conv, SIGNAL, JSON.stringify(x)); },
+      many: conv => !!this.#group(conv), room: id => { const message = this.message(id); if (message) this.#emit('message', { message, isNew: false }); this.#emit('call'); },
+      send: (conv, to, x) => { if (this.me && this.#small(conv)) this.#sendLive(conv, SIGNAL, JSON.stringify(to !== conv && this.#group(conv) ? this.#only(to, x) : x)); },
       invite: async (conv, x) => (await this.#post(conv, { kind: CALL, content: JSON.stringify(x), tags: [] })).id,
       data: (id, x) => this.#billed(id, x),
       note: async (id, x) => { const msg = await this.#msg(id); if (msg && !msg.gone && !msg.deleted) await this.#sendOp(msg, CALLED, JSON.stringify(x), [['e', id]]); },
     });
   }
   rtc = globalThis.RTCPeerConnection;
+  /** In der Gruppe lesen alle mit. Was an eine Person geht, ist deshalb noch einmal für sie verschlüsselt; für wen und zu welchem Anruf, steht mit unter der Signatur. */
+  #only(to, { c, s, t, n, y, ...rest }) { return { c, s, t, n, y, to, z: nostr.encrypt44(JSON.stringify(rest), nostr.conversationKey(this.#sk, to)) }; }
+  /** null: nicht für mich. Offen gelten nur Kommen und Gehen, alles andere muss für mich verschlüsselt sein. */
+  #aside(from, { c, s, t, n, y, to, z, j, e, a, v }) {
+    if (to === undefined) return ['in', 'bye'].includes(y) ? { c, s, n, y, j, e, a, v } : null;
+    if (to !== this.me.pubkey || typeof z !== 'string') return null;
+    try { return { ...parse(nostr.decrypt44(z, nostr.conversationKey(this.#sk, from))), c, s, t: String(t), n, y }; } catch { return null; }
+  }
+  /** Jemand wurde blockiert, entfernt oder ich bin gegangen: Dann endet auch, was gerade läuft. */
+  #recheck() {
+    const phone = this.#phone, now = new Set([...phone?.busy ? [phone.call.conv] : [], ...[...phone?.rooms.values() ?? []].map(r => r.conv)]);
+    for (const conv of now) { const g = this.#group(conv); phone.recheck(conv, who => who === null ? this.#small(conv) : !g || (g.members.some(m => m.pubkey === who) && this.contact(who)?.status !== 'blocked')); }
+  }
   /** Datenmenge eines Anrufs auf diesem Gerät, in Byte; kommt nur dazu. */
   async #billed(id, { up, down }) {
     const m = await this.#msg(id);
@@ -1165,19 +1180,33 @@ export class Messenger extends EventTarget {
     m.data = { up: Math.round((m.data?.up ?? 0) + up), down: Math.round((m.data?.down ?? 0) + down) };
     await this.#save(m); this.#emit('message', { message: m, isNew: false });
   }
-  /** Geht gerade ein Anruf? Nur mit Kontakten, die auch mich angenommen haben und zu denen es einen Weg gibt. */
-  /** Nur Kontakte, die mich angenommen haben und die gerade ein Weg erreicht; nicht das Projekt, das liest nur Rückmeldungen. */
-  canCall(conv) { return !!this.rtc && conv !== this.me.pubkey && ![conv, this.me.pubkey].includes(PROJECT.pubkey) && this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv)); }
+  /** Kontakte, die mich angenommen haben und die gerade ein Weg erreicht, und Gruppen, in denen ich bin; nicht das Projekt, das liest nur Rückmeldungen. */
+  canCall(conv) {
+    const g = this.#group(conv);
+    if (!this.rtc || conv === this.me.pubkey || [conv, this.me.pubkey].includes(PROJECT.pubkey)) return false;
+    return g ? this.#small(conv) && g.members.some(m => m.pubkey !== this.me.pubkey && this.contact(m.pubkey)?.status !== 'blocked') : this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv));
+  }
   async startCall(conv, media, video) {
     if (!this.canCall(conv)) { for (const t of Object.values(media)) t?.stop(); throw new Error('Anrufen geht nur mit Kontakten, die dich angenommen haben.'); }
-    await this.phone.start(conv, media, video);
+    try { await this.phone.start(conv, media, video); } catch (e) { for (const t of Object.values(media)) t?.stop(); throw e; }
+  }
+  /** Zu einem Gruppenanruf, der schon läuft */
+  async joinCall(id, media, video) {
+    const msg = this.message(id);
+    try { if (!this.canCall(msg?.conv)) throw new Error('Diesen Anruf gibt es nicht mehr.'); this.phone.join(id, msg.conv, media, video); } catch (e) { for (const t of Object.values(media)) t?.stop(); throw e; }
+    await this.markSeen(id);
   }
   async acceptCall(media) { const { id } = this.phone.call ?? {}; if (this.phone.accept(media)) await this.markSeen(id); else for (const t of Object.values(media)) t?.stop(); }
   #rings(msg, s) { if (!msg.call.how && this.rtc && this.#small(msg.conv) && ![msg.conv, this.me.pubkey].includes(PROJECT.pubkey)) this.phone.invited({ id: msg.id, conv: msg.conv, from: msg.from, ts: msg.ts, video: msg.call.video, s }); }
-  /** how: '' offen | on angenommen | end verbunden, secs lang | lost angenommen, nie verbunden | no | busy | none unbeantwortet | same im gleichzeitigen Anruf aufgegangen */
+  /** Was aus einem Anruf wurde. how: '' offen | on angenommen | end verbunden, secs lang | lost angenommen, nie verbunden | no | busy | none unbeantwortet | same im gleichzeitigen Anruf aufgegangen */
   #called(msg, ops) {
     const all = ops.map(o => ({ ...parse(o.content), from: o.from })), has = s => all.some(x => x.s === s), secs = Math.max(0, ...all.map(x => Number.isSafeInteger(x.secs) ? Math.min(x.secs, 7 * DAY) : 0)), ended = has('end');
     const met = has('on') || all.some(x => x.on === true);
+    if (this.#group(msg.conv)) { // people: wer dabei war; no heißt hier, dass ich abgelehnt habe
+      const joined = all.filter(x => x.s === 'on' || x.on === true), people = uniq([msg.from, ...joined.map(x => x.from)]);
+      const how = has('same') ? 'same' : !people.includes(this.me.pubkey) && all.some(x => x.s === 'no' && x.from === this.me.pubkey) ? 'no' : joined.length && people.length > 1 ? joined.some(x => x.s === 'on') ? 'on' : secs ? 'end' : 'lost' : all.some(x => x.s === 'end' && x.from === msg.from) ? 'none' : '';
+      return void (msg.call = { video: msg.call.video, how, secs, people: people.slice(0, 100) });
+    }
     msg.call = { video: msg.call.video, how: has('same') ? 'same' : secs || (ended && met) ? secs ? 'end' : 'lost' : met ? 'on' : has('no') ? 'no' : has('busy') ? 'busy' : ended ? 'none' : '', secs };
   }
 

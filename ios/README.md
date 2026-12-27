@@ -108,6 +108,7 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] nRF Connect: Werbung enthält nur die UUID; nach 15 min eine andere; was steht in den Diensten von iOS selbst?
 - [ ] App verlassen: Die Gegenseite sieht das Ende nach etwa 20 s; nach dem Zurückkehren verbinden sich beide wieder
 - [ ] „Im Hintergrund erreichbar“: wie lange hält die Verbindung wirklich, was kostet sie an Akku?
+- [ ] Gruppenanruf zu dritt und zu fünft: Bild, Ton, Wärme
 - [ ] Anruf iPhone/iPhone und iPhone/Android: Bild und Ton in beide Richtungen, Kamera wechseln, Kopfhörer; App verlassen und zurückkehren
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen: Verbindung kommt von selbst zurück
 - [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer; Ortungsdienste aus und nur ungefährer Standort werden erklärt
