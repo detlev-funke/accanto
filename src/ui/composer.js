@@ -46,7 +46,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   let drawerKind = null, panel;
   // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
-  const clipBtn = iconBtn('clip', t('Bild, Datei oder Spiel anhängen'), () => attach(), keep);
+  const clipBtn = iconBtn('clip', t('Bild, Datei, Spiel oder Standort anhängen'), () => attach(), keep);
   const emojiBtn = iconBtn('smile', t('Emojis'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
   const styleBtn = iconBtn('style', t('Stil dieser Nachricht'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
@@ -135,7 +135,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   // --- Anhänge ---
   const attach = () => menuSheet([{ icon: 'image', label: t('Bilder'), run: () => images.click() }, { icon: 'file', label: t('Datei'), run: () => files.click() },
     m.isContact(conv.id) && { icon: 'game', label: t('Spiel'), run: () => pickGame(m, conv.id, () => on.sent()) },
-    m.canFind(conv.id) && { icon: 'find', label: t('Zueinander finden'), run: () => ctx.go(`find/${conv.id}`) }], { title: t('Anhängen') });
+    m.canFind(conv.id) && { icon: 'find', label: t('Live-Standort'), run: () => ctx.go(`find/${conv.id}`) }], { title: t('Anhängen') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs) {

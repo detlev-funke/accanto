@@ -119,7 +119,7 @@ import WebKit
     case "radio.send":
       radio.send(try a.need("link"), Bytes(try a.data())) { switch $0 { case .success: r.ok(); case .failure(let e): r.fail(e) } }
     case "radio.close": radio.close(try a.need("link")); r.ok()
-    case "place.start": shell.place.start(rough: a.all["rough"] as? Bool ?? false) { switch $0 { case .success(let p): r.ok(["ok": p.ok, "blocked": p.blocked]); case .failure(let e): r.fail(e) } }
+    case "place.start": shell.place.start(rough: a.all["rough"] as? Bool ?? false, pace: a.all["pace"] as? Int ?? 0) { switch $0 { case .success(let p): r.ok(["ok": p.ok, "blocked": p.blocked]); case .failure(let e): r.fail(e) } }
     case "place.stop": shell.place.stop(); r.ok()
     case "speech.info":
       let langs = shell.dictation.info(try a.need("langs"))

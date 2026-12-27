@@ -1,4 +1,4 @@
-// Freunde finden: Orte sehen nur, die selbst mitmachen
+// Live-Standort: Orte sehen nur, die selbst teilen oder sichtbar zusehen
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../dev/server.mjs';
@@ -18,7 +18,7 @@ test('Entfernung und Richtung', () => {
 
 describe('Finden', { concurrency: 4 }, () => {
   test('Beide machen mit und sehen sich; Aufhören löscht den Ort sofort; nichts davon liegt auf dem Relay', async () => {
-    const s = await server(), [a, b, toB, fromA] = await pair(s); await a.startFind(toB, 60); a.setPlace(berlin); const [m] = await a.messages(toB); assert.equal(m.type, 'find'); const x = await got(b, m.id); assert.equal(x.until, m.until); assert.ok(x.unread); b.setPlace(near); assert.deepEqual(b.find(fromA), { on: false, until: 0, me: null, people: [] });
+    const s = await server(), [a, b, toB, fromA] = await pair(s); await a.startFind(toB, 60); a.setPlace(berlin); const [m] = await a.messages(toB); assert.equal(m.type, 'find'); const x = await got(b, m.id); assert.equal(x.until, m.until); assert.ok(x.unread); b.setPlace(near); assert.deepEqual(b.find(fromA), { on: false, watching: false, until: 0, pace: 0, me: null, people: [], watchers: [] });
     await b.startFind(fromA, 60); assert.equal((await b.messages(fromA)).length, 1, 'keine zweite Einladung'); b.setPlace(near); await until(() => placed(b, fromA, fromA), 'Ben sieht Anna'); b.setPlace(near); await pause(50); const before = s.events.size; await until(() => a.find(toB).people.length, 'Anna sieht, dass Ben dabei ist');
     a.stopFind(toB); await until(() => b.find(fromA).people[0].left, 'Anna ist weg'); assert.equal(b.find(fromA).people[0].lat, null); assert.equal(a.find(toB).on, false); assert.equal(s.events.size, before); assert.ok(![...s.events.values()].some(e => e.kind === 21059)); await done(s, a, b);
   });
@@ -27,6 +27,13 @@ describe('Finden', { concurrency: 4 }, () => {
     const s = await server(), [a, b, c, d] = await Promise.all(['Anna', 'Ben', 'Cem', 'Dana'].map(n => user(s, n))); for (const m of [b, c, d]) await connect(a, m); const [B, C, D] = [b, c, d].map(m => m.me.pubkey), A = a.me.pubkey, g = await a.createGroup([B, C, D], 'Fest'); await until(() => [b, c, d].every(m => m.conversation(g)), 'Gruppe'); for (const m of [b, c, d]) if (!m.conversation(g).accepted) await m.acceptConversation(g); await a.block(D);
     const sent = []; for (const m of [a, b]) m.addEventListener('change', () => {}); await a.startFind(g, 30); await b.startFind(g, 30); await d.startFind(g, 30); a.setPlace(berlin); b.setPlace(near); d.setPlace(near); await until(() => a.find(g).people.some(p => p.id === B) && b.find(g).people.some(p => p.id === A), 'sehen sich'); await pause(5500); a.setPlace(berlin); b.setPlace(near); await until(() => placed(a, g, B) && placed(b, g, A), 'Orte'); assert.ok(Math.abs(placed(a, g, B).distance - 100) < 1);
     assert.equal(a.find(g).people.some(p => p.id === D), false); assert.equal(placed(d, g, A), undefined, 'Blockierte sehen meinen Ort nicht'); assert.deepEqual(c.find(g).people, []); assert.deepEqual(sent, []); await done(s, a, b, c, d);
+  });
+
+  test('Einseitig: Ben sieht nur zu. Anna sieht das, und mit ihrem Ende ist auch die Einladung vorbei', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s); await a.startFind(toB, 60); a.setPlace(berlin); const [m] = await a.messages(toB); await got(b, m.id);
+    b.watchFind(fromA); await until(() => placed(b, fromA, fromA), 'Ben sieht Anna'); assert.deepEqual(b.finding(), []); await until(() => a.find(toB).watchers.includes(toB), 'Anna sieht, dass Ben zusieht'); assert.deepEqual(a.find(toB).people, []); assert.equal((await b.messages(fromA)).length, 1);
+    await a.setPace(5); assert.equal(a.settings.livePace, 5); await a.setPace(7); assert.equal(a.settings.livePace, 5); await until(() => b.find(fromA).people[0].pace === 5, 'neuer Takt');
+    await a.endFind(toB); await until(() => !b.openFind(fromA) && b.find(fromA).people[0].left, 'vorbei'); assert.ok(b.message(m.id).until <= Date.now() / 1000 + 1); await a.startFind(toB, 15); assert.equal((await a.messages(toB)).length, 2, 'neue Einladung'); await done(s, a, b);
   });
 
   test('Nur über Funk, dazu die Wärme; ohne Ort bleibt man trotzdem sichtbar; mit der Zeit ist Schluss', async () => {

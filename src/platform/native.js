@@ -50,8 +50,8 @@ function createRadio() {
 function createPlace() {
   const place = {
     onfix: null, onheading: null, // ({lat, lon, acc, at}), (Grad)
-    /** rough: Der ungefähre Ort genügt. */
-    start: (rough = false) => call('place.start', { rough }), stop: () => call('place.stop'),
+    /** rough: Der ungefähre Ort genügt. pace: in diesem Takt (Sekunden) auch weiter, wenn die App nicht zu sehen ist; 0 = dann nicht */
+    start: (rough = false, pace = 0) => call('place.start', { rough, pace }), stop: () => call('place.stop'),
   };
   on('place', ({ lat, lon, acc, at }) => place.onfix?.({ lat, lon, acc, at }));
   on('heading', ({ deg }) => place.onheading?.(deg));

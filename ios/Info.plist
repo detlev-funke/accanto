@@ -15,7 +15,7 @@
 
   <!-- Bestehende Bluetooth-Verbindungen dürfen die App im Hintergrund wecken; genutzt nur mit „Im Hintergrund erreichbar“ -->
   <key>UIBackgroundModes</key>
-  <array><string>bluetooth-central</string><string>bluetooth-peripheral</string></array>
+  <array><string>bluetooth-central</string><string>bluetooth-peripheral</string><string>location</string></array>
 
   <!-- Die Texte stehen in de.lproj und en.lproj; diese hier gelten, falls keiner davon passt -->
   <key>NSBluetoothAlwaysUsageDescription</key><string>Accanto findet deine Kontakte in der Nähe und schickt Nachrichten direkt von Handy zu Handy.</string>
@@ -23,7 +23,7 @@
   <key>NSMicrophoneUsageDescription</key><string>Das Mikrofon braucht Accanto nur, während du eine Sprachnachricht aufnimmst oder telefonierst.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Damit schreibt dein iPhone Sprachnachrichten als Text auf. Das geschieht auf dem Gerät.</string>
   <key>NSPhotoLibraryUsageDescription</key><string>Accanto legt empfangene Bilder in deine Fotos und zeigt sie von dort. „Eingeschränkter Zugriff“ genügt.</string>
-  <key>NSLocationWhenInUseUsageDescription</key><string>Dein Standort hilft Freunden, dich auf Events zu finden, und zeigt grob, wie weit ihr voneinander entfernt seid, wenn du ihn teilst. Nur solange Accanto offen ist.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Du siehst dich und deine Freunde auf der Karte, wenn du deinen Standort teilst, oder ihr seht grob, wie weit ihr voneinander entfernt seid.</string>
   <key>NSLocationTemporaryUsageDescriptionDictionary</key>
   <dict><key>Freunde</key><string>Mit dem ungefähren Standort lässt sich im Gedränge niemand finden.</string></dict>
 

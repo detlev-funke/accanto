@@ -25,6 +25,8 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <!-- Ein Anruf läuft weiter, während man kurz etwas anderes ansieht -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <!-- Der Live-Standort läuft weiter, während das Handy in der Tasche steckt -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
   <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 

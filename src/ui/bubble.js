@@ -14,7 +14,7 @@ import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 
-const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Zueinander finden')], call: ['phone', tk('Anruf')] };
+const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Live-Standort')], call: ['phone', tk('Anruf')] };
 /** Kurzfassung für Zitat und Antwortleiste. */
 export function summary(msg) {
   if (!msg) return h('span', {}, t('Nachricht nicht verfügbar'));

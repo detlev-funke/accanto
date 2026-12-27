@@ -19,6 +19,7 @@ export function h(tag, props = {}, ...children) {
 const ICONS = {
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7', checks: 'M1.5 12.5L6 17l9.5-10M11 16l1 1 10-10.5',
   find: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
+  compass: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z', map: 'M4 6.5l5.3-2 5.4 2 5.3-2v13l-5.3 2-5.4-2-5.3 2zM9.3 4.5v13M14.7 6.5v13', minus: 'M5 12h14',
   near: 'M7 8l10 8-5 4.5v-17L17 8 7 16',
   game: 'M8 8h8a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.3 2L14.5 15h-5l-1.2 1.5a3 3 0 0 1-5.3-2V13a5 5 0 0 1 5-5zM8.5 10.5v3M7 12h3M15.5 11.5h.01M17.5 13h.01',
   send: 'M5 12l15-7-5 15-3.5-6.5L5 12z', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',
@@ -182,7 +183,7 @@ export function preview(msg, m, n = 1) {
   if (msg.deleted) return t('Nachricht gelöscht');
   if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Spiel')}`; }
   if (msg.type === 'love') return `⭐ ${t('Brennt jetzt für {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
-  if (msg.type === 'find') return `📍 ${t('Zueinander finden')}`;
+  if (msg.type === 'find') return `📍 ${t('Live-Standort')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
   return { image: `📷 ${n > 1 ? tn(n, '{n} Bild', '{n} Bilder') : t('Bild')}`, audio: `🎤 ${t('Sprachnachricht')}`, file: `📎 ${msg.file?.name || t('Datei')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
 }

@@ -21,7 +21,7 @@ import android.view.Display;
 import java.util.List;
 import org.accanto.link.Track;
 
-/** Standort und Blickrichtung, nur solange die Seite sie will und die App zu sehen ist. Ohne Play-Dienste. Alles auf dem Haupt-Thread. */
+/** Standort und Blickrichtung, nur solange die Seite sie will. Ist die App nicht zu sehen, geht es nur mit Takt und Dienst weiter (Live-Standort). Ohne Play-Dienste. Alles auf dem Haupt-Thread. */
 @SuppressLint("MissingPermission") // geprüft in permitted(); entzogene Rechte fängt resume() ab
 final class Place implements LocationListener, SensorEventListener {
   static final String[] RIGHTS = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
@@ -36,6 +36,7 @@ final class Place implements LocationListener, SensorEventListener {
   private final SensorManager sensors;
   private Track track = new Track();
   private boolean wanted, visible, running, rough;
+  private int pace; // Sekunden, 0 = nur bei sichtbarer App
   private float declination; // Missweisung am Ort: magnetisch → geografisch Nord
 
   Place(Context context, Events events) {
@@ -47,15 +48,16 @@ final class Place implements LocationListener, SensorEventListener {
   boolean permitted() { for (String r : RIGHTS) if (context.checkSelfPermission(r) == PackageManager.PERMISSION_GRANTED) return true; return false; }
   boolean on() { return places != null && places.isLocationEnabled(); }
 
-  /** Fehlt das Recht oder ist der Standort aus, geht es los, sobald die App danach wieder zu sehen ist. */
-  /** Dazu reicht bei rough das Funknetz, ohne GPS und Kompass. */
-  void start(boolean rough) { wanted = true; this.rough = rough; again(); }
-  void again() { pause(); resume(); }
-  void stop() { wanted = false; pause(); }
-  void visible(boolean on) { visible = on; if (on) resume(); else pause(); }
+  /** Fehlt das Recht oder ist der Standort aus, geht es los, sobald die App danach wieder zu sehen ist. Bei rough reicht das Funknetz, ohne GPS und Kompass. */
+  void start(boolean rough, int pace) { wanted = true; this.rough = rough; this.pace = rough ? 0 : Math.max(0, Math.min(pace, 3600)); again(); }
+  void again() { pause(); resume(); share(); }
+  void stop() { wanted = false; pause(); share(); }
+  void visible(boolean on) { visible = on; pause(); resume(); if (on) share(); }
+  /** Den Dienst mit Standort erlaubt Android nur anzufangen, solange die App zu sehen ist. */
+  private void share() { boolean on = wanted && pace > 0 && permitted(); if (!on || visible) BackgroundService.sharing(context, on); }
 
   private void resume() {
-    if (!wanted || !visible || running || places == null || !permitted()) return;
+    if (!wanted || (!visible && (pace == 0 || !BackgroundService.isSharing())) || running || places == null || !permitted()) return;
     running = true; track = new Track();
     try {
       List<String> all = places.getAllProviders();
@@ -65,10 +67,10 @@ final class Place implements LocationListener, SensorEventListener {
         if (p.equals(LocationManager.GPS_PROVIDER) && context.checkSelfPermission(RIGHTS[0]) != PackageManager.PERMISSION_GRANTED) continue;
         Location known = rough ? places.getLastKnownLocation(p) : null;
         if (known != null) { onLocationChanged(known); if (!running) return; }
-        places.requestLocationUpdates(p, 2_000, 0, this, Looper.getMainLooper());
+        places.requestLocationUpdates(p, visible ? 2_000 : Math.max(2_000, pace * 1_000L), 0, this, Looper.getMainLooper());
       }
     } catch (SecurityException | IllegalArgumentException e) { Log.w("Accanto", "Standort abgelehnt: " + e.getClass().getSimpleName()); }
-    Sensor s = sensors == null || rough ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+    Sensor s = sensors == null || rough || !visible ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
     if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
   }
   private void pause() {

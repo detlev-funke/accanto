@@ -71,6 +71,7 @@ final class Notes {
   static Notification background(Context c) {
     manager(c);
     if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Anruf läuft")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
+    if (BackgroundService.isSharing()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "sharing", "Du teilst deinen Standort")).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
     Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
         .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stopp"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
         .setCategory(Notification.CATEGORY_SERVICE);

@@ -64,6 +64,7 @@ test('Vorhaltezeit und Abgleich stehen auf beiden Seiten gleich', () => {
   says(/nach sechs Tagen, knapp unter der kürzesten Frist/); assert.equal(AWAY, 6 * 86400); says(/ersten sechs Byte ihrer Kennungen/, [sync, /\bSHORT = 6, ENTRY = SHORT \+ 1\b/]);
   says(/bis 20 000 Byte passt direkt/, [sync, /\bINLINE = 20_000\b/]); says(/Nach 90 Tagen ohne Antwort/, [sync, /\bGIVE_UP = 90 \* DAY\b/]); says(/nur über Bluetooth gibt, sind beim Abgleich nicht dabei/, [messenger, /this\.isContact\(conv\) && !this\.nearOnly\(conv\)\)\),/]);
   assert.match(text, /nach dem Abholen gelöscht/); assert.match(sync, /this\.#clean\(x\.pack\)/); assert.match(text, /steht das als Zeile im Chat\. Dein Gerät bildet sie selbst/); assert.match(messenger, /type !== 'love' && !this\.outbox/);
+  assert.match(text, /Er geht verschlüsselt an die Leute in diesem Chat, bis die Zeit um ist oder du aufhörst/); says(/für jede Person einzeln verschlüsselt/, [messenger, /seal: \(pubkey, text\) => nostr\.encrypt44/]); says(/lädt dafür nur grobe Felder von OpenFreeMap/, [read('src/core/tiles.js'), /max = 14/]); says(/Relays reichen sie nur weiter und heben sie nicht auf/, [messenger, /send: \(conv, x\) => this\.#sendLive\(conv, PLACE/]);
   says(/besteht aus 32 zufälligen Byte/, [messenger, /const group = \{ nonce, key: bytesToHex\(randomBytes\(32\)\)/]); says(/höchstens 100 Mitglieder\. Sind es mehr als 20/, [messenger, /\bMAX_MEMBERS = 100\b/], [messenger, /\bSMALL = 20\b/]);
   says(/löscht Accanto ihren Schlüssel auf deinen Geräten/, [messenger, /#change\('groups', id, \{ status: 'gone', key: '', members: \[\]/]); says(/bekommt ihn einzeln, in einem verschlüsselten Umschlag im Einzelchat/, [messenger, /for \(const p of peers\) await this\.#dispatch\(p, \{ kind: GROUP,/]);
   assert.doesNotMatch(text + tech, /\b(dein|deine[mns]?|Accanto-)\s?Kont(o|en)\b/i);
@@ -82,7 +83,8 @@ test('Was auf dem Gerät verschlossen ist und wer das Protokoll bekommt', () => 
 
 test('Kein Tracking: Ins Netz gehen nur Relays, Datei-Server und eigene Dateien', () => {
   const net = all.filter(f => /\bfetch\(|new WebSocket|XMLHttpRequest\(|sendBeacon|EventSource|HttpURLConnection|URLSession|SSLSocketFactory/.test(read(f)));
-  assert.deepEqual(net.sort(), ['android/java/org/accanto/link/Ear.java', 'src/core/blossom.js', 'src/core/relay.js', 'src/ui/emoji-picker.js']); // Ear hört an denselben Relays mit, emoji-picker lädt src/data
+  assert.deepEqual(net.sort(), ['android/java/org/accanto/link/Ear.java', 'src/core/blossom.js', 'src/core/relay.js', 'src/ui/emoji-picker.js', 'src/ui/map-tiles.js']); // Ear hört an denselben Relays mit, emoji-picker lädt src/data
+  const map = read('src/ui/map-tiles.js'); assert.match(text, /Die Karte kommt von OpenFreeMap/); assert.match(map, /tiles\.openfreemap\.org/); assert.match(map, /credentials: 'omit'/); assert.match(map, /referrerPolicy: 'no-referrer'/);
   assert.match(read('android/AndroidManifest.xml'), /MetricsOptOut" android:value="true"/);
   assert.deepEqual(all.filter(f => /firebase|com\.google\.android\.gms|registerForRemoteNotifications/i.test(read(f))), []); // kein Push-Dienst
 });

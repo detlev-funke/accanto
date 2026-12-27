@@ -10,13 +10,13 @@ function turned(e) {
 }
 
 export const place = {
-  /** onfix({lat, lon, acc}), onheading(Grad), onblocked(aus): kein Zugriff auf den Standort; aus: Er ist am ganzen Gerät ausgeschaltet */
-  async start({ onfix: tell, onheading, onblocked }) {
+  /** onfix({lat, lon, acc}), onheading(Grad), onblocked(aus): kein Zugriff auf den Standort; aus: Er ist am ganzen Gerät ausgeschaltet. pace: Takt in Sekunden, wenn die native App nicht zu sehen ist */
+  async start({ onfix: tell, onheading, onblocked, pace = 15 }) {
     onHeading = onheading; tracking = true;
     const onfix = fix => { waiting.forEach(fn => fn(fix)); tell(fix); };
     if (native?.place) {
       Object.assign(native.place, { onfix, onheading });
-      const { ok, off } = await native.place.start().catch(e => { if (e.code === 'off') return { off: true }; throw e; });
+      const { ok, off } = await native.place.start(false, pace).catch(e => { if (e.code === 'off') return { off: true }; throw e; });
       if (!ok) onblocked(!!off);
       return;
     }
@@ -35,6 +35,7 @@ export const place = {
     document.addEventListener('visibilitychange', retry); again = stop;
     locate();
   },
+  pace(seconds) { if (tracking) native?.place?.start(false, seconds).catch(() => {}); },
   stop() {
     onHeading = null; tracking = false;
     if (native?.place) { native.place.stop().catch(() => {}); return; }

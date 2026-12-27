@@ -111,4 +111,4 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] Gruppenanruf zu dritt und zu fünft: Bild, Ton, Wärme
 - [ ] Anruf iPhone/iPhone und iPhone/Android: Bild und Ton in beide Richtungen, Kamera wechseln, Kopfhörer; App verlassen und zurückkehren
 - [ ] Bluetooth aus und an, 50 m weggehen und wiederkommen: Verbindung kommt von selbst zurück
-- [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer; Ortungsdienste aus und nur ungefährer Standort werden erklärt
+- [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, auch quer; mit gesperrtem iPhone in der Tasche geht es im Takt weiter, iOS zeigt den blauen Hinweis, und er verschwindet nach „Nicht mehr teilen“; Ortungsdienste aus und nur ungefährer Standort werden erklärt

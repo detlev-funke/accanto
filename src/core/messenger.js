@@ -6,7 +6,7 @@ import * as backup from './backup.js';
 import * as blossom from './blossom.js';
 import * as channel from './channel.js';
 import { iceUrl, Phone } from './call.js';
-import { Finder, cleanUntil } from './find.js';
+import { Finder, PACES, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
 import { distance, isPlace, region } from './geo.js';
 import { Near } from './near.js';
@@ -34,7 +34,7 @@ export const DEFAULTS = {
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // für Anrufe; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', fireMinutes: 120, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
@@ -578,7 +578,7 @@ export class Messenger extends EventTarget {
   #waiting() { return [...this.outbox.values()].some(e => !this.#stays(e.conv)); }
   /** Warum die Seite gerade nicht schlafen darf, sonst '' */
   waking() {
-    return !this.me || this.stopped ? 'kein Konto' : this.#phone?.busy ? 'Anruf' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Zueinander finden' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
+    return !this.me || this.stopped ? 'kein Konto' : this.#phone?.busy ? 'Anruf' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Live-Standort' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
       : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.#sweeping ? 'Ablage wird gelöscht' : this.sync?.busy ? 'Geräte gleichen sich ab' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
   }
   /**
@@ -1481,17 +1481,25 @@ export class Messenger extends EventTarget {
     msg.call = { video: msg.call.video, how: has('same') ? 'same' : secs || (ended && met) ? secs ? 'end' : 'lost' : met ? 'on' : has('no') ? 'no' : has('busy') ? 'busy' : ended ? 'none' : '', secs };
   }
 
-  // --- Freunde finden (find.js): Die Einladung ist eine Nachricht, die Orte sind flüchtig ---
-  /** { on, until, me, people: [{ id, here, lat, lon, acc, at, distance, bearing, heat }] } */
-  find(conv) { return this.#finder?.view(conv) ?? { on: false, until: 0, me: null, people: [] }; }
+  // --- Live-Standort (find.js): Die Einladung ist eine Nachricht, die Orte sind flüchtig ---
+  /** { on, watching, until, pace, me, people: [{ id, here, left, pace, lat, lon, acc, at, distance, bearing, heat }], watchers: [id] } */
+  find(conv) { return this.#finder?.view(conv) ?? { on: false, watching: false, until: 0, pace: 0, me: null, people: [], watchers: [] }; }
   /** Gespräche, in denen ich gerade meinen Ort teile */
   finding() { return this.#finder?.active() ?? []; }
-  /** Teilt meinen Ort für minutes mit allen, die auch mitmachen. Lädt ein, wenn hier noch keine Einladung läuft. */
+  /** Teilt meinen Ort für minutes mit allen im Gespräch, die auch teilen oder zusehen. Lädt ein, wenn hier noch keine Einladung läuft. */
   async startFind(conv, minutes) {
-    if (!this.canFind(conv)) throw new Error('Finden könnt ihr euch mit Kontakten und in Gruppen bis 20 Leuten');
+    if (!this.canFind(conv)) throw new Error('Den Live-Standort kannst du mit Kontakten und in Gruppen bis 20 Leuten teilen');
     const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now, now);
+    this.#locator().start(conv, until, this.settings.livePace);
+    if (!this.openFind(conv)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
+  }
+  /** Zusehen, solange hier jemand eingeladen hat. Die anderen sehen, dass ich zusehe. */
+  watchFind(conv) { const open = this.canFind(conv) && this.openFind(conv); if (open) this.#locator().watch(conv, open.until); }
+  unwatchFind(conv) { this.#finder?.unwatch(conv); }
+  async setPace(pace) { if (!PACES.includes(pace)) return; await this.setSettings({ livePace: pace }); for (const conv of this.finding()) this.#finder.pace(conv, pace); }
+  #locator() {
     const sk = this.#sk, keys = new Map(), key = pubkey => keys.get(pubkey) ?? keys.set(pubkey, nostr.conversationKey(sk, pubkey)).get(pubkey);
-    this.#finder ??= new Finder({
+    return this.#finder ??= new Finder({
       me: this.me.pubkey, onchange: conv => this.#emit('find', { conv }),
       seal: (pubkey, text) => nostr.encrypt44(text, key(pubkey)), open: (pubkey, text) => nostr.decrypt44(text, key(pubkey)), noise: text => nostr.encrypt44(text, randomBytes(32)),
       slots: conv => this.#channel(conv)?.peers.length ?? 0,
@@ -1499,13 +1507,17 @@ export class Messenger extends EventTarget {
       allowed: conv => !this.#small(conv) ? [] : (this.#group(conv)?.members.map(m => m.pubkey) ?? [conv]).filter(p => p !== this.me.pubkey && this.contact(p)?.status !== 'blocked'),
       heat: pubkey => { const all = (this.near?.peers() ?? []).filter(l => l.conv === pubkey).map(l => warmth(this.near.signal(l.id))).filter(x => x !== null); return all.length ? Math.max(...all) : null; },
     });
-    this.#finder.start(conv, until);
-    if (!this.openFind(conv)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
   }
   canFind(conv) { return conv !== this.me.pubkey && this.#small(conv) && !this.nearOnly(conv); }
   /** Die laufende Einladung oder undefined */
   openFind(conv) { return this.#list(conv).filter(m => m.type === 'find' && !m.deleted && !m.gone && m.until > nostr.now() + 60).sort((a, b) => b.until - a.until)[0]; }
   stopFind(conv) { this.#finder?.stop(conv); }
+  /** Aufhören per Knopf: Teilt sonst niemand mehr, ist auch meine Einladung vorbei. */
+  async endFind(conv) {
+    const alone = !this.find(conv).people.some(p => p.here), open = this.openFind(conv);
+    this.stopFind(conv);
+    if (alone && open?.mine) await this.#sendOp(open, EDIT, JSON.stringify({ until: nostr.now() }), [['e', open.id]]);
+  }
   /** Mein Ort { lat, lon, acc } oder null; gilt für alle Gespräche, in denen ich teile. */
   // --- Entfernung: Mein grober Ort (geo.js, region) geht nur an Kontakte, bei denen ich es eingeschaltet habe, und nur von diesem Gerät ---
   sharesArea(pubkey) { return this.isContact(pubkey) && !!this.contact(pubkey)._area; }
@@ -1707,6 +1719,7 @@ export class Messenger extends EventTarget {
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
     const edit = ops.filter(o => o.kind === EDIT && o.from === msg.from && msg.kind === 'text').sort(byTime).at(-1);
     if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, links: extractLinks(edit.content), editedAt: edit.ts });
+    if (msg.type === 'find') { const end = ops.filter(o => o.kind === EDIT && o.from === msg.from).sort(byTime).at(-1), until = Number(parse(end?.content ?? '{}').until); if (until > 0) msg.until = Math.min(msg.until, until); }
     if (msg.call) this.#called(msg, ops.filter(o => o.kind === CALLED));
     for (const o of ops) if (o.kind === RECEIPT) this.#receipt(msg, o);
     msg.reactions = {};

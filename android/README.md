@@ -28,7 +28,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |
 | `Central`, `Host`, `Pipe` | Wege: GATT anwählend, GATT annehmend, L2CAP |
 | `Keyboard` | GIFs und Bilder aus der Tastatur an die Seite geben (Ereignis `{t:'content', mime, data}`) |
-| `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung, nur solange die App zu sehen ist |
+| `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung; bei verstecktem Accanto nur während des Live-Standorts |
 | `Talk` | Während eines Anrufs: Ton über Kopfhörer oder Lautsprecher, Bildschirm an |
 | `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
@@ -36,8 +36,9 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
 `notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
-**Standort:** `place.start {}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
+**Standort:** `place.start {rough, pace}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
 `{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
+Mit `pace` (Sekunden) geht es in diesem Takt auch bei verstecktem Accanto weiter: Dann läuft der Hintergrunddienst mit dem Typ Standort und eigener Daueranzeige. Ohne `pace` ruht die Ortung, sobald die App nicht zu sehen ist.
 
 **Anrufe:** Alles Wesentliche macht die WebView (WebRTC). `ring {tag, title, text, path}` meldet auf dem Kanal „Anrufe“ mit dem Rufton des Handys, bis `notify.clear {tag}` kommt, höchstens 50 s; Lautlos und „Bitte nicht stören“ gelten dort von selbst.
 `quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
@@ -103,7 +104,8 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Lagerfeuer mit drei und mehr Handys: alle sehen sich, Akku nach einer Stunde vergleichen, Bild ruckelt nicht
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
-- [ ] „Zueinander finden“ draußen: Entfernung und Richtung stimmen, auch quer gehalten; bei verstecktem Accanto verschwindet das Standortzeichen des Systems
+- [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, im Kompass auch quer gehalten
+- [ ] Live-Standort mit dem Handy in der Tasche (Bildschirm aus, 20 Minuten gehen): Das andere Handy sieht den Weg im eingestellten Takt; „Du teilst deinen Standort“ steht in den Benachrichtigungen und verschwindet samt Standortzeichen nach „Nicht mehr teilen“ und nach Ablauf der Zeit; ebenso mit „Im Hintergrund erreichbar“ aus und an
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort
 - [ ] Anruf bei ausgeschaltetem Bildschirm („Im Hintergrund erreichbar“ an): klingelt, Antippen öffnet den Anruf, Klingeln endet beim Auflegen drüben; ebenso auf lautlos
 - [ ] Im Anruf: Lautsprecher, Bluetooth- und Kabel-Kopfhörer im laufenden Gespräch an- und abstecken, kein Echo; danach spielt Musik wieder wie vorher

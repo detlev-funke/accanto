@@ -134,7 +134,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "radio.connect": radio.connect(radioId(a), as("link", r)); break;
       case "radio.send": radio.send(a.getInt("link"), data(a), r); break;
       case "radio.close": radio.close(a.getInt("link"), () -> r.ok(null)); break;
-      case "place.start": ui(r, () -> shell.startPlace(a.optBoolean("rough"), r)); break;
+      case "place.start": ui(r, () -> shell.startPlace(a.optBoolean("rough"), a.optInt("pace"), r)); break;
       case "place.stop": ui(r, () -> { shell.place.stop(); r.ok(null); }); break;
       case "speech.info": { List<String> langs = strings(a.getJSONArray("langs")); ui(r, () -> shell.speech.info(langs, r)); break; }
       case "speech.load": { String lang = a.getString("lang"); ui(r, () -> shell.speech.load(lang, r)); break; }

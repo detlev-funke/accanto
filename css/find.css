@@ -1,16 +1,26 @@
-/* Freunde finden */
+/* Live-Standort: Karte oder Kompass, darunter die Leute und die Knöpfe */
 .find { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.find-sign { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
-.find-sign .icon { width: 36px; height: 36px; }
-.find-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .find-times .btn { padding: 0 6px; }
+.find-stage { position: relative; flex: 1 1 46%; min-height: 200px; display: grid; overflow: hidden; } .find-stage > * { min-width: 0; min-height: 0; }
+.find-stage.round { flex: none; min-height: 0; }
+.find-map { position: relative; display: grid; } .find-map > :first-child { min-width: 0; min-height: 0; }
+.find-zoom { position: absolute; right: 12px; top: 12px; z-index: 3; display: grid; border-radius: 16px; background: var(--surface); box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.find-all { position: absolute; left: 50%; top: 14px; z-index: 3; transform: translateX(-50%); min-height: 44px; border-radius: 22px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } .find-all[hidden] { display: none; }
+.find-side { flex: 0 1 auto; max-height: 60%; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); background: var(--bg); } .find-side > .scroll { flex: none; overflow: visible; }
+.find-side > .footer { border-top: 0; padding-top: 4px; } .find-list, .find-note { max-width: 600px; margin-inline: auto; } .find-note { padding: 12px 20px 4px; } .find-note[hidden] { display: none; }
+.find-pace > p + p, .find-pace > * + p { margin-top: 4px; }
+.find-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); gap: 6px; margin-top: 6px; } .find-times .btn { padding: 0 6px; min-height: 48px; white-space: nowrap; } .find-times .chip { justify-content: center; min-height: 44px; padding: 0 6px; border-radius: 14px; }
+.find-times .chip[aria-checked=true] { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); font-weight: 600; }
+.find-preview { display: grid; } .find-shot { display: grid; height: 150px; margin: -2px -4px 4px; border-radius: 14px; overflow: hidden; cursor: pointer; }
 /* Kreis mit mir in der Mitte; --x und --y laufen von -1 bis 1 */
-.find-field { position: relative; width: min(100%, 380px, 52vh); aspect-ratio: 1; margin: 12px auto; border-radius: 50%; background: radial-gradient(circle, var(--brand-soft), transparent 70%); --r: 42%; }
+.find-empty { flex: 1; min-height: 120px; display: grid; place-items: center; } .find-empty[hidden], .find-stage[hidden] { display: none; }
+.find-sign { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); } .find-sign .icon { width: 46px; height: 46px; }
+.find-field { position: relative; width: min(100%, 380px, 42vh); aspect-ratio: 1; margin: 12px auto; border-radius: 50%; background: radial-gradient(circle, var(--brand-soft), transparent 70%); --r: 42%; }
 .find-ring { position: absolute; inset: 8%; border: 1.5px solid var(--line); border-radius: 50%; } .find-ring.half { inset: 29%; }
 .find-ring b { position: absolute; bottom: -.75em; left: 50%; transform: translateX(-50%); padding: 0 6px; font-size: .75rem; font-weight: 500; color: var(--muted); background: var(--bg); border-radius: 8px; white-space: nowrap; }
-.find-dot, .find-north, .find-me { position: absolute; left: calc(50% + var(--x, 0) * var(--r)); top: calc(50% + var(--y, 0) * var(--r)); transform: translate(-50%, -50%); }
-.find-dot { transition: left .25s linear, top .25s linear; border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); } .find-dot.stale { opacity: .5; }
+.find-field .find-dot, .find-north, .find-field .find-me { position: absolute; left: calc(50% + var(--x, 0) * var(--r)); top: calc(50% + var(--y, 0) * var(--r)); transform: translate(-50%, -50%); }
+.find-dot { border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); } .find-field .find-dot { transition: left .25s linear, top .25s linear; } .find-dot.stale { opacity: .5; }
 .find-north { display: grid; place-items: center; width: 24px; height: 24px; font: 700 .8rem var(--display); color: var(--brand); background: var(--bg); border-radius: 50%; }
-.find-me { width: 18px; height: 18px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--brand); }
-.find-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.find-me { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--brand); }
+.find-list { list-style: none; margin-block: 4px 0; padding: 0; }
 .find-card:disabled { opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .find-dot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .find-field .find-dot { transition: none; } }

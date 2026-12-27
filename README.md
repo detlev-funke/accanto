@@ -10,7 +10,7 @@ Video- und Sprachanrufe mit Kontakten und in Gruppen bis fünf Personen, direkt 
 Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe zu zweit · To-dos und Tagebuch ·
 auf Wunsch mehrere Geräte mit einem Schlüssel (Kontakte, Gruppen, To-dos, Tagebuch und Notizen gleichen sich verschlüsselt ab).
 
-**Freunde finden:** Auf einem Fest seht ihr für begrenzte Zeit Richtung und Entfernung zueinander, nur wer selbst mitmacht und ohne Landkarte. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.
+**Live-Standort:** Teile für eine begrenzte Zeit, wo du bist. Der Chat sieht dich live auf der Karte oder im Kompass, in dem Takt, den du einstellst. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.
 **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
 
 **In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und Menschen in der Nähe finden: Mach dich auf dem Startbildschirm für eine Weile sichtbar, dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am Lagerfeuer.
