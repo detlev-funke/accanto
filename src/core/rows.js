@@ -64,5 +64,5 @@ export function merge(a, b) {
 // --- Nachrichten in der Datenbank (nur auf diesem Gerät): Schlüssel, unter denen sie sich wiederfinden, ohne alle zu lesen ---
 /** Gespräch und Geheimnisse. Entfernte liegen für sich. */
 export const wayOf = ({ conv, via, gone }) => [conv, ...(via ?? []), ...(gone ? ['-'] : [])].join(' ');
-/** 'wach': gehört nach dem Start ganz in den Arbeitsspeicher, auch wenn sie alt ist; 'bild': empfangen, noch nicht in der Galerie */
-export const marksOf = (m, awake) => [...(awake ? ['wach'] : []), ...(m.type === 'image' && !m.mine && !m.saved && !m.deleted && !m.gone ? ['bild'] : [])];
+/** 'wach': gehört nach dem Start ganz in den Arbeitsspeicher, auch wenn sie alt ist; 'bild': noch nicht in der Galerie, empfangen oder von einem meiner anderen Geräte */
+export const marksOf = (m, awake) => [...(awake ? ['wach'] : []), ...(m.type === 'image' && !(m.mine && m.status) && !m.saved && !m.deleted && !m.gone ? ['bild'] : [])];

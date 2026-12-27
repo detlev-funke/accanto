@@ -17,7 +17,7 @@ export function openViewer(ctx, messages, index = 0) {
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
   // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
   const save = h('button', { class: 'icon-btn', 'aria-label': t('In der Galerie sichern'), title: t('In der Galerie sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
-  const showSave = () => { save.hidden = messages[index].mine || inGallery(ctx, messages[index]); };
+  const showSave = () => { const msg = messages[index]; save.hidden = msg.mine || inGallery(ctx, messages[index]); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Bildansicht') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Schließen'), () => el.close()), h('div', { class: 'title' }, title, when),
       save),

@@ -1168,7 +1168,7 @@ export class Messenger extends EventTarget {
     }
     if (!msg.mine || (msg.got?.[from] ?? 0) >= level) return false;
     msg.got = { ...msg.got, [from]: level };
-    if (!this.#group(msg.conv)) msg.status = 'sent'; // angekommen ist angekommen
+    if (!this.#group(msg.conv) && msg.status) msg.status = 'sent'; // angekommen ist angekommen
     return true;
   }
 
@@ -1673,7 +1673,7 @@ export class Messenger extends EventTarget {
       return false;
     }
     const { way, marks, ...msg } = row;
-    if (msg.mine) msg.status = 'sent';
+    msg.status = null; // nicht von diesem Gerät verschickt
     if (msg.ts > nostr.now() - 14 * DAY) { delete msg.moved; msg.saved = null; } // Neueres kommt auch hier in die Galerie, Älteres lädt erst beim Ansehen
     this.#insert(msg);
     await this.#save(msg);
