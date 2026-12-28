@@ -25,3 +25,25 @@ test('Alle Skripte sind gültiges JavaScript', async () => {
   const bad = await Promise.all([...files('src/', /\.js$/), 'sw.js'].map(f => new Promise(r => execFile(process.execPath, ['--check', fileURLToPath(new URL(f, root))], e => r(e && f)))));
   assert.deepEqual(bad.filter(Boolean), []);
 });
+
+test('Nach langer Pause gilt die neue Fassung sofort, sonst ab dem nächsten Öffnen; ohne Netz geht die alte auf', async () => {
+  const boxes = new Map(), on = {}, base = 'https://a.example/accanto/'; let web = 'eins', net = true, slow = 0, asked = 0, clock = Date.now();
+  const key = r => typeof r === 'string' ? r : r.url;
+  const box = () => { const m = new Map(); return { m, match: async k => m.get(key(k))?.clone(), put: async (k, v) => { m.set(key(k), v); } }; };
+  const caches = { keys: async () => [...boxes.keys()], open: async n => boxes.get(n) ?? boxes.set(n, box()).get(n), delete: async n => boxes.delete(n) };
+  class Now extends Date { static now() { return clock; } }
+  const self = { location: `${base}sw.js`, addEventListener: (t, f) => { on[t] = f; }, skipWaiting: async () => {}, clients: { matchAll: async () => [] } };
+  const get = async () => { asked++; if (slow) await new Promise(r => setTimeout(r, slow)); if (!net) throw new TypeError('ohne Netz'); return new Response(web); };
+  new Function('self', 'caches', 'fetch', 'Date', 'setTimeout', read('sw.js'))(self, caches, get, Now, (f, ms) => setTimeout(f, ms / 50));
+  let n = 0, work = [];
+  const open = async () => { let out; work = []; on.fetch({ request: { url: `${base}#/add/x`, method: 'GET', mode: 'navigate' }, resultingClientId: `f${n++}`, respondWith: p => { out = p; }, waitUntil: p => work.push(p) }); return (await out).text(); };
+  const later = async (hours, text) => { await Promise.all(work); clock += hours * 3600_000; web = text ?? web; };
+  on.install({ waitUntil: p => work.push(p) }); await later(1, 'zwei');
+  assert.equal(await open(), 'eins', 'kurz weg: sofort auf'); await later(1);
+  assert.equal(await open(), 'zwei', 'beim nächsten Öffnen'); await later(5); assert.equal(await open(), 'zwei'); await later(5, 'drei');
+  assert.equal(await open(), 'zwei', 'die Prüfung vorhin zählt, auch ohne Neues'); await later(80, 'vier');
+  assert.equal(await open(), 'vier', 'lange weg: gleich die neue'); await later(80, 'fünf'); net = false;
+  assert.equal(await open(), 'vier', 'ohne Netz'); await later(1); net = true; slow = 400;
+  assert.equal(await open(), 'vier', 'langsames Netz: nach fünf Sekunden die alte'); await later(1); slow = 0; assert.equal(await open(), 'fünf');
+  assert.ok(asked > listed.length * 6); assert.ok(boxes.size <= 2);
+});

@@ -1,5 +1,6 @@
 // App-Hülle offline verfügbar machen. Ein Fenster bekommt immer alle Dateien aus EINER vollständigen Fassung.
 // Bei jedem Öffnen wird im Hintergrund nach einer neuen gesucht; sie gilt ab dem nächsten Öffnen.
+// War jemand länger nicht da, wartet das Öffnen kurz darauf: Eine alte Fassung versteht womöglich den Einladungslink nicht, über den gerade jemand kommt.
 // Nachrichten und Dateien anderer (Blossom) gehen hier nie durch: Behandelt wird nur, was in FILES steht.
 
 // Neue Datei in der App? Hier eintragen – test/sw.test.mjs prüft die Liste. „./“ ist index.html.
@@ -34,6 +35,9 @@ const base = new URL('./', self.location).href;
 const known = new Set(FILES.map(f => new URL(f, base).href));
 const PREFIX = 'accanto-', READY = 'https://accanto.invalid/vollstaendig';
 const pinned = new Map(); // Fenster → Fassung
+const STALE = 6 * 3600_000, PATIENCE = 5000;
+/** Wann stand zuletzt fest, dass diese Fassung die neueste ist? */
+const checked = async name => Number(await (await (await caches.open(name)).match(READY))?.text()) || 0;
 
 /** Vollständige Fassungen, neueste zuerst. */
 async function versions() {
@@ -44,7 +48,7 @@ async function versions() {
 
 /** Lädt alle Dateien in einen neuen Cache; er zählt erst, wenn alles da ist und sich etwas geändert hat. */
 async function update() {
-  const [current] = await versions(), name = `${PREFIX}${Date.now()}`;
+  const [current] = await versions(), started = Date.now(), name = `${PREFIX}${started}`, ready = () => new Response(String(started));
   const cache = await caches.open(name), old = current && await caches.open(current);
   try {
     const changed = await Promise.all([...known].map(async url => {
@@ -55,8 +59,8 @@ async function update() {
       const x = new Uint8Array(a), y = b && new Uint8Array(b);
       return !y || x.length !== y.length || x.some((v, i) => v !== y[i]);
     }));
-    if (!changed.some(Boolean)) return await caches.delete(name);
-    await cache.put(READY, new Response('ja'));
+    if (!changed.some(Boolean)) { await caches.delete(name); return await old.put(READY, ready()); }
+    await cache.put(READY, ready());
   } catch (e) { await caches.delete(name); throw e; }
   const open = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(c => c.id));
   for (const id of pinned.keys()) if (!open.has(id)) pinned.delete(id);
@@ -87,12 +91,14 @@ self.addEventListener('fetch', e => {
   url.hash = url.search = '';
   const page = request.mode === 'navigate' && (url.href === base || url.href === `${base}index.html`), key = page ? base : url.href;
   if (request.method !== 'GET' || !known.has(key)) return;
-  e.respondWith(answer(key, page ? e.resultingClientId : e.clientId, page));
-  if (page) e.waitUntil(updateOnce().catch(() => {})); // offline: beim nächsten Mal
+  const fresh = page && updateOnce().catch(() => {}); // offline: beim nächsten Mal
+  e.respondWith(answer(key, page ? e.resultingClientId : e.clientId, fresh));
+  if (page) e.waitUntil(fresh);
 });
 
-async function answer(key, client, page) {
-  if (page || !pinned.has(client)) pinned.set(client, (await versions())[0]);
+async function answer(key, client, fresh) {
+  if (fresh) { const [now] = await versions(); if (now && Date.now() - await checked(now) > STALE) await Promise.race([fresh, new Promise(r => setTimeout(r, PATIENCE))]); }
+  if (fresh || !pinned.has(client)) pinned.set(client, (await versions())[0]);
   const name = pinned.get(client);
   return name && await (await caches.open(name)).match(key) || fetch(key);
 }

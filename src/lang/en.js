@@ -2021,4 +2021,8 @@ export default {
   'An {n} Tagen': { one: 'On {n} day', other: 'On {n} days' },
   '{n}-mal': { one: '{n} time', other: '{n} times' },
   '{n} Einträge zur Gesundheit': { one: '{n} health entry', other: '{n} health entries' },
+  'Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:': 'Accanto also works on a computer and on other phones, without installing anything. Open this address there:',
+  'Öffnen': 'Open',
+  'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'The link contains nothing about you. To carry on there as yourself, you need your secret key or a backup. You’ll find both in the settings, along with “Multiple devices” to keep everything in sync.',
+  'Accanto im Browser': 'Accanto in the browser',
 };

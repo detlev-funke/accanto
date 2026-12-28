@@ -276,7 +276,8 @@ Fertige Bausteine: `richtext.js` (`richText`, `highlight`, `snippet`), `files.js
 Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://localhost:8787, Daten nur im RAM), `npm test`.
 
 `sw.js` hält immer eine vollständige Fassung der App vor und sucht bei jedem Öffnen im Hintergrund nach einer neuen; sie gilt ab dem
-nächsten Öffnen. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
+nächsten Öffnen. Liegt die letzte Prüfung über sechs Stunden zurück, wartet das Öffnen bis zu fünf Sekunden auf die neue: Wer nach langer
+Pause über einen Einladungslink kommt, bekäme sonst eine Fassung, die ihn nicht versteht. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
 
 ### Benachrichtigungen, Stummschalten, Gesprächseinstiege
 - `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.

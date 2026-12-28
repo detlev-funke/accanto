@@ -2025,4 +2025,8 @@ export default {
   'An {n} Tagen': { one: '{n} dzień', few: '{n} dni', many: '{n} dni', other: '{n} dnia' },
   '{n}-mal': { one: '{n} raz', few: '{n} razy', many: '{n} razy', other: '{n} raza' },
   '{n} Einträge zur Gesundheit': { one: '{n} wpis o zdrowiu', few: '{n} wpisy o zdrowiu', many: '{n} wpisów o zdrowiu', other: '{n} wpisu o zdrowiu' },
+  'Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:': 'Accanto działa też na komputerze i na innych telefonach, bez instalacji. Otwórz tam ten adres:',
+  'Öffnen': 'Otwórz',
+  'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'Link nie zawiera nic o tobie. Aby pisać tam dalej jako ty, potrzebujesz swojego tajnego klucza albo kopii zapasowej. Jedno i drugie znajdziesz w ustawieniach, tak samo „Kilka urządzeń”, żeby wszystko się synchronizowało.',
+  'Accanto im Browser': 'Accanto w przeglądarce',
 };

@@ -1,5 +1,5 @@
 // „Über Accanto“ und Datenschutz. Jede Aussage hier ist am Code belegt; Fundstellen stehen in docs/ARCHITEKTUR.md unter „Datenschutzseite“.
-import { h, icon, sheet, toast } from './dom.js';
+import { copyText, h, icon, sheet, toast } from './dom.js';
 import { date, t } from './lang.js';
 import { dataMap } from './data-map.js';
 import { logo, page, section, topBar } from './parts.js';
@@ -20,6 +20,15 @@ function shareLog(native) {
     h('p', {}, t('Inhalte, Namen und Schlüssel stehen nicht darin. Du suchst aus, wer sie bekommt.')), go), { title: t('Protokoll teilen') });
 }
 
+/** Adresse der Webversion, zum Öffnen am selben Gerät oder zum Mitnehmen an ein anderes */
+function webSheet({ platform: { home, native, share } }) {
+  const away = share && (() => share(home).catch(e => { if (e.name !== 'AbortError') toast(t('Teilen hat nicht geklappt')); }));
+  sheet(h('div', { class: 'stack' }, h('p', {}, t('Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:')), h('p', { class: 'address' }, home),
+    h('div', { class: 'actions' }, native && h('a', { class: 'btn primary', href: home, target: '_blank', rel: 'noopener noreferrer' }, icon('globe'), t('Öffnen')),
+      away && h('button', { type: 'button', class: 'btn', onclick: away }, icon('share'), t('Teilen')), h('button', { type: 'button', class: 'btn', onclick: () => copyText(home, t('Link kopiert')) }, icon('copy'), t('Link kopieren'))),
+    h('p', { class: 'muted small' }, t('Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.'))), { title: t('Accanto im Browser') });
+}
+
 export function render(root, _params, ctx) {
   const { native } = ctx.platform;
   root.append(topBar(ctx, t('Über Accanto')), page(
@@ -30,6 +39,7 @@ export function render(root, _params, ctx) {
     h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('Neuigkeiten')), icon('next')),
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
+      h('button', { type: 'button', class: 'row', onclick: () => webSheet(ctx) }, icon('globe'), h('span', { class: 'grow' }, t('Accanto im Browser')), icon('next')),
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next')),
       h('a', { class: 'row', href: '#/tech' }, icon('sliders'), h('span', { class: 'grow' }, t('Technikdetails')), icon('next'))),

@@ -2024,4 +2024,8 @@ export default {
   'An {n} Tagen': { one: '{n} gün', other: '{n} gün' },
   '{n}-mal': { one: '{n} kez', other: '{n} kez' },
   '{n} Einträge zur Gesundheit': { one: '{n} sağlık kaydı', other: '{n} sağlık kaydı' },
+  'Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:': 'Accanto bilgisayarda ve başka telefonlarda da çalışır, kurulum gerekmez. Orada bu adresi aç:',
+  'Öffnen': 'Aç',
+  'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'Bağlantı seninle ilgili hiçbir şey içermez. Orada kendi kimliğinle devam etmek için gizli anahtarın ya da bir yedek gerekir. İkisini de ayarlarda bulursun, her şeyin eşitlenmesi için “Birden fazla cihaz” da orada.',
+  'Accanto im Browser': 'Tarayıcıda Accanto',
 };

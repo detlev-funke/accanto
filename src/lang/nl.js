@@ -2022,4 +2022,8 @@ export default {
   'An {n} Tagen': { one: 'Op {n} dag', other: 'Op {n} dagen' },
   '{n}-mal': { one: '{n} keer', other: '{n} keer' },
   '{n} Einträge zur Gesundheit': { one: '{n} item over gezondheid', other: '{n} items over gezondheid' },
+  'Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:': 'Accanto werkt ook op de computer en op andere telefoons, zonder installatie. Open daar dit adres:',
+  'Öffnen': 'Openen',
+  'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'De link bevat niets van jou. Om daar als jezelf verder te schrijven, heb je je geheime sleutel of een back-up nodig. Beide vind je in de instellingen, net als “Meerdere apparaten”, zodat alles gelijk blijft.',
+  'Accanto im Browser': 'Accanto in de browser',
 };

@@ -197,12 +197,17 @@ final class Shell {
   void external(Uri u) {
     String scheme = String.valueOf(u.getScheme()).toLowerCase(Locale.ROOT), link = link(u);
     if (link != null) go(link);
+    else if (ours(u) && start(browser(u))) return;
     else if (List.of("http", "https", "mailto").contains(scheme)) start(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE));
     else if ("tel".equals(scheme)) start(new Intent(Intent.ACTION_DIAL, u));
   }
+  static boolean ours(Uri u) { return "https".equals(u.getScheme()) && "detlev-funke.github.io".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/accanto/"); }
   /** Teil hinter # eines Links auf die öffentliche Web-App, sonst null. */
-  static String link(Uri u) {
-    return "https".equals(u.getScheme()) && "detlev-funke.github.io".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/accanto/") ? u.getEncodedFragment() : null;
+  static String link(Uri u) { return ours(u) ? u.getEncodedFragment() : null; }
+  /** Die Web-App selbst. Diese Links nimmt auch Accanto an; der Wähler lässt nur zu, was jede Adresse öffnen kann. */
+  private static Intent browser(Uri u) {
+    Intent i = new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE);
+    i.setSelector(new Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)); return i;
   }
   boolean start(Intent i) {
     if (window == null) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

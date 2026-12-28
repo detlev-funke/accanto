@@ -2026,4 +2026,8 @@ export default {
   'An {n} Tagen': { one: '{n} día', other: '{n} días' },
   '{n}-mal': { one: '{n} vez', other: '{n} veces' },
   '{n} Einträge zur Gesundheit': { one: '{n} entrada de salud', other: '{n} entradas de salud' },
+  'Accanto läuft auch am Computer und auf anderen Handys, ohne Installation. Öffne dort diese Adresse:': 'Accanto también funciona en el ordenador y en otros móviles, sin instalar nada. Abre allí esta dirección:',
+  'Öffnen': 'Abrir',
+  'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'El enlace no contiene nada tuyo. Para seguir escribiendo allí con tu identidad, necesitas tu clave secreta o una copia de seguridad. Ambas están en los ajustes, igual que «Varios dispositivos», para que todo se sincronice.',
+  'Accanto im Browser': 'Accanto en el navegador',
 };
