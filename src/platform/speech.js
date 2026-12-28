@@ -1,7 +1,9 @@
 // Sprachnachrichten in Text, nur mit einer Erkennung, die auf dem Gerät selbst läuft. Nie über einen Dienst im Netz: Geht es hier nicht, liefert info() null.
 // In den Apps macht es die Hülle (Speech.java, Speech.swift), im Browser die Web Speech API mit processLocally.
 import { toBase64 } from '../core/bytes.js';
+import { log } from '../core/trace.js';
 import { native } from './native.js';
+import { hearAll } from './pieces.js';
 
 const RATE = 16000, STEP = 2 * RATE; // Die Hülle bekommt zwei Sekunden auf einmal und bestätigt erst, wenn sie Platz für mehr hat
 const fail = code => Object.assign(new Error(code), { code });
@@ -32,7 +34,7 @@ export function pcm16(samples) {
  */
 export async function run(samples, lang, { onText, onProgress, signal }) {
   signal.throwIfAborted();
-  const text = (await (native ? inShell : inBrowser)(samples, lang, { onText, onProgress, signal })).replace(/\s+/g, ' ').trim();
+  const text = (await (native ? native.staysAwake ? inParts : inShell : inBrowser)(samples, lang, { onText, onProgress, signal })).replace(/\s+/g, ' ').trim();
   if (!text) throw fail('nothing');
   return text;
 }
@@ -49,6 +51,12 @@ let heard = null, loading = null; // Es läuft immer nur eine Erkennung.
 native?.on('speech', e => { if (e.job === heard?.job) heard.onText(e.text); });
 native?.on('speechLoad', e => loading?.(e.percent / 100));
 
+/** Android: jedes Stück eine eigene Erkennung. Das iPhone schneidet selbst, siehe Pieces.swift. Scheitert ein Stück zweimal, scheitert alles: lieber eine Meldung als ein Text mit Loch. */
+function inParts(samples, lang, { onText, onProgress, signal }) {
+  const once = (part, told) => inShell(part, lang, { onText: told, onProgress() {}, signal });
+  const hear = (part, told) => once(part, told).catch(async e => { if (signal.aborted || ['lang', 'mic', 'denied'].includes(e.code)) throw e; await new Promise(r => setTimeout(r, 500)); signal.throwIfAborted(); return once(part, told); });
+  return hearAll(samples, hear, { onText, onProgress, told: (n, seconds, words) => log('Als Text', () => `Stück ${n}: ${seconds.toFixed(1)} s, ${words} Wörter`) });
+}
 async function inShell(samples, lang, { onText, onProgress, signal }) {
   const job = `s${++count}`, stop = () => native.speech('stop', { job }).catch(() => {});
   heard = { job, onText };

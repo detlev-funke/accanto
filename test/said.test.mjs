@@ -73,3 +73,32 @@ describe('Gespräch mit der Hülle', async () => {
     answer = { 'speech.feed': () => { throw code('lang'); } }; await assert.rejects(start(10).job, { code: 'lang' }); assert.equal(names(), 'start feed stop');
   });
 });
+
+describe('Lange Aufnahmen mit Pausen', () => {
+  const RATE = 16000;
+  /** [Sekunden, laut?] → Ton; jede Sekunde Sprache trägt eine eigene Lautstärke, daran erkennt die nachgebildete Erkennung ihre „Wörter“ */
+  const sound = plan => { let word = 0; return Float32Array.from(plan.flatMap(([seconds, loud]) => { const out = []; for (let i = 0; i < seconds; i++) { const level = loud ? 0.2 + 0.005 * word++ : 0; for (let k = 0; k < RATE; k++) out.push(k % 2 ? level : -level); } return out; })); };
+  const wordsIn = samples => { const out = new Set(); for (const x of samples) if (Math.abs(x) > .1) out.add(`w${Math.round((Math.abs(x) - .2) / .005)}`); return [...out]; };
+  const plan = [[1], [6, 1], [2], [5, 1], [10], [3, 1], [1], [40, 1], [8], [2, 1], [1]], spoken = 56;
+
+  test('Nichts Hörbares geht verloren, kein Stück ist zu lang, Pausen sind kurz', async () => {
+    const { pieces } = await import('../src/platform/pieces.js'), all = pieces(sound(plan));
+    assert.equal(new Set(all.flatMap(wordsIn)).size, spoken); assert.ok(all.every(p => p.length <= 15.5 * RATE), 'zu lang');
+    for (const p of all) { let run = 0, most = 0; for (const x of p.subarray(0, p.length - RATE / 2)) { run = Math.abs(x) > .1 ? 0 : run + 1; most = Math.max(most, run); } assert.ok(most <= .32 * RATE, `Pause ${most / RATE} s`); }
+    assert.deepEqual(pieces(new Float32Array(0)), []); assert.equal(pieces(new Float32Array(RATE)).length, 1, 'Stille entscheidet die Erkennung');
+  });
+  test('Leise Aufnahme mit Rauschen', async () => {
+    const { pieces } = await import('../src/platform/pieces.js'), s = sound(plan).map((x, i) => x * .05 + (i % 7 - 3) * .0004);
+    const total = x => x.reduce((n, v) => n + (Math.abs(v) > .005 ? 1 : 0), 0); assert.equal(pieces(s).reduce((n, p) => n + total(p), 0), total(s));
+  });
+  test('Der Text ist vollständig und in der richtigen Reihenfolge', async () => {
+    const { hearAll } = await import('../src/platform/pieces.js'), seen = []; let progress = 0;
+    const text = await hearAll(sound(plan), async (p, told) => { const w = wordsIn(p).join(' '); told(w); return w; }, { onText: x => seen.push(x), onProgress: x => { assert.ok(x > progress); progress = x; } });
+    const order = text.split(' ').map(w => Number(w.slice(1))); assert.deepEqual([...new Set(order)], Array.from({ length: spoken }, (_, i) => i)); assert.ok(Math.abs(progress - 1) < 1e-9); assert.ok(seen.every((x, i) => !i || x.length >= seen[i - 1].length), 'schrumpft nicht');
+  });
+  test('Kommt viel zu wenig, hört sie die Hälften einzeln', async () => {
+    const { hearAll } = await import('../src/platform/pieces.js'); let calls = 0;
+    const lazy = async p => { calls++; return wordsIn(p).slice(0, 4).join(' '); }, text = await hearAll(sound([[10, 1]]), lazy, { onText() {}, onProgress() {} });
+    assert.equal(calls, 3); assert.equal(text.split(' ').length, 8);
+  });
+});

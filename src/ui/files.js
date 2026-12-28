@@ -87,16 +87,17 @@ export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob))
 /** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {
-  let done = false;
+  let done = '';
   try { for (const msg of list) {
     const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
     if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
       if (!saved) { const ref = await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime); lost.delete(msg.id); await ctx.m.setSaved(msg.id, ref); }
-      done = true; continue;
+      done = 'gallery'; continue;
     }
-    await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime);
+    done = await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime) || done;
   } } catch (e) { return toast(t(e.message)); }
-  if (done) toast(t('In der Galerie gesichert'));
+  const where = { gallery: t('In der Galerie gesichert'), folder: t('Gesichert im Ordner „Downloads/Accanto“'), files: t('Gesichert in der App „Dateien“, im Ordner „Accanto“'), download: t('Gesichert in deinem Download-Ordner') }[done];
+  if (where) toast(where, 5000);
 }
 
 /**

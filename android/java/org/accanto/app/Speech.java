@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.accanto.link.Heard;
 import org.json.JSONArray;
 
 /**
@@ -147,15 +148,14 @@ final class Speech {
   }
 
   /**
-   * Eine Aufnahme. Das Leseende der Leitung bleibt auch hier offen: Hört eine Erkennung mittendrin auf (nach einer Pause, oder weil sie keine Abschnitte kennt), liest die nächste dort weiter.
+   * Ein Stück einer Aufnahme, siehe src/platform/pieces.js. Das Leseende der Leitung bleibt auch hier offen: Hört eine Erkennung mittendrin auf (nach einer Pause, oder weil sie keine Abschnitte kennt), liest die nächste dort weiter.
    */
   @TargetApi(33)
   private final class Run {
     final String job; private final String lang;
     private final ParcelFileDescriptor out, in;
     private final FileInputStream left; // nur für available()
-    private final StringBuilder said = new StringBuilder();
-    private String now = "";
+    private final Heard heard = new Heard();
     private SpeechRecognizer recognizer;
     private boolean listening, closed;
     private int busy, empty;
@@ -221,8 +221,8 @@ final class Speech {
     }
     private void finish() {
       if (over != null) return;
-      over = "done"; clean(); keep(now);
-      then.ok(Bridge.json("text", said.toString()));
+      over = "done"; clean();
+      then.ok(Bridge.json("text", heard.text()));
     }
     void fail(String code) {
       if (over != null) return;
@@ -237,17 +237,18 @@ final class Speech {
       if (over != null) return;
       long read = read();
       if (read != seenAt || !listening || (waiting() == 0 && !closed)) { seenAt = read; sign = System.nanoTime(); }
-      if (System.nanoTime() - sign > SILENT * 1_000_000) { Log.w("Accanto", "Spracherkennung antwortet nicht"); fail("failed"); } else main.postDelayed(this::watch, ANSWER);
+      boolean late = System.nanoTime() - sign > SILENT * 1_000_000;
+      if (late && closed && waiting() == 0 && !heard.text().isEmpty()) finish(); // hat alles gelesen und nur das Ende nicht gemeldet
+      else if (late) { Log.w("Accanto", "Spracherkennung antwortet nicht"); fail("failed"); } else main.postDelayed(this::watch, ANSWER);
     }
 
-    private void keep(String s) { now = ""; if (!s.isBlank()) { if (said.length() > 0) said.append(' '); said.append(s.trim()); } }
-    private void tell() { sign = System.nanoTime(); events.speech(job, now.isEmpty() ? said.toString() : (said + " " + now).trim()); }
+    private void tell() { sign = System.nanoTime(); events.speech(job, heard.text()); }
     private String best(Bundle b) { ArrayList<String> l = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); return l == null || l.isEmpty() || l.get(0) == null ? "" : l.get(0); }
 
-    private void segment(Bundle b) { String s = best(b); keep(s.isBlank() ? now : s); tell(); }
+    private void segment(Bundle b) { heard.hear(best(b), true); heard.settle(); tell(); }
     private void error(int error) {
       switch (error) {
-        case SpeechRecognizer.ERROR_NO_MATCH: case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: keep(now); next(); break;
+        case SpeechRecognizer.ERROR_NO_MATCH: case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: heard.settle(); next(); break;
         case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED: case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: fail("lang"); break;
         case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: case SpeechRecognizer.ERROR_TOO_MANY_REQUESTS:
           if (++busy > BUSY_TRIES) { fail("failed"); break; }
@@ -261,9 +262,9 @@ final class Speech {
       private SpeechRecognizer from;
       private boolean mine() { return over == null && from == recognizer; }
       @Override public void onReadyForSpeech(Bundle b) { if (mine()) busy = 0; }
-      @Override public void onPartialResults(Bundle b) { if (mine() && !best(b).isBlank()) { now = best(b); tell(); } }
+      @Override public void onPartialResults(Bundle b) { if (mine() && !best(b).isBlank()) { heard.hear(best(b), false); tell(); } }
       @Override public void onSegmentResults(Bundle b) { if (mine()) segment(b); }
-      @Override public void onEndOfSegmentedSession() { if (mine()) { keep(now); next(); } }
+      @Override public void onEndOfSegmentedSession() { if (mine()) { heard.settle(); next(); } }
       @Override public void onResults(Bundle b) { if (mine()) { segment(b); next(); } }
       @Override public void onError(int error) { if (mine()) error(error); }
       @Override public void onBeginningOfSpeech() { }

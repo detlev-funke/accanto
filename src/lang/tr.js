@@ -1814,4 +1814,7 @@ export default {
   'Letzte Chats beim Teilen': 'Paylaşırken son sohbetler',
   'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Başka bir uygulamadan bir şey paylaştığında son dört sohbetin doğrudan menüde görünür. Android bunun için adlarını ve resimlerini bilir.',
   'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': '“Paylaşırken son sohbetler”i açarsan Android, paylaşım menüsü ve uygulama simgesinin menüsü için son dört sohbetinin adlarını ve resimlerini alır. Kapatırsan Accanto bunları oradan kaldırır.',
+  'Gesichert im Ordner „Downloads/Accanto“': '“İndirilenler/Accanto” klasörüne kaydedildi',
+  'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Dosyalar uygulamasında “Accanto” klasörüne kaydedildi',
+  'Gesichert in deinem Download-Ordner': 'İndirilenler klasörüne kaydedildi',
 };

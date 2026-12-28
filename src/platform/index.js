@@ -8,7 +8,7 @@ import { canScan, qrSvg, scan } from './qr.js';
 import * as speech from './speech.js';
 
 /** In der Hülle gibt es keine Downloads: „Sichern“ legt Bilder in die Galerie, alles andere in den Ordner „Downloads“. */
-const keep = async (name, bytes, mime) => { await nativeGallery.save(safeName(name, mime), bytes, mime); return true; };
+const keep = async (name, bytes, mime) => { await nativeGallery.save(safeName(name, mime), bytes, mime); return /^(image|video)\//.test(mime) ? 'gallery' : native.staysAwake ? 'folder' : 'files'; };
 const share = native ? native.share : navigator.share && (text => navigator.share({ title: 'Accanto', text }));
 const home = native?.home ?? `${location.origin}${location.pathname}`;
 

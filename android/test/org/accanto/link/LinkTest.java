@@ -396,6 +396,17 @@ public final class LinkTest {
       check(Track.heading(flat, 1) == 90 && Track.heading(flat, 3) == -90 && Math.abs(Track.heading(flat, 2)) == 180, "Querformat");
     });
 
+    test("Zwischenergebnisse der Spracherkennung", () -> { // dieselben Fälle wie in PartsTests.swift, „!“ am Ende: Satz beendet
+      String[][] cases = {{"Hallo", "Hallo ich", "Hallo, ich komme!", "Hallo, ich komme"}, {"Hallo ich komme später", "bis", "bis dann!", "!", "Hallo ich komme später bis dann"}, {"Ja!", "Gut", "Gut so!", "Ja Gut so"},
+          {"Ich komme gleich!", "Ich", "Ich bringe Brot!", "Ich komme gleich Ich bringe Brot"}, {"Ich komme heute erst", "später", "Ich komme heute erst später!", "Ich komme heute erst später"}, {"Und ihr geht", "Unterwegs geht", "Unterwegs geht es!", "Unterwegs geht es"}};
+      for (String[] c : cases) {
+        Heard h = new Heard();
+        for (int i = 0; i < c.length - 1; i++) { boolean end = c[i].endsWith("!"); h.hear(end ? c[i].substring(0, c[i].length() - 1) : c[i], end); }
+        check(h.text().equals(c[c.length - 1]), h.text());
+      }
+      Heard h = new Heard(); h.hear("Eins zwei drei", false); h.settle(); h.hear("Eins zwei drei vier", false); check(h.text().equals("Eins zwei drei Eins zwei drei vier"), h.text());
+    });
+
     System.out.println(count - failed + " von " + count + " bestanden");
     if (failed > 0) System.exit(1);
   }

@@ -116,7 +116,7 @@ export function safeName(name, mime) {
   return (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base.split('.')[0]) ? '_' : '') + base + (end && `.${end}`);
 }
 
-/** Einzelne Datei sichern: am Handy übers Teilen-Menü, sonst als Download. false, wenn abgebrochen. */
+/** Einzelne Datei sichern: am Handy übers Teilen-Menü, sonst als Download. → 'download', 'shared' (wohin, sagt das Handy nicht) oder false, wenn abgebrochen */
 export async function saveManually(name, bytes, mime) {
   const file = new File([bytes], safeName(name, mime), { type: mime });
   // Nur iOS bietet dort „Bild sichern“; auf Android taucht ein Download von selbst in der Galerie auf.
@@ -124,7 +124,7 @@ export async function saveManually(name, bytes, mime) {
   if (ios && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
-      return true;
+      return 'shared';
     } catch (e) {
       if (e.name === 'AbortError') return false;
       if (e.name !== 'NotAllowedError') throw e; // Tippen liegt zu lange zurück → Download
@@ -136,5 +136,5 @@ export async function saveManually(name, bytes, mime) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return true;
+  return 'download';
 }

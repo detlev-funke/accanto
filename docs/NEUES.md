@@ -9,6 +9,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - „Notizen an mich“ hat in der Chatliste ein eigenes Bild
 
 ## Behoben
+- **Sprachnachrichten als Text:** Bei langen Aufnahmen mit Pausen fehlte bisher oft der größte Teil. Jetzt wird die ganze Aufnahme erkannt
+- Nach „Aufnahme sichern“ und „Datei sichern“ steht da, in welchem Ordner sie liegt
 - **Große Bilder** halten die App nicht mehr an, weder beim Öffnen eines Chats noch in der Bilderübersicht, in der Vollbildansicht oder beim Empfangen
 
 ## Gut zu wissen

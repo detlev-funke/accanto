@@ -1811,4 +1811,7 @@ export default {
   'Letzte Chats beim Teilen': 'Recent chats when sharing',
   'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.',
   'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'If you turn on “Recent chats when sharing”, Android gets the names and pictures of your four most recent chats for the share menu and the menu on the app icon. If you turn it off, Accanto removes them there again.',
+  'Gesichert im Ordner „Downloads/Accanto“': 'Saved in the “Downloads/Accanto” folder',
+  'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Saved in the Files app, in the “Accanto” folder',
+  'Gesichert in deinem Download-Ordner': 'Saved in your downloads folder',
 };

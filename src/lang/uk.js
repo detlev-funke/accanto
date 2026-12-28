@@ -1815,4 +1815,7 @@ export default {
   'Letzte Chats beim Teilen': 'Останні чати під час поширення',
   'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Коли ти ділишся чимось з іншого застосунку, чотири останні чати одразу є в меню. Для цього Android знає їхні назви й зображення.',
   'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Якщо ввімкнути «Останні чати під час поширення», Android отримає назви й зображення чотирьох останніх чатів для меню поширення та меню значка застосунку. Якщо вимкнути, Accanto їх звідти прибере.',
+  'Gesichert im Ordner „Downloads/Accanto“': 'Збережено в папці «Завантаження/Accanto»',
+  'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Збережено в застосунку «Файли», у папці «Accanto»',
+  'Gesichert in deinem Download-Ordner': 'Збережено в папці завантажень',
 };
