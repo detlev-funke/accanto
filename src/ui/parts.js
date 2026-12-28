@@ -56,16 +56,23 @@ export function live(ctx, types, draw, ms = 80) {
   return () => { clearTimeout(timer); run.off(); ctx.m.removeEventListener('change', on); };
 }
 
-/** iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg. Liefert Abmeldefunktion. */
+const typing = () => document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file])');
+/**
+ * iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg; Android verkleinert sie. Solange die Tastatur da ist, trägt root die Klasse „keys“.
+ * Dass sie da ist, sagt einem niemand: Jemand ist in einem Textfeld, und die Seite ist deutlich niedriger als zuvor bei gleicher Breite. Liefert Abmeldefunktion.
+ */
 export function fitKeyboard(root) {
   const vv = window.visualViewport;
+  let width = 0, tall = 0;
   const fit = () => {
     if (vv.scale > 1.01) return;
+    if (width !== window.innerWidth || !typing()) { width = window.innerWidth; tall = vv.height; }
+    tall = Math.max(tall, vv.height); root.classList.toggle('keys', tall - vv.height > 100);
     const open = window.innerHeight - vv.height > 100;
     root.style.height = open ? `${vv.height}px` : '';
     if (open) window.scrollTo(0, 0);
   };
-  vv?.addEventListener('resize', fit);
+  if (vv) { fit(); vv.addEventListener('resize', fit); }
   return () => { vv?.removeEventListener('resize', fit); root.style.height = ''; };
 }
 

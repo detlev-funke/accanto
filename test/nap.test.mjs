@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { startServer } from '../dev/server.mjs';
 import { Air } from './radio.mjs';
-import { pair, pause, until } from './helpers.mjs';
+import { got, pair, pause, until } from './helpers.mjs';
 
 const ready = async m => { let w; await until(async () => (w = await m.watch()), 'schlafbereit'); return w; };
 
@@ -41,7 +41,7 @@ describe('Schlafen', () => {
 
   test('Neues weckt, Bekanntes nicht, auch nicht nach einem Abriss; was in der Lücke kam, schon', { skip: !java && 'ohne Java' }, async () => {
     let s = await startServer({ port: 0 }); const { port } = s, [a, b, , conv] = await pair(s);
-    await b.send(conv, { text: 'schon gelesen' }); await pause(300);
+    const { id: read } = await b.send(conv, { text: 'schon gelesen' }); await got(a, read); // ready() wartet dann auch auf die Quittung, die sonst später als Neues zu hören wäre
     const w = await ready(a), e = shell(w.relays, w); await e.heard('bereit 1');
     a.stop(); // die Seite ist weg
     e.say('ping'); await pause(300); assert.ok(!e.lines.some(l => l.startsWith('neu')), String(e.lines));

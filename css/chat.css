@@ -14,6 +14,8 @@
 .in-thread .compose { border-color: color-mix(in srgb, var(--thread) 45%, var(--line)); }
 .thread-bar { padding: 8px 12px; border-bottom: 1px solid var(--line); flex: none; }
 .tag-tips { display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .tag-tips[hidden] { display: none; } .tag-tips .chip { min-height: 40px; gap: 4px; max-width: 70%; padding: 0 14px 0 10px; } .tag-tips .chip .icon { width: 16px; height: 16px; flex: none; } .tag-tips .chip[aria-selected=true] { background: var(--thread); color: var(--bg); }
+/* Beim Tippen auf dem Handy zählt jede Zeile */
+.keys > :is(.thread-bar, .play-strip, .bond, .face-strip) { display: none; }
 .thread-bar .chip { position: relative; } .thread-bar .chip::after { content: ''; position: absolute; inset: -5px 0; }
 .thread-count { font-weight: 400; opacity: .8; font-size: .85em; translate: 0 1px; font-variant-numeric: tabular-nums; }
 

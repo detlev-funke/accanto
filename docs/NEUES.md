@@ -6,6 +6,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Neu
 - **Aus anderen Apps teilen:** In Galerie, Browser und anderen Apps steht Accanto jetzt unter „Teilen“. Danach suchst du den Chat aus, abgeschickt wird erst dort. Das geht mit Text, Links, Bildern und Dateien
 - **Letzte Chats direkt im Teilen-Menü:** auf Wunsch, unter „Einstellungen“. Android kennt dafür Namen und Bilder deiner vier letzten Chats
+- Beim Schreiben auf dem Handy verschwinden Tags und Spielhinweise, damit mehr vom Chat zu sehen ist
 - Sprachaufnahmen lassen sich anhalten und fortsetzen
 - „Notizen an mich“ hat in der Chatliste ein eigenes Bild
 
