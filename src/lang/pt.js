@@ -1661,6 +1661,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'Depois do aceno, vocês se escrevem por Bluetooth. Se quiserem manter contato, trocam os contatos Nostr com um toque e se escrevem de qualquer lugar.',
   'Du lädst ein': 'Quem convida é você',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Envie a alguém seu link de convite ou mostre o código QR. Desconhecidos não podem escrever para você.',
+  'Willkommen bei Accanto': 'Boas-vindas ao Accanto',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '“Accanto” é italiano e significa “ao lado” ou “perto de você”. É disso que se trata: estar perto das pessoas que importam para você. Estejam elas ao seu lado ou longe.',
   'Kein Konto nötig': 'Não precisa de conta',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'Sem cadastro, sem número de telefone, sem e-mail. Você escolhe um nome e sua chave é criada no seu aparelho. Ela é só sua.',
   'Deine Daten gehören dir': 'Seus dados são seus',

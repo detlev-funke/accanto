@@ -1661,6 +1661,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'Na het zwaaien schrijven jullie elkaar via bluetooth. Willen jullie contact houden, dan wisselen jullie met één tik je Nostr-contacten uit en kunnen jullie elkaar overal bereiken.',
   'Du lädst ein': 'Jij nodigt uit',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Stuur iemand je uitnodigingslink of laat de QR-code zien. Onbekenden kunnen je niet schrijven.',
+  'Willkommen bei Accanto': 'Welkom bij Accanto',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '‘Accanto’ is Italiaans voor ‘hiernaast’ of ‘naast je’. Daar draait het hier om: dicht bij de mensen zijn die belangrijk voor je zijn. Of ze nu naast je zitten of ver weg zijn.',
   'Kein Konto nötig': 'Geen account nodig',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'Geen registratie, geen telefoonnummer, geen e-mailadres. Je kiest een naam en je sleutel ontstaat op je eigen apparaat. Hij is alleen van jou.',
   'Deine Daten gehören dir': 'Jouw gegevens zijn van jou',

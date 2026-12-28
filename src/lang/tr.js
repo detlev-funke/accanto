@@ -1663,6 +1663,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'El salladıktan sonra Bluetooth üzerinden yazışırsınız. İletişimde kalmak isterseniz tek dokunuşla Nostr kişilerinizi değiş tokuş eder, her yerden yazışırsınız.',
   'Du lädst ein': 'Davet eden sensin',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Birine davet bağlantını gönder ya da QR kodunu göster. Yabancılar sana yazamaz.',
+  'Willkommen bei Accanto': 'Accanto’ya hoş geldin',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '“Accanto” İtalyancada “yan taraf” ya da “yanında” demek. Burada mesele bu: Senin için önemli insanlara yakın olmak. İster yanında otursunlar, ister uzakta olsunlar.',
   'Kein Konto nötig': 'Hesap gerekmez',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'Kayıt yok, telefon numarası yok, e-posta adresi yok. Bir ad seçersin ve anahtarın kendi cihazında oluşur. Yalnızca sana aittir.',
   'Deine Daten gehören dir': 'Verilerin sana ait',

@@ -1660,6 +1660,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'After waving, you chat over Bluetooth. If you want to stay in touch, exchange your Nostr contacts with one tap and reach each other from anywhere.',
   'Du lädst ein': 'You do the inviting',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Send someone your invite link or show the QR code. Strangers can’t write to you.',
+  'Willkommen bei Accanto': 'Welcome to Accanto',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '“Accanto” is Italian for “next door” or “beside you”. That is what this is about: being close to the people who matter to you. Whether they are sitting next to you or far away.',
   'Kein Konto nötig': 'No account needed',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'No sign-up, no phone number, no email address. You pick a name, and your key is created on your device. It belongs to you alone.',
   'Deine Daten gehören dir': 'Your data belongs to you',

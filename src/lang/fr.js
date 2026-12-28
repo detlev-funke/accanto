@@ -1661,6 +1661,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'Après vous être fait signe, vous vous écrivez par Bluetooth. Pour rester en contact, échangez vos contacts Nostr d’un geste et écrivez-vous de partout.',
   'Du lädst ein': 'C’est toi qui invites',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Envoie ton lien d’invitation à quelqu’un ou montre le code QR. Les inconnus ne peuvent pas t’écrire.',
+  'Willkommen bei Accanto': 'Bienvenue dans Accanto',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '« Accanto » est un mot italien qui veut dire « à côté » ou « près de toi ». C’est tout l’esprit de l’appli : être proche des personnes qui comptent pour toi. Qu’elles soient assises à côté de toi ou loin.',
   'Kein Konto nötig': 'Pas besoin de compte',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'Pas d’inscription, pas de numéro de téléphone, pas d’adresse e-mail. Tu choisis un nom et ta clé est créée sur ton appareil. Elle n’appartient qu’à toi.',
   'Deine Daten gehören dir': 'Tes données t’appartiennent',

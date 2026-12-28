@@ -1664,6 +1664,8 @@ export default {
   'Nach dem Zuwinken schreibt ihr euch über Bluetooth. Wollt ihr in Kontakt bleiben, tauscht ihr auf Knopfdruck eure Nostr-Kontakte aus und erreicht euch von überall.': 'Коли обоє помахали, ви пишете одне одному через Bluetooth. Якщо хочете лишитися на зв’язку, одним дотиком обміняйтеся контактами Nostr і пишіть звідусіль.',
   'Du lädst ein': 'Запрошуєш ти',
   'Schick jemandem deinen Einladungslink oder zeig den QR-Code. Fremde können dir nicht schreiben.': 'Надішли комусь посилання-запрошення або покажи QR-код. Незнайомі не можуть тобі писати.',
+  'Willkommen bei Accanto': 'Вітаємо в Accanto',
+  '„Accanto“ ist Italienisch und heißt „nebenan“ oder „neben dir“. Darum geht es hier: den Menschen nah sein, die dir wichtig sind. Ob sie neben dir sitzen oder weit weg sind.': '«Accanto» італійською означає «поруч» або «біля тебе». Саме про це тут і йдеться: бути поруч із людьми, які для тебе важливі. Чи сидять вони біля тебе, чи далеко.',
   'Kein Konto nötig': 'Обліковий запис не потрібен',
   'Keine Anmeldung, keine Telefonnummer, keine E-Mail-Adresse. Du wählst einen Namen, und dein Schlüssel entsteht auf deinem Gerät. Er gehört nur dir.': 'Без реєстрації, без номера телефону, без електронної адреси. Ти обираєш ім’я, а твій ключ створюється на твоєму пристрої. Він належить лише тобі.',
   'Deine Daten gehören dir': 'Твої дані належать тобі',
