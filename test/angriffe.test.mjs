@@ -51,8 +51,9 @@ describe('Angriffe und Pannen', { concurrency: 4 }, () => {
 
   test('Tausend Reaktionen legen die App nicht lahm', async () => {
     const [s] = await servers(1), [a, b, toB, fromA] = await pair(s), m = await b.send(fromA, { text: 'hi' }); await got(a, m.id);
-    const K = hexToBytes(b.contact(fromA).keys[0].k), sk = nostr.decodeSecret(b.me.nsec), relay = new Relay(s.relay), start = Date.now();
-    await Promise.all(Array.from({ length: 1000 }, (_, i) => relay.publish(channel.seal(nostr.signEvent({ kind: 7, content: i === 999 ? '🎉' : '👍' + 'x'.repeat(200), created_at: nostr.now() - 1000 + i, tags: [['p', fromA], ['e', m.id]] }, sk), K))));
+    const K = hexToBytes(b.contact(fromA).keys[0].k), sk = nostr.decodeSecret(b.me.nsec), relay = new Relay(s.relay);
+    const flood = Array.from({ length: 1000 }, (_, i) => channel.seal(nostr.signEvent({ kind: 7, content: i === 999 ? '🎉' : '👍' + 'x'.repeat(200), created_at: nostr.now() - 1000 + i, tags: [['p', fromA], ['e', m.id]] }, sk), K)), start = Date.now(); // das Verschlüsseln ist die Arbeit des Angreifers
+    await Promise.all(flood.map(x => relay.publish(x)));
     await until(() => a.message(m.id).reactions[toB] === '🎉', 'letzte Reaktion', 14000); assert.ok(a.ops.size <= 2, `${a.ops.size} gemerkt`); assert.ok(Date.now() - start < 15000); relay.close(); await done([a, b], [s]);
   });
 
