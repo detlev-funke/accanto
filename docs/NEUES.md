@@ -9,6 +9,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Startseite:** Interessen, „Für mich“, Spiele und Tags sind jetzt große Kacheln, darunter Bilder, Links, Dateien und Audio. „Dafür brennen wir“ heißt jetzt „Interessen“
 - Neues Symbol: zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen zum Aussuchen. Beim ersten Update kann es einmal vom Startbildschirm verschwinden, dann legst du es aus der App-Übersicht neu ab
 - Die Einführung beginnt mit einem Willkommen und erklärt, was „Accanto“ heißt
+- **Live-Standort:** Die Karte zeichnet den Weg, den ihr genommen habt, solange ihr teilt. Gespeichert wird er nicht
+- **Neuigkeiten in der App:** Nach einem Update steht einmal auf der Startseite, was neu ist, danach unter „Über Accanto“
 - Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
 
 ## Behoben

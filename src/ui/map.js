@@ -11,7 +11,7 @@ const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_0
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x)), ease = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
 
 /** still: nur ansehen, etwa in einer Nachricht. onmove(true): Jemand hat sie selbst bewegt, sie folgt nicht mehr; fit() folgt wieder.
- *  set([{ id, el, lat, lon, acc, stale }]): el setzt die Karte mittig auf den Ort. Ohne Punkte lädt sie nichts. */
+ *  set([{ id, el, lat, lon, acc, stale, trail, ink }]): el setzt die Karte mittig auf den Ort, trail [{ lat, lon }] zeichnet sie als Linie in der Farbe ink dorthin. Ohne Punkte lädt sie nichts. */
 export function createMap({ label = '', still = false, onmove = () => {} } = {}) {
   const canvas = h('canvas', { 'aria-hidden': 'true' }), ctx = canvas.getContext('2d', { alpha: false }), pins = h('div', { class: 'map-pins' }), probe = h('i', { hidden: true });
   const bar = h('span', { class: 'map-scale', 'aria-hidden': 'true' }), out = (href, text) => still ? h('span', {}, text) : h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
@@ -23,7 +23,8 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
   const world = zoom => SIZE * 2 ** zoom, soon = () => { if (!closed) request ||= requestAnimationFrame(step); };
 
   // --- Zeichnen ---
-  function tune() { const c = {}, style = getComputedStyle(probe); for (const k of COLORS) { probe.style.setProperty('color', `var(--map-${k})`); c[k] = style.color; } colors = c; family = style.fontFamily; dirty = true; soon(); }
+  const inks = new Map();
+  function tune() { inks.clear(); const c = {}, style = getComputedStyle(probe); for (const k of COLORS) { probe.style.setProperty('color', `var(--map-${k})`); c[k] = style.color; } colors = c; family = style.fontFamily; dirty = true; soon(); }
   function draw() {
     const w = width + 2 * edge, high = height + 2 * edge, dpr = Math.min(DENSE, devicePixelRatio || 1), scale = world(cam.zoom), left = cam.x * scale - w / 2, top = cam.y * scale - high / 2;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(high * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(high * dpr); canvas.style.setProperty('width', `${w}px`); canvas.style.setProperty('height', `${high}px`); }
@@ -48,8 +49,26 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
       }
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    trails(scale, left, top);
     write(ctx, labels, { width: w, height: high, family, colors, zoom: cam.zoom, pins: [...dots.values()].map(d => on(d.to).map(v => v + edge)) });
     shot = { ...cam }; dirty = false;
+  }
+  /** Wegspuren: heller Rand, darauf die Farbe der Person, am Anfang ein Punkt */
+  function trails(scale, left, top) {
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const { trail, ink, to, pin } of dots.values()) {
+      if (!trail?.length) continue;
+      if (!inks.has(ink)) { probe.style.setProperty('color', ink); inks.set(ink, getComputedStyle(probe).color); }
+      const shift = Math.round(cam.x - to.x); let before = to.x; // von hinten nach vorn, über die Datumsgrenze auf dem kürzeren Weg
+      const line = [...trail, to].reverse().map(p => { before = p.x + Math.round(before - p.x); return [(before + shift) * scale - left, p.y * scale - top]; });
+      const path = new Path2D(), start = new Path2D(), [sx, sy] = line.at(-1);
+      line.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); start.arc(sx, sy, 3.5, 0, 7);
+      ctx.globalAlpha = pin.classList.contains('stale') ? .5 : 1;
+      ctx.strokeStyle = colors.halo; ctx.lineWidth = 8; ctx.stroke(path);
+      ctx.strokeStyle = inks.get(ink); ctx.lineWidth = 4; ctx.stroke(path);
+      ctx.fillStyle = colors.land; ctx.fill(start); ctx.lineWidth = 2.5; ctx.stroke(start);
+      ctx.globalAlpha = 1;
+    }
   }
   function step(now) {
     request = 0;
@@ -171,6 +190,8 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
         if (!d) { d = { ...to, to, pin: h('div', { class: 'map-pin' }), ring: h('div', { class: 'map-ring', hidden: true }) }; dots.set(p.id, d); pins.prepend(d.ring); pins.append(d.pin); }
         else if (d.to.x !== to.x || d.to.y !== to.y) { const near = cam && Math.hypot(to.x - d.x, to.y - d.y) * world(cam.zoom) < 400; if (near && !calm.matches) d.move = { x: d.x, y: d.y, at: now }; else { Object.assign(d, to); d.move = null; } d.to = to; }
         if (d.pin.firstChild !== p.el) d.pin.replaceChildren(p.el);
+        const way = p.trail?.length ? `${p.trail.length} ${p.ink} ${p.stale} ${to.x} ${to.y}` : '';
+        if (d.way !== way) { Object.assign(d, { way, ink: p.ink, trail: p.trail?.map(project) }); dirty = true; }
         d.acc = Math.max(0, Number(p.acc) || 0); for (const x of [d.pin, d.ring]) x.classList.toggle('stale', !!p.stale);
       }
       if (follow) chase(!cam);

@@ -1,0 +1,42 @@
+// Neuigkeiten: was in den letzten Fassungen dazukam, neueste oben. Nur was man selbst bemerkt, der Rest steht im Release und in Git.
+import { version } from './about.js';
+import { h, icon, iconBtn } from './dom.js';
+import { t, tk } from './lang.js';
+import { page, section, topBar } from './parts.js';
+
+// Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
+const NEWS = [
+  { id: 2, title: tk('Farben, Tags und Wegspur'), items: [
+    ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Darstellung“.'), 'settings'],
+    ['find', tk('Wegspur beim Live-Standort'), tk('Auf der Karte siehst du jetzt auch, welchen Weg ihr genommen habt, solange ihr teilt.')],
+    ['hash', tk('Tags mit Unterthemen'), tk('#politik/china ordnet sich unter #politik ein. Die Kachel „Tags“ zeigt alle auf einen Blick.'), 'tags'],
+    ['flip', tk('Kamera wechseln für alle'), tk('Im Videoanruf kann jetzt auch die angerufene Person zwischen vorderer und hinterer Kamera wechseln.')],
+    ['check', tk('Weniger Akku im Hintergrund'), tk('Accanto hält weniger Verbindungen offen und schläft nach einer Nachricht schneller wieder ein.'), null, true],
+  ] },
+  { id: 1, title: tk('Anrufe und Live-Standort'), items: [
+    ['phone', tk('Sprach- und Videoanrufe'), tk('Zu zweit und in Gruppen bis fünf Personen, direkt von Gerät zu Gerät.')],
+    ['map', tk('Live-Standort'), tk('Seht auf einer Karte, wo ihr gerade seid, so lange und so oft, wie du es einstellst.')],
+    ['trash', tk('Nachrichten zurücknehmen'), tk('Beim Löschen kannst du sie verschwinden lassen, ohne dass ein Hinweis stehen bleibt.')],
+    ['image', tk('Profil- und Statusbilder'), tk('Kontakte sehen sie erst, wenn du es ihnen erlaubst.'), 'settings'],
+    ['game', tk('Pong und Vier gewinnt'), tk('Pong läuft in Echtzeit. Alle Spiele stehen unter der Kachel „Spiele“.'), 'games'],
+    ['share', tk('Mehrere Geräte'), tk('Auf Wunsch gleichen sich deine Geräte ab, auch nach langer Pause.'), 'settings'],
+  ] },
+];
+const KEY = 'accanto-neues';
+/** Wer gerade erst anfängt, kennt nichts Altes: Für diese Person ist alles gelesen. */
+export const readNews = () => { try { localStorage.setItem(KEY, String(NEWS[0].id)); } catch { /* privater Modus */ } };
+const unread = () => { try { return !(Number(localStorage.getItem(KEY)) >= NEWS[0].id); } catch { return false; } };
+
+/** Einmal nach einem Update auf dem Startbildschirm; Ansehen und Schließen erledigen es. */
+export function newsRow() {
+  const el = h('div', { class: 'notice news-row', hidden: !unread() }, h('a', { href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('Neu in Accanto'), h('span', { class: 'block small' }, t(NEWS[0].title)))),
+    iconBtn('close', t('Schließen'), () => { readNews(); el.hidden = true; }));
+  return { el, draw: () => { el.hidden = !unread(); } };
+}
+
+export function render(root, _params, ctx) {
+  const { native } = ctx.platform;
+  readNews();
+  const row = ([sign, title, text, path, app]) => (!app || native) && h(path ? 'a' : 'div', { class: 'row news-item', ...(path && { href: `#/${path}` }) }, icon(sign), h('span', { class: 'grow' }, h('b', { class: 'block' }, t(title)), h('span', { class: 'block muted small' }, t(text))), path && icon('next'));
+  root.append(topBar(ctx, t('Neuigkeiten')), page(NEWS.map(n => section(t(n.title), h('div', { class: 'rows' }, n.items.map(row).filter(Boolean)))), h('p', { class: 'muted small' }, version(ctx))));
+}

@@ -37,6 +37,7 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
+import * as news from './news.js';
 import * as tags from './tags.js';
 import * as tech from './tech.js';
 
@@ -62,6 +63,7 @@ const ROUTES = [
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
   [/^about$/, about, []],
+  [/^news$/, news, []],
   [/^feedback$/, feedback, []],
   [/^privacy(?:\/(geraete))?$/, { render: about.renderPrivacy }, ['at']],
   [/^tech(?:\/(\w+))?$/, tech, ['at']],

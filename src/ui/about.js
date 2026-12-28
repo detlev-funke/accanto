@@ -28,6 +28,7 @@ export function render(root, _params, ctx) {
       h('p', {}, t('Sie nutzt Nostr, ein offenes Netz aus vielen unabhängigen Servern. Es gibt keine Firma, bei der du dich anmeldest. Du hast nur einen Accanto-Schlüssel, und der gehört allein dir.')),
       h('p', { class: 'muted small' }, version(ctx))),
     h('div', { class: 'rows' },
+      h('a', { class: 'row', href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('Neuigkeiten')), icon('next')),
       h('a', { class: 'row', href: '#/intro' }, icon('play'), h('span', { class: 'grow' }, t('Einführung ansehen')), icon('next')),
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next')),
@@ -93,7 +94,7 @@ function privacy({ native }, devices) {
       t('Accanto merkt sich, wann du einen Kontakt zuletzt in Bluetooth-Reichweite hattest und wie oft ihr euch begegnet seid. Das siehst nur du auf deinen Geräten.')),
     part(t('Dein Standort'),
       t('Deinen groben Ort bekommt nur, für wen du ihn beim Kontakt einschaltest. Die Person erfährt die Mitte eines etwa 11 Kilometer großen Feldes, und nach sieben Tagen ohne neue Angabe gilt er nicht mehr.'),
-      t('Genau sehen dich andere nur, wenn du in einem Chat deinen Live-Standort teilst. Er geht verschlüsselt an die Leute in diesem Chat, bis die Zeit um ist oder du aufhörst. Wer nur zusieht, wird dabei angezeigt. Accanto speichert diese Orte nicht.'),
+      t('Genau sehen dich andere nur, wenn du in einem Chat deinen Live-Standort teilst. Er geht verschlüsselt an die Leute in diesem Chat, bis die Zeit um ist oder du aufhörst. Wer nur zusieht, wird dabei angezeigt. Die Karte zeichnet euren Weg als Linie, solange ihr teilt. Accanto speichert weder Orte noch Weg.'),
       t('Die Karte kommt von OpenFreeMap über Cloudflare. Dort sind deine IP-Adresse und ungefähr die Gegend zu sehen, die du dir ansiehst, aber nicht, wer wo ist. Der Kompass kommt ohne Kartenserver aus.')),
     part(t('Wer dir schreiben kann'), native
       ? t('Nur wer eine Einladung von dir hat, mit dir in einer Gruppe ist oder dir zugewunken hat und du zurück. Alles andere zeigt Accanto nicht an. Blockierst du jemanden, kommt von dieser Person nichts mehr an, und sie erfährt es nicht.')

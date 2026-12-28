@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../dev/server.mjs';
 import { bearing, distance } from '../src/core/geo.js';
-import { cleanUntil } from '../src/core/find.js';
+import { cleanUntil, follow } from '../src/core/find.js';
 import { Air } from './radio.mjs';
 import { connect, got, pair, pause, until, user } from './helpers.mjs';
 
@@ -14,6 +14,13 @@ const placed = (m, conv, id) => m.find(conv).people.find(p => p.id === id && p.l
 test('Entfernung und Richtung', () => {
   assert.ok(Math.abs(distance(berlin, near) - 100) < 1); assert.equal(Math.round(bearing(berlin, near)), 0); assert.equal(Math.round(bearing({ lat: 0, lon: 179.999 }, { lat: 0, lon: -179.999 })), 90); assert.ok(distance({ lat: 0, lon: 179.999 }, { lat: 0, lon: -179.999 }) < 300);
   assert.equal(cleanUntil(NaN, 5, 5), 1); assert.equal(cleanUntil(1e12, 5, 9), 5 + 12 * 3600); assert.equal(cleanUntil(1e12, 9e9, 5), 1); assert.equal(cleanUntil(700, 100, 5), 700);
+});
+
+test('Wegspur: Im Stehen kommt nichts dazu, Ungenaues zählt nicht, und sie bleibt begrenzt', () => {
+  const trail = [], go = (i, acc = 8) => follow(trail, { lat: 52.5 + i * 0.0002, lon: 13.4, acc }); // je Schritt gut 22 m
+  go(0); go(0.2); assert.equal(trail.length, 1, 'Zittern'); go(1); assert.equal(trail.length, 2); go(2, 30); assert.equal(trail.length, 2, 'näher als die Ortung ungenau'); go(5, 900); assert.equal(trail.length, 2, 'zu ungenau');
+  for (let i = 2; i < 5000; i++) go(i);
+  assert.ok(trail.length <= 600); assert.equal(trail[0].lat, 52.5, 'der Anfang bleibt'); assert.ok(Math.abs(trail.at(-1).lat - (52.5 + 4999 * 0.0002)) < 1e-9); assert.ok(trail.every((p, i) => !i || p.lat > trail[i - 1].lat)); assert.deepEqual(Object.keys(trail[0]), ['lat', 'lon']);
 });
 
 describe('Finden', { concurrency: 4 }, () => {
@@ -27,6 +34,13 @@ describe('Finden', { concurrency: 4 }, () => {
     const s = await server(), [a, b, c, d] = await Promise.all(['Anna', 'Ben', 'Cem', 'Dana'].map(n => user(s, n))); for (const m of [b, c, d]) await connect(a, m); const [B, C, D] = [b, c, d].map(m => m.me.pubkey), A = a.me.pubkey, g = await a.createGroup([B, C, D], 'Fest'); await until(() => [b, c, d].every(m => m.conversation(g)), 'Gruppe'); for (const m of [b, c, d]) if (!m.conversation(g).accepted) await m.acceptConversation(g); await a.block(D);
     const sent = []; for (const m of [a, b]) m.addEventListener('change', () => {}); await a.startFind(g, 30); await b.startFind(g, 30); await d.startFind(g, 30); a.setPlace(berlin); b.setPlace(near); d.setPlace(near); await until(() => a.find(g).people.some(p => p.id === B) && b.find(g).people.some(p => p.id === A), 'sehen sich'); await pause(5500); a.setPlace(berlin); b.setPlace(near); await until(() => placed(a, g, B) && placed(b, g, A), 'Orte'); assert.ok(Math.abs(placed(a, g, B).distance - 100) < 1);
     assert.equal(a.find(g).people.some(p => p.id === D), false); assert.equal(placed(d, g, A), undefined, 'Blockierte sehen meinen Ort nicht'); assert.deepEqual(c.find(g).people, []); assert.deepEqual(sent, []); await done(s, a, b, c, d);
+  });
+
+  test('Wegspur: Beide sehen Annas Weg, Bens erst ab seinem Zusehen; mit dem Ende ist sie weg', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), at = i => ({ lat: 52.5163 + i * 0.001, lon: 13.3777, acc: 8 }); await a.startFind(toB, 60); await a.setPace(5); a.setPlace(at(0)); a.setPlace(at(1)); assert.equal(a.find(toB).me.trail.length, 2);
+    await got(b, (await a.messages(toB))[0].id); b.watchFind(fromA); await until(() => placed(b, fromA, fromA)?.trail.length === 1, 'erster Ort'); assert.equal(b.find(fromA).people[0].trail[0].lat, at(1).lat, 'was vorher war, erfährt Ben nicht');
+    await until(() => { a.setPlace(at(2)); return placed(b, fromA, fromA).trail.length === 2; }, 'zweiter Ort'); assert.equal(a.find(toB).me.trail.length, 3);
+    a.stopFind(toB); await until(() => b.find(fromA).people[0].left, 'vorbei'); assert.deepEqual(b.find(fromA).people[0].trail, []); await a.startFind(toB, 60); a.setPlace(at(3)); assert.equal(a.find(toB).me.trail.length, 1, 'neu angefangen'); await done(s, a, b);
   });
 
   test('Einseitig: Ben sieht nur zu. Anna sieht das, und mit ihrem Ende ist auch die Einladung vorbei', async () => {

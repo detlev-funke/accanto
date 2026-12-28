@@ -4,6 +4,7 @@ import { openRestore } from './backup.js';
 import { h, icon, sheet } from './dom.js';
 import { introPages, pager, seen, sawIt } from './intro.js';
 import { t } from './lang.js';
+import { readNews } from './news.js';
 import { guard, langName, logo, pickLang } from './parts.js';
 
 export function render(root, _params, { m, platform }) {
@@ -24,7 +25,7 @@ export function render(root, _params, { m, platform }) {
       h('button', { class: 'btn plain small', onclick: () => privacySheet(platform) }, t('Datenschutz')),
       h('button', { class: 'btn plain small lang-btn', onclick: pickLang }, icon('globe', t('Sprache')), langName())));
   const view = pager([...intro.pages, { el: page, bare: true, title, seen: sawIt }], { start: invited || seen() ? intro.pages.length : 0 });
-  root.append(view.el); view.begin();
+  readNews(); root.append(view.el); view.begin();
   return () => { view.destroy(); intro.destroy(); };
 }
 

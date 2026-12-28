@@ -2,6 +2,7 @@
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { t, tn } from './lang.js';
 import { nearbyPanel } from './nearby.js';
+import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
@@ -14,8 +15,8 @@ export function render(root, _params, ctx) {
   const notices = h('div'), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
-  const games = gamesTile(ctx), plays = playsRow(ctx);
-  notices.append(offline, gallery, plays.el);
+  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow();
+  notices.append(offline, gallery, news.el, plays.el);
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
@@ -67,7 +68,7 @@ export function render(root, _params, ctx) {
     if (m.relays().some(r => r.connected)) { clearTimeout(timer); timer = null; offline.hidden = true; } else timer ??= setTimeout(() => { offline.hidden = false; }, OFFLINE_DELAY);
   }
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
-  const onHash = () => { mark(); checkGallery(); };
+  const onHash = () => { mark(); checkGallery(); news.draw(); };
 
   const offs = [live(ctx, ['conversations', 'contacts', 'typing', 'field'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);

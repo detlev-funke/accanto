@@ -24,6 +24,8 @@ a.btn { text-decoration: none; }
 .notice.action { min-height: 52px; background: var(--thread-soft); color: var(--thread); font-weight: 600; text-align: left; }
 .my-turn { color: var(--brand); font-weight: 600; }
 a.notice { text-decoration: none; }
+.news-row { padding: 0 4px 0 0; background: var(--brand-soft); color: var(--ink); } .news-row a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0 10px 16px; color: inherit; font-weight: 600; text-decoration: none; } .news-row a > .icon { color: var(--brand); } .news-row .small { font-weight: 400; }
+.news-item { align-items: flex-start; } div.news-item { cursor: auto; } div.news-item:is(:hover, :active) { background: none; } .news-item .icon:first-child { margin-top: 2px; color: var(--brand); }
 .notice.action .icon:last-child { transform: rotate(-90deg); }
 
 /* Auswahl- und Schaltzeilen */

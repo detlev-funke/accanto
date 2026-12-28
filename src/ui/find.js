@@ -1,6 +1,6 @@
 // Live-Standort: eine Karte mit allen, die gerade teilen, dazu Richtung und Entfernung. Der Kompass kommt ohne Kartenserver aus.
 import { PACES } from '../core/find.js';
-import { avatar, fmtTime, h, icon, iconBtn } from './dom.js';
+import { avatar, fmtTime, h, hueVar, icon, iconBtn } from './dom.js';
 import { num, t, tk } from './lang.js';
 import { createMap } from './map.js';
 import { guard, live, topBar } from './parts.js';
@@ -55,8 +55,9 @@ function preview(m, conv, view, open) {
 /** Alle mit Ort, ich auch. faces hält ihre Bilder fest, damit sie nicht bei jeder Meldung neu entstehen. */
 function points(m, view, faces = new Map()) {
   const face = (id, make) => faces.get(id) ?? faces.set(id, make()).get(id);
-  return [...view.people.filter(p => p.lat !== null).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, acc: p.acc, stale: !p.here, el: face(p.id, () => h('span', { class: 'find-dot' }, avatar(p.id, m.displayName(p.id), { small: true }))) })),
-    ...(view.me ? [{ id: 'me', lat: view.me.lat, lon: view.me.lon, acc: view.me.acc, el: face('me', () => h('span', { class: 'find-me', role: 'img', 'aria-label': t('Du') })) }] : [])];
+  const ink = id => { const hue = hueVar(id)['--h']; return `light-dark(hsl(${hue} 70% 40%), hsl(${hue} 75% 70%))`; };
+  return [...view.people.filter(p => p.lat !== null).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, acc: p.acc, trail: p.trail, ink: ink(p.id), stale: !p.here, el: face(p.id, () => h('span', { class: 'find-dot' }, avatar(p.id, m.displayName(p.id), { small: true }))) })),
+    ...(view.me ? [{ id: 'me', lat: view.me.lat, lon: view.me.lon, acc: view.me.acc, trail: view.me.trail, ink: 'var(--brand)', el: face('me', () => h('span', { class: 'find-me', role: 'img', 'aria-label': t('Du') })) }] : [])];
 }
 
 export function render(root, { id }, ctx) {
