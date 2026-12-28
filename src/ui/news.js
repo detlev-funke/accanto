@@ -6,6 +6,9 @@ import { page, section, topBar } from './parts.js';
 
 // Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
 const NEWS = [
+  { id: 4, title: tk('Updates direkt in der App'), items: [
+    ['download', tk('Neue Versionen ohne Umweg'), tk('Gibt es eine neue Version, steht das auf dem Startbildschirm. Zwei Tipps, und sie ist installiert. Abschalten kannst du das in den Einstellungen.'), 'settings', true],
+  ] },
   { id: 3, title: tk('Teilen und flüssigere Bilder'), items: [
     ['share', tk('Aus anderen Apps teilen'), tk('Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.'), 'settings', true],
     ['search', tk('Suche nach Zeit'), tk('Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.'), 'search'],

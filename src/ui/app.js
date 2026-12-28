@@ -41,6 +41,7 @@ import * as months from './months.js';
 import * as news from './news.js';
 import * as share from './share.js';
 import { startShortcuts } from './shortcuts.js';
+import { startUpdates } from './update.js';
 import * as tags from './tags.js';
 import * as tech from './tech.js';
 
@@ -162,6 +163,7 @@ async function startNative(native) {
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
   startNotices(ctx, native, up); startShortcuts(ctx, native);
+  up.then(() => startUpdates(ctx, native)).catch(() => {});
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));

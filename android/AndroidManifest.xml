@@ -30,6 +30,9 @@
   <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
+  <!-- Neue Fassungen von GitHub, siehe Update.java. Vor jeder Installation fragt Android. In einen App-Laden darf die App damit nicht -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
   <!-- Sprachnachrichten in Text: Android verlangt den Eintrag, um eine Spracherkennung zu finden -->
   <queries>
     <intent>
@@ -156,6 +159,7 @@
     <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />
+    <receiver android:name=".Update$Answer" android:exported="false" />
     <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location|microphone" />
   </application>
 </manifest>

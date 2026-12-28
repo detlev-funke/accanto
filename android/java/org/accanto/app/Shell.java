@@ -45,6 +45,7 @@ final class Shell {
   final Bridge bridge;
   final Nap nap;
   final Talk talk;
+  final Update update;
   private final MutableContextWrapper context;
   private WebView web;
   private MainActivity window;
@@ -60,6 +61,7 @@ final class Shell {
     Camera.tidy(app); Picked.tidy(app);
     nap = new Nap(this);
     talk = new Talk(this);
+    update = new Update(app);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
@@ -202,7 +204,7 @@ final class Shell {
   static String link(Uri u) {
     return "https".equals(u.getScheme()) && "detlev-funke.github.io".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/accanto/") ? u.getEncodedFragment() : null;
   }
-  private boolean start(Intent i) {
+  boolean start(Intent i) {
     if (window == null) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     try { (window != null ? window : app).startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
   }

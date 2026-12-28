@@ -68,7 +68,7 @@ export const native = bridge ? {
   radio: createRadio(), place: createPlace(), on, visible: true,
   /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
+  async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; native.updates = !!info.updates; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
   /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */
@@ -77,6 +77,8 @@ export const native = bridge ? {
   speech: (method, args) => call(`speech.${method}`, args),
   /** auto, light oder dark: Ränder und Leisten der Hülle */
   look: mode => call('look', { mode }),
+  /** Neue Fassungen von GitHub (nur Android), siehe ui/update.js. check liefert die Version oder null; install lädt, prüft und lässt Android fragen, watch meldet, wie weit es ist. */
+  update: { check: () => call('update.check'), install: version => call('update.install', { version }), watch: fn => { on('update', fn); return () => listeners.set('update', listeners.get('update').filter(f => f !== fn)); } },
   /** Farbe des Symbols auf dem Startbildschirm, siehe src/ui/symbol.js */
   symbol: id => call('symbol', { id }),
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */

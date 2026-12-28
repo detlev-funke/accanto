@@ -7,6 +7,7 @@ import { myFace } from './faces.js';
 import { t } from './lang.js';
 import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
+import { updateButton } from './update.js';
 import { galleryChanged, guard, langName, live, page, pickLang, section, topBar, unlockGallery } from './parts.js';
 
 // Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
@@ -31,6 +32,8 @@ export function render(root, _params, ctx) {
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(t(e.message))) }), h('span', { class: 'tick' }, icon('check'))));
 
   const face = myFace(ctx), devices = devicesSection(ctx, () => showSecret(m)), keep = keepSection(ctx);
+  const updates = h('div'), update = platform.native?.staysAwake && updateButton(ctx, on => { updates.hidden = !on; });
+  if (update) updates.append(section(t('Updates'), h('div', { class: 'rows' }, toggle('updates', t('Nach Updates sehen'), t('Accanto fragt dafür höchstens einmal am Tag bei GitHub nach. Installiert wird nur, was du bestätigst.')), update.el)));
   const looks = h('span', { class: 'block muted small' }, lookName());
   root.append(topBar(ctx, t('Einstellungen')), page(
     section(t('Mein Profil'), h('p', { class: 'muted small' }, t('Deinen Namen sehen nur deine Kontakte und Gruppen. Deine Bilder sieht nur, wem du sie zeigst.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name gespeichert')); }) }, name, save), face.el,
@@ -66,6 +69,7 @@ export function render(root, _params, ctx) {
     section(t('Datei-Server'), h('p', { class: 'muted small' }, t('Hier liegen verschlüsselte Bilder, Aufnahmen und Dateien. Viele öffentliche Server nehmen keine verschlüsselten Dateien an.')), boxes.blossom, adder('blossom', 'https://…', t('Datei-Server hinzufügen'))),
     section(t('Server für Anrufe'), h('p', { class: 'muted small' }, t('Ton und Bild gehen direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Der STUN-Server hilft euch, einander zu finden. Wo Netze keine direkte Verbindung zulassen, leitet ein eigener TURN-Server weiter.')), boxes.calls),
     boxes.blocked,
+    update && updates,
     section(t('Über Accanto'), h('div', { class: 'rows' },
       h('a', { class: 'row', href: '#/about' }, icon('info'), h('span', { class: 'grow' }, t('Was Accanto ist'), h('span', { class: 'block muted small' }, t('Einführung und Version'))), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz'), h('span', { class: 'block muted small' }, t('Was auf deinem Gerät bleibt und was Server sehen'))), icon('next')))),
@@ -140,7 +144,7 @@ export function render(root, _params, ctx) {
   if (platform.native) drawNative();
   onInstallable = drawInstall;
   window.addEventListener('gallerychange', drawGallery);
-  const offs = [platform.native?.radio.watch(drawNative), live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['account', 'contacts', 'pics'], face.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
+  const offs = [update?.off, platform.native?.radio.watch(drawNative), live(ctx, ['relays', 'settings'], drawServers), live(ctx, ['settings', 'account', 'sync'], devices.draw), live(ctx, ['account', 'contacts', 'pics'], face.draw), live(ctx, ['settings'], keep.draw), live(ctx, ['settings'], () => { if (boxes.calls.querySelector('.btn').disabled) drawCalls(); }), platform.native && live(ctx, ['settings'], drawNative), live(ctx, ['contacts'], drawBlocked)];
   return () => { offs.forEach(off => off && off()); onInstallable = () => {}; window.removeEventListener('gallerychange', drawGallery); };
 }
 

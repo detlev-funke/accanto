@@ -7,6 +7,8 @@ import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +41,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
 
   private final Shell shell;
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(); // Schlüssel für sich: Der Start wartet nicht auf ein Bild
+  private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(), updates = Executors.newSingleThreadExecutor(); // Schlüssel für sich: Der Start wartet nicht auf ein Bild
   private final ArrayDeque<String> waiting = new ArrayDeque<>();
   private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
   private final Map<String, ByteArrayOutputStream> parts = new ConcurrentHashMap<>(); // Dateien, die gerade ankommen
@@ -71,6 +73,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   void open(String path) { emit(json("t", "open", "path", path), true); }
   /** Bild aus der Tastatur; ohne data ließ es sich nicht lesen */
   void content(String mime, String data) { emit(data == null ? json("t", "content", "mime", mime) : json("t", "content", "mime", mime, "data", data), false); }
+  /** @param step asked: Android fragt gerade; aborted: abgelehnt; failed: ging nicht */
+  void update(String step) { emit(json("t", "update", "step", step), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
@@ -97,7 +101,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app)));
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app), "updates", !shell.debug())); // Testfassungen tragen eine andere Signatur
       main.post(() -> {
         if (r.from != page.get()) return;
         ready = true; hold = false;
@@ -192,6 +196,16 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         if (!shell.debug()) throw new Fail("unknown", "Diese Fassung schreibt kein Protokoll.");
         files.execute(() -> attempt(r, () -> { Trail.copy(LogFile.file(shell.app)); ui(r, () -> { shell.shareLog(); r.ok(null); }); })); break;
       }
+      case "update.check": updates.execute(() -> attempt(r, () -> online(() -> { r.ok(shell.update.check()); }))); break;
+      case "update.install": {
+        String version = a.getString("version");
+        updates.execute(() -> attempt(r, () -> {
+          File[] apk = new File[1];
+          online(() -> apk[0] = shell.update.load(version, part -> emit(json("t", "update", "step", "load", "part", part), false)));
+          shell.update.install(apk[0]); r.ok(null);
+        }));
+        break;
+      }
       case "safe.seal": { String text = a.getString("text"); keys.execute(() -> attempt(r, () -> r.ok(json("sealed", Safe.seal(text))))); break; }
       case "safe.open": { String sealed = a.getString("sealed"); keys.execute(() -> attempt(r, () -> r.ok(json("text", Safe.open(sealed))))); break; }
       case "safe.forget": keys.execute(() -> attempt(r, () -> { Safe.forget(); r.ok(null); })); break;
@@ -217,6 +231,10 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   }
   private static byte[] data(JSONObject a) throws JSONException { return Base64.decode(a.getString("data"), Base64.DEFAULT); }
 
+  private static void online(Work w) throws Exception {
+    try { w.run(); } catch (Update.Fake e) { throw new Fail("fake", "Die Datei ist nicht echt."); }
+    catch (IOException e) { Log.w("Accanto", "Update: " + e.getMessage()); throw new Fail("net", "GitHub ist nicht erreichbar."); }
+  }
   interface Work { void run() throws Exception; }
   interface Value { Object get() throws Exception; }
   private void ui(Reply r, Work w) { main.post(() -> attempt(r, w)); }

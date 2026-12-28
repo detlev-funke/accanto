@@ -82,9 +82,10 @@ test('Was auf dem Gerät verschlossen ist und wer das Protokoll bekommt', () => 
 });
 
 test('Kein Tracking: Ins Netz gehen nur Relays, Datei-Server und eigene Dateien', () => {
-  const net = all.filter(f => /\bfetch\(|new WebSocket|XMLHttpRequest\(|sendBeacon|EventSource|HttpURLConnection|URLSession|SSLSocketFactory/.test(read(f)));
-  assert.deepEqual(net.sort(), ['android/java/org/accanto/link/Ear.java', 'src/core/blossom.js', 'src/core/relay.js', 'src/platform/native.js', 'src/ui/emoji-picker.js', 'src/ui/map-tiles.js']); // Ear hört an denselben Relays mit, emoji-picker lädt src/data
+  const net = all.filter(f => /\bfetch\(|new WebSocket|XMLHttpRequest\(|sendBeacon|EventSource|Https?URLConnection|URLSession|SSLSocketFactory/.test(read(f)));
+  assert.deepEqual(net.sort(), ['android/java/org/accanto/app/Update.java', 'android/java/org/accanto/link/Ear.java', 'src/core/blossom.js', 'src/core/relay.js', 'src/platform/native.js', 'src/ui/emoji-picker.js', 'src/ui/map-tiles.js']); // Ear hört an denselben Relays mit, emoji-picker lädt src/data
   assert.deepEqual(read('src/platform/native.js').match(/fetch\([^)]*/g), ['fetch(`geteilt?id=${encodeURIComponent(id', 'fetch(`galerie?uri=${encodeURIComponent(uri']); // beantwortet die Hülle selbst, siehe Pages.java und WebFiles.swift
+  assert.match(text, /höchstens einmal am Tag bei GitHub/); assert.match(read('src/ui/update.js'), /DAY = 86_400_000.*\n(.*\n)*.*m\.settings\.updates && native\.visible && \(Date\.now\(\) >= next/); assert.match(read('android/java/org/accanto/app/Update.java'), /"User-Agent", "Accanto"\)/);
   const map = read('src/ui/map-tiles.js'); assert.match(text, /Die Karte kommt von OpenFreeMap/); assert.match(map, /tiles\.openfreemap\.org/); assert.match(map, /credentials: 'omit'/); assert.match(map, /referrerPolicy: 'no-referrer'/);
   assert.match(read('android/AndroidManifest.xml'), /MetricsOptOut" android:value="true"/);
   assert.deepEqual(all.filter(f => /firebase|com\.google\.android\.gms|registerForRemoteNotifications/i.test(read(f))), []); // kein Push-Dienst

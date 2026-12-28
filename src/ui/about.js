@@ -87,6 +87,7 @@ function privacy({ native }, devices) {
       t('Sehen können die Server deine IP-Adresse, wann du verbunden bist, wie groß etwas ist und dass zwei Verbindungen dieselben Umschläge abholen. Bei deiner Ablage sehen sie, wie viele Einträge es sind und wann sich einer ändert, aber nicht, was darin steht. Welche Server du nutzt, kannst du in den Einstellungen ansehen und ändern.'),
       t('Schaltest du bei einem Kontakt „Live mittippen“ ein, sieht diese Person schon beim Schreiben, was du tippst. Auch das ist verschlüsselt, und Accanto hebt es nicht auf.'),
       t('Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.'),
+      native?.updates && t('Ob es eine neue Version gibt, fragt Accanto höchstens einmal am Tag bei GitHub nach. GitHub sieht dabei deine IP-Adresse und dass eine Accanto-App fragt. In den Einstellungen kannst du das abschalten.'),
       !native && t('Die App selbst lädt dein Browser von der Adresse, unter der du sie öffnest. Auch dieser Server sieht deine IP-Adresse.')),
     native && part(t('In deiner Nähe'),
       t('Ist Bluetooth in Accanto eingeschaltet, sendet dein Handy eine Zufallszahl, die etwa alle 15 Minuten wechselt. Wer danach sucht, merkt, dass hier jemand Accanto nutzt, aber nicht, wer. Was ihr euch über Bluetooth schickt, ist verschlüsselt.'),

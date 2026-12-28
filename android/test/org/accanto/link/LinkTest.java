@@ -396,6 +396,12 @@ public final class LinkTest {
       check(Track.heading(flat, 1) == 90 && Track.heading(flat, 3) == -90 && Math.abs(Track.heading(flat, 2)) == 180, "Querformat");
     });
 
+    test("Fassungen auf GitHub", () -> {
+      String home = "https://github.com/detlev-funke/accanto/releases/";
+      check("0.1.0.136".equals(Release.at(home + "tag/v0.1.0.136", home)) && Release.code("0.1.0.136") == 136, "erkannt");
+      for (String s : new String[] {null, home, home + "tag/v0.1.0", home + "tag/v0.1.0.136/../x", home + "tag/v0.1.0.136?x=1", home + "tag/v0.1.0.999999999", "https://example.org/releases/tag/v0.1.0.136", "https://github.com/login"}) check(Release.at(s, home) == null, "" + s);
+    });
+
     test("Zwischenergebnisse der Spracherkennung", () -> { // dieselben Fälle wie in PartsTests.swift, „!“ am Ende: Satz beendet
       String[][] cases = {{"Hallo", "Hallo ich", "Hallo, ich komme!", "Hallo, ich komme"}, {"Hallo ich komme später", "bis", "bis dann!", "!", "Hallo ich komme später bis dann"}, {"Ja!", "Gut", "Gut so!", "Ja Gut so"},
           {"Ich komme gleich!", "Ich", "Ich bringe Brot!", "Ich komme gleich Ich bringe Brot"}, {"Ich komme heute erst", "später", "Ich komme heute erst später!", "Ich komme heute erst später"}, {"Und ihr geht", "Unterwegs geht", "Unterwegs geht es!", "Unterwegs geht es"}};
