@@ -24,7 +24,9 @@ jobs:
       - name: Verbindungslogik prüfen
         run: android/test.sh
       - name: Kern prüfen
-        run: node --test --test-force-exit --test-concurrency=2 test/*.test.mjs
+        run: node --test --test-force-exit --test-concurrency=2 $(ls test/*.test.mjs | grep -v angriffe)
+      - name: Angriffe abwehren # misst Zeiten, deshalb allein
+        run: node --test --test-force-exit test/angriffe.test.mjs
       - name: Testfassung bauen
         run: ACCANTO_OUT="$RUNNER_TEMP/accanto-test.apk" sh android/build.sh
 

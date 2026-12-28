@@ -106,8 +106,11 @@ test('Auf den Relays liegt nur Verschlüsseltes: Nachrichten, Namen, Listen, Dat
   await got(b, m.id); await got(b, file.id); await until(() => a2.contact(toB)?.name === 'Geheimname' && a2.todos().length, 'zweites Gerät'); await until(() => !a.outbox.size && !b.outbox.size, 'verschickt');
   const events = [...s.events.values()]; assert.ok(events.length > 10);
   for (const e of events) {
-    assert.doesNotMatch(JSON.stringify(e), /geheim|Anna|Ben\b|https?:|text\/plain/i); assert.equal(e.tags.some(x => x.includes(a.me.pubkey) || x.includes(toB)) || [a.me.pubkey, toB].includes(e.pubkey), false, 'öffentlicher Schlüssel außen');
-    if (e.content) assert.equal(Buffer.from(e.content, 'base64')[0], 2, 'NIP-44, Fassung 2');
+    const { content, ...outside } = e, inside = Buffer.from(content, 'base64');
+    assert.doesNotMatch(JSON.stringify(outside), /geheim|Anna|Ben\b|https?:|text\/plain/i);
+    // Der Inhalt ist reines Base64: In den Zeichen selbst stünde „anna“ ab und zu durch Zufall, gesucht wird deshalb in dem, was dahintersteckt
+    assert.equal(inside.toString('base64'), content); assert.doesNotMatch(inside.toString('latin1'), /[Gg]eheim|Anna|https?:|text\/plain/); assert.equal(e.tags.some(x => x.includes(a.me.pubkey) || x.includes(toB)) || [a.me.pubkey, toB].includes(e.pubkey), false, 'öffentlicher Schlüssel außen');
+    if (content) assert.equal(inside[0], 2, 'NIP-44, Fassung 2');
   }
   await s.close();
 });
