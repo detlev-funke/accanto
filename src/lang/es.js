@@ -1819,4 +1819,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Guardado en la carpeta «Descargas/Accanto»',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Guardado en la app Archivos, en la carpeta «Accanto»',
   'Gesichert in deinem Download-Ordner': 'Guardado en tu carpeta de descargas',
+  'Weiter aufnehmen': 'Seguir grabando',
 };

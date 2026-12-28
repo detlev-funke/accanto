@@ -1815,4 +1815,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Guardado na pasta “Transferências/Accanto”',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Guardado na app Ficheiros, na pasta “Accanto”',
   'Gesichert in deinem Download-Ordner': 'Guardado na tua pasta de transferências',
+  'Weiter aufnehmen': 'Continuar a gravar',
 };

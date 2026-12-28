@@ -1818,4 +1818,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Збережено в папці «Завантаження/Accanto»',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Збережено в застосунку «Файли», у папці «Accanto»',
   'Gesichert in deinem Download-Ordner': 'Збережено в папці завантажень',
+  'Weiter aufnehmen': 'Продовжити запис',
 };

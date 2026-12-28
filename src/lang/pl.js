@@ -1818,4 +1818,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Zapisano w folderze „Pobrane/Accanto”',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Zapisano w aplikacji Pliki, w folderze „Accanto”',
   'Gesichert in deinem Download-Ordner': 'Zapisano w folderze pobranych plików',
+  'Weiter aufnehmen': 'Nagrywaj dalej',
 };

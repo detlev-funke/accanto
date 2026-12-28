@@ -1815,4 +1815,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Opgeslagen in de map ‘Downloads/Accanto’',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Opgeslagen in de app Bestanden, in de map ‘Accanto’',
   'Gesichert in deinem Download-Ordner': 'Opgeslagen in je downloadmap',
+  'Weiter aufnehmen': 'Verder opnemen',
 };

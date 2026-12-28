@@ -4,7 +4,7 @@
 const FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp4'];
 const BARS = 48;
 
-/** onLevel bekommt laufend den Pegel (0..1). */
+/** onLevel bekommt laufend den Pegel (0..1), in der Pause nicht. */
 export async function startRecording({ onLevel } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) throw new Error('Dein Browser kann keinen Ton aufnehmen.');
   let stream;
@@ -28,13 +28,14 @@ export async function startRecording({ onLevel } = {}) {
     const mimeType = FORMATS.find(f => MediaRecorder.isTypeSupported(f));
     const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
     const chunks = [], levels = [];
-    let started = performance.now(), ended;
+    let since = performance.now(), before = 0; // since: läuft seit, null in der Pause und am Ende; before: Millisekunden aus den Teilen davor
+    const length = () => before + (since === null ? 0 : performance.now() - since), hold = () => { before = length(); since = null; };
     const done = new Promise((resolve, reject) => {
-      rec.onstart = () => { started = performance.now(); };
+      rec.onstart = () => { since = performance.now(); };
       rec.ondataavailable = e => chunks.push(e.data);
       rec.onerror = e => reject(new Error('Die Aufnahme wurde unterbrochen.', { cause: e.error }));
       rec.onstop = resolve; // auch, wenn das Mikrofon mittendrin verschwindet
-    }).finally(() => { ended ??= performance.now(); release(); });
+    }).finally(() => { hold(); release(); });
     done.catch(() => {}); // der Fehler kommt beim stop() an
 
     audio = new AudioContext();
@@ -44,6 +45,7 @@ export async function startRecording({ onLevel } = {}) {
     audio.createMediaStreamSource(stream).connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
     timer = setInterval(() => {
+      if (since === null) return;
       analyser.getFloatTimeDomainData(samples);
       const level = loudness(samples);
       levels.push(level);
@@ -51,14 +53,19 @@ export async function startRecording({ onLevel } = {}) {
     }, 50);
     rec.start();
 
-    const finish = () => { ended ??= performance.now(); if (rec.state !== 'inactive') rec.stop(); };
+    const finish = () => { hold(); if (rec.state !== 'inactive') rec.stop(); };
+    const listen = on => stream.getTracks().forEach(track => { track.enabled = on; }); // in der Pause kommt vom Mikrofon nur Stille
     return {
+      get seconds() { return length() / 1000; },
+      get paused() { return rec.state === 'paused'; },
+      pause() { if (rec.state === 'recording') { rec.pause(); hold(); listen(false); } },
+      resume() { if (rec.state === 'paused') { listen(true); rec.resume(); since = performance.now(); } },
       async stop() {
         finish();
         await done;
         const mime = (rec.mimeType || mimeType || chunks[0]?.type || 'audio/webm').split(';')[0];
         const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
-        const duration = Math.round((ended - started) / 100) / 10;
+        const duration = Math.round(length() / 100) / 10;
         if (!bytes.length || duration < 0.3) throw new Error('Die Aufnahme ist zu kurz.');
         return { bytes, mime, duration, waveform: toWaveform(levels) };
       },

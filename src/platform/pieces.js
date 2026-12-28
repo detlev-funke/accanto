@@ -1,6 +1,6 @@
 // Schneidet eine Aufnahme für die Spracherkennung zurecht. Viele hören nach einer Sprechpause einfach auf; was sie schon vorausgelesen haben, wäre dann verloren.
 // Deshalb kommt der Ton in kurzen Stücken an, lange Pausen sind herausgekürzt, und jedes Stück wird für sich erkannt.
-const RATE = 16000, FRAME = RATE / 50, MOST = 15 * RATE, LEAST = 7 * RATE, AROUND = 0.15 * RATE; // So viel Stille bleibt vor und nach jedem Laut stehen, aus einer Pause wird höchstens das Doppelte
+const RATE = 16000, FRAME = RATE / 50, MOST = 15 * RATE, LEAST = 7 * RATE, UTMOST = 30 * RATE, AROUND = 0.15 * RATE; // So viel Stille bleibt vor und nach jedem Laut stehen, aus einer Pause wird höchstens das Doppelte
 const TAIL = 0.5 * RATE; // Stille am Ende, damit auch das letzte Wort abgeschlossen wird
 
 function levels(samples) {
@@ -21,11 +21,12 @@ function loud(samples) {
   });
   return out;
 }
-/** Mitte der leisesten Zehntelsekunde zwischen from und to */
-export function quietest(samples, from, to) {
-  const size = RATE / 10; let best = Infinity, at = to;
-  for (let i = from; i + size <= to; i += size / 2) { let sum = 0; for (let k = i; k < i + size; k++) sum += Math.abs(samples[k]); if (sum < best) { best = sum; at = i + size / 2; } }
-  return at;
+/** Beste Stelle zum Schneiden zwischen from und to: die Mitte der längsten stillen Strecke. Zwischen zwei Wörtern ist es länger still als in einem Wort, etwa vor einem „t“. Ist es nirgends still, die leiseste Stelle. */
+export function seam(samples, from, to) {
+  const db = levels(samples.subarray(from, to)), limit = Float32Array.from(db).sort()[Math.floor((db.length - 1) * 0.9)] - 20;
+  let best = 0, at = 0, run = 0, low = 0;
+  db.forEach((x, i) => { run = x < limit ? run + 1 : 0; if (run > best) { best = run; at = i + 1 - run / 2; } if (x < db[low]) low = i; });
+  return Math.min(to, from + Math.round((best ? at : low + 0.5) * FRAME));
 }
 /** samples: 16 kHz mono. → [Float32Array], zusammen alles, was zu hören ist, in der richtigen Reihenfolge */
 export function pieces(samples) {
@@ -33,7 +34,7 @@ export function pieces(samples) {
   const close = () => { if (!parts.length) return; const one = new Float32Array(length + TAIL); let at = 0; for (const p of parts) { one.set(p, at); at += p.length; } out.push(one); parts = []; length = 0; };
   for (let [from, to] of loud(samples)) {
     if (length + to - from > MOST) close();
-    while (to - from > MOST) { const cut = quietest(samples, from + LEAST, from + MOST); parts = [samples.subarray(from, cut)]; length = cut - from; close(); from = cut; } // redet ohne Luft zu holen
+    while (to - from > UTMOST) { const cut = seam(samples, from + LEAST, from + UTMOST); parts = [samples.subarray(from, cut)]; length = cut - from; close(); from = cut; } // redet eine halbe Minute ohne Luft zu holen; bis dahin bleibt es ganz, nach einer Pause aufhören kann die Erkennung hier ja nicht
     parts.push(samples.subarray(from, to)); length += to - from;
   }
   close();
@@ -51,7 +52,7 @@ export async function hearAll(samples, hear, { onText, onProgress, told = () => 
   for (const [i, piece] of all.entries()) {
     const length = piece.length - TAIL; let got = await hear(piece, x => onText(join(text, x)));
     if (length > 4 * RATE && words(got) < 0.6 * length / RATE) {
-      const cut = quietest(piece, Math.floor(length / 3), Math.floor(length * 2 / 3)), first = new Float32Array(cut + TAIL); first.set(piece.subarray(0, cut));
+      const cut = seam(piece, Math.floor(length / 3), Math.floor(length * 2 / 3)), first = new Float32Array(cut + TAIL); first.set(piece.subarray(0, cut));
       const a = await hear(first, () => {}), b = await hear(piece.subarray(cut), () => {});
       if (words(join(a, b)) > words(got)) got = join(a, b);
     }

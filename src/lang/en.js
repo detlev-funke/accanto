@@ -1814,4 +1814,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Saved in the “Downloads/Accanto” folder',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Saved in the Files app, in the “Accanto” folder',
   'Gesichert in deinem Download-Ordner': 'Saved in your downloads folder',
+  'Weiter aufnehmen': 'Continue recording',
 };

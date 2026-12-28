@@ -188,15 +188,19 @@ export function createComposer({ ctx, conv, tag, on }) {
         submit([{ kind: 'audio', duration, prepare: () => ({ bytes, mime, duration, waveform }) }]);
       } catch (e) { toast(t(e.message)); }
     } }, icon('send'));
+    const hold = iconBtn('pause', t('Anhalten'), () => {
+      if (me.rec.paused) me.rec.resume(); else me.rec.pause();
+      const { paused } = me.rec, label = paused ? t('Weiter aufnehmen') : t('Anhalten');
+      recording.classList.toggle('paused', paused); hold.replaceChildren(icon(paused ? 'mic' : 'pause')); hold.title = label; hold.setAttribute('aria-label', label);
+    }, { disabled: true });
     me.cancel = () => { finish(); me.rec?.cancel(); };
-    recording.replaceChildren(drop, h('span', { class: 'rec-dot' }), time, meter, done);
-    recording.hidden = false; row.hidden = true;
+    recording.replaceChildren(drop, h('span', { class: 'rec-dot' }), time, meter, hold, done);
+    recording.classList.remove('paused'); recording.hidden = false; row.hidden = true;
     try {
       const rec = await platform.startRecording({ onLevel: v => { meter.append(h('i', { vars: { '--v': Math.round(v * 100) } })); if (meter.childElementCount > 80) meter.firstChild.remove(); } });
       if (dead || recorder !== me) return rec.cancel(); // inzwischen verworfen oder Chat verlassen
-      me.rec = rec; done.disabled = false; done.focus();
-      const t0 = Date.now();
-      me.timer = setInterval(() => { time.textContent = fmtDuration((Date.now() - t0) / 1000); }, 200);
+      me.rec = rec; done.disabled = hold.disabled = false; done.focus();
+      me.timer = setInterval(() => { time.textContent = fmtDuration(rec.seconds); }, 200);
     } catch (e) { if (recorder === me) { finish(); toast(t(e.message), 5000); } }
   }
 

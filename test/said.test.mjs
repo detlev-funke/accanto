@@ -83,9 +83,16 @@ describe('Lange Aufnahmen mit Pausen', () => {
 
   test('Nichts Hörbares geht verloren, kein Stück ist zu lang, Pausen sind kurz', async () => {
     const { pieces } = await import('../src/platform/pieces.js'), all = pieces(sound(plan));
-    assert.equal(new Set(all.flatMap(wordsIn)).size, spoken); assert.ok(all.every(p => p.length <= 15.5 * RATE), 'zu lang');
+    assert.equal(new Set(all.flatMap(wordsIn)).size, spoken); assert.ok(all.every(p => p.length <= 30.5 * RATE), 'zu lang');
     for (const p of all) { let run = 0, most = 0; for (const x of p.subarray(0, p.length - RATE / 2)) { run = Math.abs(x) > .1 ? 0 : run + 1; most = Math.max(most, run); } assert.ok(most <= .32 * RATE, `Pause ${most / RATE} s`); }
     assert.deepEqual(pieces(new Float32Array(0)), []); assert.equal(pieces(new Float32Array(RATE)).length, 1, 'Stille entscheidet die Erkennung');
+  });
+  test('Ohne Pause wird zwischen Wörtern geschnitten, nicht vor einem „t“', async () => {
+    const { pieces } = await import('../src/platform/pieces.js'), s = sound([[50, 1]]), hush = (at, ms) => s.fill(0, at * RATE, (at + ms / 1000) * RATE);
+    for (let at = 1; at < 50; at += 1.5) hush(at, 60); // Verschlusslaute mitten im Wort, ganz still
+    hush(20.2, 140); hush(41.3, 140); // zwei Wortgrenzen
+    const all = pieces(s); assert.equal(all.length, 2); assert.ok(Math.abs(all[0].length / RATE - .5 - 20.27) < .04, `geschnitten bei ${all[0].length / RATE - .5} s`);
+    assert.equal(pieces(s.subarray(0, 25 * RATE)).length, 1, 'bis zu einer halben Minute bleibt es ganz');
   });
   test('Leise Aufnahme mit Rauschen', async () => {
     const { pieces } = await import('../src/platform/pieces.js'), s = sound(plan).map((x, i) => x * .05 + (i % 7 - 3) * .0004);

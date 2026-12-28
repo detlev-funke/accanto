@@ -1817,4 +1817,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': '“İndirilenler/Accanto” klasörüne kaydedildi',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Dosyalar uygulamasında “Accanto” klasörüne kaydedildi',
   'Gesichert in deinem Download-Ordner': 'İndirilenler klasörüne kaydedildi',
+  'Weiter aufnehmen': 'Kayda devam et',
 };

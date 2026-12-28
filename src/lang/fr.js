@@ -1822,4 +1822,5 @@ export default {
   'Gesichert im Ordner „Downloads/Accanto“': 'Enregistré dans le dossier « Téléchargements/Accanto »',
   'Gesichert in der App „Dateien“, im Ordner „Accanto“': 'Enregistré dans l’appli Fichiers, dans le dossier « Accanto »',
   'Gesichert in deinem Download-Ordner': 'Enregistré dans ton dossier de téléchargements',
+  'Weiter aufnehmen': 'Reprendre l’enregistrement',
 };
