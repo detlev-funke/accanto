@@ -12,7 +12,7 @@ const FILES = [
   'fonts/bricolage-700-ext.woff2', 'fonts/bricolage-700.woff2', 'fonts/herzlich-ext.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde-ext.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung-ext.woff2', 'fonts/schwung-kyrillisch.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
   'src/core/album.js', 'src/core/backup.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/call.js', 'src/core/channel.js', 'src/core/find.js', 'src/core/fire.js', 'src/core/geo.js', 'src/core/interests.js', 'src/core/jots.js', 'src/core/match.js', 'src/core/messenger.js', 'src/core/meter.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/picture.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/project.js', 'src/core/rows.js',
-  'src/core/sealed.js', 'src/core/styles.js', 'src/core/sync.js', 'src/core/tiles.js', 'src/core/text.js', 'src/core/trace.js',
+  'src/core/sealed.js', 'src/core/span.js', 'src/core/styles.js', 'src/core/sync.js', 'src/core/tiles.js', 'src/core/text.js', 'src/core/trace.js',
   'src/data/emoji-de.json', 'src/data/emoji-en.json', 'src/data/emoji-es.json', 'src/data/emoji-fr.json', 'src/data/emoji-it.json', 'src/data/emoji-nl.json', 'src/data/emoji-pl.json', 'src/data/emoji-pt.json', 'src/data/emoji-uk.json',
   'src/games/chess.js', 'src/games/dame.js', 'src/games/index.js', 'src/games/pong.js', 'src/games/ships.js', 'src/games/ttt.js', 'src/games/vier.js',
   'src/lang/en.js', 'src/lang/es.js', 'src/lang/fr.js', 'src/lang/it.js', 'src/lang/nl.js', 'src/lang/pl.js', 'src/lang/pt.js', 'src/lang/tr.js', 'src/lang/uk.js',

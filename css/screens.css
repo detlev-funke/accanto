@@ -94,11 +94,18 @@ a.notice { text-decoration: none; }
 .state-ok { display: flex; gap: 10px; } .state-ok .icon { color: var(--ok); }
 
 /* Suche */
+.from-to { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; } .from-to .input { min-width: 0; } .own-span h3 { font-size: 1rem; }
 .search-bar { padding-right: 16px; } .search-bar form { flex: 1; }
 .filters { padding: 4px 16px 12px; flex: none; align-items: center; } .filters .chip { min-height: 44px; border-radius: 22px; } .filters .chip .icon { width: 18px; height: 18px; } .filters .chip .ellipsis { max-width: 160px; }
 .divider { width: 1px; height: 24px; background: var(--line); flex: none; }
 .count { padding: 0 20px; } .count:empty { display: none; }
 .found-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; max-width: 720px; margin-inline: auto; } .found-line .count { margin-inline: 0; } .found-line .btn { margin-inline: auto 8px; }
+.found-tools { display: flex; align-items: center; margin-left: auto; } .found-line .found-tools .btn { margin-inline: 0; } .found-tools > :last-child { margin-right: 8px; }
+.found-line.picking { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+.hit, .hit-picture { position: relative; } .hit-picture .hit { position: static; } button.hit { width: 100%; text-align: left; } .hit-pick { font: inherit; } .hit-pick .hit-head { width: 100%; font-weight: 700; }
+.results .tick { display: grid; place-items: center; width: 26px; height: 26px; margin: 0 5px; flex: none; border-radius: 50%; border: 2px solid var(--muted); color: transparent; } .results .tick .icon { width: 17px; height: 17px; stroke-width: 3; }
+.hit .tick { position: absolute; left: 16px; top: 50%; translate: 0 -50%; } [aria-checked=true] > .tick, [aria-checked=mixed] > .tick { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+[aria-checked=mixed] > .tick .icon { display: none; } [aria-checked=mixed] > .tick::after { content: ''; width: 12px; height: 3px; border-radius: 2px; background: currentColor; }
 .results, .count { max-width: 720px; margin-inline: auto; } .results { padding-bottom: calc(40px + var(--safe-b)); }
 .hits { padding-bottom: 12px; }
 .hit-head h2 { font-size: 1rem; }

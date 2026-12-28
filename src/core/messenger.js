@@ -2400,16 +2400,17 @@ export class Messenger extends EventTarget {
   async allTags() { return tagTree((await this.#visible()).filter(m => m.tags.length && this.contact(m.conv)?.status !== 'blocked' && this.conversation(m.conv))); }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
-  async search(query, { conv, limit = 200 } = {}) {
-    const terms = words(query);
-    if (!terms.length) return { conversations: [], messages: [], todos: [], diary: [] };
+  /** from, to: Sekunden, siehe span.js. Mit einem Zeitraum geht es auch ohne Suchwort, dann kommt alles daraus; Kontakte haben keine Zeit und fehlen. */
+  async search(query, { conv, limit = 200, from = -Infinity, to = Infinity } = {}) {
+    const terms = words(query), always = from === -Infinity && to === Infinity, during = ts => ts >= from && ts < to;
+    if (!terms.length && always) return { conversations: [], messages: [], todos: [], diary: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
-    const messages = (await this.#visible(conv)).filter(m => hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
-    const conversations = conv ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
-    const mine = !conv || conv === this.me.pubkey, own = list => mine ? list.filter(x => hit(x.text)) : [];
-    return { conversations, messages, todos: own(this.todos()), diary: own(this.diary()) };
+    const messages = (await this.#visible(conv)).filter(m => during(m.ts) && (terms.length || m.text || m.file) && hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
+    const conversations = conv || !always ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
+    const mine = !conv || conv === this.me.pubkey, own = (list, at) => mine ? list.filter(x => during(at(x)) && hit(x.text)) : [];
+    return { conversations, messages, todos: own(this.todos(), x => x.created), diary: own(this.diary(), x => jots.noonOf(x.day)) };
   }
-  async media({ conv, type }) { return (await this.#visible(conv)).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
+  async media({ conv, type, from = -Infinity, to = Infinity }) { return (await this.#visible(conv)).filter(m => m.ts >= from && m.ts < to).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
 }
 
 // --- Auslesen fremder Nachrichten: nichts ungeprüft übernehmen ---

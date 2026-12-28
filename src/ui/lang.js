@@ -95,6 +95,10 @@ const intl = (kind, opts = {}) => { const key = kind + JSON.stringify(opts); if 
 export const num = (n, opts) => intl('NumberFormat', opts).format(n);
 /** Zeitstempel in Sekunden → Text; opts wie bei Intl.DateTimeFormat */
 export const date = (ts, opts) => intl('DateTimeFormat', opts).format(ts * 1000);
+/** Beide Tage eingeschlossen; Gemeinsames steht nur einmal da: „21.–27. Dez.“ */
+export const dateRange = (from, to, opts) => intl('DateTimeFormat', opts).formatRange(from * 1000, to * 1000);
+/** 1 Montag … 7 Sonntag, wie es am Gerät üblich ist */
+export const firstDay = () => { try { const l = new Intl.Locale(globalThis.navigator?.language ?? region); return (l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1; } catch { return 1; } };
 /** „a, b und c“ */
 export const list = items => intl('ListFormat').format(items);
 export const compare = (a, b) => intl('Collator').compare(a, b);
