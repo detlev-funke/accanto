@@ -13,6 +13,7 @@ import { createGhost } from './drafts.js';
 import { createFaceStrip } from './faces.js';
 import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
+import { createPlanStrip } from './planned.js';
 import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
 import { tagChips } from './tags.js';
@@ -56,8 +57,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Zum Senden hier ablegen');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
-  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), faces = createFaceStrip(ctx, id, tag);
-  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, faces.el, h('div', { class: 'chat-body' }, scroller, down), foot);
+  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), plans = createPlanStrip(ctx, id), faces = createFaceStrip(ctx, id, tag);
+  root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, faces.el, h('div', { class: 'chat-body' }, scroller, down), plans.el, foot);
 
   // --- Was Blasen vom Bildschirm brauchen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -308,7 +309,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   return () => {
     // Bilder, die noch auf Netz warten, halten die Ansicht am Leben, aber nicht den Verlauf
     dead = true; all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
-    composer?.destroy(); stopAudio(); offUploads();
+    composer?.destroy(); plans.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
     seen.disconnect(); sight.disconnect(); sizes.disconnect(); tint(root, '');

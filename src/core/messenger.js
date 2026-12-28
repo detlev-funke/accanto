@@ -14,6 +14,7 @@ import * as jots from './jots.js';
 import * as nostr from './nostr.js';
 import { caption, cleanShots, MAX_SHOT, MAX_SHOTS, openPicture, openShot } from './picture.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
+import { Planned } from './planned.js';
 import { Sync } from './sync.js';
 import { PROJECT } from './project.js';
 import * as rows from './rows.js';
@@ -34,7 +35,7 @@ export const DEFAULTS = {
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // für Anrufe; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
@@ -78,6 +79,7 @@ export class Messenger extends EventTarget {
     this.#reset();
   }
   #reset() {
+    this.#plan = null;
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
@@ -288,9 +290,9 @@ export class Messenger extends EventTarget {
   async removeTodo(id) { await this.#change('todos', id, { text: '', from: null }); }
   async clearDone() { for (const { id, done } of this.todos()) if (done) await this.removeTodo(id); }
 
-  /** [{ id, day: '2026-03-09', text, style, created, version }], neueste zuerst */
+  /** [{ id, day: '2026-03-09', text, style, created, form, cuts, version }], neueste zuerst; form und cuts: siehe jots.js */
   diary() {
-    return [...this.rows.diary.values()].filter(x => x.entry?.text).map(({ id, entry: { day, text, style = null, created = 0 }, at }) => ({ id, day, text, style, created, version: at.entry }))
+    return [...this.rows.diary.values()].filter(x => x.entry?.text).map(({ id, entry: { day, text, style = null, created = 0, form, cuts }, at }) => ({ id, day, text, style, created, form, cuts, version: at.entry }))
       .sort((a, b) => a.day !== b.day ? (a.day < b.day ? 1 : -1) : b.created - a.created || (a.id < b.id ? -1 : 1));
   }
   /** Ohne id: neu. version: Fassung, die beim Öffnen dastand; kam inzwischen eine andere vom anderen Gerät, bleibt die als eigener Eintrag. Liefert den Eintrag. */
@@ -299,14 +301,15 @@ export class Messenger extends EventTarget {
     if (!entry.text) throw new Error('Zum Entfernen kannst du den Eintrag löschen');
     if (!jots.fits(entry.text)) throw new Error('Mehr passt nicht in einen Eintrag');
     if (old?.text && version !== undefined && version !== row.at.entry && old.text !== entry.text) await this.#rescue(id, old);
-    if (!old?.text || ['day', 'text', 'style'].some(k => JSON.stringify(old[k] ?? null) !== JSON.stringify(entry[k]))) await this.#change('diary', id, { entry: { ...entry, created: old?.created ?? nostr.now(), past: this.#past(row) } });
+    if (!old?.text || ['day', 'text', 'style', 'form', 'cuts'].some(k => JSON.stringify(old[k] ?? null) !== JSON.stringify(entry[k] ?? null))) await this.#change('diary', id, { entry: { ...entry, created: old?.created ?? nostr.now(), past: this.#past(row) } });
+    if (entry.day === jots.dayOf()) await this.#plan?.written();
     return this.diary().find(x => x.id === id);
   }
   async removeDiary(id) { await this.#change('diary', id, { entry: { past: this.#past(this.rows.diary.get(id)) } }); }
   #past(row) { return row?.at.entry ? [...row.entry?.past ?? [], row.at.entry].slice(-jots.PAST) : []; }
-  async #rescue(id, { day, text, style, created }) {
+  async #rescue(id, { day, text, style, created, form, cuts }) {
     const copy = jots.rescueId(id, { text });
-    if (!this.rows.diary.has(copy)) await this.#change('diary', copy, { entry: { day, text, style, created, past: [] } });
+    if (!this.rows.diary.has(copy)) await this.#change('diary', copy, { entry: { day, text, style, created, ...(form && { form, cuts }), past: [] } });
   }
 
   /** Kategorien mit Anzahl, häufigste zuerst: [{ id, text, n }]. Ohne Liste: meine */
@@ -581,7 +584,7 @@ export class Messenger extends EventTarget {
   /** Warum die Seite gerade nicht schlafen darf, sonst '' */
   waking() {
     return !this.me || this.stopped ? 'kein Konto' : this.#phone?.busy ? 'Anruf' : this.burning ? 'Lagerfeuer' : this.finding().length ? 'Live-Standort' : this.near?.busy() ? 'Bluetooth-Verbindung' : this.#swapping.size ? 'Kontakttausch' : this.#fetches.size ? 'Datei unterwegs'
-      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.#sweeping ? 'Ablage wird gelöscht' : this.sync?.busy ? 'Geräte gleichen sich ab' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
+      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'Server gleicht noch ab' : this.#sweeping ? 'Ablage wird gelöscht' : this.sync?.busy ? 'Geräte gleichen sich ab' : this.#plan?.busy ? 'Geplantes geht raus' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'Nachricht wartet' : '';
   }
   /**
    * Worauf die native Hülle hören muss, während die Seite schläft: { relays, filters, slow, minutes } – nur Adressen, keine Schlüssel.
@@ -604,7 +607,7 @@ export class Messenger extends EventTarget {
   get calm() { return this.#calm; }
   set calm(on) { this.#calm = on; if (on) this.#restSoon(0); }
   /** Nach dem Aufwachen des Geräts oder „online“. */
-  async wake() { if (this.me) { await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
+  async wake() { if (this.me) { this.#plan?.run(); await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
   /** Eigene Relays bleiben verbunden; fremde nur kurz. */
   #relay(url) {
@@ -1125,7 +1128,7 @@ export class Messenger extends EventTarget {
   }
   /** Bei Kontakten nur der Verlauf auf diesem Gerät; eine Gruppe wird verlassen, auf allen eigenen Geräten. */
   async deleteConversation(id) {
-    this.stopFind(id);
+    this.stopFind(id); await this.#plan?.dropAll(id);
     if (this.#group(id) && this.#pic(id + OWN)) await this.#change('pics', id + OWN, { pic: null });
     if (this.#group(id)) return void await this.#change('groups', id, { status: 'gone', key: '', members: [], name: '' });
     await this.#load(id);
@@ -1661,6 +1664,7 @@ export class Messenger extends EventTarget {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', game, until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
+      ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
     if (this.#recalled(msg)) return void await this.#bury(msg); // schon zurückgenommen, bevor sie ankam
@@ -1832,8 +1836,35 @@ export class Messenger extends EventTarget {
     }
   }
 
+  // --- Geplante Nachrichten, siehe planned.js ---
+  #plan = null;
+  async #openPlan() {
+    this.#plan = await new Planned({
+      store: this.store, now: nostr.now, later: (fn, ms) => this.#later(fn, ms), me: () => this.me?.pubkey,
+      exists: conv => conv === this.me?.pubkey || this.isContact(conv) || this.#joined(this.#group(conv)),
+      send: ({ conv, clock, ...x }) => this.send(conv, { ...x, planned: true, diary: !!clock }),
+      sent: async row => { await this.#load(row.conv); return this.#list(row.conv).some(m => m.mine && !m.gone && m.text === row.text && m.ts >= row.begun - 5); },
+      remove: id => this.remove(id, { everyone: true, trace: false }), wrote: day => this.diary().some(x => x.day === day), changed: x => this.#emit('planned', x),
+    }).load();
+    this.#later(() => this.#plan?.run(), 300); // erst sollen die Relays da sein
+  }
+  /** [{ id, conv, at, text, silent, late, failed, … }], die nächste zuerst; ohne conv alle */
+  planned(conv) { return this.#plan?.list(conv) ?? []; }
+  /** Was von selbst rausgeht, auch die Erinnerung ans Tagebuch (mit clock) */
+  dues() { return this.#plan?.next() ?? []; }
+  /** fields: wie bei send, dazu at in Sekunden */
+  plan(conv, fields) { return this.#plan.add(conv, fields); }
+  /** changes: { at, text, silent } */
+  replan(id, changes) { return this.#plan.change(id, changes); }
+  unplan(id) { return this.#plan.drop(id); }
+  sendPlanned(id) { return this.#plan.now(id); }
+  /** '21:00' oder '': jeden Tag eine Erinnerung in den Notizen an mich, wenn noch nichts im Tagebuch steht */
+  get diaryClock() { return this.#plan?.clock ?? ''; }
+  remindDiary(clock, text) { return this.#plan.remind(clock, text); }
+
   // --- Abgleich der eigenen Geräte nach langer Pause, siehe sync.js ---
   async #openSync() {
+    await this.#openPlan();
     const send = (kind, x) => this.#dispatch(this.me.pubkey, { kind, content: JSON.stringify(x), created_at: nostr.now() });
     const live = () => [...this.relayMap.values()].filter(r => this.#live(r));
     this.sync = await new Sync({
@@ -1889,24 +1920,25 @@ export class Messenger extends EventTarget {
   // Zeitstempel haben nur Sekunden und Uhren gehen verschieden: Neues steht trotzdem immer hinter dem, was man schon sieht.
   #nextTs(conv) { const last = this.#list(conv).at(-1); return Math.max(nostr.now(), last ? last.ts + 1 : 0); }
   /** about: Eintrag aus „Dafür brenne ich“, um den es geht: { title, topic } */
-  async #post(conv, { kind, content, tags, replyTo, thread, about }) {
-    const all = [...tags], [item] = about ? cleanLikes([about]) : [];
+  async #post(conv, { kind, content, tags, replyTo, thread, about, silent, planned }) {
+    const all = [...tags, ...(silent ? [['silent', '1']] : [])], [item] = about ? cleanLikes([about]) : [];
     if (item) all.push(['love', item.title, item.topic.id, item.topic.text]);
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
     for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : [])])) all.push(['t', t]);
     let msg;
     await this.#dispatch(conv, { kind, content, tags: all, created_at: this.#nextTs(conv) }, async (event, via) => { msg = await this.#addMessage(event, conv, true, 'pending', via); });
-    await this.markRead(conv, thread && cleanTag(thread));
+    if (!planned) await this.markRead(conv, thread && cleanTag(thread)); // von selbst verschickt: Da hat niemand etwas gelesen
     return msg;
   }
-  send(convId, { text, style, replyTo, thread, about }) {
-    if (this.livesTo(convId)) this.#sendDraft(convId, null); // der Entwurf ist jetzt eine Nachricht
+  /** silent: kommt ohne Ton an; planned: ging von selbst raus; diary: Erinnerung ans Tagebuch */
+  send(convId, { text, style, replyTo, thread, about, silent, planned, diary }) {
+    if (this.livesTo(convId) && !planned) this.#sendDraft(convId, null); // der Entwurf ist jetzt eine Nachricht
     const tag = styleToTag(cleanStyle(style));
-    return this.#post(convId, { kind: TEXT, content: text, tags: tag ? [tag] : [], replyTo, thread, about });
+    return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, about, silent, planned });
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   /** album: gemeinsames Merkmal zusammen verschickter Bilder (album.js); saved: Verweis, falls genau diese Datei schon in der Galerie liegt */
-  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, about, album, saved: there }, onProgress) {
+  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, about, silent, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
     const enc = await blossom.encryptFile(bytes);
     const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
@@ -1918,7 +1950,7 @@ export class Messenger extends EventTarget {
     if (duration) tags.push(['duration', String(duration)]);
     if (waveform?.length) tags.push(['waveform', waveform.join(' ')]);
     if (isAlbum(album)) tags.push(['album', album]);
-    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, about }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
+    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, about, silent }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
     if (saved) await this.setSaved(msg.id, saved);
     return msg;
   }
@@ -2352,7 +2384,7 @@ export class Messenger extends EventTarget {
     this.byConv.set(to, [...this.#list(to), ...this.#list(from)].sort((a, b) => a.ts - b.ts)); this.byConv.delete(from);
     for (const [id, g] of this.games) if (g.conv === from) this.games.delete(id);
     this.rows.contacts.set(to, { ...row, _once: [...(row._once ?? []).filter(o => o.id !== from), { id: from, me, sk, key }] }); this.rows.contacts.delete(from); this.rows.likes.delete(from);
-    this.near?.rename(from, to); this.#fire?.rename(from, to);
+    this.near?.rename(from, to); this.#fire?.rename(from, to); await this.#plan?.rename(from, to);
     await this.store.put('contacts', this.rows.contacts.get(to)); await this.#movePics(from, to);
     for (const [table, x] of moved) if ({ messages: this.msgs, ops: this.ops, outbox: this.outbox, near: this.recent }[table].get(x.id) === x) await (table === 'messages' ? this.#store(x) : this.store.put(table, x));
     await this.store.delete('contacts', from); await this.store.delete('likes', from);

@@ -144,8 +144,14 @@ import WebKit
     case "notify.permit": Task { let p = await Notes.permit(); r.ok(["granted": p.granted, "blocked": p.blocked]) }
     case "notify":
       let tag: String = try a.need("tag")
-      Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"), still: a.all["still"] as? Bool ?? false)]) }
+      Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"), still: a.all["still"] as? Bool ?? false, silent: a.all["silent"] as? Bool ?? false)]) }
     case "call": UIApplication.shared.isIdleTimerDisabled = try a.need("on"); r.ok()
+    case "due.set":
+      let list = (a.all["list"] as? [[String: Any]] ?? []).compactMap { x -> (at: Date, title: String, text: String, path: String)? in
+        guard let at = x["at"] as? Double, let title = x["title"] as? String, let text = x["text"] as? String, let path = x["path"] as? String else { return nil }
+        return (Date(timeIntervalSince1970: at / 1000), title, text, path)
+      }
+      Task { await Notes.later(list); r.ok(["exact": true]) }
     case "notify.clear": Notes.clear(a.text("tag")); r.ok()
     case "look":
       guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "Unbekannte Ansicht.") }

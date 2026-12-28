@@ -6,6 +6,7 @@ import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
+import { overdueRow } from './planned.js';
 import { updateRow } from './update.js';
 
 const OFFLINE_DELAY = 4000;
@@ -16,8 +17,8 @@ export function render(root, _params, ctx) {
   const notices = h('div'), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
-  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), update = ctx.platform.native?.staysAwake && updateRow(ctx);
-  notices.append(offline, gallery, update?.el ?? '', news.el, plays.el);
+  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx);
+  notices.append(offline, gallery, overdue.el, update?.el ?? '', news.el, plays.el);
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
@@ -31,7 +32,7 @@ export function render(root, _params, ctx) {
 
   let showRequests = false;
   function draw() {
-    games.draw(); plays.draw();
+    games.draw(); plays.draw(); overdue.draw();
     const focused = document.activeElement?.closest?.('.conv-list a')?.getAttribute('href');
     const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted);
     const chats = open.filter(c => c.last || c.group), quiet = open.filter(c => !c.last && !c.group);
@@ -71,7 +72,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [() => update?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
+  const offs = [() => update?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
   draw(); checkRelays(); checkGallery();

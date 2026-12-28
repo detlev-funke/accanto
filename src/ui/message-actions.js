@@ -115,7 +115,7 @@ export function attachGestures(root, { open, reply }) {
 }
 
 /** Beim Loslassen nach langem Drücken liegt das Blatt schon unter dem Finger: Dieser eine Klick zählt nicht. */
-function swallowClick() {
+export function swallowClick() {
   const stop = e => { e.preventDefault(); e.stopPropagation(); };
   const done = () => setTimeout(() => document.removeEventListener('click', stop, true), 60);
   document.addEventListener('click', stop, true);

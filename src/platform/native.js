@@ -77,6 +77,8 @@ export const native = bridge ? {
   speech: (method, args) => call(`speech.${method}`, args),
   /** auto, light oder dark: Ränder und Leisten der Hülle */
   look: mode => call('look', { mode }),
+  /** Geplantes, siehe ui/planned.js. at: der nächste Zeitpunkt in Millisekunden oder 0, dafür stellt Android einen Wecker und meldet „due“. list: [{ at, title, text, path }], damit erinnert das iPhone. → { exact }: Android darf genau wecken */
+  due: (at, list) => call('due.set', { at, list }), permitExact: () => call('due.permit'),
   /** Neue Fassungen von GitHub (nur Android), siehe ui/update.js. check liefert die Version oder null; install lädt, prüft und lässt Android fragen, watch meldet, wie weit es ist. */
   update: { check: () => call('update.check'), install: version => call('update.install', { version }), watch: fn => { on('update', fn); return () => listeners.set('update', listeners.get('update').filter(f => f !== fn)); } },
   /** Farbe des Symbols auf dem Startbildschirm, siehe src/ui/symbol.js */
@@ -96,8 +98,8 @@ export const native = bridge ? {
   /** Anrufe: ring klingelt mit dem Rufton des Handys, bis clear es beendet; calling stellt Ton, Bildschirm und Hintergrund darauf ein; quiet: Das Handy ist auf lautlos. */
   ring: (tag, title, text, path) => bridge.qr ? native.notify(tag, title, text, path) : call('ring', { tag, title, text, path }),
   calling: on => call('call', { on }), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
-  /** still: Steht die Meldung schon da, ändert sich nur ihr Text. */
-  notify: (tag, title, text, path, still = false) => call('notify', { tag, title, text, path, still }), clear: tag => call('notify.clear', { tag }),
+  /** still: Steht die Meldung schon da, ändert sich nur ihr Text. silent: ohne Ton, wer schickt, möchte nicht stören */
+  notify: (tag, title, text, path, still = false, silent = false) => call('notify', { tag, title, text, path, still, silent }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
   /** Nur auf dem iPhone, dessen WebView keine Codes lesen kann: ein eigenes Bild der Hülle. Liefert den Text oder null bei Abbruch. */
   scan: bridge.qr ? async signal => {

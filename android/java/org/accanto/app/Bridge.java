@@ -1,5 +1,6 @@
 package org.accanto.app;
 
+import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -75,6 +76,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   void content(String mime, String data) { emit(data == null ? json("t", "content", "mime", mime) : json("t", "content", "mime", mime, "data", data), false); }
   /** @param step asked: Android fragt gerade; aborted: abgelehnt; failed: ging nicht */
   void update(String step) { emit(json("t", "update", "step", step), false); }
+  /** Etwas Geplantes ist dran. Läuft die Seite erst an, sieht sie selbst nach. */
+  void due() { emit(json("t", "due"), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
@@ -170,8 +173,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
-        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still");
-        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still)))); break;
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent");
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent)))); break;
       }
       case "ring": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");
@@ -196,6 +199,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         if (!shell.debug()) throw new Fail("unknown", "Diese Fassung schreibt kein Protokoll.");
         files.execute(() -> attempt(r, () -> { Trail.copy(LogFile.file(shell.app)); ui(r, () -> { shell.shareLog(); r.ok(null); }); })); break;
       }
+      case "due.set": { Due.set(shell.app, a.getLong("at")); r.ok(json("exact", Due.exact(shell.app))); break; }
+      case "due.permit": ui(r, () -> { Intent ask = Due.permission(shell.app); if (ask != null && !shell.start(ask)) shell.appSettings(); r.ok(null); }); break;
       case "update.check": updates.execute(() -> attempt(r, () -> online(() -> { r.ok(shell.update.check()); }))); break;
       case "update.install": {
         String version = a.getString("version");

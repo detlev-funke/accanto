@@ -219,6 +219,7 @@ final class Shell {
     Memo.stopped(app, true);
     if (web == null) { nap.awake(); radio.stop(null); } else bridge.stopped();
   }
+  void due() { Trail.note("App", "Wecker: etwas Geplantes ist dran"); if (web == null) open(null); else bridge.due(); }
   void appSettings() { start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null))); }
 
   // ---- Fenster ----

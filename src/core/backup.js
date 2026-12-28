@@ -3,7 +3,7 @@
 // Beim Einspielen gilt jede Zeile als fremd: Was nicht hier beschrieben ist, bleibt draußen. Wer der Datenbank ein Feld hinzufügt, trägt es unten ein.
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import { safeUrl } from './blossom.js';
-import { ENTRY_BYTES, PAST, TODO_MAX } from './jots.js';
+import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
 import { marksOf, wayOf } from './rows.js';
@@ -69,7 +69,7 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: na
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
 const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call', 'love'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call', 'love'), text: str(60_000) }, {
   game: str(20), until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
-  via, unread: bool, quiet: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
+  via, unread: bool, quiet: bool, silent: bool, diary: bool, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
 const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello });
@@ -98,7 +98,7 @@ const TABLES = {
   self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
-  diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts }) }),
+  diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500), pages: num(200) }),
   pics: row(like(/^[0-9a-f]{64}(:ich|:status)?$/), { pic: maybe(obj({ data: x => x === '' || openPicture(x) ? x : BAD, at: ts })), status: maybe(obj({ list: x => cleanShots(x) ?? BAD, at: ts })), seen: list(like(/^[0-9a-f]{12}$/), 10) }),
   outbox: entry,
@@ -106,11 +106,11 @@ const TABLES = {
 };
 const KV = {
   account: obj({ sk: secret, since: ts }, { devices: bool }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'full', 'original'), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'full', 'original'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z-]{1,20}$/, tweak, 50) }),
 };
 /**
  * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; auch geraet und abgleich, denn wo eine Sicherung eingespielt wird, ist ein neues Gerät; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
- * blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
+ * planned (sonst verschickten zwei Geräte dasselbe), blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
  */
 const LEFT = { contacts: ['_area', '_region'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
 /** Geprüfte Zeile oder null; auch für das, was ein anderes eigenes Gerät schickt (sync.js) */

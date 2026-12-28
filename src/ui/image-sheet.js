@@ -1,8 +1,9 @@
 // Bilder vor dem Senden: Vorschau und vier Qualitätsstufen mit echter Dateigröße.
-import { fmtSize, h, icon, sheet, toast } from './dom.js';
+import { fmtSize, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
+import { onHold, silentItem } from './planned.js';
 
-/** onClose läuft, wenn das Blatt ohne Senden zugeht. onSend(files, encode, stufe) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
+/** onClose läuft, wenn das Blatt ohne Senden zugeht. onSend(files, encode, stufe, lautlos) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
 export function openImageSheet({ m, platform }, files, onSend, onClose) {
   files = [...files];
   let list = files, quality = platform.QUALITIES.some(q => q.id === m.settings.imageQuality) ? m.settings.imageQuality : 'hd', closed = false;
@@ -35,13 +36,15 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
   // Bewegte Bilder gehen immer unverändert raus, für sie gibt es nichts auszusuchen
   const moving = new Set(); Promise.all(files.map(async f => { if (await platform.isMoving(f).catch(() => false)) moving.add(f); })).then(() => { if (!closed) update(); });
   const choices = h('fieldset', { class: 'qualities' }), still = () => list.some(f => !moving.has(f));
-  const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => {
+  const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => go() });
+  onHold(send, () => !send.disabled && !!menuSheet([silentItem(() => go(true))]));
+  function go(silent) {
     sent = true;
     const chosen = quality;
     if (still()) m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
-    onSend(list, file => encode(file, chosen), chosen);
-  } });
+    onSend(list, file => encode(file, chosen), chosen, silent);
+  }
 
   function show() {
     strip.classList.toggle('single', list.length === 1);

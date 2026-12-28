@@ -14,13 +14,13 @@ import android.service.notification.StatusBarNotification;
 /** Benachrichtigungen. */
 final class Notes {
   static final String PATH = "org.accanto.path";
-  private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe";
+  private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe", SILENT = "lautlos";
   private static final int MESSAGE = 1;
   static final int SERVICE = 2;
 
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);
-    if (m.getNotificationChannel(CALLS) == null) channels(c, m);
+    if (m.getNotificationChannel(SILENT) == null) channels(c, m);
     return m;
   }
   private static void channels(Context c, NotificationManager m) {
@@ -30,7 +30,8 @@ final class Notes {
     NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Anrufe"), NotificationManager.IMPORTANCE_HIGH);
     x.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
     x.enableVibration(true); x.setVibrationPattern(new long[]{0, 600, 400, 600, 1000});
-    m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
+    NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Lautlose Nachrichten"), NotificationManager.IMPORTANCE_LOW);
+    m.createNotificationChannel(s); m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
   }
   /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
@@ -47,11 +48,11 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  /** still: Steht die Meldung schon da, ändert sich nur ihr Text, ohne Ton. */
-  static boolean show(Context c, String tag, String title, String text, String path, boolean still) {
+  /** still: Steht die Meldung schon da, ändert sich nur ihr Text, ohne Ton. silent: Wer sie schickt, möchte nicht stören. */
+  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
-    m.notify(tag, MESSAGE, builder(c, MESSAGES, tag, path).setContentTitle(title).setContentText(text)
+    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : MESSAGES, tag, path).setContentTitle(title).setContentText(text)
         .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }

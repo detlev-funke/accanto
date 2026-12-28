@@ -60,7 +60,7 @@
 .meta:has(.meta-btn) { flex-wrap: wrap; }
 .bubble.tail .meta:not(:has(.meta-btn, span)) { position: absolute; right: 12px; bottom: 7px; margin: 0; }
 .bubble.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { content: ''; display: inline-block; width: 42px; height: 1px; }
-.bubble.own.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 60px; }
+.bubble.own.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 60px; } .bubble.hushed.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 62px; } .bubble.own.hushed.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 80px; }
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
 /* Mehr-Knopf: mit der Maus beim Überfahren, mit der Tastatur beim Fokus, am Handy durch langes Drücken */
@@ -209,3 +209,8 @@
 .chip.thread > .icon { width: 16px; height: 16px; margin: 0 -4px 0 -2px; }
 .tag-drop { position: fixed; inset: auto; margin: 0; width: 280px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / .22); }
 .tag-drop .row { min-height: 44px; padding: 8px 12px 8px calc(12px + max(0, var(--depth, 0) - 1) * 18px); border-radius: 10px; } .tag-drop .row:first-child { font-weight: 600; color: var(--thread); }
+/* Geplantes */
+.plan-strip { width: 100%; border-block: 1px solid var(--line); border-bottom: 0; text-align: left; } .plan-sign { display: grid; } .plan-strip.late { color: var(--danger); }
+.play-strip.plan-strip > svg:first-child { width: 20px; height: 20px; }
+.planned { align-items: flex-start; } .planned-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; } .planned .small .icon { width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; }
+.to-diary { margin-top: 10px; } .meta > .icon { width: 14px; height: 14px; }

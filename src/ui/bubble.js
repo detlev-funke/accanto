@@ -43,7 +43,8 @@ export function bubble(msg, view, { first, last }) {
     msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
-  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
+  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
+  if (msg.silent && !msg.deleted) box.classList.add('hushed'); // das Zeichen neben der Uhrzeit braucht Platz
   if (styled && !plain) applyStyle(box, msg.style);
   const ring = styled && !plain && msg.style.paper === 'ring';
   if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
@@ -59,7 +60,7 @@ export function bubble(msg, view, { first, last }) {
 export const threadChips = (tags, view) => tags.length > 0 && h('div', { class: 'msg-threads' }, tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Thread {tag} öffnen', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
 
 function content(msg, view) {
-  if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }));
+  if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Ins Tagebuch schreiben')));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
   if (msg.type === 'call') return callCard(msg, view);
@@ -88,6 +89,7 @@ export function meta(msg, view, styled, plain) {
   const el = h('div', { class: 'meta' },
     // Nicht jeder liest Sütterlin oder Tengwar: der Weg zur Klarschrift steht direkt an der Nachricht.
     styled && isCryptic(msg.style) && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? t('Im Stil zeigen') : t('Klar lesen')),
+    msg.silent && !msg.deleted && icon('mute', t('Lautlos')),
     msg.editedAt && !msg.deleted && h('span', {}, t('bearbeitet')),
     h('time', {}, fmtTime(msg.ts)));
   if (msg.mine && !msg.deleted) {

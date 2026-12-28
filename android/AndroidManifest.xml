@@ -30,6 +30,9 @@
   <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
+  <!-- Geplante Nachrichten zur rechten Zeit, auch nach einem Neustart, siehe Due.java -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- Neue Fassungen von GitHub, siehe Update.java. Vor jeder Installation fragt Android. In einen App-Laden darf die App damit nicht -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -159,6 +162,12 @@
     <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />
+    <receiver android:name=".Due" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+      </intent-filter>
+    </receiver>
     <receiver android:name=".Update$Answer" android:exported="false" />
     <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location|microphone" />
   </application>

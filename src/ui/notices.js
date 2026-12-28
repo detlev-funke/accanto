@@ -12,9 +12,9 @@ const HOUR = 3600, FOREVER = 9_999_999_999;
 export function startNotices(ctx, native, up) {
   const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Ohne Text steht nur da, von wem etwas kam. */
-  const tell = (conv, title, text, plain, still) => {
+  const tell = (conv, title, text, plain, still, silent) => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still).catch(() => {});
+    native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still, silent).catch(() => {});
   };
   // Gelöscht oder zurückgenommen: Der Text soll auch nicht mehr in der Benachrichtigung stehen.
   const shownText = new Map(); // Gespräch → Nachricht, deren Text dort steht
@@ -30,7 +30,7 @@ export function startNotices(ctx, native, up) {
     if (!msg.unread || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Meldung', () => `für ${cut(msg.id)}${conv.muted ? ', stumm' : ''}`);
     const n = m.together(msg.id).length; // mehrere Bilder auf einmal: eine Meldung, die mitzählt, statt für jedes zu klingeln
-    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1);
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('Neue Nachricht'), n > 1, msg.silent);
   });
   // Anrufe: Es klingelt, solange die Einladung gilt; danach bleibt höchstens „Verpasster Anruf“ stehen.
   let rings = '', told = new Set();

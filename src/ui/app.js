@@ -8,6 +8,7 @@ import { startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
 import { startNotices } from './notices.js';
+import { startPlanned } from './planned.js';
 import { startTints } from './tint.js';
 import { startTrail, watchState } from './trail.js';
 import * as about from './about.js';
@@ -150,6 +151,7 @@ async function start() {
   ctx.m.calm = document.hidden; updateBadge(); route();
   if (!ctx.platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); watchState(ctx.m); }
   if (ctx.platform.native) return startNative(ctx.platform.native);
+  startPlanned(ctx);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
 
@@ -162,12 +164,12 @@ async function startNative(native) {
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
-  startNotices(ctx, native, up); startShortcuts(ctx, native);
+  startNotices(ctx, native, up); startPlanned(ctx, up); startShortcuts(ctx, native);
   up.then(() => startUpdates(ctx, native)).catch(() => {});
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), hide: t('Ausblenden'), messages: t('Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft'), sharing: t('Du teilst deinen Standort') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), hide: t('Ausblenden'), messages: t('Nachrichten'), silent: t('Lautlose Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft'), sharing: t('Du teilst deinen Standort') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {

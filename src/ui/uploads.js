@@ -12,7 +12,7 @@ export const onUploads = fn => { listeners.add(fn); return () => listeners.delet
 export const uploading = () => entries.size > 0;
 export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
 
-/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, album, prepare() → Daten für sendFile bzw. send }
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → Daten für sendFile bzw. send }
  * album: Bilder mit demselben Merkmal zeigt der Chat in einer Kachel (album.js); node ist dann nur das einzelne Bild darin. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
@@ -32,7 +32,7 @@ function run(ctx, entry) {
     if (!entries.has(entry)) return;
     let prime;
     try {
-      const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, album: entry.album };
+      const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, silent: entry.silent, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
       // Die echte Nachricht meldet sich, bevor sendFile fertig ist: Bild sofort übernehmen, statt es wieder herunterzuladen.
       prime = ({ detail: { type, isNew, message: msg } }) => {
