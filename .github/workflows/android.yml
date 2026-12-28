@@ -1,0 +1,62 @@
+# Android: prüfen und bauen bei jeder Änderung an der Hülle, ohne Geheimnisse.
+# Release: nur von Hand („Run workflow“ auf main) und erst nach Freigabe in der Umgebung „release“. Einrichtung: android/README.md
+name: Android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  pruefen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # die Versionsnummer zählt Commits
+          persist-credentials: false
+      - name: Fassungen
+        run: node -v; java -version; ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+      - name: Verbindungslogik prüfen
+        run: android/test.sh
+      - name: Kern prüfen
+        run: node --test --test-force-exit --test-concurrency=2 test/*.test.mjs
+      - name: Testfassung bauen
+        run: ACCANTO_OUT="$RUNNER_TEMP/accanto-test.apk" sh android/build.sh
+
+  release:
+    needs: pruefen
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release # hier liegen die Geheimnisse, und hier wird freigegeben
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bauen und signieren
+        env:
+          KEYSTORE: ${{ secrets.ACCANTO_KEYSTORE }}
+          ACCANTO_KEYSTORE_PASS: ${{ secrets.ACCANTO_KEYSTORE_PASS }}
+        run: |
+          set -eu
+          [ -n "$KEYSTORE" ] && [ -n "$ACCANTO_KEYSTORE_PASS" ] || { echo "::error::In der Umgebung „release“ fehlen ACCANTO_KEYSTORE oder ACCANTO_KEYSTORE_PASS."; exit 1; }
+          umask 077; key="$RUNNER_TEMP/release.keystore"; trap 'rm -f "$key"' EXIT
+          printf %s "$KEYSTORE" | base64 -di > "$key"
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json).$(git rev-list --count HEAD)"
+          mkdir "$RUNNER_TEMP/release"
+          ACCANTO_KEYSTORE="$key" ACCANTO_OUT="$RUNNER_TEMP/release/accanto-$version.apk" sh android/build.sh
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Zertifikat prüfen
+        run: sh android/release.sh "$RUNNER_TEMP/release/accanto-$VERSION.apk" > "$RUNNER_TEMP/text.md"
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" "$RUNNER_TEMP/release/accanto-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Accanto $VERSION" --notes-file "$RUNNER_TEMP/text.md" --latest

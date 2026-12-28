@@ -16,6 +16,12 @@ android/test.sh                                 # Verbindungslogik und Funkforma
 `ACCANTO_OUT` = andere Ausgabedatei. Für eine Veröffentlichung `ACCANTO_KEYSTORE` und `ACCANTO_KEYSTORE_PASS` setzen. Den Schlüssel gut aufheben: Mit einem anderen
 lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl der Commits. Ins APK kommen genau die `FILES` aus `sw.js`.
 
+## Release über GitHub
+
+`.github/workflows/android.yml` prüft und baut bei jeder Änderung an der Hülle eine Testfassung. Unter Actions → Android → „Run workflow“ auf `main` entsteht nach der Freigabe ein Release mit signierter APK. Den Text dafür liefert `docs/NEUES.md`; `release.sh` setzt Dateinamen und Prüfsummen ein und bricht ab, wenn die APK nicht mit dem Schlüssel der veröffentlichten App signiert ist.
+
+Einmal einrichten: Settings → Environments → `release`, dort „Required reviewers“ und als erlaubten Zweig nur `main`. Als Environment secrets `ACCANTO_KEYSTORE` (die Schlüsseldatei in Base64) und `ACCANTO_KEYSTORE_PASS` eintragen.
+
 ## Aufbau
 
 | Datei | Aufgabe |
