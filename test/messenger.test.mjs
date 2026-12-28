@@ -25,7 +25,7 @@ describe('Messenger', { concurrency: true }, () => {
     assert.equal(b.displayName(fromA), 'Anna'); assert.equal(a.displayName(toB), 'Ben');
     assert.equal(b.conversation(fromA).unread, 1); await b.markRead(fromA); assert.equal(b.conversation(fromA).unread, 0);
     const events = [...own.events.values()], visible = JSON.stringify(events);
-    for (const secret of [fromA, toB, 'Anna', 'Ben', 'Hallo', ...a.rows.invites.keys()]) assert.ok(!visible.includes(secret), `${secret} steht offen auf dem Relay`);
+    for (const secret of [fromA, toB, 'Anna', 'Ben', 'Hallo', ...a.rows.invites.keys()]) assert.doesNotMatch(visible, new RegExp(`(?<![\\w+/])${secret}(?![\\w+/])`), `${secret} steht offen auf dem Relay`); // ganze Wörter: Drei Buchstaben wie „Ben“ entstehen in zufälligem Base64 auch von selbst
     assert.deepEqual([...new Set(events.map(e => e.kind))].sort(), [1059, 30078]);
     // Jeder Umschlag hat einen eigenen Absender, jede Ablage gehört genau einem Konto
     const wraps = events.filter(e => e.kind === 1059); assert.equal(new Set(wraps.map(e => e.pubkey)).size, wraps.length);
