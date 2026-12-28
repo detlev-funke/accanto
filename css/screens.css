@@ -2,7 +2,6 @@
 .block { display: block; }
 .mono { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; letter-spacing: -.01em; }
 .logo { width: 1.17em; height: 1em; flex: none; }
-.logo path { fill: var(--brand); } .logo path + path { fill: #f3bd58; }
 .wordmark { display: flex; align-items: center; gap: .4em; }
 
 /* Seite in der rechten Spalte: Abschnitte ohne Karten, Zeilen laufen über die volle Breite */

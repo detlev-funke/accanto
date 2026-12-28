@@ -170,6 +170,11 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         if (!List.of("auto", "light", "dark").contains(mode)) throw new Fail("args", "Unbekannte Ansicht.");
         ui(r, () -> { shell.look(mode); r.ok(null); }); break;
       }
+      case "symbol": {
+        String id = a.getString("id");
+        if (!Symbol.ALL.contains(id)) throw new Fail("args", "Unbekanntes Symbol.");
+        ui(r, () -> { Symbol.set(shell.app, id); r.ok(null); }); break;
+      }
       case "log.share": {
         if (!shell.debug()) throw new Fail("unknown", "Diese Fassung schreibt kein Protokoll.");
         files.execute(() -> attempt(r, () -> { Trail.copy(LogFile.file(shell.app)); ui(r, () -> { shell.shareLog(); r.ok(null); }); })); break;

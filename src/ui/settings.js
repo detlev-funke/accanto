@@ -6,6 +6,7 @@ import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js
 import { myFace } from './faces.js';
 import { t } from './lang.js';
 import { lookName, pickLook } from './look.js';
+import { symbolPicker } from './symbol.js';
 import { galleryChanged, guard, langName, live, page, pickLang, section, topBar, unlockGallery } from './parts.js';
 
 // Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
@@ -50,6 +51,7 @@ export function render(root, _params, ctx) {
     section(t('Darstellung'), h('div', { class: 'rows' },
       h('button', { class: 'row', onclick: pickLang }, icon('globe'), h('span', { class: 'grow' }, t('Sprache'), h('span', { class: 'block muted small' }, langName()))),
       h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Hell oder dunkel'), looks)),
+      h('div', { class: 'symbol-row' }, h('span', { class: 'block' }, t('Farbe des Symbols'), h('span', { class: 'block muted small' }, platform.native ? t('So zeigt sich Accanto auf deinem Startbildschirm.') : t('Ist Accanto schon auf deinem Startbildschirm, kann dort das alte Symbol bleiben.'))), symbolPicker(platform)),
       toggle('plainStyles', t('Alles in klarer Schrift'), t('Zeigt Nachrichten anderer ohne ihre Schriftstile.')),
       toggle('emoticons', t('Emoticons umwandeln'), t('Macht aus :) beim Schreiben ein Emoji.')))),
     section(t('Privatsphäre'), h('div', { class: 'rows' },

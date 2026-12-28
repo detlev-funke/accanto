@@ -10,7 +10,7 @@ const files = (dir, pattern) => readdirSync(new URL(dir, root), { recursive: tru
 const listed = [...read('sw.js').match(/const FILES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
 test('Liste im Service Worker entspricht den App-Dateien', () => {
-  const app = ['./', 'manifest.webmanifest', ...files('css/', /\.css$/), ...files('src/', /\.(js|json)$/), ...files('vendor/', /\.js$/), ...files('fonts/', /\.woff2$/), ...files('icons/', /\.(svg|png)$/)];
+  const app = ['./', 'manifest.webmanifest', ...files('css/', /\.css$/), ...files('src/', /\.(js|json)$/), ...files('vendor/', /\.js$/), ...files('fonts/', /\.woff2$/), ...files('icons/', /(\.svg|\.webmanifest|^[^/]*icons\/[^/]+\.png)$/)];
   assert.deepEqual(app.filter(f => !listed.includes(f)), [], 'fehlt in FILES (sw.js)');
   assert.deepEqual(listed.filter(f => !app.includes(f)), [], 'steht in FILES (sw.js), gibt es aber nicht');
   assert.equal(new Set(listed).size, listed.length, 'doppelte Einträge');

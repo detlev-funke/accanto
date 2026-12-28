@@ -77,6 +77,8 @@ export const native = bridge ? {
   speech: (method, args) => call(`speech.${method}`, args),
   /** auto, light oder dark: Ränder und Leisten der Hülle */
   look: mode => call('look', { mode }),
+  /** Farbe des Symbols auf dem Startbildschirm, siehe src/ui/symbol.js */
+  symbol: id => call('symbol', { id }),
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
   words: words => call('words', words),
   /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */

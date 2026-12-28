@@ -31,6 +31,7 @@ import * as intro from './intro.js';
 import { loadLang, t } from './lang.js';
 import * as locked from './locked.js';
 import { tellLook } from './look.js';
+import { tellSymbol } from './symbol.js';
 import * as media from './media.js';
 import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
@@ -116,7 +117,7 @@ async function start() {
   }
   let store = await IdbStore.open();
   if (ctx.platform.native) {
-    tellLook(ctx.platform.native);
+    tellLook(ctx.platform.native); tellSymbol(ctx.platform.native);
     store = new SealedStore(store, ctx.platform.native.safe);
     try { await store.unlock(); } catch (e) {
       if (!(e instanceof Locked)) throw e;

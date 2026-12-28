@@ -29,6 +29,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `org/accanto/link/` | Verbindungslogik ohne Android: `Link` (Rahmen, Bestätigung, Wiederholung, Lebenszeichen), `Seen`, `Budget`, `PacketStream`, `Beacon` (Kennung in der Dienst-UUID), `Track` (Takt von Standort und Kompass) |
 | `Shell` | Einmal je Prozess: WebView, Brücke, Funk. Überlebt das Fenster, solange der Dienst läuft |
 | `MainActivity` | Fenster, Ränder, Tastatur, Antworten auf Rückfragen |
+| `Symbol` | Farbe des Symbols auf dem Startbildschirm: schaltet zwischen den Einträgen im Manifest um |
 | `Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
 | `Pages`, `Assets`, `Requests`, `Camera` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
 | `Radio` | Werben, Suchen, Anwählen; stellt alle 10 s den Soll-Zustand her |

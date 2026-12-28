@@ -76,6 +76,8 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Protokoll teilen** (`about.js` `shareLog`, `LogFile.java`): die kleine Zeile ganz unten in „Über Accanto“, nur in Testfassungen. Der eigene ContentProvider gibt allein die Abschrift beider Protokolldateien heraus, nur lesend und nur an die im Teilen-Menü gewählte App.
 
+**Symbol** (`src/ui/symbol.js`): acht Farbkombinationen, wählbar auf der ersten Seite der Einführung und in den Einstellungen; gilt nur auf diesem Gerät. `node dev/symbole.mjs` erzeugt aus einer Farbtabelle alles: `css/symbol.css`, `icons/`, die Android- und die iPhone-Symbole. Im Browser wechseln Tab-Symbol und Manifest, was ein schon installiertes Symbol nicht sicher ändert. Android schaltet zwischen acht `activity-alias` um (`Symbol.java`), das iPhone nutzt `setAlternateIconName` und zeigt dabei einen Hinweis. Die farbigen PNG-Dateien braucht nur die Installation, deshalb stehen sie nicht in `FILES`.
+
 **Hell oder dunkel** (`src/ui/look-early.js`, `look.js`): Alle Farben hängen an `color-scheme`; `data-look` an der Wurzel legt es fest. Das kleine Skript im Kopf läuft vor dem ersten Bild. Die Hülle merkt sich die Wahl für Leisten, Ränder und Startbildschirm (`Memo.java`, `Look` in `App.swift`).
 
 **„Stopp“ in der Daueranzeige**: `BackgroundService` hält an und merkt sich das (`Memo.stopped`). Die Seite erfährt es sofort oder, wenn sie schlief, mit `ready`, schaltet „Im Hintergrund erreichbar“ aus und bestätigt mit `background`. Die Texte der Hülle schickt sie bei jedem Start in der gewählten Sprache (`words`).

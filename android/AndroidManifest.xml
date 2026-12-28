@@ -55,16 +55,61 @@
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|locale|layoutDirection|fontScale">
       <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
-      </intent-filter>
-      <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" android:host="detlev-funke.github.io" android:pathPrefix="/accanto/" />
       </intent-filter>
     </activity>
+    <!-- Eins davon ist eingeschaltet und steht auf dem Startbildschirm, siehe Symbol.java -->
+    <activity-alias android:name=".symbol.pflaume" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/icon">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.petrol" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_petrol">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.wald" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_wald">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.nacht" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_nacht">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.terrakotta" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_terrakotta">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.rose" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_rose">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.schwarz" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_schwarz">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".symbol.hell" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_hell">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
     <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />

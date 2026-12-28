@@ -22,6 +22,9 @@
 @keyframes intro-pulse { 50% { opacity: .25; } }
 @keyframes intro-post { from { transform: translateX(-22px); opacity: 0; } 25% { opacity: 1; } 75% { transform: translateX(26px); opacity: 1; } to { transform: translateX(34px); opacity: 0; } }
 .intro-letters { display: grid; gap: 10px; } .intro-letters .bubble { justify-self: start; max-width: 88%; } .intro-letters .own { justify-self: end; } .intro-letters .chip, .intro-swap .chip { justify-self: center; } .intro-letters .chip .icon, .intro-swap .chip .icon { width: 18px; height: 18px; }
+.intro-symbol { display: grid; gap: 8px; justify-items: center; } .intro-symbol > p { margin-top: 10px; }
+.intro-symbol > .intro-svg { width: min(210px, 26vh); min-height: 0; aspect-ratio: 1; border-radius: 23%; overflow: hidden; background: var(--symbol); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); transition: background .2s; }
+.intro-svg .a { fill: var(--symbol-a); } .intro-svg .b { fill: var(--symbol-b); } .intro-svg .arm.a { fill: none; stroke: var(--symbol-a); } .intro-svg .arm.b { fill: none; stroke: var(--symbol-b); }
 .intro-free { display: grid; gap: 8px; } .intro-crossed { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .intro-crossed .chip { text-decoration: line-through 2px; color: var(--muted); }
 .intro-free .intro-svg { max-height: 30vh; } .intro-svg .key-line { fill: none; stroke: #f3bd58; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; } .intro-svg .key { animation: intro-key 3.2s ease-in-out infinite; }
 @keyframes intro-key { 50% { transform: translateY(-7px) rotate(-5deg); } }

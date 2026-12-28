@@ -147,6 +147,11 @@ import WebKit
     case "look":
       guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "Unbekannte Ansicht.") }
       Look.current = look; r.ok()
+    case "symbol":
+      // Eine Rückfrage zeigt iOS bei jedem Wechsel, deshalb nur, wenn sich etwas ändert
+      let id: String = try a.need("id"), name = id == "pflaume" ? nil : "AppIcon-\(id)", app = UIApplication.shared
+      if app.alternateIconName == name || !app.supportsAlternateIcons { return r.ok() }
+      Task { do { try await app.setAlternateIconName(name); r.ok() } catch { r.fail(error) } }
     case "safe.seal": let text: String = try a.need("text"); keys(r) { ["sealed": try Safe.seal(text)] }
     case "safe.open": let sealed: String = try a.need("sealed"); keys(r) { ["text": try Safe.open(sealed)] }
     case "safe.forget": keys(r) { try Safe.forget(); return [:] }
