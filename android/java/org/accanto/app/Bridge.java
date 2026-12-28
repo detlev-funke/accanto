@@ -6,10 +6,13 @@ import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,6 +42,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(); // Schlüssel für sich: Der Start wartet nicht auf ein Bild
   private final ArrayDeque<String> waiting = new ArrayDeque<>();
   private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
+  private final Map<String, ByteArrayOutputStream> parts = new ConcurrentHashMap<>(); // Dateien, die gerade ankommen
   private boolean ready;
   private volatile boolean hold; // Die Seite schläft oder wacht gerade auf: nichts verlieren
 
@@ -87,7 +91,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   void sleep() { hold = true; ready = false; page.incrementAndGet(); shell.speech.stop(null); }
 
   /** Die Seite wird (neu) geladen; beliebiger Thread. */
-  void newPage() { page.incrementAndGet(); main.post(this::forget); }
+  void newPage() { page.incrementAndGet(); parts.clear(); main.post(this::forget); }
   private void forget() { shell.loading(); shell.place.stop(); shell.speech.stop(null); if (ready) { ready = false; shell.radio.stop(null); } }
 
   private void ready(Reply r) {
@@ -142,12 +146,18 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "speech.feed": { String job = a.getString("job"); byte[] d = data(a); ui(r, () -> shell.speech.feed(job, d, r)); break; }
       case "speech.end": { String job = a.getString("job"); ui(r, () -> shell.speech.end(job, r)); break; }
       case "speech.stop": { String job = a.getString("job"); ui(r, () -> { shell.speech.stop(job); r.ok(null); }); break; }
+      case "gallery.part": { // Bilder kommen in Stücken, sonst stünde die Seite so lange still
+        String job = a.getString("job"); byte[] d = data(a);
+        ByteArrayOutputStream all = parts.computeIfAbsent(job, x -> new ByteArrayOutputStream());
+        if (all.size() + d.length > Gallery.MAX) { parts.remove(job); throw new Fail("size", "Die Datei ist zu groß."); }
+        all.write(d, 0, d.length); r.ok(null); break;
+      }
       case "gallery.save": {
         String name = a.optString("name"), mime = a.optString("mime");
-        byte[] d = data(a);
-        file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d))); break;
+        ByteArrayOutputStream d = parts.remove(a.getString("job"));
+        if (d == null) throw new Fail("args", "Von dieser Datei ist nichts angekommen.");
+        file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d.toByteArray()))); break;
       }
-      case "gallery.read": { String uri = a.getString("uri"); file(r, () -> Gallery.read(shell.app, uri)); break; }
       case "photo": { boolean keep = a.getBoolean("keep"); file(r, () -> json("uri", Camera.settle(shell.app, keep))); break; }
       case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;

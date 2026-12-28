@@ -1,6 +1,6 @@
 // Bilder, Sprachnachrichten und Dateien in einer Blase. Geladen wird erst, wenn es nötig ist.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
-import { fileUrl, onceReachable, saveFile, trusted } from './files.js';
+import { BUBBLE, fileUrl, imageUrl, onceReachable, saveFile, trusted } from './files.js';
 import { num, t } from './lang.js';
 
 /** Platz vorab reservieren, damit beim Laden nichts springt. */
@@ -19,7 +19,7 @@ export function imageNode(msg, view) {
     box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Bild wird geladen') }));
     const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, t('Nochmal versuchen'))));
     try {
-      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), src: await fileUrl(view.ctx, msg), draggable: 'false' });
+      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Das Bild lässt sich nicht anzeigen')); });
       view.loaded.add(msg.id);
       box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('Bild groß ansehen'), onclick: () => view.viewImage(msg) }, img));

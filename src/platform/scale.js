@@ -1,0 +1,36 @@
+// Verkleinert Bilder auf das, was zu sehen ist. Ein Handyfoto hat zwölf Megapixel, eine Blase zeigt keine einzige.
+// Läuft in scale-worker.js, wo es niemanden aufhält; wo das nicht geht, hier.
+
+/** w, h: Maße laut Absender, dürfen fehlen oder falsch sein. side: längste Seite danach; square: Quadrat aus der Mitte. Liefert null, wenn das Bild schon klein genug ist. */
+export async function scale(blob, { w, h, side, square = false }) {
+  if (!square && w && h && Math.max(w, h) <= side) return null;
+  const by = wide => createImageBitmap(blob, { [wide ? 'resizeWidth' : 'resizeHeight']: side, resizeQuality: 'medium' }); // der Browser liest es dabei gleich klein ein
+  let bitmap;
+  if (w && h) {
+    bitmap = await by(square ? w < h : w >= h);
+    if (square ? Math.min(bitmap.width, bitmap.height) < side - 1 : Math.max(bitmap.width, bitmap.height) > side + 1) { const wide = square ? bitmap.width < bitmap.height : bitmap.width >= bitmap.height; bitmap.close(); bitmap = await by(wide); } // Maße vertauscht
+  } else {
+    const whole = await createImageBitmap(blob), { width, height } = whole; whole.close();
+    if (!square && Math.max(width, height) <= side) return null;
+    bitmap = await by(square ? width < height : width >= height);
+  }
+  const width = square ? side : bitmap.width, height = square ? side : bitmap.height, type = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', quality = square ? 0.8 : 0.88; // webp behält Durchsichtiges
+  const canvas = globalThis.OffscreenCanvas ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
+  canvas.getContext('2d').drawImage(bitmap, (width - bitmap.width) / 2, (height - bitmap.height) / 2); bitmap.close();
+  if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
+  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Bild zu groß')), type, quality));
+}
+
+let worker, broken = false, running = null;
+const queue = [];
+function next() {
+  if (running || !queue.length) return;
+  const job = running = queue.shift(), done = (fn, x) => { running = null; fn(x); next(); }, here = () => scale(job.blob, job.want).then(x => done(job.ok, x), e => done(job.no, e));
+  if (broken || !globalThis.Worker || !globalThis.OffscreenCanvas) return here();
+  try { worker ??= new Worker(new URL('./scale-worker.js', import.meta.url), { type: 'module' }); } catch { broken = true; return here(); }
+  worker.onmessage = ({ data }) => data.error ? done(job.no, new Error(data.error)) : done(job.ok, data.blob);
+  worker.onerror = e => { e.preventDefault?.(); broken = true; worker.terminate(); worker = null; here(); };
+  worker.postMessage({ blob: job.blob, want: job.want });
+}
+/** Immer eins nach dem anderen, sonst liegen mehrere große Bilder zugleich im Speicher. first: Darauf wartet gerade jemand. */
+export const scaled = (blob, want, first = false) => new Promise((ok, no) => { queue[first ? 'unshift' : 'push']({ blob, want, ok, no }); next(); });

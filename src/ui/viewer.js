@@ -1,6 +1,6 @@
 // Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
-import { fileUrl, inGallery, saveFile, trusted } from './files.js';
+import { BUBBLE, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
@@ -24,16 +24,28 @@ export function openViewer(ctx, messages, index = 0, own) {
       save),
     prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
 
+  const picture = (msg, src, less) => {
+    const img = h('img', { alt: (own ? own.note(msg) : msg.file.name) || t('Bild'), draggable: false, decoding: 'async', class: less ? 'less' : '' });
+    img.onload = () => img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); img.src = src;
+    return img;
+  };
+  /** Gezeigt wird eine verkleinerte Fassung. Erst wer hineinzoomt, braucht das ganze Bild. */
+  async function sharpen(fig, msg) {
+    if (own || fig.dataset.sharp || !fig.querySelector('img.less')) return;
+    fig.dataset.sharp = '1';
+    try { const img = picture(msg, await fileUrl(ctx, msg), true); await img.decode(); fig.replaceChildren(img); } catch { delete fig.dataset.sharp; }
+  }
   function slide(i) {
     if (slides.has(i)) return slides.get(i);
     const msg = messages[i], fig = h('figure', {});
     slides.set(i, fig);
     const load = async () => {
-      const early = own?.preview(msg);
-      fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Lädt …'))].filter(Boolean));
+      const early = own?.preview(msg), there = !own && readyUrl(msg, BUBBLE), current = messages[index] === msg;
+      if (there) fig.replaceChildren(picture(msg, there, true)); // aus dem Chat schon da, gleich wird es schärfer
+      else fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Lädt …'))].filter(Boolean));
       try {
-        const img = h('img', { alt: (own ? own.note(msg) : msg.file.name) || t('Bild'), draggable: false, src: await (own ? own.load(msg) : fileUrl(ctx, msg)) });
-        await img.decode(); fig.replaceChildren(img); showSave();
+        const url = await (own ? own.load(msg) : imageUrl(ctx, msg, screenSide(), current)), img = picture(msg, url, !own && url !== await fileUrl(ctx, msg));
+        await img.decode(); if (!fig.dataset.sharp) fig.replaceChildren(img); showSave();
       } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Dieses Bild lässt sich nicht anzeigen.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Noch einmal versuchen'))); }
     };
     if (own || mayLoad(ctx, msg)) load();
@@ -43,7 +55,9 @@ export function openViewer(ctx, messages, index = 0, own) {
   function show() {
     const msg = messages[index];
     for (const i of slides.keys()) if (Math.abs(i - index) > 1) slides.delete(i);
-    track.replaceChildren(...[-1, 0, 1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; }));
+    const figs = [0, 1, -1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; });
+    for (const old of [...track.children]) if (!figs.includes(old)) old.remove();
+    for (const fig of figs) if (fig.parentNode !== track) track.append(fig); // was schon da ist, bleibt stehen, sonst müsste es neu gezeichnet werden
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
     title.textContent = own ? own.title(msg) : msg.mine ? t('Du') : m.displayName(msg.from);
     when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
@@ -72,6 +86,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     const limit = (size, view) => Math.max(0, (size * s - view) / 2), lx = limit(img.offsetWidth, innerWidth), ly = limit(img.offsetHeight, innerHeight);
     zoom = { s, x: Math.min(lx, Math.max(-lx, x)), y: Math.min(ly, Math.max(-ly, y)) };
     fig.style.setProperty('transform', `translate(${zoom.x}px, ${zoom.y}px) scale(${s})`);
+    if (s > 1.2) sharpen(fig, messages[index]);
   }
   /** Der Punkt unter dem Finger bleibt stehen. */
   function zoomAt(s, px, py, from = zoom) { s = Math.min(MAX_ZOOM, Math.max(1, s)); const k = s / from.s, cx = px - innerWidth / 2, cy = py - innerHeight / 2; setZoom(s, cx - (cx - from.x) * k, cy - (cy - from.y) * k); }

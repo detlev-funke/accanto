@@ -16,6 +16,7 @@ final class Pages extends WebViewClient {
   @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { // auf einem Thread der WebView
     Uri u = r.getUrl();
     if (r.isForMainFrame()) shell.bridge.newPage(); // nur bei echtem Laden, nie bei Sprüngen innerhalb der Seite
+    if (!r.isForMainFrame() && Assets.ours(u) && "/galerie".equals(u.getPath()) && "GET".equals(r.getMethod())) return Gallery.answer(shell.app, u.getQueryParameter("uri"));
     if (Assets.HOST.equalsIgnoreCase(u.getHost()) || r.isForMainFrame()) return Assets.answer(shell.app.getAssets(), r);
     return null;
   }

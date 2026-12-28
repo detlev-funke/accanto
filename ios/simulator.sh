@@ -29,7 +29,7 @@ cat "$out/probe2.json"; echo
 python3 - "$out/probe1.json" "$out/probe2.json" <<'P'
 import json, sys
 one, two = (json.load(open(f, encoding="utf-8")) for f in sys.argv[1:])
-wrong = [k for k in ("sicher", "bruecke", "sperre", "subtle", "mikrofon", "nimmtMp4", "text") if not two.get(k) or str(two[k]).startswith("FEHLT")]
+wrong = [k for k in ("sicher", "bruecke", "sperre", "subtle", "galerie", "mikrofon", "nimmtMp4", "text") if not two.get(k) or str(two[k]).startswith("FEHLT")]
 if (one.get("starts"), two.get("starts")) != (1, 2): wrong.append("starts (IndexedDB überlebt den Neustart nicht)")
 if two.get("fehler"): wrong.append("fehler")
 sys.exit("Nicht in Ordnung: " + ", ".join(wrong) if wrong else 0)

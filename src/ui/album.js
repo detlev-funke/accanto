@@ -2,7 +2,7 @@
 import { sameAlbum } from '../core/album.js';
 import { loveNote, meta, quote, reached, threadChips } from './bubble.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
-import { fileUrl, inGallery, onceReachable, saveFiles, trusted } from './files.js';
+import { BUBBLE, imageUrl, inGallery, onceReachable, saveFiles, trusted } from './files.js';
 import { t, tn } from './lang.js';
 import { thumbnails } from './media.js';
 import { askRemove } from './message-actions.js';
@@ -63,7 +63,7 @@ function picture(msg, view) {
     const mine = ++turn;
     el.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Bild wird geladen') }));
     try {
-      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), src: await fileUrl(view.ctx, msg), draggable: 'false' });
+      const img = h('img', { alt: msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: view.m.displayName(msg.from) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Das Bild lässt sich nicht anzeigen')); });
       view.loaded.add(msg.id);
       el.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('Bild groß ansehen'), onclick: () => view.viewAlbum(msg) }, img));

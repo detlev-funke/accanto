@@ -49,11 +49,18 @@ import WebKit
       stream.getTracks().forEach(t => t.stop());
       return rec.mimeType + ' ' + new Blob(parts).size + ' Byte';
     };
+    const galerie = async () => { // ein Bild hin und zurück, in mehreren Stücken
+      const { nativeGallery } = await import(new URL('src/platform/native.js', location.href)), sent = crypto.getRandomValues(new Uint8Array(65536)), all = new Uint8Array(500_000).map((_, i) => sent[i % 65536]);
+      const uri = await nativeGallery.save('probe.bin', all, 'application/octet-stream'), back = new Uint8Array(await (await nativeGallery.read(uri)).arrayBuffer());
+      if (back.length !== all.length || back.some((x, i) => x !== all[i])) throw new Error('verändert');
+      if (await nativeGallery.read(uri + 'x') !== null) throw new Error('Fehlendes gefunden');
+      return back.length + ' Byte';
+    };
     const plays = t => document.createElement('audio').canPlayType(t), records = t => MediaRecorder.isTypeSupported(t);
     return {
       adresse: location.href, sicher: isSecureContext, bruecke: !!window.accantoNative && !!window.accantoEvent, starts: store,
       sperre: await wait(navigator.locks.request('probe', () => true)), subtle: (await wait(crypto.subtle.digest('SHA-256', new Uint8Array(1)))).byteLength === 32,
-      mikrofon: !!navigator.mediaDevices?.getUserMedia, aufnahme: await wait(record()),
+      galerie: await wait(galerie()), mikrofon: !!navigator.mediaDevices?.getUserMedia, aufnahme: await wait(record()),
       nimmtMp4: records('audio/mp4;codecs=mp4a.40.2'), nimmtWebm: records('audio/webm;codecs=opus'), spieltMp4: plays('audio/mp4;codecs=mp4a.40.2'), spieltWebm: plays('audio/webm;codecs=opus'),
       barcode: 'BarcodeDetector' in window, schrift: document.fonts.size, raender: getComputedStyle(document.documentElement).getPropertyValue('--safe-t').trim(),
       text: document.body.innerText.trim().slice(0, 300), fehler: window.fehler ?? [],

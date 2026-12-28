@@ -1,7 +1,7 @@
 // Übersichten: Bilder, Links, Dateien, Audio – über alle Chats oder für einen.
 import { tokenize } from '../core/text.js';
 import { fmtDuration, fmtSize, fmtWhen, h, icon, iconBtn, toast } from './dom.js';
-import { fileName, fileUrl, saveFile } from './files.js';
+import { TILE, fileName, fileUrl, imageUrl, readyUrl, saveFile } from './files.js';
 import { capital, date, t, tk } from './lang.js';
 import { chunked, guard, live, topBar } from './parts.js';
 import { allowLoad, mayLoad, openViewer } from './viewer.js';
@@ -56,15 +56,6 @@ function images(ctx, body, items) {
   return () => { off(); tiles.stop(); };
 }
 
-const small = new Map(); // Nachricht → verkleinertes Vorschaubild, nur im Arbeitsspeicher
-async function shrink(url) {
-  const img = new Image(); img.src = url; await img.decode();
-  const side = 320, scale = side / Math.min(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * scale, hgt = img.naturalHeight * scale;
-  const canvas = h('canvas', { width: side, height: side }), c = canvas.getContext('2d');
-  c.imageSmoothingQuality = 'high'; c.drawImage(img, (side - w) / 2, (side - hgt) / 2, w, hgt);
-  return URL.createObjectURL(await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error(t('Bild zu groß'))), 'image/webp', 0.8)));
-}
-
 /** Kacheln laden erst, wenn sie in Sicht kommen, und nur drei gleichzeitig. */
 export function thumbnails(ctx) {
   const jobs = new Map(), waiting = new Set(); let running = 0;
@@ -84,10 +75,10 @@ export function thumbnails(ctx) {
       const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: ctx.m.displayName(msg.from) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
       const paint = url => el.replaceChildren(h('img', { src: url, alt: '' }), ...msg.file.mime === 'image/gif' ? [h('span', { class: 'gif' }, 'GIF')] : []);
       jobs.set(el, async () => {
-        try { if (!small.has(msg.id)) small.set(msg.id, await shrink(await fileUrl(ctx, msg))); paint(small.get(msg.id)); } catch { el.replaceChildren(icon('warn')); el.title = t('Bild nicht verfügbar'); }
+        try { paint(await imageUrl(ctx, msg, TILE)); } catch { el.replaceChildren(icon('warn')); el.title = t('Bild nicht verfügbar'); }
       });
-      const open = mayLoad(ctx, msg);
-      if (small.has(msg.id) && open) paint(small.get(msg.id)); else if (open) io.observe(el);
+      const open = mayLoad(ctx, msg), there = readyUrl(msg, TILE);
+      if (there && open) paint(there); else if (open) io.observe(el);
       else el.replaceChildren(icon('download'), h('span', { class: 'small' }, t('Laden')));
       el.addEventListener('click', () => { if (mayLoad(ctx, msg)) return onclick(); allowLoad(msg); el.replaceChildren(icon('image')); io.observe(el); });
       return el;

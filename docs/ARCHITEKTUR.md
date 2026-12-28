@@ -246,6 +246,7 @@ speech.decode(ArrayBuffer) → Float32Array; speech.run(samples, sprache, {onTex
 gallery.supported, gallery.state() → 'unsupported'|'none'|'locked'|'ready'
 gallery.choose(), gallery.unlock()   // brauchen Nutzer-Geste
 gallery.save(name, bytes, mime), gallery.read(name) → File | null
+// In der nativen Hülle liest gallery.read über /galerie?uri=… wie eine gewöhnliche Datei, geschrieben wird in Stücken (gallery.part). Am Stück durch die Brücke hielte ein Foto die Oberfläche an.
 saveManually(name, bytes, mime)      // Teilen-Menü bzw. Download
 // qr.js
 qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) → string

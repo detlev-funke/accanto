@@ -111,10 +111,24 @@ function show(on) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-/** Empfangene Bilder gehen ohne Umweg in die Galerie des Handys. */
+const PIECE = 192 * 1024; // durch drei teilbar, dann lassen sich die Stücke einzeln umwandeln
+const asText = part => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => reject(r.error); r.readAsDataURL(new Blob([part])); });
+/**
+ * Empfangene Bilder gehen ohne Umweg in die Galerie des Handys. Am Stück würde ein großes Bild die Oberfläche spürbar anhalten:
+ * Hinein geht es deshalb in kleinen Stücken, heraus wie eine gewöhnliche Datei (/galerie, beantwortet die Hülle).
+ */
 export const nativeGallery = {
   supported: true, own: true,
   state: async () => 'ready', choose: async () => false, unlock: async () => true,
-  save: async (name, bytes, mime) => (await call('gallery.save', { name, mime, data: toBase64(bytes) })).uri,
-  async read(uri) { const f = await call('gallery.read', { uri }); return f ? new Blob([fromBase64(f.data)], { type: f.mime }) : null; },
+  async save(name, bytes, mime) {
+    const job = `g${++count}`; let at = 0;
+    do { await call('gallery.part', { job, data: await asText(bytes.subarray(at, at + PIECE)) }); at += PIECE; } while (at < bytes.length);
+    return (await call('gallery.save', { name, mime, job })).uri;
+  },
+  async read(uri) {
+    const res = await fetch(`galerie?uri=${encodeURIComponent(uri)}`);
+    if (res.status === 404) return null; // gelöscht
+    if (!res.ok) throw new Error('Das hat nicht geklappt');
+    return res.blob();
+  },
 };

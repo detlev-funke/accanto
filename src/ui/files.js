@@ -1,4 +1,5 @@
 // Dateien aus Nachrichten: Die App hebt nur Links auf. Bilder kommen aus dem Galerie-Ordner, sonst vom Server.
+import { scaled } from '../platform/scale.js';
 import { toast } from './dom.js';
 import { t } from './lang.js';
 
@@ -28,6 +29,7 @@ export function fileUrl(ctx, msg) {
 /** Im Hintergrund: Bilder, die gerade nirgends zu sehen sind, aus dem Speicher nehmen. */
 export function freeFiles() {
   const shown = new Set([...document.querySelectorAll('img, audio')].map(x => x.src));
+  for (const [key, job] of small) job.then(({ url, own }) => { if (!shown.has(url) && small.get(key) === job && !document.querySelector('dialog[open]')) { small.delete(key); if (own) unlink(url); } }, () => {});
   for (const [id, job] of cache) job.then(url => { if (!shown.has(url) && cache.get(id) === job && !document.querySelector('dialog[open]')) { cache.delete(id); unlink(url); } }, () => {});
 }
 async function load(ctx, msg) {
@@ -38,6 +40,26 @@ async function load(ctx, msg) {
   ctx.keepImage?.(msg, bytes); // was hier zu sehen ist, liegt auch in der Galerie
   return link(new Blob([bytes], { type }));
 }
+// Dieselben Bilder in Anzeigegröße, auch nur im Arbeitsspeicher
+const small = new Map(), SMALL = 120;
+export const TILE = 320, BUBBLE = 960, screenSide = () => Math.round(Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1));
+const sizeKey = (msg, side) => `${msg.id} ${side}`;
+/** Wie fileUrl, aber höchstens side Bildpunkte lang, als Kachel (TILE) quadratisch. Bewegtes bleibt, wie es ist. first: gleich gebraucht */
+export function imageUrl(ctx, msg, side, first) {
+  const key = sizeKey(msg, side), square = side === TILE;
+  if (msg.file.mime === 'image/gif' && !square) return fileUrl(ctx, msg);
+  if (!small.has(key)) {
+    const job = (async () => {
+      const url = await fileUrl(ctx, msg), blob = blobs.get(url), done = blob && await scaled(blob, { w: msg.file.w, h: msg.file.h, side, square }, first).catch(() => null); // dann eben groß
+      return { url: done ? link(done) : url, own: !!done };
+    })();
+    job.catch(() => small.delete(key)); small.set(key, job); job.then(x => { if (small.get(key) === job) job.now = x.url; }, () => {});
+    if (small.size > SMALL) { const [k, old] = small.entries().next().value; small.delete(k); old.then(x => x.own && setTimeout(() => unlink(x.url), 60_000), () => {}); }
+  }
+  return small.get(key).then(x => x.url);
+}
+/** Was von diesem Bild schon bereitliegt, sonst undefined */
+export const readyUrl = (msg, side) => small.get(sizeKey(msg, side))?.now;
 /** Dasselbe als Bytes, ohne ein zweites Mal zu laden */
 export const fileBytes = async (ctx, msg) => blobs.get(await fileUrl(ctx, msg))?.arrayBuffer() ?? (await ctx.m.fetchFile(msg)).slice().buffer;
 // null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server. moved: Der Verweis kam mit einer Sicherung und trifft hier vielleicht ein anderes Bild.

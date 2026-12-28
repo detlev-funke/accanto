@@ -107,10 +107,11 @@ import WebKit
     Self.line.async { let result = Result { try work() }; Task { @MainActor in switch result { case .success(let v): r.ok(v); case .failure(let e): r.fail(e) } } }
   }
 
+  private var parts: [String: Data] = [:] // Dateien, die gerade ankommen
   private func run(_ method: String, _ a: Args, _ r: Reply) throws {
     let radio: Radio = shell.radio
     switch method {
-    case "ready": ready(r)
+    case "ready": parts = [:]; ready(r)
     case "radio.permit": radio.permit { r.ok(["radio": $0, "blocked": $1]) }
     case "radio.start": r.ok(["radio": radio.start(try a.radioId())])
     case "radio.rotate": r.ok(["radio": try radio.rotate(try a.radioId())])
@@ -128,12 +129,14 @@ import WebKit
     case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
     case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
+    case "gallery.part": // Bilder kommen in Stücken, sonst stünde die Seite so lange still
+      let job: String = try a.need("job"), all = (parts[job] ?? Data()) + (try a.data())
+      if all.count > Gallery.maxRead { parts[job] = nil; throw Fail("size", "Die Datei ist zu groß.") }
+      parts[job] = all; r.ok()
     case "gallery.save":
-      let name = a.text("name"), mime = a.text("mime"), data = try a.data()
+      guard let data = parts.removeValue(forKey: try a.need("job")) else { throw Fail("args", "Von dieser Datei ist nichts angekommen.") }
+      let name = a.text("name"), mime = a.text("mime")
       Task { do { r.ok(["uri": try await Gallery.save(name, mime, data)]) } catch { r.fail(error) } }
-    case "gallery.read":
-      let uri: String = try a.need("uri")
-      Task { do { r.ok(try await Gallery.read(uri).map { ["data": $0.data.base64EncodedString(), "mime": $0.mime] }) } catch { r.fail(error) } }
     case "qr.scan": shell.scan { switch $0 { case .success(let text): r.ok(["text": text ?? NSNull()]); case .failure(let e): r.fail(e) } }
     case "qr.stop": shell.endScan(); r.ok()
     case "share": shell.share(try a.need("text")); r.ok()

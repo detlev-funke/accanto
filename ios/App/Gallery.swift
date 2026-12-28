@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 
 /// Bilder und Videos in die Fotos, alles andere in den Ordner der App („Dateien“ → „Auf meinem iPhone“ → „Accanto“).
 enum Gallery {
-  private static let photo = "foto:", file = "datei:", maxRead = 64 * 1024 * 1024
+  private static let photo = "foto:", file = "datei:"
+  static let maxRead = 64 * 1024 * 1024
   private static var folder: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
 
   static func save(_ name: String, _ mime: String, _ data: Data) async throws -> String {
