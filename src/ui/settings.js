@@ -104,7 +104,7 @@ export function render(root, _params, ctx) {
     const { native } = platform, { state } = native.radio, on = m.settings.near;
     const change = (key, label, hint, run) => { const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: async () => { try { await run(box.checked); } catch (e) { toast(t(e.message)); } drawNative(); } }); return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box); };
     boxes.native.replaceChildren(h('div', { class: 'rows' },
-      change('near', t('Über Bluetooth chatten'), t('Seid ihr nah beieinander, gehen Nachrichten direkt von Handy zu Handy, auch ohne Internet. Fremde sehen nur eine Zufallszahl, die alle 15 Minuten wechselt.'), async want => {
+      change('near', t('Über Bluetooth chatten'), t('Seid ihr nah beieinander, gehen Nachrichten direkt von Handy zu Handy, auch ohne Internet. Fremde sehen nur eine Zufallszahl, die etwa alle 15 Minuten wechselt.'), async want => {
         if (want && !await native.radio.permit()) throw new Error(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'));
         await m.setSettings({ near: want });
       }),

@@ -27,6 +27,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewRenderProcess;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
@@ -148,7 +149,9 @@ final class Shell {
     web = null; loaded = false; hash = null;
     if (back == null || !path.isEmpty()) back = path; // im Hintergrund geweckt und wieder eingeschlafen: der alte Ort gilt noch
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+    WebViewRenderProcess worker = old.getWebViewRenderProcess();
     old.destroy();
+    if (worker != null) worker.terminate(); // sonst läuft sein Prozess leer weiter
   }
   /** Es geht woandershin, etwa über eine Benachrichtigung. */
   void forget() { back = null; }

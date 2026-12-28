@@ -10,6 +10,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Behoben
 - **Videoanruf:** Wer angerufen wird, kann jetzt auch zwischen vorderer und hinterer Kamera wechseln. Bisher fehlte der Knopf dort
 - Kommt kein Anruf zustande, sagt Accanto jetzt, woran es meist liegt: Mindestens eine Person muss im WLAN sein
+- Weniger Akku im Hintergrund: weniger offene Verbindungen, und nach einem kurzen Wecken schläft Accanto viel schneller wieder ein
+- Im Tiefschlaf des Handys wechselte die Bluetooth-Kennung zu selten. Jetzt wechselt sie auch dann etwa alle 15 Minuten
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

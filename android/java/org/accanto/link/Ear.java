@@ -24,7 +24,7 @@ import javax.net.ssl.SSLSocketFactory;
 final class Ear implements Runnable {
   static final int LIMIT = 500, MAX = 1024 * 1024;
   static final long WINDOW = 3 * 86_400; // Umschläge sind bis zu 2 Tage rückdatiert
-  private static final int PATIENCE = 10_000, QUIET = 4 * 60_000, ANSWER = 30_000;
+  private static final int PATIENCE = 10_000, QUIET = 9 * 60_000, ANSWER = 30_000;
   private static final long PAUSE = 5_000, LONGEST = 5 * 60_000;
   private static final Pattern TYPE = Pattern.compile("\\s*\\[\\s*\"([A-Z]+)\"\\s*(?:,\\s*\"([^\"]*)\")?"), ID = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-f]{16})[0-9a-f]{48}\"");
 
@@ -40,6 +40,7 @@ final class Ear implements Runnable {
   volatile boolean parked; // nur auf Zuruf (poll) kurz nachsehen, was da ist, und wieder auflegen. Unter der Sperre von all gesetzt
   private volatile boolean poll;
   private volatile int heard; // empfangene Rahmen
+  private volatile long last; // wann zuletzt, in Sekunden
   boolean settled, live; // erster Versuch vorbei; hört gerade zu. Beides unter der Sperre von all
 
   Ear(Ears all, String url, List<String> filters, String slow) {
@@ -75,6 +76,7 @@ final class Ear implements Runnable {
   /** parked hat sich geändert. Wer gerade erst verbindet, darf noch zu Ende nachsehen, ob etwas da ist. */
   void turned(boolean live) { if (parked && live) { poll = false; shut(); } else if (parked) look(); else synchronized (this) { pause = PAUSE; notifyAll(); } }
   synchronized void look() { if (parked) { poll = true; notifyAll(); } }
+  boolean silent(int seconds) { return !parked && all.now() - last >= seconds; }
   String name() { return url.toString(); }
   /** Kommt keine Antwort, ist die Verbindung tot: Mobilfunknetze vergessen stille Verbindungen, ohne Bescheid zu sagen. */
   void ping() {
@@ -185,7 +187,7 @@ final class Ear implements Runnable {
     int b;
     try { b = in.read(); } catch (SocketTimeoutException e) { send(9, new byte[0]); s.setSoTimeout(ANSWER); b = in.read(); }
     if (b < 0) throw new IOException("beendet");
-    heard++;
+    heard++; last = all.now();
     s.setSoTimeout(PATIENCE);
     return b;
   }

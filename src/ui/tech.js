@@ -160,7 +160,7 @@ const CHAPTERS = [
   ['bluetooth', 'near', () => t('Bluetooth'), () => t('Dieselben Umschläge, direkt von Handy zu Handy und ohne Internet.'), () => [
     ...text(t('Seid ihr nah beieinander, schicken sich eure Handys die Umschläge direkt über Bluetooth, auch ohne Internet. Das können nur die Apps, nicht der Browser.')),
     figure(t('So erkennen sich zwei Handys'), course([
-      [t('Kennung'), t('Beide Handys senden eine Zufallszahl, die alle 15 Minuten wechselt.')],
+      [t('Kennung'), t('Beide Handys senden eine Zufallszahl, die etwa alle 15 Minuten wechselt.')],
       [t('Handschlag'), t('Sie bauen mit neuen Wegwerfschlüsseln eine verschlüsselte Verbindung auf. Noch weiß keines, wer das andere ist.')],
       [t('Marken'), t('Beide zeigen gleich viele Zahlen, mindestens 128. Darunter steht für jeden Kontakt eine echte Marke, der Rest ist Zufall.')],
       [t('Erkannt'), t('Nur wer den Schlüssel desselben Chats hat, findet seine Marke. Dann gehen Umschläge hin und her.')]])),

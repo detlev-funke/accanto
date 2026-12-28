@@ -87,7 +87,7 @@ function privacy({ native }, devices) {
       t('Bei einem Anruf gehen Ton und Bild direkt von Gerät zu Gerät, Ende zu Ende verschlüsselt. Dabei sehen alle, mit denen du sprichst, und der STUN-Server deine IP-Adresse, voreingestellt ist der von Cloudflare. Läuft der Anruf über einen TURN-Server, sieht sie dieser. Aufgezeichnet wird nichts.'),
       !native && t('Die App selbst lädt dein Browser von der Adresse, unter der du sie öffnest. Auch dieser Server sieht deine IP-Adresse.')),
     native && part(t('In deiner Nähe'),
-      t('Ist Bluetooth in Accanto eingeschaltet, sendet dein Handy eine Zufallszahl, die alle 15 Minuten wechselt. Wer danach sucht, merkt, dass hier jemand Accanto nutzt, aber nicht, wer. Was ihr euch über Bluetooth schickt, ist verschlüsselt.'),
+      t('Ist Bluetooth in Accanto eingeschaltet, sendet dein Handy eine Zufallszahl, die etwa alle 15 Minuten wechselt. Wer danach sucht, merkt, dass hier jemand Accanto nutzt, aber nicht, wer. Was ihr euch über Bluetooth schickt, ist verschlüsselt.'),
       t('Zeigst du dich Leuten in der Nähe, erfahren Fremde höchstens grobe Bereiche wie Musik oder Sport und deine Sprachen. Deine genauen Kategorien sehen sie nur, wenn du das bei „Dafür brenne ich“ einschaltest. Bis du aufhörst, kann ein Gerät, das dich schon gesehen hat, dich wiedererkennen.'),
       t('Eure Namen und Kategorien tauscht ihr erst aus, wenn ihr euch beide zugewunken habt, eure Nostr-Kontakte erst auf Knopfdruck.'),
       t('Accanto merkt sich, wann du einen Kontakt zuletzt in Bluetooth-Reichweite hattest und wie oft ihr euch begegnet seid. Das siehst nur du auf deinen Geräten.')),

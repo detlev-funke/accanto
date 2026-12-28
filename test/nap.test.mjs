@@ -67,6 +67,15 @@ describe('Schlafen', () => {
     e.say('alle'); await until(() => rest.every(x => x.clients.size === 1), 'im WLAN wieder alle', 8000); e.say('zu'); await e.heard('zu'); e.end(); for (const x of rest) await x.close();
   });
 
+  test('Im WLAN bleiben zwei Relays verbunden; fällt eins aus, springt das dritte ein', { skip: !java && 'ohne Java' }, async () => {
+    const s = [await startServer({ port: 0 }), await startServer({ port: 0 }), await startServer({ port: 0 })], on = () => s.map(x => x.clients.size), open = () => on().reduce((a, b) => a + b);
+    const e = shell(s.map(x => x.relay), { filters: [`{"kinds":[1059],"#p":["${'a'.repeat(64)}"]}`], slow: `{"kinds":[30078],"authors":["${'b'.repeat(64)}"]}` });
+    await e.heard('bereit 3'); e.say('zwei'); await until(() => open() === 2, 'noch zwei'); e.say('runde'); await pause(1000); assert.equal(open(), 2, String(on()));
+    const parked = on().indexOf(0), gone = on().indexOf(1); await s[gone].close(); await until(() => s[parked].clients.size === 1, 'das dritte springt ein', 8000);
+    e.say('sparsam'); await until(() => open() === 1, 'unterwegs nur eins', 8000); e.say('alle'); await until(() => s.every((x, i) => i === gone || x.clients.size === 1), 'wieder alle', 8000);
+    e.say('zu'); await e.heard('zu'); e.end(); for (const [i, x] of s.entries()) if (i !== gone) await x.close();
+  });
+
   test('Verlangt das Relay eine Anmeldung oder gibt es keins, sagt die Hülle das', { skip: !java && 'ohne Java' }, async () => {
     const s = await startServer({ port: 0, requireAuth: true }), w = { filters: [`{"kinds":[1059],"#p":["${'a'.repeat(64)}"]}`], slow: `{"kinds":[30078],"authors":["${'b'.repeat(64)}"]}` };
     const e = shell([s.relay], w), f = shell(['ws://localhost:1/relay'], w); await Promise.all([e.heard('bereit 0'), f.heard('bereit 0')]); e.end(); f.end(); await s.close();

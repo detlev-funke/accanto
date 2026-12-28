@@ -1,6 +1,6 @@
 // Funk in der Nähe: verschlüsselte Verbindungen zu Geräten, die einander als Kontakte wiedererkennen. Kennt weder Bluetooth noch Nachrichten.
 //
-// In der Luft ist nur eine zufällige Kennung, die alle 15 Minuten wechselt. Wer dahintersteckt, klärt sich erst in der verschlüsselten Verbindung:
+// In der Luft ist nur eine zufällige Kennung, die etwa alle 15 Minuten wechselt. Wer dahintersteckt, klärt sich erst in der verschlüsselten Verbindung:
 // Beide schicken gleich viele Marken, je Kontakt eine aus dem gemeinsamen Geheimnis und dieser Verbindung, der Rest ist Zufall. Nur wer dasselbe
 // Geheimnis hat, erkennt seine wieder. Fremde und Blockierte lernen nichts, auch nicht, dass sie nicht erkannt wurden.
 //

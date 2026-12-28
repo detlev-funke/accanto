@@ -53,7 +53,7 @@ final class Radio {
       CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
   static final String TAG = "AccantoFunk";
   private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
-  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000, CALM_EVERY = 60_000, ROUSED = 60_000, BATCH = 10_000;
+  private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000, CALM_EVERY = 60_000, ROUSED = 60_000, BATCH = 10_000, RARELY = 30_000;
 
   interface Events {
     void radio(String state);
@@ -87,6 +87,7 @@ final class Radio {
   private Scan scan, parked; // geparkt: beendet, läuft aber für einen schnellen Neustart noch kurz weiter, denn Android erlaubt nur fünf Starts in 30 s
   private long scanPause, quietUntil, eagerUntil;
   private boolean burning; // am Lagerfeuer
+  private boolean napping; // die Seite schläft
   private boolean deaf; // Die Seite schläft und wartet auf niemanden: nur werben, nicht suchen. Jede Suche weckt das Handy alle paar Sekunden
   final List<Conn> conns = new ArrayList<>();
   private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
@@ -172,7 +173,10 @@ final class Radio {
   }
   /** Die Seite schläft: Kennung selbst wechseln, sonst wäre das Handy verfolgbar. */
   void turn() { post(() -> { if (id == null) return; byte[] b = new byte[ID_LENGTH]; random.nextBytes(b); id = Hex.encode(b); converge(); }); }
-  void deaf(boolean on) { post(() -> { if (deaf == on) return; deaf = on; if (id != null) converge(); }); }
+  /** Die Seite schläft. search: Für jemanden wartet etwas, also weiter suchen, aber gemächlich. */
+  void asleep(boolean search) { rest(true, !search); }
+  void awake() { rest(false, false); }
+  private void rest(boolean nap, boolean mute) { post(() -> { if (napping == nap && deaf == mute) return; napping = nap; deaf = mute; if (id != null) converge(); }); }
   void eager(boolean on) { post(() -> { burning = on; if (id != null) converge(); }); }
   /** Oft senden und ständig suchen? Sonst sparsam: seltener senden, in Schüben suchen, Treffer gesammelt abholen. */
   private boolean eager() { return visible || burning || !dials.isEmpty() || now() < eagerUntil; }
@@ -306,7 +310,7 @@ final class Radio {
     if (deaf) { if (scan != null) Trail.note("Funk", "Suche ruht"); park(); return; }
     int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
     long now = now();
-    boolean batch = !eager() && adapter.isOffloadedScanBatchingSupported() && adapter.isOffloadedFilteringSupported();
+    long batch = eager() || !adapter.isOffloadedScanBatchingSupported() || !adapter.isOffloadedFilteringSupported() ? 0 : napping ? RARELY : BATCH;
     if (scan == null && parked != null && parked.mode == mode && parked.batch == batch) { scan = parked; parked = null; }
     unpark();
     if (scan != null && scan.mode == mode && scan.batch == batch && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
@@ -317,19 +321,19 @@ final class Radio {
     if (scan != null) scan.stop();
     scans.take(now);
     Scan next = new Scan(mode, batch);
-    Trail.note("Funk", "Suche startet, Stufe " + mode + (batch ? ", gesammelt" : ""));
+    Trail.note("Funk", "Suche startet, Stufe " + mode + (batch > 0 ? ", gesammelt alle " + batch / 1000 + " s" : ""));
     scan = next;
     try {
       // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
       s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build(),
               new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE), new ParcelUuid(Beacon.MASK)).build()), // iPhones
-          new ScanSettings.Builder().setScanMode(mode).setReportDelay(batch ? BATCH : 0).build(), next);
+          new ScanSettings.Builder().setScanMode(mode).setReportDelay(batch).build(), next);
     } catch (RuntimeException e) { scan = null; throw e; }
   }
 
   private final class Scan extends ScanCallback {
-    final int mode; final boolean batch; final long since = now();
-    Scan(int mode, boolean batch) { this.mode = mode; this.batch = batch; }
+    final int mode; final long batch, since = now();
+    Scan(int mode, long batch) { this.mode = mode; this.batch = batch; }
     void stop() {
       BluetoothLeScanner s = adapter.getBluetoothLeScanner();
       if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Trail.note("Funk", "Suche ließ sich nicht beenden"); }
