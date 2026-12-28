@@ -1812,8 +1812,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Impossible de lire ce qui a été partagé. Réessaie.',
   'Teilen und flüssigere Bilder': 'Partage et images plus fluides',
   'Aus anderen Apps teilen': 'Partager depuis d’autres applis',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Touche « Partager » dans une autre appli, choisis Accanto puis la discussion. Cela marche avec du texte, des liens, des images et des fichiers.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Touche « Partager » dans une autre appli, choisis Accanto puis la discussion. Cela marche avec du texte, des liens, des images et des fichiers. Dans les réglages, tu peux aussi y proposer tes dernières discussions.',
   'Bilder ohne Ruckeln': 'Des images sans saccades',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Les grandes photos ne ralentissent plus la discussion ni la vue plein écran.',
   'und {n} weitere Dateien': { one: 'et {n} autre fichier', many: 'et {n} autres fichiers', other: 'et {n} autres fichiers' },
+  'Letzte Chats beim Teilen': 'Discussions récentes lors du partage',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Quand tu partages quelque chose depuis une autre appli, tes quatre dernières discussions figurent directement dans le menu. Pour cela, Android connaît leurs noms et leurs images.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Si tu actives « Discussions récentes lors du partage », Android reçoit les noms et les images de tes quatre dernières discussions pour le menu de partage et le menu de l’icône de l’appli. Si tu le désactives, Accanto les en retire.',
 };

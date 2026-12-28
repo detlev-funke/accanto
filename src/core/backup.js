@@ -112,7 +112,7 @@ const KV = {
  * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; auch geraet und abgleich, denn wo eine Sicherung eingespielt wird, ist ein neues Gerät; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
  * blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
  */
-const LEFT = { contacts: ['_area', '_region'], settings: ['near', 'background', 'distance'] };
+const LEFT = { contacts: ['_area', '_region'], settings: ['near', 'background', 'distance', 'shareChats'] };
 /** Geprüfte Zeile oder null; auch für das, was ein anderes eigenes Gerät schickt (sync.js) */
 export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };

@@ -78,6 +78,7 @@ function privacy({ native }, devices) {
       t('Bringt ein Kontakt etwas Neues in seine Liste, steht das als Zeile im Chat. Dein Gerät bildet sie selbst, verschickt wird dafür nichts Zusätzliches.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),
+      native?.staysAwake && t('Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.'),
       native?.debug && t('Diese Testfassung schreibt mit, wann sie sich verbindet und schläft, um Fehler zu finden. Darin stehen keine Inhalte, Namen oder Schlüssel, und es bleibt auf deinem Handy, außer du teilst es selbst.')),
     part(t('Auf den Servern'),
       t('Nachrichten laufen über Nostr-Server, die Relays. Sie bekommen verschlossene Umschläge, ohne Namen, ohne Absender und mit ungenauer Uhrzeit. Deine eigenen Dinge wie Kontakte, To-dos und Tagebuch liegen dort nur, wenn du „Mehrere Geräte“ einschaltest.'),

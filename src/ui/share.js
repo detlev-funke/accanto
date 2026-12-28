@@ -5,8 +5,13 @@ import { handOver } from './composer.js';
 import { avatar, fmtSize, h, icon } from './dom.js';
 import { t, tn } from './lang.js';
 import { page, topBar } from './parts.js';
+import { chatOf } from './shortcuts.js';
 
-export function render(root, { id }, ctx) {
+/** Aus dem Menü des App-Symbols: gleich in den Chat */
+export function renderTo(_root, { to }, ctx) { const conv = chatOf(ctx.m, to); queueMicrotask(() => ctx.go(conv ? `chat/${conv}` : '', { replace: true })); }
+
+/** to: im Teilen-Menü schon ausgesucht */
+export function render(root, { id, to }, ctx) {
   const { m, go } = ctx, urls = [], body = h('div', {}, h('p', { class: 'muted', role: 'status' }, t('Lädt …'))); let gone = false;
   root.append(topBar(ctx, t('Teilen mit')), page(body));
   const nothing = text => body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, text), h('a', { class: 'btn', href: '#/' }, t('Zur Übersicht'))));
@@ -19,10 +24,10 @@ export function render(root, { id }, ctx) {
       rest.length > 4 && h('p', { class: 'muted small' }, tn(rest.length - 4, 'und {n} weitere Datei', 'und {n} weitere Dateien')),
       text && h('p', { class: 'shared-text' }, text.length > 300 ? `${text.slice(0, 300)}…` : text));
   }
+  const pick = (conv, found) => { handOver(conv, found); go(`chat/${conv}`, { replace: true }); };
   function choose(found) {
     const mine = m.me.pubkey, chats = m.conversations().filter(c => c.accepted && c.id !== mine);
-    const pick = conv => { handOver(conv, found); go(`chat/${conv}`, { replace: true }); };
-    const row = (conv, name, face) => [h('button', { type: 'button', class: 'row', onclick: () => pick(conv) }, face, h('span', { class: 'grow ellipsis' }, name)), normalize(name)];
+    const row = (conv, name, face) => [h('button', { type: 'button', class: 'row', onclick: () => pick(conv, found) }, face, h('span', { class: 'grow ellipsis' }, name)), normalize(name)];
     const rows = [...chats.map(c => row(c.id, c.name, avatar(c.id, c.name, { group: c.group }))), row(mine, t('Notizen an mich'), avatar(mine, '', { notes: true }))];
     const none = h('p', { class: 'muted', hidden: true }, t('Niemand mit diesem Namen.'));
     const search = h('input', { class: 'input', type: 'search', placeholder: t('Kontakte durchsuchen'), 'aria-label': t('Kontakte durchsuchen'), oninput: () => {
@@ -32,7 +37,7 @@ export function render(root, { id }, ctx) {
     } });
     body.replaceChildren(what(found), rows.length > 7 ? search : '', h('div', { class: 'rows' }, rows.map(r => r[0])), none);
   }
-  shared(id).then(found => { if (!gone) found ? choose(found) : nothing(t('Hier wartet nichts mehr. Teile es aus der anderen App noch einmal.')); },
+  shared(id).then(found => { const conv = to && chatOf(m, to); if (!gone) found ? conv ? pick(conv, found) : choose(found) : nothing(t('Hier wartet nichts mehr. Teile es aus der anderen App noch einmal.')); },
     e => { console.warn('Teilen', e.message); forget(id).catch(() => {}); if (!gone) nothing(t(e.message)); });
   return () => { gone = true; urls.forEach(u => URL.revokeObjectURL(u)); };
 }

@@ -1807,8 +1807,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Paylaşılan içerik okunamıyor. Yeniden dene.',
   'Teilen und flüssigere Bilder': 'Paylaşma ve daha akıcı resimler',
   'Aus anderen Apps teilen': 'Diğer uygulamalardan paylaş',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Başka bir uygulamada “Paylaş”a dokun, Accanto’yu ve ardından sohbeti seç. Metin, bağlantı, resim ve dosyalarla çalışır.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Başka bir uygulamada “Paylaş”a dokun, Accanto’yu ve ardından sohbeti seç. Metin, bağlantı, resim ve dosyalarla çalışır. Ayarlarda son sohbetlerini de doğrudan orada sunabilirsin.',
   'Bilder ohne Ruckeln': 'Takılmayan resimler',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Büyük fotoğraflar artık sohbeti ve tam ekran görünümünü bekletmiyor.',
   'und {n} weitere Dateien': { one: 've {n} dosya daha', other: 've {n} dosya daha' },
+  'Letzte Chats beim Teilen': 'Paylaşırken son sohbetler',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Başka bir uygulamadan bir şey paylaştığında son dört sohbetin doğrudan menüde görünür. Android bunun için adlarını ve resimlerini bilir.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': '“Paylaşırken son sohbetler”i açarsan Android, paylaşım menüsü ve uygulama simgesinin menüsü için son dört sohbetinin adlarını ve resimlerini alır. Kapatırsan Accanto bunları oradan kaldırır.',
 };

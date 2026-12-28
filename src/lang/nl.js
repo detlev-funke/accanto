@@ -1805,8 +1805,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Wat je deelde kan niet worden gelezen. Probeer het opnieuw.',
   'Teilen und flüssigere Bilder': 'Delen en vloeiendere afbeeldingen',
   'Aus anderen Apps teilen': 'Delen vanuit andere apps',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Tik in een andere app op ‘Delen’, kies Accanto en dan de chat. Dat werkt met tekst, links, afbeeldingen en bestanden.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Tik in een andere app op ‘Delen’, kies Accanto en dan de chat. Dat werkt met tekst, links, afbeeldingen en bestanden. In de instellingen kun je daar ook meteen je laatste chats aanbieden.',
   'Bilder ohne Ruckeln': 'Afbeeldingen zonder haperen',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Grote foto’s houden de chat en het volledige scherm niet meer op.',
   'und {n} weitere Dateien': { one: 'en nog {n} bestand', other: 'en nog {n} bestanden' },
+  'Letzte Chats beim Teilen': 'Recente chats bij het delen',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Deel je iets vanuit een andere app, dan staan je vier laatste chats meteen in het menu. Android kent daarvoor hun namen en afbeeldingen.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Zet je ‘Recente chats bij het delen’ aan, dan krijgt Android de namen en afbeeldingen van je vier laatste chats voor het deelmenu en het menu van het app-pictogram. Zet je het uit, dan haalt Accanto ze daar weer weg.',
 };

@@ -1808,8 +1808,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Не вдалося прочитати надіслане. Спробуй ще раз.',
   'Teilen und flüssigere Bilder': 'Поширення й плавніші зображення',
   'Aus anderen Apps teilen': 'Поширення з інших застосунків',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'В іншому застосунку торкнися «Поділитися», вибери Accanto, а потім чат. Це працює з текстом, посиланнями, зображеннями й файлами.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'В іншому застосунку торкнися «Поділитися», вибери Accanto, а потім чат. Це працює з текстом, посиланнями, зображеннями й файлами. У налаштуваннях можна одразу пропонувати там і останні чати.',
   'Bilder ohne Ruckeln': 'Зображення без ривків',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Великі фото більше не затримують чат і повноекранний перегляд.',
   'und {n} weitere Dateien': { one: 'і ще {n} файл', few: 'і ще {n} файли', many: 'і ще {n} файлів', other: 'і ще {n} файлу' },
+  'Letzte Chats beim Teilen': 'Останні чати під час поширення',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Коли ти ділишся чимось з іншого застосунку, чотири останні чати одразу є в меню. Для цього Android знає їхні назви й зображення.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Якщо ввімкнути «Останні чати під час поширення», Android отримає назви й зображення чотирьох останніх чатів для меню поширення та меню значка застосунку. Якщо вимкнути, Accanto їх звідти прибере.',
 };

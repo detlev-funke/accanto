@@ -16,7 +16,7 @@ export function symbolPicker({ native }) {
   function pick(id) {
     if (id === chosen()) return;
     try { id === 'pflaume' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, id); } catch { /* privater Modus: gilt bis zum Neuladen */ }
-    globalThis.accantoSymbol(id); draw();
+    globalThis.accantoSymbol(id); draw(); document.dispatchEvent(new Event('symbol'));
     native?.symbol(id).catch(e => toast(t(e.message)));
   }
   draw();

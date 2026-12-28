@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einzelne Chats im Teilen-Menü, siehe Chats.java -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <share-target android:targetClass="org.accanto.app.MainActivity">
+    <data android:mimeType="*/*" />
+    <category android:name="org.accanto.app.CHAT" />
+  </share-target>
+</shortcuts>

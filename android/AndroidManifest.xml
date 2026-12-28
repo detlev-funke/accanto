@@ -74,72 +74,84 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.nacht" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_nacht">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.petrol" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_petrol">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.wald" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_wald">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.terrakotta" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_terrakotta">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.schwarz" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_schwarz">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.pink" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_pink">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.orange" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_orange">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.gelb" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_gelb">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.tuerkis" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_tuerkis">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.rose" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_rose">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <activity-alias android:name=".symbol.hell" android:targetActivity=".MainActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_hell">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
     <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />

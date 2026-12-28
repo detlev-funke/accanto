@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
     String path = i.getStringExtra(Notes.PATH);
     if (path != null && path.length() < 2000) { shell.forget(); shell.bridge.open(path); }
     Shared s = Shared.of(this, i);
-    if (s != null) { shell.forget(); shell.bridge.open("share/" + s.id); }
+    if (s != null) { shell.forget(); shell.bridge.open("share/" + s.id + (s.chat == null ? "" : "/" + s.chat)); }
   }
 
   void show(WebView web) {

@@ -1805,8 +1805,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Impossibile leggere ciò che hai condiviso. Riprova.',
   'Teilen und flüssigere Bilder': 'Condivisione e immagini più fluide',
   'Aus anderen Apps teilen': 'Condividi da altre app',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Tocca “Condividi” in un’altra app, scegli Accanto e poi la chat. Funziona con testo, link, immagini e file.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Tocca “Condividi” in un’altra app, scegli Accanto e poi la chat. Funziona con testo, link, immagini e file. Nelle impostazioni puoi proporre lì anche le tue chat recenti.',
   'Bilder ohne Ruckeln': 'Immagini senza scatti',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Le foto grandi non bloccano più la chat né la vista a schermo intero.',
   'und {n} weitere Dateien': { one: 'e {n} altro file', many: 'e altri {n} file', other: 'e altri {n} file' },
+  'Letzte Chats beim Teilen': 'Chat recenti nella condivisione',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Quando condividi qualcosa da un’altra app, le tue quattro chat più recenti compaiono subito nel menu. Per questo Android ne conosce nomi e immagini.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Se attivi “Chat recenti nella condivisione”, Android riceve nomi e immagini delle tue quattro chat più recenti per il menu di condivisione e il menu dell’icona dell’app. Se la disattivi, Accanto li rimuove da lì.',
 };

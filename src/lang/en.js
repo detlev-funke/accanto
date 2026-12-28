@@ -1804,8 +1804,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'What you shared can’t be read. Try again.',
   'Teilen und flüssigere Bilder': 'Sharing and smoother pictures',
   'Aus anderen Apps teilen': 'Share from other apps',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Tap “Share” in another app, choose Accanto and then the chat. This works with text, links, pictures and files.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Tap “Share” in another app, choose Accanto and then the chat. This works with text, links, pictures and files. In the settings you can also offer your recent chats right there.',
   'Bilder ohne Ruckeln': 'Pictures without stutter',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Large photos no longer hold up the chat or the full-screen view.',
   'und {n} weitere Dateien': { one: 'and {n} more file', other: 'and {n} more files' },
+  'Letzte Chats beim Teilen': 'Recent chats when sharing',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'If you turn on “Recent chats when sharing”, Android gets the names and pictures of your four most recent chats for the share menu and the menu on the app icon. If you turn it off, Accanto removes them there again.',
 };

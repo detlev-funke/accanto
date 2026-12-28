@@ -40,6 +40,7 @@ import * as settings from './settings.js';
 import * as months from './months.js';
 import * as news from './news.js';
 import * as share from './share.js';
+import { startShortcuts } from './shortcuts.js';
 import * as tags from './tags.js';
 import * as tech from './tech.js';
 
@@ -57,7 +58,8 @@ const ROUTES = [
   [/^game\/(\w+)$/, game, ['id']],
   [/^games$/, { render: game.renderAll }, []],
   [/^search$/, search, []],
-  [/^share\/(\w+)$/, share, ['id']],
+  [/^share\/(\w+)(?:\/(\w+))?$/, share, ['id', 'to']],
+  [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
@@ -159,7 +161,7 @@ async function startNative(native) {
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
   native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
-  startNotices(ctx, native, up);
+  startNotices(ctx, native, up); startShortcuts(ctx, native);
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));

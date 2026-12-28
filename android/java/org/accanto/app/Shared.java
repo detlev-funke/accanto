@@ -29,6 +29,7 @@ final class Shared {
   private final String text;
   private final List<Uri> files = new ArrayList<>();
   private final String type;
+  final String chat; // im Teilen-Menü direkt ausgesucht, siehe Chats.java
 
   private Shared(Context c, Intent i) {
     CharSequence said = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -36,6 +37,8 @@ final class Shared {
     String all = title.isEmpty() || body.contains(title) ? body : (title + "\n" + body).trim();
     text = all.length() > TEXT ? all.substring(0, TEXT) : all;
     type = i.getType();
+    String to = i.getStringExtra(Intent.EXTRA_SHORTCUT_ID);
+    chat = Chats.valid(to) ? to : null;
     if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
       List<Parcelable> list = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
       if (list != null) for (Object o : list) add(c, o);

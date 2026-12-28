@@ -1808,8 +1808,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Nie można odczytać udostępnionej treści. Spróbuj jeszcze raz.',
   'Teilen und flüssigere Bilder': 'Udostępnianie i płynniejsze zdjęcia',
   'Aus anderen Apps teilen': 'Udostępnianie z innych aplikacji',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'W innej aplikacji dotknij „Udostępnij”, wybierz Accanto, a potem czat. Działa to z tekstem, linkami, zdjęciami i plikami.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'W innej aplikacji dotknij „Udostępnij”, wybierz Accanto, a potem czat. Działa to z tekstem, linkami, zdjęciami i plikami. W ustawieniach możesz od razu pokazywać tam też ostatnie czaty.',
   'Bilder ohne Ruckeln': 'Zdjęcia bez zacięć',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'Duże zdjęcia nie wstrzymują już czatu ani widoku pełnoekranowego.',
   'und {n} weitere Dateien': { one: 'i jeszcze {n} plik', few: 'i jeszcze {n} pliki', many: 'i jeszcze {n} plików', other: 'i jeszcze {n} pliku' },
+  'Letzte Chats beim Teilen': 'Ostatnie czaty przy udostępnianiu',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Gdy udostępniasz coś z innej aplikacji, cztery ostatnie czaty są od razu w menu. Android zna w tym celu ich nazwy i zdjęcia.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Gdy włączysz „Ostatnie czaty przy udostępnianiu”, Android otrzyma nazwy i zdjęcia czterech ostatnich czatów do menu udostępniania i menu ikony aplikacji. Gdy to wyłączysz, Accanto je stamtąd usunie.',
 };

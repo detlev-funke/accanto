@@ -1805,8 +1805,11 @@ export default {
   'Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.': 'Não é possível ler o que foi partilhado. Tenta de novo.',
   'Teilen und flüssigere Bilder': 'Partilha e imagens mais fluidas',
   'Aus anderen Apps teilen': 'Partilhar a partir de outras apps',
-  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.': 'Toca em “Partilhar” noutra app, escolhe o Accanto e depois a conversa. Funciona com texto, ligações, imagens e ficheiros.',
+  'Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.': 'Toca em “Partilhar” noutra app, escolhe o Accanto e depois a conversa. Funciona com texto, ligações, imagens e ficheiros. Nas definições podes também mostrar logo lá as tuas conversas recentes.',
   'Bilder ohne Ruckeln': 'Imagens sem soluços',
   'Große Fotos halten Chat und Vollbildansicht nicht mehr auf.': 'As fotos grandes já não travam a conversa nem a vista em ecrã inteiro.',
   'und {n} weitere Dateien': { one: 'e mais {n} ficheiro', many: 'e mais {n} ficheiros', other: 'e mais {n} ficheiros' },
+  'Letzte Chats beim Teilen': 'Conversas recentes ao partilhar',
+  'Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.': 'Quando partilhas algo a partir de outra app, as tuas quatro conversas mais recentes aparecem logo no menu. Para isso, o Android conhece os seus nomes e imagens.',
+  'Schaltest du „Letzte Chats beim Teilen“ ein, bekommt Android Namen und Bilder deiner vier letzten Chats für das Teilen-Menü und das Menü am App-Symbol. Schaltest du es aus, nimmt Accanto sie dort wieder weg.': 'Se ativares “Conversas recentes ao partilhar”, o Android recebe os nomes e as imagens das tuas quatro conversas mais recentes para o menu de partilha e o menu do ícone da app. Se desativares, o Accanto volta a retirá-los de lá.',
 };

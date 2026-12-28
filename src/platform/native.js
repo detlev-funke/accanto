@@ -84,6 +84,8 @@ export const native = bridge ? {
   /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
   onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Bild'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
+  /** Android: diese Chats [{ id, name, icon: PNG als Base64 }] im Teilen-Menü anbieten, siehe ui/shortcuts.js */
+  chats: list => call('chats', { list }),
   /** Was andere Apps an Accanto geben, siehe shared.js */
   shared: id => bridge.qr ? null : call('shared', { id }), sharedDone: id => bridge.qr ? null : call('shared.done', { id }),
   sharedFile: async (id, n) => { const res = await fetch(`geteilt?id=${encodeURIComponent(id)}&n=${n}`); return res.ok ? res.blob() : null; },
