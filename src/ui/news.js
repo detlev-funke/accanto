@@ -7,9 +7,11 @@ import { page, section, topBar } from './parts.js';
 // Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
 const NEWS = [
   { id: 4, title: tk('Später senden und Tagebuch'), items: [
+    ['pulse', tk('Gesundheitstagebuch'), tk('Halte Migräne und anderes mit einem Tippen fest, dazu, was du genommen hast und ob es half. Die Auswertung kannst du zum Arzttermin mitnehmen.'), 'health'],
     ['clock', tk('Nachrichten planen'), tk('Halte den Senden-Knopf gedrückt und such eine Zeit aus. In deinen Notizen wird daraus eine Erinnerung.')],
     ['mute', tk('Lautlos senden'), tk('Auch das steckt hinter dem gedrückten Senden-Knopf: Die Nachricht kommt ohne Ton an, auch Bilder und Aufnahmen.')],
     ['diary', tk('Fragen fürs Tagebuch'), tk('Statt frei zu schreiben, kannst du ein paar Fragen beantworten, etwa nach drei guten Dingen. Auf Wunsch erinnert dich Accanto jeden Tag daran.'), 'diary'],
+    ['live', tk('Live mittippen'), tk('Der Schalter dafür steht jetzt direkt unter dem Eingabefeld. Dein Kontakt sieht dann schon beim Schreiben, was du tippst.')],
     ['download', tk('Neue Versionen ohne Umweg'), tk('Gibt es eine neue Version, steht das auf dem Startbildschirm. Zwei Tipps, und sie ist installiert. Abschalten kannst du das in den Einstellungen.'), 'settings', true],
   ] },
   { id: 3, title: tk('Teilen und flüssigere Bilder'), items: [

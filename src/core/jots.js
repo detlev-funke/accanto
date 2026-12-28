@@ -8,6 +8,7 @@ import { cleanStyle } from './styles.js';
 // form: die Vorlage (ui/diary-forms.js), cuts: wie lang jede Antwort ist. text enthält sie hintereinander, damit Suche und ältere Fassungen alles lesen können.
 export const TODO_MAX = 500, ENTRY_BYTES = 30_000, PAST = 40, PARTS = 8, FORM = /^[a-z]{2,12}$/, GAP = '\n\n';
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+export const cleanNote = s => clean(s);
 const clean = s => typeof s === 'string' ? s.replace(/[^\P{Cc}\n\t]|[\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';
 
 export const cleanTodo = s => { const text = clean(s); return text.length > TODO_MAX ? `${text.slice(0, TODO_MAX - 1).toWellFormed().trimEnd()}…` : text; };

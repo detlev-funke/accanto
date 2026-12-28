@@ -100,7 +100,7 @@ async function freeName(dir, name) {
 
 const EXTENSIONS = {
   'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'image/gif': ['gif'], 'image/webp': ['webp'], 'image/avif': ['avif'],
-  'image/heic': ['heic'], 'image/heif': ['heif', 'heic'], 'audio/mp4': ['m4a', 'mp4'], 'audio/webm': ['webm'], 'audio/ogg': ['ogg', 'opus'], 'audio/mpeg': ['mp3'],
+  'image/heic': ['heic'], 'image/heif': ['heif', 'heic'], 'audio/mp4': ['m4a', 'mp4'], 'audio/webm': ['webm'], 'audio/ogg': ['ogg', 'opus'], 'audio/mpeg': ['mp3'], 'text/csv': ['csv'],
 };
 
 /** Namen kommen von Fremden: keine Pfade, Steuer- oder Sonderzeichen, und die Endung passt zum Typ. */

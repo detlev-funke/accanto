@@ -9,7 +9,7 @@ import { createBond } from './bond.js';
 import { askCall } from './call.js';
 import { createComposer } from './composer.js';
 import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
-import { createGhost } from './drafts.js';
+import { createGhost, toggleLive } from './drafts.js';
 import { createFaceStrip } from './faces.js';
 import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
@@ -23,7 +23,7 @@ import { interestName } from './names.js';
 import { loveNews, startCard, startSig } from './chat-start.js';
 import { starters } from './starters.js';
 import { stopWriting } from './said.js';
-import { fitKeyboard, plural, typingText, whenSeen } from './parts.js';
+import { fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { sameAlbum } from '../core/album.js';
@@ -225,6 +225,8 @@ export function render(root, { id, tag, msgId }, ctx) {
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
         m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: play },
         !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('Dafür brennt {name}', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
+        m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Live mittippen ausschalten') : t('Live mittippen'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
+        m.canFind(id) && { icon: 'find', label: t('Live-Standort teilen'), run: () => ctx.go(`find/${id}`) },
         { icon: 'calendar', label: t('Verlauf nach Monaten'), run: () => ctx.go(`months/${id}`) },
         { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },

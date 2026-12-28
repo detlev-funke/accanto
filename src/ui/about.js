@@ -76,6 +76,7 @@ function privacy({ native }, devices) {
         : t('Bilder speichert Accanto im Browser nur, wenn du einen Ordner dafür freigibst. Sonst holt es sie bei Bedarf wieder vom Server.'),
       t('Eine Sprachnachricht wandelt nur dein Gerät selbst in Text um, nie ein Dienst im Netz. Der Text wird nicht verschickt.'),
       t('Planst du eine Nachricht, wartet sie auf diesem Gerät, bis sie rausgeht. Vorher erfährt kein Server davon, und in einer Sicherung steht sie nicht.'),
+      t('Dein Gesundheitstagebuch behandelt Accanto wie To-dos und Tagebuch: Kein Kontakt sieht es, und gezählt wird nur auf deinem Gerät. Eine Tabelle für den Arztbesuch entsteht nur, wenn du sie sicherst. Sie ist nicht verschlüsselt.'),
       t('Bringt ein Kontakt etwas Neues in seine Liste, steht das als Zeile im Chat. Dein Gerät bildet sie selbst, verschickt wird dafür nichts Zusätzliches.'),
       t('Eine Sicherungsdatei entsteht nur, wenn du sie anlegst. Sie ist mit deinem Kennwort verschlüsselt und bleibt, wo du sie ablegst.'),
       native && t('Benachrichtigungen erzeugt dein Handy selbst, ohne einen Push-Dienst von Google oder Apple.'),

@@ -10,6 +10,7 @@ import { Finder, PACES, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
 import { distance, isPlace, region } from './geo.js';
 import { Near } from './near.js';
+import { arrange, cleanHealth } from './health.js';
 import * as jots from './jots.js';
 import * as nostr from './nostr.js';
 import { caption, cleanShots, MAX_SHOT, MAX_SHOTS, openPicture, openShot } from './picture.js';
@@ -42,7 +43,7 @@ const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, 
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 export const KEEPS = [7, 14, 30, 90, 0]; // Tage, die Server Umschläge aufheben sollen; 0 ohne Grenze
 const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // Grundlagen, auf die auch jemand nach langer Pause noch angewiesen ist; was nachgeschickt wird, falls es bis zum Ablauf niemand abgeholt hat
-const JOTS = ['todos', 'diary', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS (Notizbuch und Bilder) in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
+const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS (Notizbuch und Bilder) in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Nicht in der Nähe';
 const MAX_SAID = 60_000; // Zeichen, gut eine Stunde Sprache; steht auch in backup.js
@@ -311,6 +312,18 @@ export class Messenger extends EventTarget {
     const copy = jots.rescueId(id, { text });
     if (!this.rows.diary.has(copy)) await this.#change('diary', copy, { entry: { day, text, style, created, ...(form && { form, cuts }), past: [] } });
   }
+
+  // --- Gesundheitstagebuch, siehe health.js ---
+  health() { return arrange(this.rows.health.values()); }
+  /** kind: 'case' oder 'step'; of: Ereignis, zu dem die Maßnahme gehört. Liefert die Kennung. */
+  async addHealth(kind, { of = '', ...fields }) {
+    const now = nostr.now(), id = bytesToHex(randomBytes(8)), clean = cleanHealth({ to: 0, level: 0, note: '', help: '', ...fields, name: fields.name ?? '', at: fields.at ?? now }, null, now);
+    await this.#change('health', id, { kind: kind === 'step' ? 'step' : 'case', of, created: now, ...clean });
+    return id;
+  }
+  async saveHealth(id, fields) { const row = this.rows.health.get(id); if (row?.name) await this.#change('health', id, cleanHealth(fields, row, nostr.now())); }
+  /** Mit einem Ereignis gehen auch seine Maßnahmen. */
+  async removeHealth(id) { for (const r of [...this.rows.health.values()]) if (r.name && (r.id === id || r.of === id)) await this.#change('health', r.id, { name: '', note: '', help: '' }); }
 
   /** Kategorien mit Anzahl, häufigste zuerst: [{ id, text, n }]. Ohne Liste: meine */
   topics(list = this.favorites()) {
@@ -2435,12 +2448,12 @@ export class Messenger extends EventTarget {
   /** from, to: Sekunden, siehe span.js. Mit einem Zeitraum geht es auch ohne Suchwort, dann kommt alles daraus; Kontakte haben keine Zeit und fehlen. */
   async search(query, { conv, limit = 200, from = -Infinity, to = Infinity } = {}) {
     const terms = words(query), always = from === -Infinity && to === Infinity, during = ts => ts >= from && ts < to;
-    if (!terms.length && always) return { conversations: [], messages: [], todos: [], diary: [] };
+    if (!terms.length && always) return { conversations: [], messages: [], todos: [], diary: [], health: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
     const messages = (await this.#visible(conv)).filter(m => during(m.ts) && (terms.length || m.text || m.file) && hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv || !always ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     const mine = !conv || conv === this.me.pubkey, own = (list, at) => mine ? list.filter(x => during(at(x)) && hit(x.text)) : [];
-    return { conversations, messages, todos: own(this.todos(), x => x.created), diary: own(this.diary(), x => jots.noonOf(x.day)) };
+    return { conversations, messages, todos: own(this.todos(), x => x.created), diary: own(this.diary(), x => jots.noonOf(x.day)), health: own(this.health().map(x => ({ ...x, text: [x.name, ...(x.steps ?? []).map(s => s.name), x.note].filter(Boolean).join(', ') })), x => x.at) };
   }
   async media({ conv, type, from = -Infinity, to = Infinity }) { return (await this.#visible(conv)).filter(m => m.ts >= from && m.ts < to).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
 }

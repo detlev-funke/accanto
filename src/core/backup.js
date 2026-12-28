@@ -3,6 +3,7 @@
 // Beim Einspielen gilt jede Zeile als fremd: Was nicht hier beschrieben ist, bleibt draußen. Wer der Datenbank ein Feld hinzufügt, trägt es unten ein.
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import { safeUrl } from './blossom.js';
+import { HELPS, LEVELS, NAME_MAX, NOTE_MAX } from './health.js';
 import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
@@ -99,6 +100,7 @@ const TABLES = {
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
+  health: row(short, { kind: one('case', 'step'), name: str(NAME_MAX), begin: ts, to: ts, level: num(LEVELS), note: str(NOTE_MAX), of: or(one(''), short), help: one('', ...HELPS), created: ts }),
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500), pages: num(200) }),
   pics: row(like(/^[0-9a-f]{64}(:ich|:status)?$/), { pic: maybe(obj({ data: x => x === '' || openPicture(x) ? x : BAD, at: ts })), status: maybe(obj({ list: x => cleanShots(x) ?? BAD, at: ts })), seen: list(like(/^[0-9a-f]{12}$/), 10) }),
   outbox: entry,

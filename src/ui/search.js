@@ -63,13 +63,13 @@ export function render(root, _params, ctx) {
 
   async function run() {
     const turn = ++token, { query, type, conv, span } = state, asked = words(query).length > 0, time = span ? windowOf(span) : {}, any = !type && !asked && !span;
-    const found = !type || asked ? await m.search(query, { conv, limit: Infinity, ...time }) : { conversations: [], messages: await m.media({ conv, type, ...time }), todos: [], diary: [] };
+    const found = !type || asked ? await m.search(query, { conv, limit: Infinity, ...time }) : { conversations: [], messages: await m.media({ conv, type, ...time }), todos: [], diary: [], health: [] };
     if (turn !== token) return;
     const messages = !type || !asked ? found.messages : found.messages.filter(x => type === 'link' ? x.links.length : x.type === type);
-    const conversations = type ? [] : found.conversations, own = type ? [] : [['todos', 'todo', t('To-dos'), found.todos], ['diary', 'diary', t('Tagebuch'), found.diary]].filter(x => x[3].length), groups = Map.groupBy(messages, x => x.conv);
+    const conversations = type ? [] : found.conversations, own = type ? [] : [['todos', 'todo', t('To-dos'), found.todos], ['diary', 'diary', t('Tagebuch'), found.diary], ['health', 'pulse', t('Gesundheit'), found.health]].filter(x => x[3].length), groups = Map.groupBy(messages, x => x.conv);
     const some = asked || !type ? plural(messages.length, 'Nachricht', 'Nachrichten') : plural(messages.length, 'Eintrag', 'Einträge');
     total = any ? '' : listed([
-      conversations.length && plural(conversations.length, 'Chat', 'Chats'), !type && found.todos.length && plural(found.todos.length, 'To-do', 'To-dos'), !type && found.diary.length && plural(found.diary.length, 'Tagebucheintrag', 'Tagebucheinträge'),
+      conversations.length && plural(conversations.length, 'Chat', 'Chats'), !type && found.todos.length && plural(found.todos.length, 'To-do', 'To-dos'), !type && found.diary.length && plural(found.diary.length, 'Tagebucheintrag', 'Tagebucheinträge'), !type && found.health.length && plural(found.health.length, 'Eintrag zur Gesundheit', 'Einträge zur Gesundheit'),
       messages.length && (groups.size > 1 ? tn(groups.size, '{what} in {n} Chat', '{what} in {n} Chats', { what: some }) : some)].filter(Boolean));
     const useful = messages.filter(copyable);
     all = [...own.flatMap(x => x[3]), ...useful].map(x => x.id); boxes = [];
@@ -125,7 +125,7 @@ export function render(root, _params, ctx) {
     };
     const byChat = Map.groupBy(messages, x => x.conv);
     return [
-      ...own.map(([path, , title, list]) => [title, ...(path === 'diary' ? list.toReversed() : list).map(x => x.day ? `${fmtDay(noonOf(x.day))}: ${x.text}` : `${x.done ? '☑' : '☐'} ${x.text}`)]),
+      ...own.map(([path, , title, list]) => [title, ...(path === 'todos' ? list : list.toReversed()).map(x => x.at ? `${date(x.at, { dateStyle: 'medium', timeStyle: 'short' })}: ${x.text}` : x.day ? `${fmtDay(noonOf(x.day))}: ${x.text}` : `${x.done ? '☑' : '☐'} ${x.text}`)]),
       ...[...byChat].map(([id, list]) => [m.conversation(id).name, ...list.toReversed().map(line)])].map(x => x.join('\n')).join('\n\n');
   }
   const people = (list, query) => {
@@ -137,7 +137,7 @@ export function render(root, _params, ctx) {
   const mine = (path, sign, title, list, query) => {
     const size = state.open.get(path) ?? FIRST;
     return h('section', { class: 'hits' }, head(list, `#/${path}`, h('span', { class: 'avatar sm plain' }, icon(sign)), title),
-      list.slice(0, size).map(x => line(x, `#/${path}/${x.id}`, `hit ${x.done ? 'done' : ''}`, x.day && h('span', { class: 'line small muted' }, h('time', {}, fmtDay(noonOf(x.day)))), h('span', { class: 'hit-text' }, snippet(x.text, query)))),
+      list.slice(0, size).map(x => line(x, `#/${path}/${x.id}`, `hit ${x.done ? 'done' : ''}`, (x.day || x.at) && h('span', { class: 'line small muted' }, h('time', {}, fmtDay(x.at ?? noonOf(x.day)))), h('span', { class: 'hit-text' }, snippet(x.text, query)))),
       list.length > size && more(t('Alle {n} zeigen', { n: list.length }), () => state.open.set(path, Infinity)));
   };
   const more = (label, open) => h('button', { class: 'more', onclick: e => { state.scroll = scroller.scrollTop; open(e); run(); } }, label);
@@ -163,7 +163,7 @@ export function render(root, _params, ctx) {
 
   drawFilters(); run();
   if (!state.query) input.focus();
-  const off = live(ctx, ['message', 'todos', 'diary'], run, 400);
+  const off = live(ctx, ['message', 'todos', 'diary', 'health'], run, 400);
   scroller.addEventListener('scroll', () => { state.scroll = scroller.scrollTop; }, { passive: true });
   return () => { clearTimeout(timer); token++; off(); stopChunks(); tiles.stop(); };
 }

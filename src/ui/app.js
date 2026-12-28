@@ -20,6 +20,7 @@ import { startCalls } from './call.js';
 import * as chat from './chat.js';
 import * as contact from './contact.js';
 import * as diary from './diary.js';
+import * as health from './health.js';
 import * as favorites from './favorites.js';
 import * as todos from './todos.js';
 import * as find from './find.js';
@@ -68,6 +69,7 @@ const ROUTES = [
   [/^favorites$/, favorites, []],
   [/^todos(?:\/(\w+))?$/, todos, ['id']],
   [/^diary(?:\/(\w+))?$/, diary, ['id']],
+  [/^health(?:\/(\w+))?$/, health, ['id']],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings$/, settings, []],
   [/^about$/, about, []],

@@ -4,13 +4,14 @@ import { replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
 import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
-import { createLiveNote } from './drafts.js';
+import { createLiveNote, toggleLive } from './drafts.js';
 import { emojiPanel } from './emoji-picker.js';
 import { pickGame } from './game.js';
 import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
+import { guard } from './parts.js';
 import { createStyleBar } from './style-bar.js';
 import { createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
@@ -57,6 +58,8 @@ export function createComposer({ ctx, conv, tag, on }) {
   const clipBtn = iconBtn('clip', t('Bild, Datei, Spiel oder Standort anhängen'), () => attach(), keep);
   const emojiBtn = iconBtn('smile', t('Emojis'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
   const styleBtn = iconBtn('style', t('Stil dieser Nachricht'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
+  const liveBtn = !conv.group && !conv.notes && iconBtn('live', t('Live mittippen'), guard(async () => { await toggleLive(ctx, conv.id); showLive(); if (m.livesTo(conv.id)) typed(); }), { 'aria-pressed': 'false' });
+  function showLive() { live.draw(); if (!liveBtn) return; const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); }
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
   const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Bilder auswählen'), onchange: () => picked(images, addFiles) });
   // Android erreicht die Kamera über die Hülle (Requests.java), sonst öffnet sie der Browser selbst
@@ -65,7 +68,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn), sendBtn);
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, liveBtn), sendBtn);
   const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
@@ -101,7 +104,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   // --- Antworten und Bearbeiten ---
   function setContext() {
     const msg = editing ?? (replyTo && m.message(replyTo));
-    context.hidden = !msg && !about; live.draw();
+    context.hidden = !msg && !about; showLive();
     if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('Es geht um')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Bezug entfernen'), cancelContext));
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
       h('div', { class: 'grow' }, h('b', {}, editing ? t('Nachricht bearbeiten') : msg.mine ? t('Antwort an dich') : t('Antwort an {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),

@@ -1,7 +1,7 @@
 // Lokaler Speicher (IndexedDB). Gleiche Schnittstelle wie MemoryStore, damit native Apps ihn austauschen können.
 import { marksOf, wayOf } from '../core/rows.js';
 
-export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', todos: 'id', diary: 'id', pics: 'id', outbox: 'id', held: 'id', seen: 'id', near: 'id', blobs: 'id', planned: 'id' };
+export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', todos: 'id', diary: 'id', health: 'id', pics: 'id', outbox: 'id', held: 'id', seen: 'id', near: 'id', blobs: 'id', planned: 'id' };
 
 const result = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
