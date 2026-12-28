@@ -18,7 +18,7 @@ lässt sich die App nicht mehr aktualisieren. Die Versionsnummer ist die Zahl de
 
 ## Release über GitHub
 
-`.github/workflows/android.yml` prüft und baut bei jeder Änderung an der Hülle eine Testfassung. Unter Actions → Android → „Run workflow“ auf `main` entsteht nach der Freigabe ein Release mit signierter APK. Den Text dafür liefert `docs/NEUES.md`; `release.sh` setzt Dateinamen und Prüfsummen ein und bricht ab, wenn die APK nicht mit dem Schlüssel der veröffentlichten App signiert ist.
+`.github/workflows/android.yml` prüft und baut bei jeder Änderung an der Hülle eine Testfassung. Unter Actions → Android → „Run workflow“ auf `main` entsteht nach der Freigabe ein Release mit signierter APK. Den Text dafür liefert `docs/NEUES.md`; `release.sh` setzt Dateinamen und Prüfsummen ein und bricht ab, wenn die APK nicht mit dem Schlüssel der veröffentlichten App signiert ist. Die APK hängt zusätzlich als `accanto.apk` am Release, deshalb führt <https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk> immer zur neuesten.
 
 Einmal einrichten: Settings → Environments → `release`, dort „Required reviewers“ und als erlaubten Zweig nur `main`. Als Environment secrets `ACCANTO_KEYSTORE` (die Schlüsseldatei in Base64) und `ACCANTO_KEYSTORE_PASS` eintragen.
 

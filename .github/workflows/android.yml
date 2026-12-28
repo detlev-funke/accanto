@@ -65,4 +65,8 @@ jobs:
       - name: Veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "$RUNNER_TEMP/release/accanto-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Accanto $VERSION" --notes-file "$RUNNER_TEMP/text.md" --latest
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/release"
+          cp "accanto-$VERSION.apk" accanto.apk # gleicher Name in jedem Release: releases/latest/download/accanto.apk führt immer zur neuesten
+          gh release create "v$VERSION" "accanto-$VERSION.apk" accanto.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Accanto $VERSION" --notes-file "$RUNNER_TEMP/text.md" --latest

@@ -1,7 +1,7 @@
 Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 
 **Im Browser:** https://detlev-funke.github.io/accanto/ (lässt sich als App installieren)
-**Android ab Version 10:** `{apk}` unten herunterladen und öffnen. Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über 0.1.0 lässt sie sich einfach darüber installieren.
+**Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über 0.1.0 lässt sie sich einfach darüber installieren.
 
 ## Neu
 - **Anrufe:** Sprache und Video zu zweit und in Gruppen bis fünf Personen, direkt von Gerät zu Gerät
