@@ -35,12 +35,12 @@ export function callCard(msg, { m, ctx }) {
 /** Warum es vorbei ist, in einem Satz; leer, wenn man es ohnehin weiß. */
 const farewell = (why, name) => ({
   no: t('{name} kann gerade nicht.', { name }), busy: t('{name} telefoniert gerade.', { name }), none: t('{name} geht nicht ran.', { name }), other: t('Auf einem anderen Gerät beantwortet.'),
-  path: t('Eure Netze lassen keine direkte Verbindung zu. Mit einem TURN-Server in den Einstellungen klappt es trotzdem.'), lost: t('Die Verbindung ist abgerissen.'), end: t('Anruf beendet'), full: t('Der Anruf ist voll.'), alone: t('Niemand ist dazugekommen.'),
+  path: t('Keine Verbindung möglich. Damit es klappt, muss mindestens eine Person im WLAN sein.'), lost: t('Die Verbindung ist abgerissen.'), end: t('Anruf beendet'), full: t('Der Anruf ist voll.'), alone: t('Niemand ist dazugekommen.'),
 }[why] ?? '');
 
 export function startCalls(ctx) {
   const { m, platform: { native } } = ctx, name = id => called(m, id), phone = () => m.phone;
-  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null;
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null;
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
   document.body.prepend(bar);
 
@@ -103,7 +103,7 @@ export function startCalls(ctx) {
   function draw() {
     const v = phone().view();
     if (!v || v.state === 'over') return end(v);
-    if (!was) { was = v.conv; quit = paused = false; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); count(); }
+    if (!was) { was = v.conv; quit = paused = false; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); }
     const crowd = v.people.length > 1, line = status(v), people = v.people.length ? [...v.people.map(p => p.id), ...(crowd ? [m.me.pubkey] : [])] : [v.conv], me = { v: v.v, a: v.a, was: true, up: true, tracks: v.media };
     for (const [id, x] of tiles) if (!people.includes(id)) { x.box.remove(); tiles.delete(id); }
     for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id), info && crowd ? fmtMs(v.meter?.people.get(id)?.rtt ?? null) : ''); }
@@ -115,6 +115,7 @@ export function startCalls(ctx) {
     if (v.group) there = new Set(v.people.filter(p => p.was).map(p => p.id));
     const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : t('Verbunden')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
     for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => phone().ended(x);
+    if (lens !== (v.media.video ?? null)) { lens = v.media.video ?? null; if (lens) count(); } // erst mit Zugriff nennt das Gerät alle Kameras
     attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video || crowd; tiles.get(m.me.pubkey)?.video.classList.toggle('mirror', facing === 'user'); el.me.classList.toggle('mirror', facing === 'user');
     const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${many}`;
     if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // nach dem Annehmen steht dort „Auflegen“, wo eben noch „Annehmen“ war
@@ -131,7 +132,7 @@ export function startCalls(ctx) {
   function end(v) {
     ring(null); keepOn(false); clearInterval(clock); clock = 0;
     if (!was) return;
-    info?.end(); was = ''; info = there = null; listen(false);
+    info?.end(); was = ''; info = there = lens = null; listen(false);
     for (const { box } of tiles.values()) for (const x of box.querySelectorAll('video, audio')) attach(x, null);
     tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
     bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');

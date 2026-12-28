@@ -202,7 +202,7 @@ const CHAPTERS = [
       h('div', { class: 'map-pair' }, box('net', 'send', t('Relay'), null, t('Reicht Klingeln und Verbindungsdaten in Umschlägen weiter.')), box('net', 'globe', t('STUN-Server'), null, t('Sagt deinem Gerät, unter welcher Adresse es im Netz zu sehen ist.')))),
     ...why(t('Ein Server in der Mitte müsste alles weiterleiten und wüsste, wer wie lange spricht. Direkt ist der Weg kürzer. Die Technik dafür heißt WebRTC und steckt in jedem heutigen Browser.'),
       t('In Gruppen verbindet sich jedes Gerät mit jedem anderen und schickt sein Bild an alle einzeln. Deshalb ist bei fünf Personen Schluss.')),
-    ...limits(t('Direkt heißt auch: Alle, mit denen du sprichst, sehen deine IP-Adresse. Und manche Netze lassen keine direkte Verbindung zu. Dann hilft nur ein TURN-Server, den du selbst einträgst. Er leitet weiter, was er nicht öffnen kann.')),
+    ...limits(t('Direkt heißt auch: Alle, mit denen du sprichst, sehen deine IP-Adresse. Und mindestens eine Person muss im WLAN sein, denn zwischen zwei Handys im Mobilfunk kommt meist keine direkte Verbindung zustande. Dann hilft nur ein TURN-Server, den du selbst einträgst. Er leitet weiter, was er nicht öffnen kann.')),
     more(t('Vom Klingeln zur Verbindung'),
       t('Eine Einladung zum Anruf klingelt höchstens 45 Sekunden. Vor dem Annehmen entsteht keine Verbindung, und dein Gerät gibt keine Adresse weiter.'),
       t('Ton und Bild verschlüsselt WebRTC mit DTLS und SRTP. Der Fingerabdruck dieser Schlüssel reist in einem unterschriebenen Umschlag, ein Relay kann ihn deshalb nicht austauschen.'),

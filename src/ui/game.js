@@ -70,6 +70,16 @@ export function gamesButton({ m, go }) {
     n.hidden = !turns; n.textContent = turns; el.setAttribute('aria-label', label); el.title = label;
   } };
 }
+/** Laufende Partien auf der Startseite: verschwindet, wenn nichts läuft. Gibt es nur eine oder wartet jemand, geht es direkt dorthin. */
+export function playsRow({ m }) {
+  const mine = h('span', { class: 'grow ellipsis' }), el = h('a', { class: 'notice action', hidden: true }, icon('game'), mine, icon('down'));
+  return { el, draw() {
+    const open = current(m), turns = open.filter(g => waiting(m, g)).length, one = open.length === 1 || (open.length && m.awaits(open[0].id)) ? open[0] : null;
+    el.hidden = !open.length; el.setAttribute('href', one ? `#/game/${one.id}` : '#/games');
+    const status = one && gameStatus(m, one), named = status?.includes(m.displayName(one.conv).split(' ')[0]);
+    mine.textContent = one ? `${named ? t(one.engine.title) : titled(m, one)}: ${status}` : turns ? tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran') : tn(open.length, 'Eine Partie läuft', '{n} Partien laufen');
+  } };
+}
 /** Schmale Zeile oben im Chat: die laufende Partie */
 export function createPlayStrip({ m }, id, quiet) {
   const el = h('a', { class: 'play-strip', hidden: true }); let sig = '';

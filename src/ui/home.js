@@ -2,7 +2,7 @@
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { t, tn } from './lang.js';
 import { nearbyPanel } from './nearby.js';
-import { gamesButton } from './game.js';
+import { gamesButton, playsRow } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -13,12 +13,12 @@ export function render(root, _params, ctx) {
   const notices = h('div'), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – Nachrichten gehen raus, sobald du wieder verbunden bist.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
-  const plays = gamesButton(ctx);
-  notices.append(offline, gallery);
+  const games = gamesButton(ctx), plays = playsRow(ctx);
+  notices.append(offline, gallery, plays.el);
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
-      plays.el, iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
+      games.el, iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, [['image', t('Bilder'), 'image'], ['link', t('Links'), 'link'], ['file', t('Dateien'), 'file'], ['audio', t('Audio'), 'mic']]
         .map(([type, label, name]) => h('a', { href: `#/media/${type}` }, icon(name), label))),
@@ -29,7 +29,7 @@ export function render(root, _params, ctx) {
 
   let showRequests = false;
   function draw() {
-    plays.draw();
+    games.draw(); plays.draw();
     const focused = document.activeElement?.closest?.('.conv-list a')?.getAttribute('href');
     const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted);
     const chats = open.filter(c => c.last || c.group), quiet = open.filter(c => !c.last && !c.group);

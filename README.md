@@ -39,7 +39,7 @@ Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur �
 | Bluetooth | Nur in der Android-App: Browser können Bluetooth-Geräte nur suchen, nicht selbst gefunden werden. |
 | Mehrere Geräte | Muss in den Einstellungen eingeschaltet werden, vorher bleibt alles Eigene auf dem Gerät. Server heben Nachrichten nur eine Weile auf (Vorgabe zwei Wochen, einstellbar). War ein Gerät länger aus, holt es sich das Fehlende von einem anderen eigenen Gerät, sobald dort Accanto läuft. Was auf einem Gerät gelesen ist, gilt auf allen. |
 | Benachrichtigungen | Nur solange die App offen ist (Zähler). Die Android-App meldet Nachrichten auch im Hintergrund. |
-| Anrufe | Gehen direkt von Gerät zu Gerät, in Gruppen mit höchstens fünf Personen, jede mit jeder verbunden: Das eigene Bild geht dann mehrfach hinaus. Lassen die Netze das nicht zu, braucht es einen eigenen TURN-Server (Einstellungen). Klingeln kann es nur, solange die App offen ist, in der Android-App auch im Hintergrund. |
+| Anrufe | Gehen direkt von Gerät zu Gerät, in Gruppen mit höchstens fünf Personen, jede mit jeder verbunden: Das eigene Bild geht dann mehrfach hinaus. Mindestens eine Person muss dafür im WLAN sein, zwischen zwei Handys im Mobilfunk klappt es meist nur mit einem eigenen TURN-Server (Einstellungen). Klingeln kann es nur, solange die App offen ist, in der Android-App auch im Hintergrund. |
 | Löschen, Zurücknehmen und Bearbeiten für alle | Accanto hält sich daran. Eine veränderte App könnte Nachrichten trotzdem behalten. |
 
 ## Android-App
