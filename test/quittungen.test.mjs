@@ -103,6 +103,12 @@ describe('Aus der Prüfung', { concurrency: 5 }, () => {
     assert.deepEqual([eins, zwei].map(x => a.message(x.id).got[toB]), [1, 1]); await b.setSettings({ receipts: false }); await until(() => !b2.settings.receipts, 'gilt auf allen Geräten'); await done(s, a, b, b2);
   });
 
+  test('Still Gelesenes kommt über den Geräteabgleich, bevor die eigene Notiz da ist: bleibt still', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), m = await a.send(toB, { text: 'leise' }), offen = await a.send(toB, { text: 'offen' }); await got(b, m.id); await got(b, offen.id); assert.equal(b.settings.receipts, true);
+    const row = x => { const { asleep, ...rest } = b.message(x.id); return { ...structuredClone(rest), unread: false }; }; await b.sync.host.take('messages', { ...row(m), quiet: true }); await b.sync.host.take('messages', row(offen));
+    assert.equal(b.message(m.id).unread, false); await b.markRead(fromA); await got(a, offen.id, x => x.got?.[toB] === 2); await settled(); assert.equal(a.message(m.id).got[toB], 1); await done(s, a, b);
+  });
+
   test('App gleich nach dem Lesen geschlossen: Quittung kommt nach dem Neustart', async () => {
     const s = await server(), store = new MemoryStore(), a = await user(s, 'Anna'), b = await user(s, 'Ben', { store }); await connect(a, b); const toB = b.me.pubkey, m = await a.send(toB, { text: 'x' }); await got(b, m.id); await b.markRead(a.me.pubkey); b.stop();
     const again = await user(s, 'Ben', { store }); await got(a, m.id, x => x.got?.[toB] === 2); await done(s, a, again);

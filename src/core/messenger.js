@@ -1904,11 +1904,12 @@ export class Messenger extends EventTarget {
     const known = this.msgs.has(row.id) && await this.#msg(row.id);
     if (known) {
       if (known.gone) return false;
-      const before = JSON.stringify([known.unread, known.got, known.told, known.noted]);
+      const before = JSON.stringify([known.unread, known.got, known.told, known.noted, known.quiet]);
+      if (row.quiet) known.quiet = true; // drüben still gelesen: Sonst verriete es dieses Gerät
       if (!row.unread) known.unread = false;
       for (const [p, level] of Object.entries(row.got ?? {})) if ((known.got?.[p] ?? 0) < level) known.got = { ...known.got, [p]: level };
       known.told = Math.max(known.told ?? 0, row.told ?? 0) || undefined; known.noted ||= row.noted;
-      if (JSON.stringify([known.unread, known.got, known.told, known.noted]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); }
+      if (JSON.stringify([known.unread, known.got, known.told, known.noted, known.quiet]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); }
       return false;
     }
     const { way, marks, ...msg } = row;
