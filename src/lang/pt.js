@@ -1017,7 +1017,6 @@ export default {
   'Meine Kontakte': 'Meus contatos',
   'Dafür brennen wir': 'Nossas paixões',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Assim que seus contatos adicionarem algo, aparece aqui.',
-  'Für mich und euch': 'Para mim e para nós',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Só você vê isto, e fica neste aparelho.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Ative “Vários aparelhos” nas configurações do seu outro aparelho. Lá você também encontra a chave secreta. Nome, contatos e grupos vêm depois sozinhos.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'Ainda não há nada nos servidores para esta chave. Se você já a usa em outro aparelho, ative lá “Vários aparelhos” e tudo virá para cá. Ou comece do zero aqui.',

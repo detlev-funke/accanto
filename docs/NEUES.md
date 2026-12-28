@@ -4,7 +4,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Startseite:** Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
+- **Startseite:** „Dafür brennen wir“, „Für mich“ und die Spiele sind jetzt große Kacheln, darunter Bilder, Links, Dateien und Audio
+- Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
 
 ## Behoben
 - **Videoanruf:** Wer angerufen wird, kann jetzt auch zwischen vorderer und hinterer Kamera wechseln. Bisher fehlte der Knopf dort

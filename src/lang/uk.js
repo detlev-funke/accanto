@@ -1020,7 +1020,6 @@ export default {
   'Meine Kontakte': 'Мої контакти',
   'Dafür brennen wir': 'Наші захоплення',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Щойно твої контакти щось додадуть, це з’явиться тут.',
-  'Für mich und euch': 'Для мене й для нас',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Це бачиш лише ти, і воно лишається на цьому пристрої.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Увімкни «Кілька пристроїв» у налаштуваннях на іншому пристрої. Там є й секретний ключ. Ім’я, контакти та групи потім прийдуть самі.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'На серверах ще нічого немає для цього ключа. Якщо він уже працює на іншому пристрої, увімкни там «Кілька пристроїв», і все прийде сюди. Або почни тут заново.',

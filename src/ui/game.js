@@ -61,13 +61,12 @@ export function renderAll(root, _params, ctx) {
   draw();
   return live(ctx, ['message', 'contacts', 'conversations', 'field'], draw, 250);
 }
-/** Für die Kopfzeile der Startseite: alle Spiele, mit der Zahl der Partien, in denen jemand auf mich wartet */
-export function gamesButton({ m, go }) {
-  const n = h('span', { class: 'badge', hidden: true }), el = iconBtn('game', t('Spiele'), () => go('games'), { class: 'icon-btn games-btn' });
-  el.append(n);
+/** Kachel auf der Startseite: alle Spiele, mit der Zahl der Partien, in denen jemand auf mich wartet */
+export function gamesTile({ m }) {
+  const n = h('span', { class: 'badge', hidden: true }), el = h('a', { class: 'games-tile', href: '#/games' }, icon('game'), h('span', {}, t('Spiele')), n);
   return { el, draw() {
     const turns = current(m).filter(g => waiting(m, g)).length, label = turns ? `${t('Spiele')}, ${tn(turns, 'Du bist in einer Partie dran', 'Du bist in {n} Partien dran')}` : t('Spiele');
-    n.hidden = !turns; n.textContent = turns; el.setAttribute('aria-label', label); el.title = label;
+    n.hidden = !turns; n.textContent = turns; el.setAttribute('aria-label', label);
   } };
 }
 /** Laufende Partien auf der Startseite: verschwindet, wenn nichts läuft. Gibt es nur eine oder wartet jemand, geht es direkt dorthin. */

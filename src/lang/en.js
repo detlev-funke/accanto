@@ -1016,7 +1016,6 @@ export default {
   'Meine Kontakte': 'My contacts',
   'Dafür brennen wir': 'What we love',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'As soon as your contacts add something, it shows up here.',
-  'Für mich und euch': 'For me and for us',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Only you can see this, and it stays on this device.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Turn on “Multiple devices” in the settings on your other device. You’ll find the secret key there too. Your name, contacts and groups then arrive by themselves.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'There’s nothing on the servers for this key yet. If you already use it on another device, turn on “Multiple devices” there and everything will come here. Or start fresh here.',

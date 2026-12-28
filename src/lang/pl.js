@@ -1020,7 +1020,6 @@ export default {
   'Meine Kontakte': 'Moje kontakty',
   'Dafür brennen wir': 'Nasze pasje',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Gdy twoje kontakty coś dodadzą, pojawi się to tutaj.',
-  'Für mich und euch': 'Dla mnie i dla nas',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Widzisz to tylko ty i zostaje to na tym urządzeniu.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Włącz „Kilka urządzeń” w ustawieniach na drugim urządzeniu. Znajdziesz tam też tajny klucz. Imię, kontakty i grupy przyjdą potem same.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'Na serwerach nie ma jeszcze nic dla tego klucza. Jeśli używasz go już na innym urządzeniu, włącz tam „Kilka urządzeń”, a wszystko trafi tutaj. Albo zacznij tu od nowa.',

@@ -1017,7 +1017,6 @@ export default {
   'Meine Kontakte': 'Mes contacts',
   'Dafür brennen wir': 'Ce qui nous passionne',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Dès que tes contacts ajoutent quelque chose, tu le vois ici.',
-  'Für mich und euch': 'Pour moi et pour nous',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Tout ceci n’est visible que pour toi et reste sur cet appareil.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Active « Plusieurs appareils » dans les réglages de ton autre appareil. Tu y trouves aussi la clé secrète. Ton nom, tes contacts et tes groupes arrivent ensuite tout seuls.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'Il n’y a encore rien sur les serveurs pour cette clé. Si tu l’utilises déjà sur un autre appareil, active-y « Plusieurs appareils » et tout arrivera ici. Ou repars de zéro ici.',

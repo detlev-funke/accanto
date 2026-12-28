@@ -1019,7 +1019,6 @@ export default {
   'Meine Kontakte': 'Kişilerim',
   'Dafür brennen wir': 'Tutkularımız',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Kişilerin bir şey eklediğinde burada görünür.',
-  'Für mich und euch': 'Benim ve bizim için',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Bunu yalnızca sen görürsün ve bu cihazda kalır.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Diğer cihazının ayarlarında “Birden fazla cihaz” seçeneğini aç. Gizli anahtarı da orada bulursun. Adın, kişilerin ve grupların sonra kendiliğinden gelir.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'Sunucularda bu anahtara ait henüz bir şey yok. Onu başka bir cihazda kullanıyorsan orada “Birden fazla cihaz” seçeneğini aç, her şey buraya gelir. Ya da burada yeni başla.',

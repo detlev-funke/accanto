@@ -1017,7 +1017,6 @@ export default {
   'Meine Kontakte': 'Mijn contacten',
   'Dafür brennen wir': 'Hier lopen wij warm voor',
   'Sobald deine Kontakte etwas eintragen, steht es hier.': 'Zodra je contacten iets toevoegen, staat het hier.',
-  'Für mich und euch': 'Voor mij en voor ons',
   'Nur du siehst das, und es bleibt auf diesem Gerät.': 'Alleen jij ziet dit, en het blijft op dit apparaat.',
   'Schalte auf deinem anderen Gerät in den Einstellungen „Mehrere Geräte“ ein. Dort findest du auch den geheimen Schlüssel. Name, Kontakte und Gruppen kommen dann von selbst.': 'Zet op je andere apparaat in de instellingen “Meerdere apparaten” aan. Daar vind je ook de geheime sleutel. Naam, contacten en groepen komen dan vanzelf.',
   'Auf den Servern liegt noch nichts zu diesem Schlüssel. Nutzt du ihn schon auf einem anderen Gerät, schalte dort „Mehrere Geräte“ ein, dann kommt alles hierher. Oder fang hier neu an.': 'Op de servers staat nog niets bij deze sleutel. Gebruik je hem al op een ander apparaat, zet daar dan “Meerdere apparaten” aan en alles komt hierheen. Of begin hier opnieuw.',
