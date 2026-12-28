@@ -39,6 +39,7 @@ import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
 import * as news from './news.js';
+import * as share from './share.js';
 import * as tags from './tags.js';
 import * as tech from './tech.js';
 
@@ -56,6 +57,7 @@ const ROUTES = [
   [/^game\/(\w+)$/, game, ['id']],
   [/^games$/, { render: game.renderAll }, []],
   [/^search$/, search, []],
+  [/^share\/(\w+)$/, share, ['id']],
   [/^tags$/, tags, []],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],

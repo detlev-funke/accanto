@@ -37,7 +37,7 @@ export function render(root, _params, ctx) {
   }
   function pickChat() {
     const row = (id, node, label) => [h('button', { class: 'row', onclick: () => { s.close(); change({ conv: id }); } }, node, h('span', { class: 'grow ellipsis' }, label), state.conv === id && icon('check')), normalize(label)];
-    const rows = [row(null, h('span', { class: 'avatar sm plain' }, icon('search')), t('Alle Chats')), ...m.conversations().filter(c => c.last).map(c => row(c.id, avatar(c.id, c.name, { group: c.group, small: true }), c.name))];
+    const rows = [row(null, h('span', { class: 'avatar sm plain' }, icon('search')), t('Alle Chats')), ...m.conversations().filter(c => c.last).map(c => row(c.id, avatar(c.id, c.name, { group: c.group, notes: c.notes, small: true }), c.name))];
     const find = h('input', { class: 'input', type: 'search', placeholder: t('Chat suchen'), 'aria-label': t('Chat suchen'), oninput: () => rows.forEach(([el, label]) => { el.hidden = !label.includes(normalize(find.value.trim())); }) });
     const s = sheet(h('div', { class: 'stack' }, rows.length > 9 && find, h('div', { class: 'rows' }, rows.map(r => r[0]))), { title: t('Wo suchen?') });
   }
@@ -84,7 +84,7 @@ export function render(root, _params, ctx) {
   }
   const people = (list, query) => {
     const all = state.open.has('people') ? list : list.slice(0, 5);
-    return h('section', { class: 'hits' }, h('h2', { class: 'list-head' }, t('Kontakte und Gruppen')), all.map(c => h('a', { class: 'row', href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group, small: true }),
+    return h('section', { class: 'hits' }, h('h2', { class: 'list-head' }, t('Kontakte und Gruppen')), all.map(c => h('a', { class: 'row', href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group, notes: c.notes, small: true }),
       h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, highlight(c.name, query)), c.group && h('span', { class: 'block ellipsis small muted' }, highlight(c.peers.map(p => m.displayName(p)).join(', '), query))))),
     all.length < list.length && more(t('Alle {n} zeigen', { n: list.length }), () => state.open.set('people', 1)));
   };
@@ -99,7 +99,7 @@ export function render(root, _params, ctx) {
   function group(id, list, query) {
     const conv = m.conversation(id), size = state.open.get(id) ?? FIRST, rest = list.length - size;
     return h('section', { class: 'hits' },
-      h('a', { class: 'row hit-head', href: `#/chat/${id}` }, avatar(id, conv.name, { group: conv.group, small: true }), h('h2', { class: 'grow ellipsis' }, conv.name), h('span', { class: 'muted small' }, plural(list.length, 'Treffer', 'Treffer'))),
+      h('a', { class: 'row hit-head', href: `#/chat/${id}` }, avatar(id, conv.name, { group: conv.group, notes: conv.notes, small: true }), h('h2', { class: 'grow ellipsis' }, conv.name), h('span', { class: 'muted small' }, plural(list.length, 'Treffer', 'Treffer'))),
       list.slice(0, size).map(msg => hit(msg, list, query)),
       rest > 0 && more(rest > 100 ? t('100 weitere zeigen (von {n})', { n: list.length }) : t('Alle {n} zeigen', { n: list.length }), () => state.open.set(id, size + 100)));
   }

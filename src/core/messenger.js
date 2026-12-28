@@ -1104,7 +1104,7 @@ export class Messenger extends EventTarget {
     // Ein neuer Zug holt die Partie nach oben.
     const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
-      id, group: !!group, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
+      id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
       last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length,
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen

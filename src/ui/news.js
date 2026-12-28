@@ -6,6 +6,10 @@ import { page, section, topBar } from './parts.js';
 
 // Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
 const NEWS = [
+  { id: 3, title: tk('Teilen und flüssigere Bilder'), items: [
+    ['share', tk('Aus anderen Apps teilen'), tk('Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien.'), null, true],
+    ['image', tk('Bilder ohne Ruckeln'), tk('Große Fotos halten Chat und Vollbildansicht nicht mehr auf.')],
+  ] },
   { id: 2, title: tk('Farben, Tags und Wegspur'), items: [
     ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Darstellung“.'), 'settings'],
     ['find', tk('Wegspur beim Live-Standort'), tk('Auf der Karte siehst du jetzt auch, welchen Weg ihr genommen habt, solange ihr teilt.')],

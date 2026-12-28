@@ -35,11 +35,13 @@ public final class MainActivity extends Activity {
     shell.attach(this);
   }
 
-  /** Einladungslink oder angetippte Benachrichtigung. */
+  /** Einladungslink, angetippte Benachrichtigung oder etwas Geteiltes. */
   private void follow(Intent i) {
     shell.open(i.getData() == null ? null : Shell.link(i.getData()));
     String path = i.getStringExtra(Notes.PATH);
     if (path != null && path.length() < 2000) { shell.forget(); shell.bridge.open(path); }
+    Shared s = Shared.of(this, i);
+    if (s != null) { shell.forget(); shell.bridge.open("share/" + s.id); }
   }
 
   void show(WebView web) {

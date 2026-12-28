@@ -120,8 +120,19 @@ function paintFace(el) {
   if ((img?.src ?? '') === url && el.childNodes.length) return;
   el.replaceChildren(url ? h('img', { src: url, alt: '', draggable: false, onerror: () => el.replaceChildren(letters) }) : letters);
 }
+/** Notizbuch mit Lesezeichen und Stift: das Bild von „Notizen an mich“ */
+function notebook() {
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  for (const [part, d] of [['cover', 'M13 9.5h19a3 3 0 0 1 3 3v23a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3v-23a3 3 0 0 1 3-3z'], ['back', 'M13 9.5h2.6v29H13a3 3 0 0 1-3-3v-23a3 3 0 0 1 3-3z'],
+    ['lines', 'M20 24h9.5M20 29h6M20 34h4'], ['mark', 'M26.5 9.5h5v9.2l-2.5-2-2.5 2z'], ['pen', 'M37.2 20.8l3.6 3.6-10.6 10.6-4.9 1.3 1.3-4.9z'], ['tip', 'M26 33.8l1.8 1.8-2.5.7z']]) {
+    const path = document.createElementNS(ns, 'path'); path.setAttribute('class', part); path.setAttribute('d', d); svg.append(path);
+  }
+  return svg;
+}
 /** Profilbild oder Anfangsbuchstaben; deren Farbe folgt dem Schlüssel. ring: zeigt an, wenn es neue Statusbilder gibt. */
-export function avatar(id, name, { group = false, small = false, ring = false } = {}) {
+export function avatar(id, name, { group = false, small = false, ring = false, notes = false } = {}) {
+  if (notes) return h('span', { class: `avatar notes ${small ? 'sm' : ''}`, 'aria-hidden': 'true' }, notebook());
   const words = (name || '?').trim().split(/\s+/);
   const initials = ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
   const el = h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'data-face': id, 'data-letters': initials, 'data-ring': ring && '', 'aria-hidden': 'true' });

@@ -158,6 +158,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         if (d == null) throw new Fail("args", "Von dieser Datei ist nichts angekommen.");
         file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d.toByteArray()))); break;
       }
+      case "shared": { String id = a.getString("id"); file(r, () -> Shared.list(shell.app, id)); break; }
+      case "shared.done": Shared.drop(a.getString("id")); r.ok(null); break;
       case "photo": { boolean keep = a.getBoolean("keep"); file(r, () -> json("uri", Camera.settle(shell.app, keep))); break; }
       case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;

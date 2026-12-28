@@ -141,7 +141,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const sparkHint = spark => spark && [h('p', {}, t('Ihr habt euch in der Nähe gefunden.'), spark.warm?.length > 0 && ` ${t('Das mögt ihr beide: {topics}.', { topics: topics(spark.warm) })}`),
     spark.cold?.length > 0 && h('p', {}, t('{name} brennt für {topics}. Da wolltest du dich doch herausfordern lassen.', { name: conv.name, topics: topics(spark.cold) }))];
   const emptyHint = () => h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Hier ist noch nichts. Was du hier schreibst, gehört automatisch zu diesem Thread.'))]
-    : [avatar(conv.id, conv.name, { group: conv.group }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Hier kannst du dir selbst etwas merken. Es bleibt auf diesem Gerät.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
+    : [avatar(conv.id, conv.name, { group: conv.group, notes }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('Hier kannst du dir selbst etwas merken, auf allen deinen Geräten.') : t('Hier kannst du dir selbst etwas merken. Es bleibt auf diesem Gerät.') : t('Noch keine Nachrichten. Alles, was ihr schreibt, ist Ende zu Ende verschlüsselt.')),
         sparkHint(m.contact(conv.id)?.spark),
         !notes && !conv.group && conv.accepted && !m.theirFavorites(id).length && starters(m, conv, text => composer?.suggest(text)),
         conv.waiting && h('p', {}, t('{name} bekommt deine Anfrage. Schreib ruhig schon etwas dazu.', { name: conv.name }))]);
@@ -213,7 +213,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (tag) return head.replaceChildren(iconBtn('back', t('Zurück zum Chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in „{chat}“', { chat: conv.name }))), iconBtn('search', t('In diesem Chat suchen'), () => search.open()));
-    const face = avatar(conv.id, conv.name, { group: conv.group, small: true, ring: true });
+    const face = avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true });
     head.replaceChildren(...[iconBtn('back', t('Zurück'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, Infos', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,

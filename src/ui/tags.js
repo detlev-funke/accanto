@@ -41,7 +41,7 @@ export function render(root, _params, ctx) {
     if (chats.length === 1) return thread(chats[0][0], x.tag);
     const row = (sign, name, n, run) => h('button', { type: 'button', class: 'row', onclick: () => { s.close(); run(); } }, sign, h('span', { class: 'grow ellipsis' }, name), h('span', { class: 'muted small' }, num(n)));
     const s = sheet(h('div', { class: 'rows' }, row(h('span', { class: 'avatar sm plain' }, icon('search')), t('Alle Chats'), x.n, () => { resetSearch({ query: `#${x.tag}` }); go('search'); }),
-      chats.map(([id, n]) => { const c = m.conversation(id); return row(avatar(id, c.name, { group: c.group, small: true }), c.name, n, () => thread(id, x.tag)); })), { title: `#${x.tag}` });
+      chats.map(([id, n]) => { const c = m.conversation(id); return row(avatar(id, c.name, { group: c.group, notes: c.notes, small: true }), c.name, n, () => thread(id, x.tag)); })), { title: `#${x.tag}` });
   }
   function show() {
     const q = normalize(field.value.trim().replace(/^#/, '')), fits = x => normalize(x.tag).includes(q) || x.sub.some(fits);

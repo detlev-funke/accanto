@@ -84,6 +84,9 @@ export const native = bridge ? {
   /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
   onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Bild'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
+  /** Was andere Apps an Accanto geben, siehe shared.js */
+  shared: id => bridge.qr ? null : call('shared', { id }), sharedDone: id => bridge.qr ? null : call('shared.done', { id }),
+  sharedFile: async (id, n) => { const res = await fetch(`geteilt?id=${encodeURIComponent(id)}&n=${n}`); return res.ok ? res.blob() : null; },
   /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
   /** Anrufe: ring klingelt mit dem Rufton des Handys, bis clear es beendet; calling stellt Ton, Bildschirm und Hintergrund darauf ein; quiet: Das Handy ist auf lautlos. */

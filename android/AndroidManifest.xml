@@ -60,6 +60,13 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" android:host="detlev-funke.github.io" android:pathPrefix="/accanto/" />
       </intent-filter>
+      <!-- Aus anderen Apps teilen, siehe Shared.java -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
     </activity>
     <!-- Eins davon ist eingeschaltet und steht auf dem Startbildschirm, siehe Symbol.java -->
     <activity-alias android:name=".symbol.pflaume" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/icon">

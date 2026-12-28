@@ -25,6 +25,13 @@ export function talkAbout(ctx, conv, item) {
   drafts.set(key, { text: '', style: null, ...drafts.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
   ctx.go(`chat/${conv}`);
 }
+const waiting = new Map(); // Gespräch → Dateien aus einer anderen App
+/** Legt Geteiltes in diesen Chat. Abgeschickt wird es erst dort. */
+export function handOver(conv, { text, files }) {
+  const key = `${conv}/`, d = { text: '', style: null, ...drafts.get(key) };
+  if (text) drafts.set(key, { ...d, text: [d.text, text].filter(Boolean).join('\n') });
+  if (files.length) waiting.set(conv, files);
+}
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
@@ -147,6 +154,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   function addFiles(list, { photo } = {}) {
     stopEditing();
     const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
+    const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest)); };
     if (pics.length) choosing = true;
     if (pics.length) openImageSheet(ctx, pics, (chosen, encode, quality) => {
       choosing = false;
@@ -155,9 +163,9 @@ export function createComposer({ ctx, conv, tag, on }) {
       const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, prepare: () => prepare(f) })), text = outgoing();
       // Getippter Text folgt den Bildern als eigene Nachricht.
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const kept = { replyTo, about }; restore(kept); }
-      submit(jobs);
-    }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Kamera', e.message)); });
-    else if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest));
+      submit(jobs); others();
+    }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Kamera', e.message)); others(); });
+    else others();
   }
   function sendFiles(list) {
     submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: await platform.readFile(f), mime: f.type, name: f.name } })));
@@ -193,6 +201,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   }
 
   restore(drafts.get(key));
+  if (!tag && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // erst muss der Chat dastehen
   const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest,

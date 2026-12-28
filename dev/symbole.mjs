@@ -54,7 +54,7 @@ for (const [id, c] of Object.entries(COLORS)) {
   if (first) continue;
   put(`android/res/mipmap-anydpi-v26/icon_${id}.xml`, adaptive(`symbol_${id}`, `icon_front_${id}`));
   // Dieselbe App, nur mit anderem Bild: Adressen gelten ab dem Ordner des Manifests
-  put(`${dir}manifest.webmanifest`, `${JSON.stringify({ ...manifest, start_url: '../../', scope: '../../', icons: manifest.icons.map(i => ({ ...i, src: i.src.replace('icons/', '') })) }, null, 2)}\n`);
+  put(`${dir}manifest.webmanifest`, `${JSON.stringify({ ...manifest, start_url: '../../', scope: '../../', share_target: { ...manifest.share_target, action: '../../teilen' }, icons: manifest.icons.map(i => ({ ...i, src: i.src.replace('icons/', '') })) }, null, 2)}\n`);
 }
 for (const [name, size, view, scale, move] of [['icon_mono', 108, 108, '1.2', '25.2'], ['ic_note', 24, 24, '.5', '0']]) put(`android/res/drawable/${name}.xml`, vector('#ffffff', '#ffffff', size, view, scale, move));
 put('android/res/values/symbole.xml', `<?xml version="1.0" encoding="utf-8"?>\n<!-- Aus dev/symbole.mjs -->\n<resources>\n${Object.entries(COLORS).filter(([id]) => id !== 'pflaume').map(([id, [ground]]) => `  <color name="symbol_${id}">${ground}</color>\n`).join('')}</resources>\n`);

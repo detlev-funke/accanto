@@ -17,9 +17,9 @@ const FILES = [
   'src/games/chess.js', 'src/games/dame.js', 'src/games/index.js', 'src/games/pong.js', 'src/games/ships.js', 'src/games/ttt.js', 'src/games/vier.js',
   'src/lang/en.js', 'src/lang/es.js', 'src/lang/fr.js', 'src/lang/it.js', 'src/lang/nl.js', 'src/lang/pl.js', 'src/lang/pt.js', 'src/lang/tr.js', 'src/lang/uk.js',
   'src/platform/gallery.js', 'src/platform/image.js', 'src/platform/index.js', 'src/platform/media.js', 'src/platform/native.js', 'src/platform/place.js', 'src/platform/qr.js',
-  'src/platform/recorder.js', 'src/platform/scale.js', 'src/platform/scale-worker.js', 'src/platform/speech.js', 'src/platform/store.js',
+  'src/platform/recorder.js', 'src/platform/scale.js', 'src/platform/scale-worker.js', 'src/platform/shared.js', 'src/platform/speech.js', 'src/platform/store.js',
   'src/ui/about.js', 'src/ui/add.js', 'src/ui/album.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/area.js', 'src/ui/backup.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/call.js', 'src/ui/call-info.js', 'src/ui/chat-search.js', 'src/ui/chat-start.js', 'src/ui/chat.js', 'src/ui/composer.js',
-  'src/ui/contact.js', 'src/ui/data-map.js', 'src/ui/devices.js', 'src/ui/diary.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/feedback.js', 'src/ui/files.js', 'src/ui/faces.js', 'src/ui/shots.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/game-art.js', 'src/ui/pong.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
+  'src/ui/contact.js', 'src/ui/data-map.js', 'src/ui/devices.js', 'src/ui/diary.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/feedback.js', 'src/ui/files.js', 'src/ui/faces.js', 'src/ui/share.js', 'src/ui/shots.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/game-art.js', 'src/ui/pong.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
   'src/ui/info.js', 'src/ui/intro.js', 'src/ui/lang.js', 'src/ui/locked.js', 'src/ui/look-early.js', 'src/ui/look.js', 'src/ui/map-paint.js', 'src/ui/map-tiles.js', 'src/ui/map.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/mine.js', 'src/ui/names.js', 'src/ui/tint.js', 'src/ui/drafts.js', 'src/ui/nap.js', 'src/ui/notices.js', 'src/ui/starters.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
   'src/ui/search.js', 'src/ui/settings.js', 'src/ui/style-bar.js', 'src/ui/months.js', 'src/ui/news.js', 'src/ui/symbol.js', 'src/ui/synclog.js', 'src/ui/tag-tips.js', 'src/ui/tags.js', 'src/ui/tech.js', 'src/ui/style.js', 'src/ui/todos.js', 'src/ui/uploads.js', 'src/ui/viewer.js', 'src/ui/said.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',
@@ -68,8 +68,22 @@ const updateOnce = () => running ??= update().finally(() => { running = null; })
 
 self.addEventListener('install', e => e.waitUntil(updateOnce().then(() => self.skipWaiting())));
 
+/** Etwas aus einer anderen App (share_target im Manifest). Liegt hier nur, bis die Seite es gleich darauf abholt, siehe src/platform/shared.js. */
+async function receive(request) {
+  const form = await request.formData(), id = String(Date.now()), files = form.getAll('files').filter(f => f instanceof File && f.size).slice(0, 30);
+  const [title, body, link] = ['title', 'text', 'url'].map(k => String(form.get(k) ?? '').trim()), lines = [];
+  for (const x of [body, link]) if (x && !lines.some(l => l.includes(x))) lines.push(x);
+  if (title && !lines.some(l => l.includes(title))) lines.unshift(title);
+  await caches.delete('geteilt');
+  const box = await caches.open('geteilt');
+  await Promise.all(files.map((f, i) => box.put(`${id}/${i}`, new Response(f))));
+  await box.put(`${id}/`, new Response(JSON.stringify({ text: lines.join('\n').slice(0, 30_000), files: files.map(f => ({ name: f.name, mime: f.type })) })));
+  return Response.redirect(`${base}#/share/${id}`, 303);
+}
+
 self.addEventListener('fetch', e => {
   const { request } = e, url = new URL(request.url);
+  if (request.method === 'POST' && url.href === `${base}teilen`) return e.respondWith(receive(request).catch(() => Response.redirect(base, 303)));
   url.hash = url.search = '';
   const page = request.mode === 'navigate' && (url.href === base || url.href === `${base}index.html`), key = page ? base : url.href;
   if (request.method !== 'GET' || !known.has(key)) return;

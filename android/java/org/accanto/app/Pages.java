@@ -17,6 +17,7 @@ final class Pages extends WebViewClient {
     Uri u = r.getUrl();
     if (r.isForMainFrame()) shell.bridge.newPage(); // nur bei echtem Laden, nie bei Sprüngen innerhalb der Seite
     if (!r.isForMainFrame() && Assets.ours(u) && "/galerie".equals(u.getPath()) && "GET".equals(r.getMethod())) return Gallery.answer(shell.app, u.getQueryParameter("uri"));
+    if (!r.isForMainFrame() && Assets.ours(u) && "/geteilt".equals(u.getPath()) && "GET".equals(r.getMethod())) return Shared.answer(shell.app, u.getQueryParameter("id"), u.getQueryParameter("n"));
     if (Assets.HOST.equalsIgnoreCase(u.getHost()) || r.isForMainFrame()) return Assets.answer(shell.app.getAssets(), r);
     return null;
   }
