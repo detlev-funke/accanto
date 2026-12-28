@@ -1834,4 +1834,7 @@ export default {
   'Auswahl beenden': 'Stop selecting',
   '{n} von {all} ausgewählt': '{n} of {all} selected',
   '{n} von {all}': '{n} of {all}',
+  'Suche nach Zeit': 'Search by time',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Today, this week or your own range, even without a search word. You can select which results to copy.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'You can pause while recording. Long recordings now turn into text completely, where your device supports it.',
 };

@@ -1835,4 +1835,7 @@ export default {
   'Auswahl beenden': 'Selectie beëindigen',
   '{n} von {all} ausgewählt': '{n} van {all} geselecteerd',
   '{n} von {all}': '{n} van {all}',
+  'Suche nach Zeit': 'Zoeken op tijd',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Vandaag, deze week of een eigen periode, ook zonder zoekwoord. Je kunt kiezen welke resultaten je kopieert.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Je kunt het opnemen pauzeren. Ook lange opnames worden nu volledig tekst, als je apparaat dat kan.',
 };

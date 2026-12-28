@@ -1837,4 +1837,7 @@ export default {
   'Auswahl beenden': 'Seçimi bitir',
   '{n} von {all} ausgewählt': '{all} sonuçtan {n} tanesi seçili',
   '{n} von {all}': '{n} / {all}',
+  'Suche nach Zeit': 'Zamana göre arama',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Bugün, bu hafta ya da kendi aralığın, arama kelimesi olmadan da. Kopyalanacak sonuçları seçebilirsin.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Kaydı duraklatabilirsin. Cihazın destekliyorsa uzun kayıtlar da artık eksiksiz metne dönüşüyor.',
 };

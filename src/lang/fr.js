@@ -1842,4 +1842,7 @@ export default {
   'Auswahl beenden': 'Quitter la sélection',
   '{n} von {all} ausgewählt': '{n} sur {all} sélectionnés',
   '{n} von {all}': '{n} sur {all}',
+  'Suche nach Zeit': 'Recherche par période',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Aujourd’hui, cette semaine ou une période au choix, même sans mot-clé. Tu peux sélectionner les résultats à copier.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Tu peux mettre l’enregistrement en pause. Les longs enregistrements sont maintenant entièrement convertis en texte, si ton appareil le permet.',
 };

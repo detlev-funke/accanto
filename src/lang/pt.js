@@ -1835,4 +1835,7 @@ export default {
   'Auswahl beenden': 'Terminar a seleção',
   '{n} von {all} ausgewählt': '{n} de {all} selecionados',
   '{n} von {all}': '{n} de {all}',
+  'Suche nach Zeit': 'Pesquisa por data',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Hoje, esta semana ou um período à escolha, mesmo sem palavra de pesquisa. Podes selecionar os resultados a copiar.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Podes pausar a gravação. As gravações longas passam agora a texto por completo, se o teu dispositivo o permitir.',
 };

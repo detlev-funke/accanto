@@ -1838,4 +1838,7 @@ export default {
   'Auswahl beenden': 'Zakończ zaznaczanie',
   '{n} von {all} ausgewählt': 'Zaznaczono {n} z {all}',
   '{n} von {all}': '{n} z {all}',
+  'Suche nach Zeit': 'Szukanie według czasu',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Dzisiaj, ten tydzień albo własny okres, także bez szukanego słowa. Możesz zaznaczyć wyniki do skopiowania.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Nagrywanie można wstrzymać. Długie nagrania są teraz w całości zamieniane na tekst, jeśli urządzenie to potrafi.',
 };

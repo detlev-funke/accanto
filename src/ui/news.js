@@ -8,6 +8,8 @@ import { page, section, topBar } from './parts.js';
 const NEWS = [
   { id: 3, title: tk('Teilen und flüssigere Bilder'), items: [
     ['share', tk('Aus anderen Apps teilen'), tk('Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.'), 'settings', true],
+    ['search', tk('Suche nach Zeit'), tk('Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.'), 'search'],
+    ['mic', tk('Sprachnachrichten'), tk('Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.')],
     ['image', tk('Bilder ohne Ruckeln'), tk('Große Fotos halten Chat und Vollbildansicht nicht mehr auf.')],
   ] },
   { id: 2, title: tk('Farben, Tags und Wegspur'), items: [

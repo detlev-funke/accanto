@@ -1838,4 +1838,7 @@ export default {
   'Auswahl beenden': 'Завершити вибір',
   '{n} von {all} ausgewählt': 'Вибрано {n} з {all}',
   '{n} von {all}': '{n} з {all}',
+  'Suche nach Zeit': 'Пошук за часом',
+  'Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.': 'Сьогодні, цього тижня або власний період, навіть без слова для пошуку. Можна вибрати, які результати копіювати.',
+  'Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.': 'Запис можна призупинити. Довгі записи тепер повністю перетворюються на текст, якщо твій пристрій це підтримує.',
 };
