@@ -2,11 +2,11 @@
 import { h, icon, iconBtn, sheet, toast } from './dom.js';
 import { chosenLang, deviceLang, lang, LANGS, setLang, t, tn } from './lang.js';
 
-/** Zwei Formen dicht beieinander; dieselben Pfade stehen in icons/icon.svg. */
+/** Zwei Gestalten Schulter an Schulter, Maße wie person() in intro.js; dieselben Pfade stehen in icons/icon.svg und android/res/drawable. */
 export function logo() {
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '3 6 42 36'); svg.setAttribute('class', 'logo'); svg.setAttribute('aria-hidden', 'true');
-  for (const d of ['M14 8a9 9 0 0 1 9 9v14a9 9 0 0 1-9 9H7a2 2 0 0 1-2-2V17a9 9 0 0 1 9-9z', 'M34 17a9 9 0 0 1 9 9v12a2 2 0 0 1-2 2h-7a9 9 0 0 1-9-9v-5a9 9 0 0 1 9-9z']) {
+  for (const d of ['M4.92 39.3v-9.36a9 9 0 0 1 18 0v9.36zM8.16 14.46a5.76 5.76 0 1 1 11.52 0 5.76 5.76 0 0 1-11.52 0z', 'M25.08 39.3v-9.36a9 9 0 0 1 18 0v9.36zM28.32 14.46a5.76 5.76 0 1 1 11.52 0 5.76 5.76 0 0 1-11.52 0z']) {
     const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.append(path);
   }
   return svg;
