@@ -787,7 +787,7 @@ export class Messenger extends EventTarget {
   setColor(conv, color) { return this.#change(this.#group(conv) ? 'groups' : 'contacts', conv, { color: isColor(color) ? color : '' }); }
 
   // --- Profilbilder: ein kleines Vorschaubild (picture.js). Kontakte sehen meins erst, wenn ich es für sie freigegeben habe; bis dahin erfahren sie nur, dass es eins gibt. ---
-  // Tabelle pics, je Zeile pic: { data: Base64, at }: unter meinem Schlüssel meins, unter dem eines Kontakts seins, mit OWN dahinter das, was ich mir für ihn ausgesucht habe.
+  // Tabelle pics, je Zeile pic: { data: Base64, at }: unter meinem Schlüssel meins, unter dem eines Kontakts seins, mit OWN dahinter das, was ich mir für ihn ausgesucht habe. Eine Gruppe hat nur Letzteres.
   // Am Kontakt: show 'yes' | 'no' (sieht meins; leer: noch nicht entschieden), askedPic (ich habe gefragt, das ist zugleich meine Zusage), hasPic, wantsPic (die Gegenseite hat eins, hat gefragt),
   // hushPic (weggeklickt: 1 Hinweis, 2 Anfrage), picTold { state, at } (was ich zuletzt geschickt habe).
   // Eine Nachricht PIC trägt immer den ganzen Stand: { has, yes: du siehst meins, ask: ich möchte deins, pic }.
@@ -795,6 +795,7 @@ export class Messenger extends EventTarget {
   /** Was für jemanden angezeigt wird, Base64 oder '': mein Bild für die Person, sonst ihr freigegebenes */
   picture(id) {
     if (id === this.me?.pubkey) return this.#pic(id)?.data ?? '';
+    if (this.#group(id)) return this.#pic(id + OWN)?.data ?? '';
     return this.contact(id) && (this.#pic(id + OWN) ?? (this.isContact(id) && this.#pic(id)))?.data || '';
   }
   /** Für die Anzeige beim Kontakt. shown: sieht meins, got: hat mir seins gegeben, own: Ich habe mir eins ausgesucht */
@@ -809,8 +810,8 @@ export class Messenger extends EventTarget {
   }
   /** Mein Bild, fertig verkleinert; null entfernt es. Wer es sehen darf, bekommt die neue Fassung. */
   async setPicture(bytes) { await this.#setPic(this.me.pubkey, bytes); for (const { id } of this.contacts()) await this.#tellPic(id); }
-  /** Bild für einen Kontakt, das nur ich sehe; null: wieder seins */
-  async setPictureFor(pubkey, bytes) { if (this.isContact(pubkey)) await this.#setPic(pubkey + OWN, bytes); }
+  /** Bild für einen Kontakt oder eine Gruppe, das nur ich sehe; null: wieder seins, bei der Gruppe wieder keins */
+  async setPictureFor(id, bytes) { if (this.isContact(id) || this.#group(id)) await this.#setPic(id + OWN, bytes); }
   /** Freigeben, auch als Antwort auf eine Anfrage, oder zurücknehmen */
   async showPicture(pubkey, on) {
     if (!this.isContact(pubkey)) return;
@@ -1125,6 +1126,7 @@ export class Messenger extends EventTarget {
   /** Bei Kontakten nur der Verlauf auf diesem Gerät; eine Gruppe wird verlassen, auf allen eigenen Geräten. */
   async deleteConversation(id) {
     this.stopFind(id);
+    if (this.#group(id) && this.#pic(id + OWN)) await this.#change('pics', id + OWN, { pic: null });
     if (this.#group(id)) return void await this.#change('groups', id, { status: 'gone', key: '', members: [], name: '' });
     await this.#load(id);
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });

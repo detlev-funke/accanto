@@ -8,6 +8,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Letzte Chats direkt im Teilen-Menü:** auf Wunsch, unter „Einstellungen“. Android kennt dafür Namen und Bilder deiner vier letzten Chats
 - Beim Schreiben auf dem Handy verschwinden Tags und Spielhinweise, damit mehr vom Chat zu sehen ist
 - Sprachaufnahmen lassen sich anhalten und fortsetzen
+- Auch Gruppen kannst du ein Bild geben. Es gilt nur bei dir
 - „Notizen an mich“ hat in der Chatliste ein eigenes Bild
 
 ## Behoben

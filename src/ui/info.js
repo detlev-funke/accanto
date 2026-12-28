@@ -1,7 +1,7 @@
 // Chat-Info: Name, Mitglieder, Übersichten, Threads, Löschen.
 import { tagTree } from '../core/text.js';
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
-import { bigAvatar } from './faces.js';
+import { bigAvatar, faceForRow } from './faces.js';
 import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { num, t } from './lang.js';
@@ -34,7 +34,7 @@ export function render(root, { id }, ctx) {
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('Kontakt ansehen'))),
         m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Zusammen spielen'))),
         !notes && conv.accepted && muteRow(ctx, id, draw),
-        conv.group && conv.accepted && colorRow(ctx, id, draw),
+        conv.group && conv.accepted && faceForRow(ctx, id, conv.name), conv.group && conv.accepted && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('In diesem Chat suchen'))),
         h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('Verlauf nach Monaten'))),
         link(`#/media/image/${id}`, 'image', t('Bilder'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),

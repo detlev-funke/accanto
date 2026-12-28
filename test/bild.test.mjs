@@ -77,6 +77,16 @@ describe('Profilbilder', { concurrency: 4 }, () => {
     const solo = await user(s, 'Solo', { devices: false }), n = s.events.size; await solo.setPicture(A1); await pause(300); assert.equal(s.events.size, n); solo.stop(); await s.close();
   });
 
+  test('Bild für eine Gruppe: gilt nur bei mir, auf allen meinen Geräten, und geht beim Verlassen', async () => {
+    const s = await startServer({ port: 0 }), [a, b, ben] = await pair(s), c = await user(s, 'Cleo'); await a.join(await link(c)); const cleo = c.me.pubkey; await until(() => a.isContact(cleo), 'Cleo');
+    const group = await a.createGroup([ben, cleo], 'Familie'); await until(() => b.conversation(group), 'bei Ben'); assert.equal(a.picture(group), '');
+    await a.setPictureFor(group, A1); await b.setPictureFor(group, B1); assert.deepEqual([a.picture(group), b.picture(group), a.pictures(group).own], [b64(A1), b64(B1), true]);
+    const a2 = await user(s, '', { nsec: a.me.nsec }); await shows(a2, group, A1, 'zweites Gerät'); await a2.setPictureFor(group, A2); await shows(a, group, A2, 'von dort'); await pause(300);
+    assert.equal(b.picture(group), b64(B1)); assert.ok(!holds(b, A1) && !holds(b, A2) && !holds(a, B1), 'niemand sonst bekommt es');
+    await a.setPictureFor(group, null); assert.equal(a.picture(group), ''); await a.setPictureFor(group, A1); await a.deleteConversation(group); assert.equal(a.picture(group), ''); assert.ok(!holds(a, A1)); await until(() => !holds(a2, A1) && !holds(a2, A2), 'auch auf dem anderen Gerät'); await a.setPictureFor(group, A1); assert.ok(!holds(a, A1), 'nicht mehr dabei');
+    [a, a2, b, c].forEach(m => m.stop()); await s.close();
+  });
+
   test('Sicherung: Bilder und Freigaben kommen mit, Unfug nicht', async () => {
     const s = await startServer({ port: 0 }), [a, b, ben, anna] = await pair(s); await a.setSettings({ showPic: true }); await a.setPicture(A1); await b.setPicture(B1); await a.showPicture(ben, true); await b.showPicture(anna, true); await shows(a, ben, B1); await a.setPictureFor(ben, A2); a.stop();
     const said = [], warn = console.warn; console.warn = (...x) => said.push(x.join(' ')); a.mem.tables.pics.set('f'.repeat(64), { id: 'f'.repeat(64), v: 1, at: { pic: 1 }, pic: { data: b64(svg), at: 1 } }); const bytes = await pack(a.mem, 'Drei grüne Äpfel'); console.warn = warn; assert.ok(said.filter(x => /Sicherung/.test(x)).every(x => x.endsWith(': pics.pic')), said.join());
