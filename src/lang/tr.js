@@ -2028,4 +2028,6 @@ export default {
   'Öffnen': 'Aç',
   'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'Bağlantı seninle ilgili hiçbir şey içermez. Orada kendi kimliğinle devam etmek için gizli anahtarın ya da bir yedek gerekir. İkisini de ayarlarda bulursun, her şeyin eşitlenmesi için “Birden fazla cihaz” da orada.',
   'Accanto im Browser': 'Tarayıcıda Accanto',
+  'In der Accanto-App öffnen': 'Accanto uygulamasında aç',
+  'Ohne die App machst du einfach hier weiter.': 'Uygulama yoksa buradan devam edebilirsin.',
 };

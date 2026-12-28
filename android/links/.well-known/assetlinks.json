@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.accanto.app",
+      "sha256_cert_fingerprints": [
+        "C9:21:F7:3E:F0:97:C9:57:2E:04:0B:3E:73:EC:01:81:FA:53:EE:A7:50:D4:4B:E4:9C:80:46:95:78:15:E0:C5"
+      ]
+    }
+  }
+]

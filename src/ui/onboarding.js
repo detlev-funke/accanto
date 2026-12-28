@@ -2,6 +2,7 @@
 import { privacySheet } from './about.js';
 import { openRestore } from './backup.js';
 import { h, icon, sheet } from './dom.js';
+import { inApp } from './in-app.js';
 import { introPages, pager, seen, sawIt } from './intro.js';
 import { t } from './lang.js';
 import { readNews } from './news.js';
@@ -15,6 +16,7 @@ export function render(root, _params, { m, platform }) {
   const page = h('div', { class: 'welcome-page' },
     h('div', { class: 'wordmark' }, logo(), title),
     h('p', { class: 'lead' }, invited ? t('Du bist eingeladen. Sag kurz, wie du heißt. Das sieht nur, wen du als Kontakt hast.') : t('Schreib den Menschen, die dir nah sind – privat und in der Schrift, die zu dir passt.')),
+    invited && inApp(platform),
     h('form', { class: 'stack', onsubmit: guard(() => name.value.trim() && m.createAccount(name.value)) },
       h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name),
       h('button', { class: 'btn primary wide' }, t('Loslegen'))),

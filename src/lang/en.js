@@ -2025,4 +2025,6 @@ export default {
   'Öffnen': 'Open',
   'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'The link contains nothing about you. To carry on there as yourself, you need your secret key or a backup. You’ll find both in the settings, along with “Multiple devices” to keep everything in sync.',
   'Accanto im Browser': 'Accanto in the browser',
+  'In der Accanto-App öffnen': 'Open in the Accanto app',
+  'Ohne die App machst du einfach hier weiter.': 'Without the app, just carry on here.',
 };

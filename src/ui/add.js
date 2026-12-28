@@ -1,6 +1,7 @@
 // Einladen (Code zeigen, Link teilen, zurückziehen) und Einladungen annehmen (scannen, einfügen, über den Link).
 import { decodeInvite } from '../core/channel.js';
 import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from './dom.js';
+import { inApp } from './in-app.js';
 import { t } from './lang.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
 
@@ -92,7 +93,7 @@ function scanSheet(platform, found) {
 
 /** Der Name im Link ist nicht bestätigt: erst zeigen, dann annehmen. */
 function confirm(root, ctx) {
-  const { m, go } = ctx;
+  const { m, go, platform } = ctx;
   const say = (title, text, ...actions) => root.append(topBar(ctx, t('Einladung')), page(h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), actions)));
   let invite;
   try { invite = decodeInvite(location.hash); } catch (e) { return void say(t('Diese Einladung passt nicht'), t(e.message), h('a', { class: 'btn', href: '#/add' }, t('Anders hinzufügen'))); }
@@ -100,7 +101,7 @@ function confirm(root, ctx) {
   if (pubkey === m.me.pubkey) return void say(t('Das ist deine eigene Einladung'), t('Schick den Link jemand anderem. Wer ihn öffnet, kann dir schreiben.'), h('a', { class: 'btn', href: '#/add' }, t('Meine Einladung zeigen')));
   const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: m.contact(pubkey)?.name ?? '', placeholder: name || t('Name') });
   root.append(topBar(ctx, t('Einladung')), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.join(invite, field.value); go(`chat/${pubkey}`, { replace: true }); }) },
-    avatar(pubkey, name || '?'), h('h2', {}, status === 'contact' ? t('{name} ist schon dabei', { name: m.displayName(pubkey) }) : name ? t('Einladung von {name} annehmen?', { name }) : t('Einladung von jemandem annehmen?')),
+    inApp(platform), avatar(pubkey, name || '?'), h('h2', {}, status === 'contact' ? t('{name} ist schon dabei', { name: m.displayName(pubkey) }) : name ? t('Einladung von {name} annehmen?', { name }) : t('Einladung von jemandem annehmen?')),
     status === 'blocked' && h('p', { class: 'danger small' }, t('Du hast diese Person blockiert. Annehmen hebt das auf.')),
     status === 'contact' && h('p', { class: 'muted small' }, t('Ihr könnt euch schon schreiben. Hat die Person dich entfernt oder neu angefangen, verbindet euch diese Einladung wieder.')),
     h('label', { class: 'field' }, h('span', {}, t('Name bei dir (freiwillig)')), field),

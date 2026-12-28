@@ -2026,4 +2026,6 @@ export default {
   'Öffnen': 'Apri',
   'Der Link enthält nichts von dir. Um dort als du weiterzuschreiben, brauchst du deinen geheimen Schlüssel oder eine Sicherung. Beides findest du in den Einstellungen, ebenso „Mehrere Geräte“, damit sich alles abgleicht.': 'Il link non contiene niente di tuo. Per continuare lì con la tua identità ti serve la tua chiave segreta o un backup. Trovi entrambi nelle impostazioni, insieme a “Più dispositivi” per sincronizzare tutto.',
   'Accanto im Browser': 'Accanto nel browser',
+  'In der Accanto-App öffnen': 'Apri nell’app Accanto',
+  'Ohne die App machst du einfach hier weiter.': 'Senza l’app, continua semplicemente qui.',
 };

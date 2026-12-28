@@ -128,3 +128,11 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] „Als Text“ an einer kurzen und einer Aufnahme über zwei Minuten mit Pausen (Android 13 oder neuer): nichts fehlt, Zwischentext erscheint, Abbrechen wirkt sofort, das Mikrofonzeichen bleibt aus. Dasselbe im Flugmodus
 - [ ] „Als Text“ in einer Sprache ohne Sprachpaket: laden, danach geht es von selbst weiter. Mikrofonrecht ablehnen: Die App erklärt es. Unter Android 12 fehlt der Knopf
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`
+
+## Links
+Damit Android Einladungslinks (`https://detlev-funke.github.io/accanto/#/add/…`) direkt in der App öffnet, muss unter
+`https://detlev-funke.github.io/.well-known/assetlinks.json` stehen, dass die App zur Seite gehört. Diese Adresse kann das
+Repository `accanto` nicht bedienen, dafür braucht es ein eigenes, öffentliches mit dem Namen `detlev-funke.github.io`. Hinein kommt der Inhalt von
+`android/links/` und eine leere Datei `.nojekyll`, sonst lässt GitHub Pages Ordner mit einem Punkt am Anfang weg. Der Fingerabdruck
+ist der des Signaturzertifikats; Testfassungen sind anders signiert und bekommen die Links nicht von selbst.
+Android prüft das beim Installieren und bei Updates. Bis dahin führt im Browser der Knopf „In der Accanto-App öffnen“ hinüber (`src/ui/in-app.js`).
