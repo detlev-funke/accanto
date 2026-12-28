@@ -42,7 +42,7 @@ export function render(root, _params, ctx) {
       h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Kategorien allen in der Nähe zeigen'), h('span', { class: 'block muted small' }, t('Zum Beispiel „Schach“ statt „Spiele und Rätsel“, schon vor dem Zuwinken. Selbst geschriebene Kategorien sieht nur, wer dieselbe hat.'))), open)),
     pickers.map(p => p.el));
   const both = twoTabs([[t('Ich'), own], [t('Meine Kontakte'), others.el]]);
-  root.append(topBar(ctx, t('Dafür brennen wir')), both.bar, page(own, others.el));
+  root.append(topBar(ctx, t('Interessen')), both.bar, page(own, others.el));
   const off = [live(ctx, ['contacts', 'favorites'], others.draw), live(ctx, ['settings'], () => { refresh(); drawOpen(); }), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
 }
@@ -91,7 +91,7 @@ let lastTab = 0;
 function twoTabs(tabs) {
   const show = i => { lastTab = i; tabs.forEach(([, el], n) => { el.hidden = n !== i; buttons[n].setAttribute('aria-selected', String(n === i)); buttons[n].tabIndex = n === i ? 0 : -1; }); };
   const buttons = tabs.map(([label], i) => h('button', { type: 'button', role: 'tab', onclick: () => show(i) }, h('span', { class: 'ellipsis' }, label)));
-  const bar = h('div', { class: 'tabs two', role: 'tablist', 'aria-label': t('Dafür brennen wir'), onkeydown: e => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { show((lastTab + step + tabs.length) % tabs.length); buttons[lastTab].focus(); } } }, buttons);
+  const bar = h('div', { class: 'tabs two', role: 'tablist', 'aria-label': t('Interessen'), onkeydown: e => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { show((lastTab + step + tabs.length) % tabs.length); buttons[lastTab].focus(); } } }, buttons);
   show(lastTab);
   return { bar };
 }

@@ -17,7 +17,7 @@ export const resetSearch = (patch = {}) => { state = { ...fresh(), ...patch }; }
 
 export function render(root, _params, ctx) {
   const { m } = ctx;
-  if (state.account !== m.me.pubkey) resetSearch({ conv: state.account ? null : state.conv, account: m.me.pubkey });
+  if (state.account !== m.me.pubkey) resetSearch({ ...(!state.account && { conv: state.conv, query: state.query }), account: m.me.pubkey });
   const input = h('input', { class: 'input', type: 'search', value: state.query, placeholder: t('Nachrichten, Namen, #Threads'), 'aria-label': t('Suchen'), enterkeyhint: 'search', autocomplete: 'off', autocapitalize: 'off' });
   const filters = h('div', { class: 'chips filters', role: 'group', 'aria-label': t('Filter') }), count = h('p', { class: 'muted small count', role: 'status' }), results = h('div', { class: 'results' });
   let copy = null;

@@ -104,6 +104,8 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Neues in der Liste eines Kontakts** (`#lovesAfter`, `chat-start.js` `loveNews`, `test/neues.test.mjs`): eine Zeile im Verlauf (`type: 'love'`), die jedes Gerät selbst aus alter und neuer Liste bildet. Sie wird nie verschickt, zählt nicht als ungelesen und meldet sich nicht. Kommt gleich noch etwas dazu, wächst die letzte Zeile; wird ein Eintrag gelöscht oder umbenannt, geht er aus ihr. Die erste Liste eines Kontakts ist keine Neuigkeit.
 
+**Hashtags mit Unterthemen** (`tagTree`, `inThread` in `src/core/text.js`, `src/ui/tags.js`): `#politik/china` liegt unter `#politik`, so wie in Obsidian oder Bear. Ein Punkt trennt nicht, er stünde dem Satzende und Adressen im Weg. Gespeichert und gesendet wird nur der ganze Pfad als ein `t`-Tag; der Baum entsteht beim Anzeigen. Der Thread `politik` zeigt alles darunter mit. Ein Thema, das nur aus einem Unterthema besteht, erscheint als ein Chip. Die Seite `#/tags` sammelt alle Chats, `m.allTags()`.
+
 **Hashtags vorschlagen** (`src/ui/tag-tips.js`, `m.usedTags(conv)`): beim Tippen von `#`, erst die dieses Gesprächs, dann andere; Wortanfänge vor Treffern mittendrin. Tab nimmt den ersten, Pfeile wählen, Enter nimmt nur Gewähltes und sendet sonst.
 
 **To-dos und Tagebuch** (`jots.js`, `src/ui/mine.js`, `todos.js`, `diary.js`): Tabellen `todos` und `diary`, nur für die eigenen Geräte. Sie liegen in einer zweiten Ablage unter einem eigenen Schlüssel (`accanto/notizbuch`), weil sie über Jahre wachsen: Geholt wird nur, was seit dem letzten Abgleich dazukam, einmal die Woche alles. Deshalb trägt das Ereignis dort die Zeit des Verschickens; was zählt, steht in der Zeile (`v`, `at`).

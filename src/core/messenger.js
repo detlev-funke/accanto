@@ -24,7 +24,7 @@ import { areasOf } from './interests.js';
 import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
-import { cleanTag, extractLinks, extractTags, isTag, normalize, printable, words } from './text.js';
+import { cleanTag, extractLinks, extractTags, inThread, isTag, normalize, printable, tagTree, words } from './text.js';
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
@@ -1193,7 +1193,7 @@ export class Messenger extends EventTarget {
 
   /** tag: nur Nachrichten dieses Threads */
   async markRead(id, tag) {
-    const unread = this.#list(id).filter(m => m.unread && (!tag || m.tags.includes(tag)));
+    const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)));
     for (const m of unread) await this.#see(m);
     if (unread.length) { this.#emit('conversations'); this.#receiptSoon(id); }
   }
@@ -2394,6 +2394,8 @@ export class Messenger extends EventTarget {
     };
     return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);
   }
+  /** Alle Hashtags aus allen Chats als Baum, siehe tagTree() */
+  async allTags() { return tagTree((await this.#visible()).filter(m => m.tags.length && this.contact(m.conv)?.status !== 'blocked' && this.conversation(m.conv))); }
   /** Empfangene Bilder, die noch nicht in der Galerie liegen */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
   async search(query, { conv, limit = 200 } = {}) {

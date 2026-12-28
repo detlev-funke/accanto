@@ -1,4 +1,5 @@
 // Chat-Bildschirm: Kopf, Thread-Leiste, Verlauf und Eingabe. Dieselbe Ansicht zeigt den ganzen Chat oder einen Hashtag-Thread.
+import { inThread, tagTree } from '../core/text.js';
 import { albumEnd, albumBubble, openAlbumActions } from './album.js';
 import { farText } from './area.js';
 import { stopAudio } from './bubble-media.js';
@@ -14,6 +15,7 @@ import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
 import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
+import { tagChips } from './tags.js';
 import { attachGestures, openActions } from './message-actions.js';
 import { tabs } from './mine.js';
 import { interestName } from './names.js';
@@ -179,12 +181,12 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (!release) release = m.hold(id);
     // Lange Verläufe: das Neueste sofort, Älteres gleich danach
     const first = !nodes.size && !msgId && m.hasOlder(id) && await m.messages(id, { now: true });
-    if (first && first.length >= PAGE) { everything = first; all = tag ? first.filter(x => x.tags.includes(tag)) : first; if (all.length >= PAGE) paint(); }
+    if (first && first.length >= PAGE) { everything = first; all = tag ? first.filter(x => inThread(x.tags, tag)) : first; if (all.length >= PAGE) paint(); }
     const now = await m.messages(id);
     if (dead) return;
     everything = now; whole = true;
     if (first) { const had = new Set(first.map(x => x.id)); for (const x of first) if (x.replyTo && !had.has(x.replyTo)) touch(x.id); }
-    all = tag ? everything.filter(x => x.tags.includes(tag)) : everything;
+    all = tag ? everything.filter(x => inThread(x.tags, tag)) : everything;
     paint(); showThreads(); markRead();
     if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
     if (document.hidden) rest();
@@ -227,15 +229,14 @@ export function render(root, { id, tag, msgId }, ctx) {
       ], { title: conv.name }))].filter(Boolean));
   }
   function showThreads() {
-    if (tag) return;
-    const tags = new Map();
-    for (const x of everything) if (!x.deleted) for (const tag of x.tags) { const e = tags.get(tag) ?? { n: 0, ts: 0 }; e.n++; e.ts = x.ts; tags.set(tag, e); }
+    if (threads.querySelector(':popover-open')) return; // niemandem die offene Liste wegziehen
     // Viel benutzt zählt, verblasst aber mit den Tagen seit der letzten Nachricht.
     const rank = ({ n, ts }) => n / (1 + (Date.now() / 1000 - ts) / 86400);
-    const sorted = [...tags].sort((a, b) => rank(b[1]) - rank(a[1]) || compare(a[0], b[0])), sig = sorted.map(([tag, e]) => `${tag} ${e.n}`).join();
+    const tree = tagTree(everything.filter(x => !x.deleted), tag).sort((a, b) => rank(b) - rank(a) || compare(a.tag, b.tag));
+    const sum = list => list.map(x => `${x.tag} ${x.n} ${sum(x.sub)}`).join(), sig = sum(tree);
     if (threads.dataset.sig === sig) return;
-    threads.dataset.sig = sig; threads.hidden = !sorted.length;
-    threads.replaceChildren(...sorted.map(([tag, e]) => h('button', { type: 'button', class: 'chip thread', 'aria-label': tn(e.n, 'Thread {tag}, {n} Nachricht', 'Thread {tag}, {n} Nachrichten', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`, h('span', { class: 'thread-count' }, e.n))));
+    threads.dataset.sig = sig; threads.hidden = !tree.length;
+    threads.replaceChildren(...tagChips(tree, view.openTag, tag ? '' : '#')); // im Thread nur seine Unterthemen
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
 
@@ -274,7 +275,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       touch(msg.id);
       for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
-      if (isNew && !msg.mine && msg.type !== 'love' && !stick && (!tag || msg.tags.includes(tag))) missed++;
+      if (isNew && !msg.mine && msg.type !== 'love' && !stick && (!tag || inThread(msg.tags, tag))) missed++;
       schedule(); if (msg.type === 'game') strip.draw();
     } else if (type === 'field') { if (m.message(detail.id)?.conv === id) { touch(detail.id); strip.draw(); schedule(); }
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();

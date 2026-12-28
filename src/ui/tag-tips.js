@@ -6,12 +6,12 @@ import { t, tn } from './lang.js';
 const MOST = 12;
 /** Steht der Cursor am Ende eines angefangenen Hashtags? → { from, to, word } */
 export function tagAt(text, caret) {
-  const m = /(?:^|[\s(])#([\p{L}\p{M}\p{N}_-]*)$/u.exec(text.slice(0, caret));
-  return m && !/^[\p{L}\p{M}\p{N}_-]/u.test(text.slice(caret)) ? { from: caret - m[1].length - 1, to: caret, word: m[1] } : null;
+  const m = /(?:^|[\s(])#((?:[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_/-]*)?)$/u.exec(text.slice(0, caret));
+  return m && !/^[\p{L}\p{M}\p{N}_/-]/u.test(text.slice(caret)) ? { from: caret - m[1].length - 1, to: caret, word: m[1] } : null;
 }
 /** Wortanfänge vor Treffern mittendrin, sonst bleibt die Reihenfolge. */
 export function pickTags(all, word, skip = []) {
-  const q = normalize(cleanTag(word)), hits = all.filter(x => x !== cleanTag(word) && !skip.includes(x) && normalize(x).includes(q));
+  const q = normalize(word.normalize('NFC')), hits = all.filter(x => x !== cleanTag(word) && !skip.includes(x) && normalize(x).includes(q));
   return [...hits.filter(x => normalize(x).startsWith(q)), ...hits.filter(x => !normalize(x).startsWith(q))].slice(0, MOST);
 }
 

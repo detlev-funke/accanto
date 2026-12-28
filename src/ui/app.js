@@ -36,6 +36,7 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
+import * as tags from './tags.js';
 import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
@@ -51,6 +52,7 @@ const ROUTES = [
   [/^game\/(\w+)$/, game, ['id']],
   [/^games$/, { render: game.renderAll }, []],
   [/^search$/, search, []],
+  [/^tags$/, tags, []],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
   [/^favorites$/, favorites, []],

@@ -30,7 +30,7 @@ export function bubble(msg, view, { first, last }) {
   const { m } = view, name = m.displayName(msg.from);
   const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && !msg.about && isEmojiOnly(msg.text);
   const inline = msg.type === 'text' ? extractTags(msg.text) : [];
-  const threads = msg.deleted ? [] : msg.tags.filter(tag => tag !== view.tag && !inline.includes(tag));
+  const threads = msg.deleted ? [] : msg.tags.filter(tag => tag !== view.tag && !inline.includes(tag) && !msg.tags.some(x => x.startsWith(`${tag}/`)));
   const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
   const cards = msg.deleted ? [] : linkCards(msg.links);
   const reactions = reactionRow(msg, view);

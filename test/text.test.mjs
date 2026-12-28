@@ -17,6 +17,22 @@ test('Hashtags', () => {
   assert.equal(t.tokenize(s).map(x => x.value).join(''), s);
 });
 
+test('Hashtags mit Unterthemen', () => {
+  assert.deepEqual(t.extractTags('#Politik/China, #politik/china/handel/ #a//b (#x/y) #2026/urlaub #24/7 #1//a #/nein https://x.de/#a/b'), ['politik/china', 'politik/china/handel', 'a', 'x/y', '2026/urlaub']);
+  for (const s of ['politik', 'politik/china', '2026/urlaub']) assert.ok(t.isTag(s), s);
+  for (const s of ['', '/', 'a/', '/a', 'a//b', '24/7', 'a b', 'x'.repeat(51)]) assert.ok(!t.isTag(s), s);
+  const long = t.extractTags(`#${'a'.repeat(49)}/b`); assert.deepEqual(long, ['a'.repeat(49)]); assert.ok(long.every(t.isTag));
+  assert.ok(t.inThread(['politik/china'], 'politik')); assert.ok(!t.inThread(['politiker', 'politik'], 'politik/china')); assert.ok(!t.inThread(['politiker'], 'politik'));
+});
+
+test('Hashtags als Baum: Unterthemen zählen mit, jede Nachricht nur einmal', () => {
+  const list = [['a', 1, ['politik/china', 'politik/usa']], ['a', 5, ['politik/china']], ['b', 3, ['urlaub/2026/italien']], ['b', 4, ['garten', 'garten/rosen']]].map(([conv, ts, tags]) => ({ conv, ts, tags }));
+  const short = x => [x.tag, x.name, x.n, x.ts, x.sub.map(short)];
+  assert.deepEqual(t.tagTree(list).map(short), [['politik', 'politik', 2, 5, [['politik/china', 'china', 2, 5, []], ['politik/usa', 'usa', 1, 1, []]]],
+    ['urlaub/2026/italien', 'urlaub/2026/italien', 1, 3, []], ['garten', 'garten', 1, 4, [['garten/rosen', 'rosen', 1, 4, []]]]]);
+  assert.deepEqual([...t.tagTree(list)[0].convs], [['a', 2]]); assert.deepEqual(t.tagTree(list, 'politik').map(x => x.name), ['china', 'usa']); assert.deepEqual(t.tagTree(list, 'fehlt'), []);
+});
+
 test('Emoticons nur freistehend', () => {
   assert.equal(t.replaceEmoticons('Hallo :) <3 ;-)!'), 'Hallo 🙂 ❤️ 😉!');
   assert.equal(t.replaceEmoticons('https://x.de/:) a:)b 12:30 constructor'), 'https://x.de/:) a:)b 12:30 constructor');

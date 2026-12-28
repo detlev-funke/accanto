@@ -2,7 +2,8 @@
 
 const TLDS = 'de|at|ch|eu|com|org|net|io|app|dev|info|social|me|tv|it|fr|es|nl|uk|us|be|dk|se|no|fi|pl|cz|gov|edu|xyz|shop|blog|online|cloud|ai|gg|to|ly|berlin|hamburg|koeln|bayern|wien';
 const LINK = `https?://[^\\s<>"]+|(?<![\\p{L}\\p{N}@._/-])(?:www\\.|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLDS})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}]|@))[^\\s<>"]*`;
-const TAG = '(?<![\\p{L}\\p{N}_&/#])#(?=[\\p{N}_-]*\\p{L})[\\p{L}\\p{M}\\p{N}_-]{1,50}';
+const PART = '[\\p{L}\\p{M}\\p{N}_-]', DEEPER = `/(?=${PART})`; // „#politik/china“: Der Schrägstrich ordnet unter, am Ende gehört er nicht dazu
+const TAG = `(?<![\\p{L}\\p{N}_&/#])#(?=(?:[\\p{N}_-]|${DEEPER})*\\p{L})${PART}(?:${PART}|${DEEPER}){0,49}`;
 const TOKEN = new RegExp(`(?<link>${LINK})|(?<tag>${TAG})`, 'giu');
 
 // Satzzeichen am Ende gehören nicht zum Link; eine schließende Klammer nur, wenn sie im Link geöffnet wurde.
@@ -37,9 +38,35 @@ export function tokenize(text) {
 }
 function tryUrl(value) { try { return new URL(/^https?:/i.test(value) ? value : `https://${value}`); } catch { return null; } }
 
-export const cleanTag = s => s.replace(/^#/, '').normalize('NFC').toLowerCase().slice(0, 50);
-export const isTag = s => /^(?=[\p{N}_-]*\p{L})[\p{L}\p{M}\p{N}_-]{1,50}$/u.test(s);
+export const cleanTag = s => s.replace(/^#/, '').normalize('NFC').toLowerCase().slice(0, 50).replace(/\/$/, '');
+export const isTag = s => s.length <= 50 && /^(?=[\p{N}_/-]*\p{L})[\p{L}\p{M}\p{N}_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)*$/u.test(s);
 export const extractTags = text => [...new Set(tokenize(text).filter(t => t.type === 'tag').map(t => cleanTag(t.value)))];
+/** Zum Thread „politik“ gehört auch alles unter „politik/…“. */
+export const inThread = (tags, thread) => tags.some(x => x === thread || x.startsWith(`${thread}/`));
+/**
+ * Hashtags der Nachrichten als Baum: [{ tag, name, n: Nachrichten samt Unterthemen, ts: jüngste, convs: Map(Chat → n), sub }].
+ * Ein Thema, das nur aus einem einzigen Unterthema besteht, wird mit ihm zusammengefasst. under: nur, was unter diesem Tag liegt
+ */
+export function tagTree(messages, under = '') {
+  const all = new Map(), top = { tag: '', sub: [] };
+  const node = tag => {
+    if (!tag) return top;
+    let x = all.get(tag);
+    if (!x) { all.set(tag, x = { tag, name: '', n: 0, ts: 0, own: false, convs: new Map(), sub: [] }); node(tag.slice(0, Math.max(0, tag.lastIndexOf('/')))).sub.push(x); }
+    return x;
+  };
+  for (const m of messages) {
+    const hit = new Set();
+    for (const tag of m.tags) { node(tag).own = true; for (let s = tag; s; s = s.slice(0, Math.max(0, s.lastIndexOf('/')))) hit.add(s); }
+    for (const tag of hit) { const x = node(tag); x.n++; x.ts = Math.max(x.ts, m.ts); x.convs.set(m.conv, (x.convs.get(m.conv) ?? 0) + 1); }
+  }
+  const tidy = (x, above) => {
+    while (!x.own && x.sub.length === 1) x = x.sub[0];
+    const { own, ...rest } = x; // eslint-disable-line no-unused-vars
+    return { ...rest, name: x.tag.slice(above ? above.length + 1 : 0), sub: x.sub.map(y => tidy(y, x.tag)) };
+  };
+  return (under ? all.get(under)?.sub ?? [] : top.sub).map(x => tidy(x, under));
+}
 export const extractLinks = text => [...new Set(tokenize(text).filter(t => t.type === 'link').map(t => t.href))];
 
 const EMOTICONS = {

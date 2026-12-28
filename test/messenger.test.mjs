@@ -201,6 +201,14 @@ describe('Messenger', { concurrency: true }, () => {
     assert.deepEqual(await texts(b2, fromA), ['neu']); assert.equal(a.message(m1.id).text, 'weg damit');
   });
 
+  test('Unterthemen kommen an, gelten im Thread darüber als gelesen und stehen in der Übersicht aller Tags', async () => {
+    const [a, b, toB, toA] = await pair(s);
+    const m = await a.send(toB, { text: 'Neues #Politik/China' }), n = await a.send(toB, { text: 'ohne Zeichen', thread: 'politik/usa' }); await got(b, m.id); await got(b, n.id);
+    assert.deepEqual([m, n].map(x => b.message(x.id).tags), [['politik/china'], ['politik/usa']]);
+    const [top, ...rest] = await b.allTags(); assert.deepEqual([top.tag, top.n, [...top.convs], top.sub.map(x => x.tag), rest.length], ['politik', 2, [[toA, 2]], ['politik/china', 'politik/usa'], 0]);
+    await until(() => b.conversation(toA).unread === 2, 'beide ungelesen'); await b.markRead(toA, 'politik'); assert.equal(b.conversation(toA).unread, 0);
+  });
+
   test('Gelesen je Thread', async () => {
     const [a, b, toB, fromA] = await pair(s);
     await a.send(toB, { text: 'im Chat' }); const m = await a.send(toB, { text: 'im Thread', thread: 'fest' }); await got(b, m.id);

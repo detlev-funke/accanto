@@ -73,7 +73,8 @@ describe('Profilbilder', { concurrency: 4 }, () => {
     const s = await startServer({ port: 0 }), [a, b, ben, anna] = await pair(s); await a.setPicture(A1); await b.setPicture(B1); await a.showPicture(ben, true); await b.showPicture(anna, true); await shows(a, ben, B1);
     const a2 = await user(s, '', { nsec: a.me.nsec }); await shows(a2, a2.me.pubkey, A1, 'eigenes'); await shows(a2, ben, B1, 'von Ben'); await until(() => a2.pictures(ben).shown, 'Freigabe'); await a2.setPictureFor(ben, A2); await shows(a, ben, A2, 'Bild bei dir'); await a2.setPicture(jpeg(7)); await shows(a, anna, jpeg(7)); await shows(b, anna, jpeg(7), 'neue Fassung vom zweiten Gerät'); await a.showPicture(ben, false); await until(() => !a2.pictures(ben).shown, 'zurück'); await shows(b, anna, null);
     assert.ok(!JSON.stringify([...s.events.values()]).includes(b64(A1).slice(40, 90)), 'alles verschlüsselt');
-    const solo = await user(s, 'Solo', { devices: false }), n = s.events.size; await solo.setPicture(A1); await pause(300); assert.equal(s.events.size, n); [a, a2, b, solo].forEach(m => m.stop()); await s.close();
+    [a, a2, b].forEach(m => m.stop()); await pause(300); // sonst zählt mit, was sie noch nachschicken
+    const solo = await user(s, 'Solo', { devices: false }), n = s.events.size; await solo.setPicture(A1); await pause(300); assert.equal(s.events.size, n); solo.stop(); await s.close();
   });
 
   test('Sicherung: Bilder und Freigaben kommen mit, Unfug nicht', async () => {

@@ -1,4 +1,5 @@
 // Chat-Info: Name, Mitglieder, Übersichten, Threads, Löschen.
+import { tagTree } from '../core/text.js';
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { bigAvatar } from './faces.js';
 import { loves } from './favorites.js';
@@ -6,6 +7,7 @@ import { pickGame } from './game.js';
 import { num, t } from './lang.js';
 import { muteRow } from './notices.js';
 import { colorRow } from './tint.js';
+import { tagChips } from './tags.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
 import { resetSearch } from './search.js';
 
@@ -20,8 +22,7 @@ export function render(root, { id }, ctx) {
     const [messages, ...counts] = await Promise.all([m.messages(id), ...['image', 'link', 'file', 'audio'].map(type => m.media({ conv: id, type }))]);
     if (mine !== token) return;
     const [images, links, files, audio] = [counts[0].length, counts[1].reduce((n, x) => n + x.links.length, 0), counts[2].length, counts[3].length];
-    const threads = new Map(); // zuletzt benutzte zuerst
-    for (const msg of messages.toReversed()) if (!msg.deleted) for (const tag of msg.tags) threads.set(tag, (threads.get(tag) ?? 0) + 1);
+    const threads = tagTree(messages.filter(x => !x.deleted)).sort((a, b) => b.ts - a.ts); // zuletzt benutzte zuerst
     const notes = conv.peers[0] === m.me.pubkey;
     const link = (href, name, label, count) => h('a', { class: 'row', href }, icon(name), h('span', { class: 'grow ellipsis' }, label), h('span', { class: 'muted' }, num(count)));
 
@@ -37,7 +38,7 @@ export function render(root, { id }, ctx) {
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('In diesem Chat suchen'))),
         link(`#/media/image/${id}`, 'image', t('Bilder'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Dateien'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
-      threads.size > 0 && section(t('Threads'), h('div', { class: 'tags' }, [...threads].map(([tag, n]) => h('a', { class: 'chip thread', href: `#/chat/${id}/t/${encodeURIComponent(tag)}` }, `#${tag}`, h('span', { class: 'small' }, n))))),
+      threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),
       conv.group && section(t('Mitglieder'), h('div', { class: 'rows' },
         h('div', { class: 'row' }, avatar(m.me.pubkey, m.displayName(m.me.pubkey), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(m.me.pubkey)), h('span', { class: 'muted small' }, t('Du'))),
         conv.peers.map(p => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${p}` }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p))),
@@ -57,5 +58,5 @@ export function render(root, { id }, ctx) {
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['conversations', 'contacts', 'pics'], () => { if (!typing()) draw(); }, 200);
+  return live(ctx, ['conversations', 'contacts', 'pics'], () => { if (!typing() && !root.querySelector(':popover-open')) draw(); }, 200);
 }

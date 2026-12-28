@@ -4,7 +4,9 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Startseite:** „Dafür brennen wir“, „Für mich“ und die Spiele sind jetzt große Kacheln, darunter Bilder, Links, Dateien und Audio
+- **Tags mit Unterthemen:** `#politik/china` ordnet sich unter `#politik` ein. Oben im Chat klappen die Unterthemen auf, und `#politik` zeigt alles zusammen
+- **Alle Tags auf einen Blick:** Die neue Kachel „Tags“ zeigt sie aus allen Chats von A bis Z
+- **Startseite:** Interessen, „Für mich“, Spiele und Tags sind jetzt große Kacheln, darunter Bilder, Links, Dateien und Audio. „Dafür brennen wir“ heißt jetzt „Interessen“
 - Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
 
 ## Behoben

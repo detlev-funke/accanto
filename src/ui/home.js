@@ -21,7 +21,7 @@ export function render(root, _params, ctx) {
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
       iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
     h('div', { class: 'scroll' },
-      h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, tile('favorites', t('Dafür brennen wir'), 'star'), tile('todos', t('Für mich'), 'diary'), games.el,
+      h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, tile('favorites', t('Interessen'), 'star'), tile('todos', t('Für mich'), 'diary'), games.el, tile('tags', t('Tags'), 'hash'),
         tile('media/image', t('Bilder'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Dateien'), 'file'), tile('media/audio', t('Audio'), 'mic')),
       notices, nearby?.el, list),
     h('button', { class: 'fab', 'aria-label': t('Neu'), title: t('Neu'), onclick: () => menuSheet([

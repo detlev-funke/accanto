@@ -49,10 +49,10 @@ a.notice { text-decoration: none; }
 #list { position: relative; }
 .home-bar .wordmark { font-size: 1.55rem; } .home-bar h1 { font-size: 1em; letter-spacing: -.03em; }
 /* Zwei Reihen Kacheln: oben drei große für uns, darunter vier Übersichten */
-.shelf { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; padding: 4px 12px 12px; }
-.shelf a { grid-column: span 3; position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 64px; padding: 8px 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--ink); text-decoration: none; }
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px 12px 12px; }
+.shelf a { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 64px; padding: 8px 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--ink); text-decoration: none; }
 .shelf a .icon { color: var(--brand); }
-.shelf a:nth-child(-n + 3) { grid-column: span 4; align-content: start; min-height: 82px; padding-top: 13px; background: var(--brand-soft); border-color: transparent; font-size: .88rem; font-weight: 600; } .shelf a:nth-child(-n + 3) .icon { width: 26px; height: 26px; }
+.shelf a:nth-child(-n + 4) { align-content: start; min-height: 82px; padding-top: 13px; background: var(--brand-soft); border-color: transparent; font-size: .88rem; font-weight: 600; } .shelf a:nth-child(-n + 4) .icon { width: 26px; height: 26px; }
 .conv-list { padding-bottom: calc(96px + var(--safe-b)); }
 .conv { min-height: 72px; }
 .conv strong { font-weight: 600; }
@@ -176,9 +176,10 @@ a.notice { text-decoration: none; }
 .diary-field { flex: 1; width: 100%; min-height: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); resize: none; outline: none; overflow-y: auto; } .diary-field:focus { border-color: var(--brand); }
 .diary-tools { flex: none; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 8px calc(8px + var(--safe-b)); }
 .only-me { display: flex; align-items: center; gap: 6px; } .only-me .icon { width: 17px; height: 17px; }
-@media (max-width: 380px) { .shelf { gap: 6px; padding-inline: 8px; } .shelf a { font-size: .76rem; } .shelf a:nth-child(-n + 3) { font-size: .8rem; } }
+@media (max-width: 380px) { .shelf { gap: 6px; padding-inline: 8px; } .shelf a { font-size: .76rem; } .shelf a:nth-child(-n + 4) { font-size: .8rem; } }
 .check-row { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0; } .check-row input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--brand); } textarea.input { resize: vertical; } select.input { font: inherit; color: inherit; } .tags .chip { white-space: normal; }
 .games-tile .badge { position: absolute; top: 8px; left: calc(50% + 8px); min-width: 20px; height: 20px; padding: 0 5px; font-size: .74rem; }
 .keep-chips { flex-wrap: wrap; margin-bottom: 10px; } .keep-chips .chip { min-height: 44px; }
 .sync-state { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 14px 16px; border-radius: var(--radius); background: var(--brand-soft); font-weight: 600; } .sync-state .icon { flex: none; color: var(--brand); } .sync-state .small { font-weight: 400; }
 .sync-log { list-style: none; margin: 0; padding: 0; } .sync-log li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); } .sync-log li > .icon { flex: none; color: var(--brand); } .sync-log li.danger > .icon { color: inherit; } .sync-log time { flex: none; } .sync-log .sync-day { padding: 18px 0 6px; font-weight: 600; } .sync-log .grow { min-width: 0; overflow-wrap: anywhere; }
+.tag-list .row { padding-left: calc(16px + var(--depth, 0) * 22px); } .tag-name { font-weight: 600; } .tag-list .tag-name { color: var(--thread); }
