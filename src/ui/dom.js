@@ -41,6 +41,7 @@ const ICONS = {
   bell: 'M6 16.5h12l-1.6-2.3V10a4.4 4.4 0 0 0-8.8 0v4.2zM10 19.3a2.2 2.2 0 0 0 4 0M12 4v1.6', mute: 'M7.6 9.2v5L6 16.5h9.5M9.2 6.6a4.4 4.4 0 0 1 7.2 3.4v3M10 19.3a2.2 2.2 0 0 0 4 0M4.5 4.5l15 15',
   star: 'M12 4l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z',
   todo: 'M6.5 5h11A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 17.5v-11A1.5 1.5 0 0 1 6.5 5zM8.5 12.2l2.5 2.5 4.7-5', up: 'M12 19V6M6.5 11.5L12 6l5.5 5.5',
+  calendar: 'M5.5 6h13A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6zM8 3.5v4M16 3.5v4M4 11h16',
   diary: 'M7 4h10a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H7a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 7 4zM9 4v16M12 8.5h3.5M12 12h3.5',
   moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
   globe: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c4.6 4.6 4.6 11.4 0 16M12 4c-4.6 4.6-4.6 11.4 0 16',
@@ -132,6 +133,7 @@ const fmt = opts => ts => date(ts, opts);
 export const fmtTime = fmt({ timeStyle: 'short' });
 const fmtWeekday = ts => capital(date(ts, { weekday: 'long' })), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
 const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
+export const fmtMonth = fmt({ month: 'long', year: 'numeric' }), fmtShortMonth = fmt({ month: 'short' });
 export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Heute') : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
 /** Für Listen: heute Uhrzeit, sonst Tag. */
 export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };

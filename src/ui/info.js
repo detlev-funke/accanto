@@ -36,6 +36,7 @@ export function render(root, { id }, ctx) {
         !notes && conv.accepted && muteRow(ctx, id, draw),
         conv.group && conv.accepted && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('In diesem Chat suchen'))),
+        h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('Verlauf nach Monaten'))),
         link(`#/media/image/${id}`, 'image', t('Bilder'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Dateien'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),

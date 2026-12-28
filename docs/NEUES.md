@@ -10,7 +10,9 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - Neues Symbol: zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen zum Aussuchen. Beim ersten Update kann es einmal vom Startbildschirm verschwinden, dann legst du es aus der App-Übersicht neu ab
 - Die Einführung beginnt mit einem Willkommen und erklärt, was „Accanto“ heißt
 - **Live-Standort:** Die Karte zeichnet den Weg, den ihr genommen habt, solange ihr teilt. Gespeichert wird er nicht
+- **Verlauf nach Monaten:** Im Menü eines Chats steht, in welchem Monat ihr wie viel geschrieben habt. Ein Tipp springt dorthin
 - **Neuigkeiten in der App:** Nach einem Update steht einmal auf der Startseite, was neu ist, danach unter „Über Accanto“
+- **Kontakt in der Nähe hinzufügen:** Der Code auf dem Bildschirm wechselt nicht mehr, wenn sich beide Handys gleichzeitig finden
 - Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
 
 ## Behoben

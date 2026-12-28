@@ -87,6 +87,20 @@ describe('Fremde und Bösartige', { concurrency: 4 }, () => {
     for (const m of many) { await m.start(); m.pair({ name: 'M' }); } await until(() => a.crowded, 'gemeldet', 8000); assert.ok(most <= 20, `${most}`); for (const n of [a, ...many]) n.stop(); air.close();
   });
 
+  test('Koppeln: Rufen sich beide gleichzeitig an, zeigt jede Seite trotzdem von Anfang an nur einen Code, beide denselben', async () => {
+    await Promise.all(Array.from({ length: 24 }, async (_, i) => {
+      const air = new Air({ every: 60_000 }), [a, b] = [rogue(air, 'a'), rogue(air, 'b')], shown = [new Set(), new Set()]; await a.start(); await b.start();
+      [a, b].forEach((n, k) => { // jede Verbindung ist in jeder Richtung anders langsam, die Reihenfolge darin bleibt
+        n.onpair = () => n.found().forEach(f => shown[k].add(f.code)); const { send } = n.radio, slow = new Map(); let turn = Promise.resolve();
+        n.radio.send = (link, data) => { if (!slow.has(link)) slow.set(link, { ms: (i * 7 + slow.size * 13 + k * 29) % 60, last: turn }); const x = slow.get(link); return x.last = x.last.catch(() => {}).then(() => pause(x.ms)).then(() => send(link, data)); };
+      });
+      a.pair({ name: 'Anna' }); b.pair({ name: 'Ben' });
+      await Promise.all([[a, b], [b, a]].map(async ([from, to], k) => { await pause(k * (i % 4) * 25); from.radio.onevent({ t: 'link', link: await from.radio.connect(to.id), id: to.id, out: true }); }));
+      await until(() => a.found().length && b.found().length, 'gefunden'); await pause(900);
+      assert.equal(shown[0].size, 1, `Anna sah ${[...shown[0]]}`); assert.deepEqual([...shown[0]], [...shown[1]]); assert.equal(a.found().length, 1); assert.equal(b.found()[0]?.code, a.found()[0].code); a.stop(); b.stop(); air.close();
+    }));
+  });
+
   test('Koppeln: Eine zweite Verbindung zum selben Gegenüber nimmt die Bestätigung nicht zurück', async () => {
     for (let i = 0; i < 10; i++) {
       const air = new Air(), a = rogue(air, 'a'), b = rogue(air, 'b'); await a.start(); await b.start(); a.pair({ name: 'Anna' }); b.pair({ name: 'Ben' }); const [x] = await until(() => a.found().length && b.found().length && a.found(), 'gefunden'); await a.confirm(x.link, { pubkey: 'a', name: 'Anna' });

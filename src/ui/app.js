@@ -37,6 +37,7 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
+import * as months from './months.js';
 import * as news from './news.js';
 import * as tags from './tags.js';
 import * as tech from './tech.js';
@@ -48,6 +49,7 @@ const local = location.hostname === 'localhost' ? { relays: [`ws://${location.ho
 const ROUTES = [
   [/^chat\/(\w+)(?:\/t\/([^/]+)|\/m\/(\w+))?$/, chat, ['id', 'tag', 'msgId']],
   [/^info\/(\w+)$/, info, ['id']],
+  [/^months\/(\w+)$/, months, ['id']],
   [/^contact\/(\w+)$/, contact, ['pubkey']],
   [/^add(?:\/([\w-]+)(?:\?.*)?)?$/, add, ['code']],
   [/^group$/, group, []],

@@ -9,6 +9,7 @@ const NEWS = [
   { id: 2, title: tk('Farben, Tags und Wegspur'), items: [
     ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Darstellung“.'), 'settings'],
     ['find', tk('Wegspur beim Live-Standort'), tk('Auf der Karte siehst du jetzt auch, welchen Weg ihr genommen habt, solange ihr teilt.')],
+    ['calendar', tk('Verlauf nach Monaten'), tk('Im Menü eines Chats siehst du, wann ihr wie viel geschrieben habt. Ein Tipp springt dorthin.')],
     ['hash', tk('Tags mit Unterthemen'), tk('#politik/china ordnet sich unter #politik ein. Die Kachel „Tags“ zeigt alle auf einen Blick.'), 'tags'],
     ['flip', tk('Kamera wechseln für alle'), tk('Im Videoanruf kann jetzt auch die angerufene Person zwischen vorderer und hinterer Kamera wechseln.')],
     ['check', tk('Weniger Akku im Hintergrund'), tk('Accanto hält weniger Verbindungen offen und schläft nach einer Nachricht schneller wieder ein.'), null, true],

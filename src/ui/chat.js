@@ -224,6 +224,7 @@ export function render(root, { id, tag, msgId }, ctx) {
         { icon: conv.group ? 'users' : 'user', label: t('Infos'), run: () => ctx.go(`info/${id}`) },
         m.isContact(id) && { icon: 'game', label: t('Zusammen spielen'), run: play },
         !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('Dafür brennt {name}', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
+        { icon: 'calendar', label: t('Verlauf nach Monaten'), run: () => ctx.go(`months/${id}`) },
         { icon: 'image', label: t('Bilder'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Dateien'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Sprachnachrichten'), run: () => ctx.go(`media/audio/${id}`) },
       ], { title: conv.name }))].filter(Boolean));

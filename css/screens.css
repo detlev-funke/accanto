@@ -184,3 +184,10 @@ a.notice { text-decoration: none; }
 .sync-state { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 14px 16px; border-radius: var(--radius); background: var(--brand-soft); font-weight: 600; } .sync-state .icon { flex: none; color: var(--brand); } .sync-state .small { font-weight: 400; }
 .sync-log { list-style: none; margin: 0; padding: 0; } .sync-log li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); } .sync-log li > .icon { flex: none; color: var(--brand); } .sync-log li.danger > .icon { color: inherit; } .sync-log time { flex: none; } .sync-log .sync-day { padding: 18px 0 6px; font-weight: 600; } .sync-log .grow { min-width: 0; overflow-wrap: anywhere; }
 .tag-list .row { padding-left: calc(16px + var(--depth, 0) * 22px); } .tag-name { font-weight: 600; } .tag-list .tag-name { color: var(--thread); }
+
+/* Verlauf nach Monaten: je mehr Nachrichten, desto kräftiger */
+.year h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .year h2 .small { font: 400 .85rem var(--body); }
+.months { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(68px, 4.6em), 1fr)); gap: 8px; }
+.month { display: block; box-sizing: border-box; width: 100%; padding: 9px 4px 8px; border: 1px solid var(--line); border-radius: 14px; text-align: center; font-size: .85rem; line-height: 1.35; color: var(--muted); }
+.month b { display: block; font-size: 1.05rem; font-weight: 400; } button.month { color: var(--ink); border-color: transparent; background: color-mix(in srgb, var(--brand) calc(10% + var(--much) * 40%), var(--surface)); } button.month b { font-weight: 700; }
+@media (hover: hover) { button.month:hover { border-color: var(--brand); } }

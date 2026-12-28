@@ -18,7 +18,7 @@ const ROTATE = 15 * 60_000, HANDSHAKE = 15_000, ESCALATE = 8000, STRANGER = 2000
 const MAX_DIALS = 2, ALL_DIALS = 4, SILENT = 3000, DIALS_PER_MINUTE = 20, CALLS_PER_MINUTE = 60, MAX_IDS = 300, EXTRA = 3000, STEADY = 60_000, MAX_REVEALS = 20;
 const QUICK = 1000, FAREWELL = 200, SOON = 20_000; // nach einem Abschied und am Feuer springt die andere Seite früher ein
 const NAPPING = 3000, RECENT = 60_000, AROUND = 30_000; // Schläft die andere Seite, wählt sie nicht: nicht zu lange auf sie warten; so lange gilt eine Verbindung nach dem letzten Austausch als benutzt; so lange nach dem letzten Signal ist jemand noch da
-const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000;
+const RHYTHM = 30_000, HELD = 25_000, DU = 2500, TWINS = 3000, VERDICT = 2500;
 /** Pause vor dem n-ten neuen Versuch: zweimal schnell, dann immer länger. Ganz ohne Pause ist Bluetooth noch mit dem Trennen beschäftigt. */
 const pauseBefore = (n, slow = 500) => n <= 1 ? 250 : n === 2 ? 750 : slow * 2 ** (n - 1);
 const label = utf8ToBytes('accanto/funk1');
@@ -346,8 +346,8 @@ export class Near {
     this.#send(l, { t: 'pair', id: this.id, name, p: getPublicKey(sk), s: bytesToHex(schnorr.sign(l.session.proof(l.out), sk)), c: bytesToHex(digest(l.nonce)) });
   }
   /** [{ link, name, code, mine: Ich habe bestätigt, theirs: die andere Seite }] */
-  found() { return [...this.#links.values()].filter(l => l.pair?.code).map(l => ({ link: l.link, name: l.pair.name, code: l.pair.code, mine: !!l.pair.mine, theirs: !!l.pair.theirs })); }
-  async confirm(link, card) { const l = this.#links.get(link); if (!l?.pair?.code || l.pair.mine) return; l.pair.mine = true; this.onpair(); const sent = this.#send(l, { t: 'ok', ...card }); this.#agreed(l); await sent; }
+  found() { return [...this.#links.values()].filter(l => l.pair?.shown).map(l => ({ link: l.link, name: l.pair.name, code: l.pair.code, mine: !!l.pair.mine, theirs: !!l.pair.theirs })); }
+  async confirm(link, card) { const l = this.#links.get(link); if (!l?.pair?.shown || l.pair.mine) return; l.pair.mine = true; this.onpair(); const sent = this.#send(l, { t: 'ok', ...card }); this.#agreed(l); await sent; }
   #atFire(l, head, body) {
     if (!this.fire || l.still) return;
     if (!this.#pairing) l.fire = true;
@@ -371,12 +371,27 @@ export class Near {
     if (head.t === 'code' && !l.pair.code) {
       if (!hex(head.n, 32) || bytesToHex(digest(hexToBytes(head.n))) !== l.pair.c) throw new Error('Code');
       l.pair.code = l.session.code(l.nonce, hexToBytes(head.n));
-      this.#single(l, x => x.pair?.code && x.pair.p === l.pair.p);
-      return this.onpair();
+      return this.#settle(l);
     }
     if (!l.pair.code) return;
-    if (head.t === 'ok' && !l.pair.theirs) { l.pair.theirs = head; this.onpair(); return this.#agreed(l); }
+    if (head.t === 'gilt') return l.pair.shown ? undefined : this.#show(l);
+    if (head.t === 'ok' && !l.pair.theirs) { if (!l.pair.shown) this.#show(l); l.pair.theirs = head; this.onpair(); return this.#agreed(l); }
     if (l.pair.mine && l.pair.theirs) this.onmessage(null, head, body, l.link);
+  }
+  /**
+   * Haben sich beide gleichzeitig angewählt, gäbe es zwei Codes, und jede Seite sähe vielleicht zuerst einen anderen. Deshalb entscheidet nur eine, die mit dem kleineren Schlüssel,
+   * und sagt es mit „gilt“. Vorher zeigt die andere nichts. Kommt kein Bescheid, etwa von einer älteren Fassung, zeigt sie ihren Code trotzdem.
+   */
+  #settle(l) {
+    const held = () => [...this.#links.values()].find(x => x !== l && x.pair?.shown && x.pair.p === l.pair.p);
+    if (getPublicKey(this.#pairing.sk) > l.pair.p) return void this.#later(() => { if (this.#links.get(l.link) === l && l.pair && !l.pair.shown && !held()) this.#show(l); }, VERDICT);
+    const old = held();
+    if (old && (old.pair.mine || old.pair.theirs || l.at - old.at <= TWINS)) { l.double = true; return this.#close(l); } // viel später heißt: Die erste ist drüben schon tot
+    this.#send(l, { t: 'gilt' }); this.#show(l);
+  }
+  #show(l) {
+    for (const x of [...this.#links.values()]) if (x !== l && x.pair?.p === l.pair.p) { x.double = true; this.#close(x); }
+    l.pair.shown = true; this.onpair();
   }
   #agreed(l) { if (l.pair?.mine && l.pair.theirs && !l.pair.done && this.#links.has(l.link)) { l.pair.done = true; this.onagreed(l.link, l.pair.theirs, l.out); } }
   /** Aus Fremden sind Kontakte geworden: Beide zeigen auf derselben Verbindung, dass sie den neuen gemeinsamen Schlüssel haben. Antwortet niemand, neu verbinden. */
