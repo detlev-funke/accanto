@@ -18,9 +18,10 @@ for run in 1 2; do # beim zweiten Mal muss die IndexedDB noch da sein
   n=0; rm -f "$data/Documents/probe.json"
   xcrun simctl launch --terminate-running-process --console-pty "$phone" "$id" --probe > "$out/lauf$run.txt" 2>&1 &
   until [ -s "$data/Documents/probe.json" ]; do
-    n=$((n + 1)); [ "$n" -lt 90 ] || { echo "Die App meldet sich nicht." >&2; xcrun simctl io "$phone" screenshot "$out/fehler.png"; cat "$out/lauf$run.txt" >&2; exit 1; }
+    n=$((n + 1)); [ "$n" -lt 300 ] || { echo "Die App meldet sich nicht." >&2; xcrun simctl io "$phone" screenshot "$out/fehler.png"; cat "$out/lauf$run.txt" >&2; [ ! -s "$data/Documents/probe.json" ] || { echo "Die Antwort kam erst jetzt:" >&2; cat "$data/Documents/probe.json" >&2; }; exit 1; } # die Rechner bei GitHub sind manchmal sehr langsam
     sleep 1
   done
+  echo "Lauf $run: Antwort nach $n Runden"
   cp "$data/Documents/probe.json" "$out/probe$run.json"
   xcrun simctl io "$phone" screenshot "$out/bild$run.png"
   xcrun simctl terminate "$phone" "$id"
