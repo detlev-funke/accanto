@@ -9,8 +9,8 @@ cache=${XDG_CACHE_HOME:-$HOME/.cache}/accanto; mkdir -p "$cache"
 out=${ACCANTO_OUT:-$cache/accanto.apk}
 : "${ANDROID_HOME:?Bitte ANDROID_HOME auf das Android-SDK setzen}"
 newest() { ls -d "$1"* 2>/dev/null | sort -V | tail -1; }
-tools=$(newest "$ANDROID_HOME/build-tools/"); platform=$ANDROID_HOME/platforms/android-35/android.jar
-[ -x "$tools/aapt2" ] && [ -f "$platform" ] || { echo "Im SDK fehlen build-tools oder platforms/android-35." >&2; exit 1; }
+tools=$(newest "$ANDROID_HOME/build-tools/35."); platform=$ANDROID_HOME/platforms/android-35/android.jar
+[ -x "$tools/aapt2" ] && [ -f "$platform" ] || { echo "Im SDK fehlen build-tools 35 oder platforms/android-35." >&2; exit 1; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/assets/web" "$work/gen" "$work/classes" "$work/dex"
 
