@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Aus dev/symbole.mjs -->
 <resources>
+  <color name="symbol_nacht">#1f2f5c</color>
   <color name="symbol_petrol">#0f5c66</color>
   <color name="symbol_wald">#2f5d3a</color>
-  <color name="symbol_nacht">#1f2f5c</color>
   <color name="symbol_terrakotta">#b4492d</color>
-  <color name="symbol_rose">#f2b8c6</color>
   <color name="symbol_schwarz">#17141a</color>
+  <color name="symbol_pink">#ff2f87</color>
+  <color name="symbol_orange">#ff6a13</color>
+  <color name="symbol_gelb">#ffd21c</color>
+  <color name="symbol_tuerkis">#00b5ad</color>
+  <color name="symbol_rose">#f2b8c6</color>
   <color name="symbol_hell">#fdf4ea</color>
 </resources>

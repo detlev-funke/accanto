@@ -7,6 +7,7 @@ const FILES = [
   './', 'manifest.webmanifest',
   'css/base.css', 'css/call.css', 'css/chat.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/intro.css', 'css/map.css', 'css/screens.css', 'css/styles.css', 'css/symbol.css', 'css/tech.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
+  'icons/gelb/icon.svg', 'icons/gelb/manifest.webmanifest', 'icons/orange/icon.svg', 'icons/orange/manifest.webmanifest', 'icons/pink/icon.svg', 'icons/pink/manifest.webmanifest', 'icons/tuerkis/icon.svg', 'icons/tuerkis/manifest.webmanifest',
   'icons/hell/icon.svg', 'icons/hell/manifest.webmanifest', 'icons/nacht/icon.svg', 'icons/nacht/manifest.webmanifest', 'icons/petrol/icon.svg', 'icons/petrol/manifest.webmanifest', 'icons/rose/icon.svg', 'icons/rose/manifest.webmanifest', 'icons/schwarz/icon.svg', 'icons/schwarz/manifest.webmanifest', 'icons/terrakotta/icon.svg', 'icons/terrakotta/manifest.webmanifest', 'icons/wald/icon.svg', 'icons/wald/manifest.webmanifest',
   'fonts/bricolage-700-ext.woff2', 'fonts/bricolage-700.woff2', 'fonts/herzlich-ext.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde-ext.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung-ext.woff2', 'fonts/schwung-kyrillisch.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',

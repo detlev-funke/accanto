@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Farbe des Symbols auf dem Startbildschirm. Android kennt nur feste Bilder: Je Farbe steht ein Eintrag im Manifest, genau einer ist eingeschaltet. */
 final class Symbol {
-  static final List<String> ALL = List.of("pflaume", "petrol", "wald", "nacht", "terrakotta", "rose", "schwarz", "hell");
+  static final List<String> ALL = List.of("pflaume", "nacht", "petrol", "wald", "terrakotta", "schwarz", "pink", "orange", "gelb", "tuerkis", "rose", "hell");
 
   /** Erst einschalten, dann ausschalten: So steht zu jeder Zeit mindestens eins auf dem Startbildschirm. */
   static void set(Context c, String id) {

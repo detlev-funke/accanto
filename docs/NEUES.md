@@ -7,7 +7,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Tags mit Unterthemen:** `#politik/china` ordnet sich unter `#politik` ein. Oben im Chat klappen die Unterthemen auf, und `#politik` zeigt alles zusammen
 - **Alle Tags auf einen Blick:** Die neue Kachel „Tags“ zeigt sie aus allen Chats von A bis Z
 - **Startseite:** Interessen, „Für mich“, Spiele und Tags sind jetzt große Kacheln, darunter Bilder, Links, Dateien und Audio. „Dafür brennen wir“ heißt jetzt „Interessen“
-- Neues Symbol: zwei Menschen Schulter an Schulter, in acht Farbkombinationen zum Aussuchen. Beim ersten Update kann es einmal vom Startbildschirm verschwinden, dann legst du es aus der App-Übersicht neu ab
+- Neues Symbol: zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen zum Aussuchen. Beim ersten Update kann es einmal vom Startbildschirm verschwinden, dann legst du es aus der App-Übersicht neu ab
 - Die Einführung beginnt mit einem Willkommen und erklärt, was „Accanto“ heißt
 - Laufende Partien stehen wieder über den Chats. Ein Tipp führt direkt zum Spiel
 

@@ -1,16 +1,20 @@
 /* Farben des Symbols, aus dev/symbole.mjs. Die Wahl steht als data-symbol an der Wurzel (src/ui/symbol.js). */
 :root, [data-symbol=pflaume] { --symbol: #7a2e63; --symbol-a: #fff7f0; --symbol-b: #f3bd58; --logo-a: light-dark(#7a2e63, #dc92c4); --logo-b: light-dark(#f3bd58, #f3bd58); }
+[data-symbol=nacht] { --symbol: #1f2f5c; --symbol-a: #f5f7ff; --symbol-b: #8fcdf5; --logo-a: light-dark(#1f2f5c, #9db2f0); --logo-b: light-dark(#5fb0e3, #bfe3fb); }
 [data-symbol=petrol] { --symbol: #0f5c66; --symbol-a: #f2fbfa; --symbol-b: #ffb08f; --logo-a: light-dark(#0f5c66, #6cc5cf); --logo-b: light-dark(#f79a75, #ffb08f); }
 [data-symbol=wald] { --symbol: #2f5d3a; --symbol-a: #fbf9ec; --symbol-b: #cfdc6c; --logo-a: light-dark(#2f5d3a, #83c295); --logo-b: light-dark(#a9b93a, #cfdc6c); }
-[data-symbol=nacht] { --symbol: #1f2f5c; --symbol-a: #f5f7ff; --symbol-b: #8fcdf5; --logo-a: light-dark(#1f2f5c, #9db2f0); --logo-b: light-dark(#5fb0e3, #bfe3fb); }
 [data-symbol=terrakotta] { --symbol: #b4492d; --symbol-a: #fff5ec; --symbol-b: #fbd27c; --logo-a: light-dark(#b4492d, #f09a7f); --logo-b: light-dark(#efb23f, #fbd27c); }
-[data-symbol=rose] { --symbol: #f2b8c6; --symbol-a: #8c2f55; --symbol-b: #fff8f6; --logo-a: light-dark(#b9456f, #f2b8c6); --logo-b: light-dark(#f0a3b6, #fff0f3); }
 [data-symbol=schwarz] { --symbol: #17141a; --symbol-a: #ffffff; --symbol-b: #a29da8; --logo-a: light-dark(#221a26, #ffffff); --logo-b: light-dark(#8d8794, #a29da8); }
+[data-symbol=pink] { --symbol: #ff2f87; --symbol-a: #ffffff; --symbol-b: #ffe34d; --logo-a: light-dark(#e0186f, #ff74ae); --logo-b: light-dark(#f2b500, #ffe34d); }
+[data-symbol=orange] { --symbol: #ff6a13; --symbol-a: #fffaf2; --symbol-b: #64124a; --logo-a: light-dark(#e65400, #ff9450); --logo-b: light-dark(#64124a, #f0b3da); }
+[data-symbol=gelb] { --symbol: #ffd21c; --symbol-a: #2338ae; --symbol-b: #f02d78; --logo-a: light-dark(#2338ae, #a3b0ff); --logo-b: light-dark(#f02d78, #ff86b4); }
+[data-symbol=tuerkis] { --symbol: #00b5ad; --symbol-a: #ffffff; --symbol-b: #ffe75e; --logo-a: light-dark(#00918b, #45d9d1); --logo-b: light-dark(#eebc00, #ffe75e); }
+[data-symbol=rose] { --symbol: #f2b8c6; --symbol-a: #8c2f55; --symbol-b: #fff8f6; --logo-a: light-dark(#b9456f, #f2b8c6); --logo-b: light-dark(#f0a3b6, #fff0f3); }
 [data-symbol=hell] { --symbol: #fdf4ea; --symbol-a: #7a2e63; --symbol-b: #e9a93a; --logo-a: light-dark(#7a2e63, #dc92c4); --logo-b: light-dark(#e9a93a, #f3bd58); }
 
 .logo path { fill: var(--logo-a); } .logo path + path { fill: var(--logo-b); }
-.symbol-pick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; width: 100%; max-width: 380px; margin: 0 auto; }
-.symbol-pick button { display: grid; place-items: center; width: 100%; height: 48px; border-radius: 12px; }
+.symbol-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; width: 100%; max-width: 330px; margin: 0 auto; }
+.symbol-pick button { display: grid; place-items: center; width: 100%; height: 46px; border-radius: 12px; }
 .symbol-pick svg { width: min(36px, 100% - 6px); height: auto; aspect-ratio: 1; border-radius: 25%; background: var(--symbol); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); transition: transform .15s; }
 .symbol-pick path { fill: var(--symbol-a); } .symbol-pick path + path { fill: var(--symbol-b); }
 .symbol-pick [aria-pressed=true] svg { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ink); transform: scale(.88); }
