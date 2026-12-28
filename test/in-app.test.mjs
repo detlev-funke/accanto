@@ -13,11 +13,10 @@ function parse(uri) {
 test('Link kommt unverändert an, auch mit Sonderzeichen im Namen', () => {
   for (const name of ['Ben', 'O\'Neil & Söhne #1; (neu)', '100 % ;end']) {
     const link = `https://detlev-funke.github.io/accanto/#/add/AeWk2b-_x?n=${encodeURIComponent(name)}`, x = parse(new URL(appLink(link)).href);
-    assert.equal(new URL(x.url).href, new URL(link).href); assert.equal(x.package, 'org.accanto.app'); assert.match(x['S.browser_fallback_url'], /^https:\/\/github\.com\/detlev-funke\/accanto\/releases/);
+    assert.equal(new URL(x.url).href, new URL(link).href); assert.equal(x.package, 'org.accanto.app'); const back = new URL(x['S.browser_fallback_url']); assert.equal(back.search, '?app=fehlt'); back.search = ''; assert.equal(back.href, new URL(link).href); // ohne App: zurück, mit Einladung
   }
 });
-test('Ausweis der Seite passt zu App und Manifest', () => {
-  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), [{ target }] = JSON.parse(read('android/links/.well-known/assetlinks.json')), manifest = read('android/AndroidManifest.xml');
-  assert.ok(manifest.includes(`package="${target.package_name}"`)); assert.match(target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
-  assert.match(manifest, /autoVerify="true">\s*<action android:name="android.intent.action.VIEW"/);
+test('Manifest nimmt die Links an, auf die der Dialog zeigt', () => {
+  const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
+  assert.match(manifest, /package="org\.accanto\.app"/); assert.match(manifest, /android:scheme="https" android:host="detlev-funke\.github\.io" android:pathPrefix="\/accanto\/"/);
 });

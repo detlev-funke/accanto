@@ -130,9 +130,6 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`
 
 ## Links
-Damit Android Einladungslinks (`https://detlev-funke.github.io/accanto/#/add/…`) direkt in der App öffnet, muss unter
-`https://detlev-funke.github.io/.well-known/assetlinks.json` stehen, dass die App zur Seite gehört. Diese Adresse kann das
-Repository `accanto` nicht bedienen, dafür braucht es ein eigenes, öffentliches mit dem Namen `detlev-funke.github.io`. Hinein kommt der Inhalt von
-`android/links/` und eine leere Datei `.nojekyll`, sonst lässt GitHub Pages Ordner mit einem Punkt am Anfang weg. Der Fingerabdruck
-ist der des Signaturzertifikats; Testfassungen sind anders signiert und bekommen die Links nicht von selbst.
-Android prüft das beim Installieren und bei Updates. Bis dahin führt im Browser der Knopf „In der Accanto-App öffnen“ hinüber (`src/ui/in-app.js`).
+Einladungslinks (`https://detlev-funke.github.io/accanto/#/add/…`) öffnet Android ab Version 12 im Browser, solange sie niemand unter „Standardmäßig öffnen“ für Accanto freigibt.
+Selbst bestätigen könnte die App die Adresse nur über eine Datei an der Wurzel von `detlev-funke.github.io`; das ist mit Absicht nicht so, dort laufen auch andere Projekte.
+Stattdessen fragt die Webversion, womit es weitergehen soll, und hilft beim Installieren (`src/ui/in-app.js`).

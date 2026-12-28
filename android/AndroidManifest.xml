@@ -60,8 +60,7 @@
     <!-- uiMode fehlt absichtlich: Beim Umschalten auf Dunkel entsteht das Fenster neu, die WebView bleibt -->
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|locale|layoutDirection|fontScale">
-      <!-- Einladungslinks. autoVerify: Android sieht nach, ob die Seite zur App gehört, siehe android/README.md „Links“ -->
-      <intent-filter android:autoVerify="true">
+      <intent-filter>
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />

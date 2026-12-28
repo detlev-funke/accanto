@@ -4,6 +4,7 @@ import { openBackup } from './backup.js';
 import { devicesSection } from './devices.js';
 import { confirmSheet, copyText, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { myFace } from './faces.js';
+import { appFits, chooseApp } from './in-app.js';
 import { t } from './lang.js';
 import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
@@ -134,7 +135,8 @@ export function render(root, _params, ctx) {
   function drawInstall() {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const say = text => h('p', { class: 'muted small' }, text);
-    boxes.install.replaceChildren(...(matchMedia('(display-mode: standalone)').matches || navigator.standalone ? [h('p', { class: 'state-ok' }, icon('check'), t('Accanto ist auf diesem Gerät installiert.'))]
+    const app = appFits(platform) ? [say(t('Die Android-App meldet neue Nachrichten im Hintergrund und kann Bluetooth-Chat.')), h('button', { class: 'btn wide', onclick: () => chooseApp(ctx) }, icon('download'), t('Android-App'))] : [];
+    boxes.install.replaceChildren(...app, ...(matchMedia('(display-mode: standalone)').matches || navigator.standalone ? [h('p', { class: 'state-ok' }, icon('check'), t('Accanto ist auf diesem Gerät installiert.'))]
       : installPrompt ? [say(t('Dann startet Accanto vom Startbildschirm wie jede andere App.')), h('button', { class: 'btn wide', onclick: guard(async () => { await installPrompt.prompt(); installPrompt = null; drawInstall(); }) }, icon('download'), t('Zum Startbildschirm hinzufügen'))]
         : ios ? [say(t('Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Das lohnt sich: Safari löscht die Daten von Webseiten, die du länger nicht besuchst. Melde dich in der installierten App mit deinem geheimen Schlüssel an.'))]
           : [say(t('Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.'))]));

@@ -279,6 +279,9 @@ Entwicklung: `npm run dev` (App, Test-Relay und Test-Datei-Server auf http://loc
 nächsten Öffnen. Liegt die letzte Prüfung über sechs Stunden zurück, wartet das Öffnen bis zu fünf Sekunden auf die neue: Wer nach langer
 Pause über einen Einladungslink kommt, bekäme sonst eine Fassung, die ihn nicht versteht. Neue Dateien müssen dort in `FILES` stehen (ein Test prüft das).
 
+Auf Android fragt die Webversion beim ersten Besuch und bei Einladungen „Öffnen mit“: App, App installieren oder Browser (`src/ui/in-app.js`). Die App öffnet eine
+`intent:`-Adresse. Fehlt sie, führt der Browser mit `?app=fehlt` zurück, und der Dialog zeigt die Anleitung. „Hier im Browser“ merkt sich `localStorage`.
+
 ### Benachrichtigungen, Stummschalten, Gesprächseinstiege
 - `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.
 - Stumm ist ein Zeitpunkt (`muted`) in der Kontakt- oder Gruppenzeile und gleicht sich deshalb zwischen den eigenen Geräten ab. Nachrichten kommen an und zählen in der Liste, aber nicht im App-Symbol. Die andere Seite erfährt nichts.

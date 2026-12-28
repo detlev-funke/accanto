@@ -2,13 +2,14 @@
 import { privacySheet } from './about.js';
 import { openRestore } from './backup.js';
 import { h, icon, sheet } from './dom.js';
-import { inApp } from './in-app.js';
+import { appButton, offerApp } from './in-app.js';
 import { introPages, pager, seen, sawIt } from './intro.js';
 import { t } from './lang.js';
 import { readNews } from './news.js';
 import { guard, langName, logo, pickLang } from './parts.js';
 
-export function render(root, _params, { m, platform }) {
+export function render(root, _params, ctx) {
+  const { m, platform } = ctx;
   const invited = location.hash.startsWith('#/add/');
   const name = h('input', { class: 'input', name: 'name', required: true, maxLength: 60, autocomplete: 'nickname', placeholder: t('Wie sollen dich andere sehen?') });
   const intro = introPages(platform.native), title = h('h1', { tabIndex: -1 }, 'Accanto');
@@ -16,18 +17,18 @@ export function render(root, _params, { m, platform }) {
   const page = h('div', { class: 'welcome-page' },
     h('div', { class: 'wordmark' }, logo(), title),
     h('p', { class: 'lead' }, invited ? t('Du bist eingeladen. Sag kurz, wie du heißt. Das sieht nur, wen du als Kontakt hast.') : t('Schreib den Menschen, die dir nah sind – privat und in der Schrift, die zu dir passt.')),
-    invited && inApp(platform),
     h('form', { class: 'stack', onsubmit: guard(() => name.value.trim() && m.createAccount(name.value)) },
       h('label', { class: 'field' }, h('span', {}, t('Dein Name')), name),
       h('button', { class: 'btn primary wide' }, t('Loslegen'))),
     h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('Ich habe schon einen Accanto-Schlüssel')),
     h('button', { class: 'btn plain wide', onclick: () => openRestore({ m }) }, t('Aus Sicherung wiederherstellen')),
+    appButton(ctx),
     h('div', { class: 'welcome-more' },
       h('button', { class: 'btn plain small', onclick: () => view.go(0) }, t('Einführung')),
       h('button', { class: 'btn plain small', onclick: () => privacySheet(platform) }, t('Datenschutz')),
       h('button', { class: 'btn plain small lang-btn', onclick: pickLang }, icon('globe', t('Sprache')), langName())));
   const view = pager([...intro.pages, { el: page, bare: true, title, seen: sawIt }], { start: invited || seen() ? intro.pages.length : 0 });
-  readNews(); root.append(view.el); view.begin();
+  readNews(); root.append(view.el); view.begin(); offerApp(ctx);
   return () => { view.destroy(); intro.destroy(); };
 }
 
