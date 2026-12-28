@@ -5,7 +5,7 @@ Bluetooth, Galerie, Benachrichtigungen und Hintergrundbetrieb. Ab Android 10. Ve
 
 ## Bauen und installieren
 
-Nötig: JDK 17 oder neuer, Android-SDK mit `build-tools` und `platforms/android-35`.
+Nötig: JDK 21 oder neuer, Android-SDK mit `build-tools` 35 und `platforms/android-35`.
 
 ```sh
 ANDROID_HOME=~/Android/Sdk android/build.sh     # → ~/.cache/accanto/accanto.apk (Debug, Wegwerfschlüssel daneben)
