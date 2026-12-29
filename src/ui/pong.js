@@ -1,17 +1,17 @@
-// Pong: das Spielfeld. Regeln in games/pong.js, das Gespräch der beiden Geräte in core/match.js; hier wird gezeichnet, gesteuert und angesagt.
+// Pong: the playing field. Rules in games/pong.js, the exchange between the two devices in core/match.js; here is the drawing, controlling and announcing.
 import { BALL, PADDLE, WIDE } from '../games/pong.js';
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, points } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
-const THUMB = 64, HEAD = 30, KEY = .0013, FRESH = 600; // THUMB: Platz unter dem eigenen Schläger, damit der Daumen ihn nicht verdeckt
+const THUMB = 64, HEAD = 30, KEY = .0013, FRESH = 600; // THUMB: space below your own paddle so that the thumb does not cover it
 const still = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(hover: none) and (pointer: coarse)');
 let current = null;
-/** Läuft hier gerade eine Partie? Dann bleibt die Seite wach. */
+/** Is a game running here right now? Then the page stays awake. */
 export const onField = () => !!current?.playing;
 
 const unplayed = g => g.engine.live && !g.over && !g.moves.length;
-/** Partie, in der man sich trifft: die eben erst verabredete, sonst eine neue → id */
+/** Game to meet in: the one just arranged, otherwise a new one → id */
 export async function meet(m, conv) {
   const open = m.plays().find(g => g.conv === conv && unplayed(g) && (m.awaits(g.id) || Date.now() / 1000 - m.message(g.id).ts < FRESH));
   return open?.id ?? (await m.invitePlay(conv, 'pong')).id;
@@ -26,14 +26,14 @@ export function render(root, { id }, ctx) {
   let match = null, frame = 0, dead = false, colors = {}, wide = 0, high = 0, shown = '', lastK = -1, trail = [], flash = -1e9, last = 0;
   const keys = new Set(), name = () => m.displayName(m.game(id)?.conv).split(' ')[0];
 
-  // --- Hinein und hinaus ---
+  // --- In and out ---
   function enter() {
     if (document.hidden) return void match?.look(false);
     match = m.openMatch(id) ?? (match?.phase === 'fertig' ? match : null); current = match;
     match?.look(true); go();
   }
   const leave = () => { match?.look(false); };
-  /** Beide sollen wissen, dass es vorbei ist; danach zurück zum Chat */
+  /** Both should know that it is over; then back to the chat */
   const stop = move => guard(async () => {
     const g = m.game(id);
     if (move) await m.playMove(id, move); else match?.quit();
@@ -48,7 +48,7 @@ export function render(root, { id }, ctx) {
         !m.game(id)?.over && (match?.playing ? { icon: 'close', label: t('Resign'), danger: true, run: resign } : { icon: 'close', label: t('Withdraw invitation'), danger: true, run: stop('absage') })], { title }))));
   }
 
-  // --- Text über dem Feld ---
+  // --- Text above the field ---
   function layer() {
     const g = m.game(id), v = match?.view();
     if (!g) return ['weg', () => [h('p', {}, t('This game isn’t here anymore.'))]];
@@ -80,13 +80,13 @@ export function render(root, { id }, ctx) {
     if (score.dataset.sum !== sum) { score.dataset.sum = sum; score.replaceChildren(...sum ? [h('span', { class: 'ellipsis' }, t('You')), h('b', { class: 'mine' }, v.score[0]), h('i', {}), h('b', { class: 'theirs' }, v.score[1]), h('span', { class: 'ellipsis' }, name())] : []); }
     if (sig === shown) return;
     const before = shown.split(' ')[0]; shown = sig;
-    if (kind === 'pause' && before === 'pause') { over.querySelector('p')?.replaceWith(build()[1]); return; } // nur die Sekunden
+    if (kind === 'pause' && before === 'pause') { over.querySelector('p')?.replaceWith(build()[1]); return; } // only the seconds
     over.className = `pong-over ${kind}`; over.replaceChildren(...build().filter(Boolean));
     if (kind !== before) { head(); if (kind === 'pause') tell(t('Paused')); else if (['fertig', 'offen', 'warten', 'woanders', 'zu', 'weg'].includes(kind)) tell([...over.querySelectorAll('h2, p')].map(x => x.textContent).join(' ')); }
     if (kind === 'fertig') over.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  // --- Zeichnen ---
+  // --- Drawing ---
   function tune() { colors = Object.fromEntries(inks.map(el => [el.className.slice(4), getComputedStyle(el).color])); }
   function fit() {
     const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
@@ -123,14 +123,14 @@ export function render(root, { id }, ctx) {
   }
   function go() { if (!frame && !dead && !document.hidden) frame = requestAnimationFrame(loop); }
 
-  // --- Steuern ---
+  // --- Controls ---
   const point = e => { if (!e.isPrimary || e.target.closest?.('button')) return; const r = stage.getBoundingClientRect(); match?.aim((e.clientX - r.left) / r.width); go(); };
   stage.addEventListener('pointerdown', point); stage.addEventListener('pointermove', point);
   const key = e => { const side = { ArrowLeft: 'left', ArrowRight: 'right', a: 'left', d: 'right' }[e.key]; if (!side || document.querySelector('dialog[open]') || e.target.matches?.('input, textarea')) return; e.preventDefault(); e.type === 'keydown' ? keys.add(side) : keys.delete(side); go(); };
   const loose = () => keys.clear();
   document.addEventListener('keydown', key); document.addEventListener('keyup', key); window.addEventListener('blur', loose);
 
-  // --- Ereignisse ---
+  // --- Events ---
   function onChange({ detail: { type, id: of, what, message } }) {
     if (type === 'match' && of === id) {
       const v = match?.view(), mineLast = match && match.rally.k !== lastK && match.rally.k % 2 === match.seat; lastK = match?.rally.k ?? -1;

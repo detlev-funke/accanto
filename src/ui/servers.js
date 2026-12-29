@@ -1,4 +1,4 @@
-// Einstellungen, „Server“: wie lange sie etwas aufheben, Relays, Datei-Server, STUN und TURN.
+// Settings, “Servers”: how long they keep things, relays, file servers, STUN and TURN.
 import { KEEPS } from '../core/messenger.js';
 import { h, iconBtn, toast } from './dom.js';
 import { t } from './lang.js';
@@ -23,7 +23,7 @@ export function serversPage(ctx) {
     boxes.relays.replaceChildren(h('div', { class: 'rows' }, m.relays().map(r => server('relays', r.url, h('span', { class: `dot ${r.connected ? 'on' : ''}`, role: 'img', 'aria-label': r.connected ? t('Connected') : t('Not connected'), title: r.connected ? t('Connected') : t('Not connected') })))));
     boxes.blossom.replaceChildren(h('div', { class: 'rows' }, m.settings.blossom.map(url => server('blossom', url))));
   }
-  /** Felder für STUN und TURN; ein leeres Feld schaltet den Server aus. */
+  /** Fields for STUN and TURN; an empty field turns the server off. */
   function drawCalls() {
     const { stun, turn } = m.settings, bare = url => (url ?? '').replace(/^(stun|turn):/, '');
     const field = (label, value, placeholder, props = {}) => { const input = h('input', { class: 'input', value, placeholder, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', ...props }); return [input, h('label', { class: 'field' }, h('span', {}, label), input)]; };
@@ -43,7 +43,7 @@ export function serversPage(ctx) {
   ] };
 }
 
-/** Wie lange Server Nachrichten aufheben sollen */
+/** How long servers should keep messages */
 function keepSection({ m }) {
   const chips = KEEPS.map(days => h('button', { class: 'chip', onclick: guard(() => m.setSettings({ keep: days })) }, keepName(days))), title = t('Kept on the servers'), hint = h('p', { class: 'muted small' });
   const draw = () => {

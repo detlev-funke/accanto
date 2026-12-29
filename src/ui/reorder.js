@@ -1,6 +1,6 @@
-// Zeilen einer Liste am Griff (.grip) verschieben, mit Finger, Maus oder Pfeiltasten.
+// Move rows of a list by their handle (.grip), with finger, mouse or arrow keys.
 
-/** moved(von, nach) läuft einmal am Ende. busy() sagt, ob gerade jemand zieht: So lange die Liste nicht neu zeichnen. */
+/** moved(from, to) runs once at the end. busy() says whether someone is dragging: do not redraw the list during that time. */
 export function sortable(list, moved) {
   let run = null;
   list.addEventListener('pointerdown', e => {
@@ -15,7 +15,7 @@ export function sortable(list, moved) {
       run.to = rows.reduce((n, _, i) => i < from && at < mids[i] ? Math.min(n, i) : i > from && at > mids[i] ? Math.max(n, i) : n, from);
       rows.forEach((r, i) => { r.style.transform = i === from ? `translateY(${by}px)` : i > from && i <= run.to ? `translateY(${-high}px)` : i < from && i >= run.to ? `translateY(${high}px)` : ''; });
     };
-    // Am Rand rollt die Seite mit
+    // At the edge the page scrolls along
     const roll = () => {
       if (!run) return;
       const box = scroll?.getBoundingClientRect(), step = !box ? 0 : run.last < box.top + 60 ? -7 : run.last > box.bottom - 60 ? 7 : 0;

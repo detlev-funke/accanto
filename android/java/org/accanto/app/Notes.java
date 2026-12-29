@@ -11,7 +11,7 @@ import android.os.Build;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
-/** Benachrichtigungen. */
+/** Notifications. */
 final class Notes {
   static final String PATH = "org.accanto.path";
   private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe", SILENT = "lautlos";
@@ -33,9 +33,9 @@ final class Notes {
     NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Silent messages"), NotificationManager.IMPORTANCE_LOW);
     m.createNotificationChannel(s); m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
   }
-  /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
+  /** If the channels already exist, Android only changes their name. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
-  /** Weggewischt heißt weggewischt: Dann kommt sie erst wieder, wenn der Dienst neu startet. */
+  /** Swiped away means swiped away: it then only returns when the service restarts. */
   static void refresh(Context c) {
     NotificationManager m = manager(c);
     for (StatusBarNotification n : m.getActiveNotifications()) if (n.getId() == SERVICE) { m.notify(SERVICE, background(c)); return; }
@@ -48,7 +48,7 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  /** still: Steht die Meldung schon da, ändert sich nur ihr Text, ohne Ton. silent: Wer sie schickt, möchte nicht stören. */
+  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. */
   static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
@@ -56,7 +56,7 @@ final class Notes {
         .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }
-  /** Klingelt mit dem Rufton des Handys, bis jemand {@link #clear} ruft, höchstens so lange, wie eine Einladung gilt. */
+  /** Rings with the phone's ringtone until someone calls {@link #clear}, at most for as long as an invite is valid. */
   static boolean ring(Context c, String tag, String title, String text, String path) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
@@ -65,10 +65,10 @@ final class Notes {
     m.notify(tag, MESSAGE, n);
     return true;
   }
-  /** Ohne tag: alle Nachrichten; die Dauer-Benachrichtigung des Dienstes bleibt. */
+  /** Without tag: all messages; the service's ongoing notification stays. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }
 
-  /** Ab Android 13 lässt sie sich wegwischen, der Dienst läuft weiter. Davor hält Android sie fest, dort führt ein Knopf zum Abschalten dieser Anzeige. */
+  /** From Android 13 it can be swiped away, the service keeps running. Before that Android pins it, there a button leads to switching this notification off. */
   static Notification background(Context c) {
     manager(c);
     if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Call in progress")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();

@@ -1,4 +1,4 @@
-/* Grundfarben, Typografie und gemeinsame Bausteine. Hell/Dunkel folgt dem System oder der Wahl in den Einstellungen (src/ui/look.js). */
+/* Base colours, typography and shared building blocks. Light/dark follows the system or the choice in the settings (src/ui/look.js). */
 @font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Bricolage'; src: url('../fonts/bricolage-700-ext.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 
@@ -16,7 +16,7 @@
   --own: light-dark(#ecdaea, #4b2841);
   --own-ink: light-dark(#2b1526, #fbeff8);
   --other: light-dark(#ffffff, #2a212e);
-  --thread: light-dark(#8a5200, #f3bd58);      /* Hashtags und Threads */
+  --thread: light-dark(#8a5200, #f3bd58);      /* Hashtags and threads */
   --thread-soft: light-dark(#fdeccd, #3f2e12);
   --link: light-dark(#0b5cad, #8fc3ff);
   --danger: light-dark(#b3261e, #ff9d94);
@@ -31,7 +31,7 @@
 :root[data-look=light] { color-scheme: light; } :root[data-look=dark] { color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-:root:is(:lang(be), :lang(bg), :lang(el), :lang(mk), :lang(ru), :lang(uk)) { --display: var(--body); } /* Bricolage kennt nur lateinische Buchstaben */
+:root:is(:lang(be), :lang(bg), :lang(el), :lang(mk), :lang(ru), :lang(uk)) { --display: var(--body); } /* Bricolage only has Latin letters */
 body { font: 16px/1.4 var(--body); color: var(--ink); background: var(--bg); }
 h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; letter-spacing: -.01em; }
 h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; } h3 { font-size: 1rem; }
@@ -47,7 +47,7 @@ a { color: var(--link); }
 .scroll { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Schaltflächen */
+/* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 14px; font-weight: 600; background: var(--brand-soft); color: var(--brand); }
 .btn.primary { background: var(--brand); color: var(--on-brand); }
 .btn.danger { background: transparent; color: var(--danger); }
@@ -59,12 +59,12 @@ a { color: var(--link); }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 @media (hover: hover) { .icon-btn:hover, .row:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); } .btn:hover:not(:disabled) { filter: brightness(1.06); } }
 
-/* Felder */
+/* Fields */
 .field { display: grid; gap: 6px; } .field > span { font-size: .85rem; color: var(--muted); }
 .input { width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
 .input:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
 
-/* Listen und Leisten */
+/* Lists and bars */
 .bar { display: flex; align-items: center; gap: 4px; min-height: calc(60px + var(--safe-t)); padding: var(--safe-t) 8px 0; flex: none; }
 .bar .title { flex: 1; min-width: 0; padding: 0 8px; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; text-align: left; min-height: 56px; color: inherit; text-decoration: none; }
@@ -79,7 +79,7 @@ a { color: var(--link); }
 .empty { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 48px 28px; color: var(--muted); }
 mark { background: var(--thread-soft); color: var(--thread); border-radius: 3px; }
 
-/* Blatt von unten (Dialoge, Menüs) */
+/* Sheet from the bottom (dialogs, menus) */
 dialog.sheet { width: min(100vw, 480px); max-width: none; max-height: 88dvh; margin: auto auto 0; padding: 20px 20px calc(20px + var(--safe-b)); border: 0; border-radius: 24px 24px 0 0; background: var(--raised); color: var(--ink); box-shadow: var(--shadow); overflow-y: auto; }
 dialog.sheet::backdrop { background: rgb(20 8 24 / .45); }
 dialog.sheet[open] { animation: rise .2s ease-out; }
@@ -93,7 +93,7 @@ dialog.sheet .stack { display: grid; gap: 14px; }
 .toast { background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); max-width: 440px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Grundgerüst: Handy eine Spalte, ab 760px zwei */
+/* Basic layout: one column on a phone, two from 760px */
 #app { display: flex; height: 100dvh; }
 #list, #main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 #list { flex: 1; background: var(--bg); } #main { flex: 1; background: var(--bg); }
@@ -103,6 +103,6 @@ dialog.sheet .stack { display: grid; gap: 14px; }
   #app #list { flex: 0 0 360px; border-right: 1px solid var(--line); }
 }
 
-/* Android hält die Seite im Hintergrund für sichtbar (src/platform/native.js): nichts bewegen, solange niemand hinsieht */
+/* Android considers the page visible while in the background (src/platform/native.js): move nothing as long as nobody is looking */
 .unseen *, .unseen *::before, .unseen *::after { animation-play-state: paused !important; }
 .lang-select { display: flex; align-items: center; gap: 12px; width: 100%; } .lang-select > .icon { flex: none; color: var(--brand); } .lang-select .input { flex: 1; min-width: 0; min-height: 48px; }

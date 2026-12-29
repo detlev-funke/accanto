@@ -1,13 +1,13 @@
-// Gesundheitstagebuch: Ereignisse (etwa eine Migräne) und Maßnahmen (etwa ein Triptan). Nur für mich. Hier stehen Regeln und Auswertung, gespeichert und abgeglichen wird in messenger.js.
-// Zeile: { kind: 'case' | 'step', name, begin (außerhalb des Speichers at, das dort schon die Zeitstempel sind), to, level, note, of, help, created }. Gelöscht heißt name ''.
-// Maßnahmen sind eigene Zeilen mit of = Ereignis ('' ohne Bezug): So geht nichts verloren, wenn zwei Geräte zugleich etwas eintragen.
+// Health diary: events (such as a migraine) and steps taken (such as a triptan). Only for me. Rules and evaluation live here, storing and syncing happen in messenger.js.
+// Row: { kind: 'case' | 'step', name, begin (at outside the store, where at already holds the timestamps), to, level, note, of, help, created }. Deleted means name ''.
+// Steps are rows of their own with of = event ('' without one): that way nothing is lost when two devices enter something at the same time.
 import { cleanNote, dayOf } from './jots.js';
 
 export const NAME_MAX = 60, NOTE_MAX = 2000, LEVELS = 10, HELPS = ['yes', 'some', 'no'];
 const clip = (s, max) => { const text = cleanNote(s); return text.length > max ? `${text.slice(0, max - 1).toWellFormed().trimEnd()}…` : text; };
 const cleanName = s => clip(s, NAME_MAX).replace(/\s+/g, ' ');
 
-/** Nur bekannte Felder. at und to in Sekunden, to 0: läuft noch; level 0: keine Angabe; help '': noch offen */
+/** Known fields only. at and to in seconds, to 0: still ongoing; level 0: not specified; help '': still open */
 export function cleanHealth({ name, at, to, level, note, help }, old, now) {
   const out = {};
   if (name !== undefined) { out.name = cleanName(name); if (!out.name) throw new Error('Give the entry a name'); }
@@ -23,7 +23,7 @@ export function cleanHealth({ name, at, to, level, note, help }, old, now) {
   return out;
 }
 
-/** → [{ id, kind, name, at, to, level, note, steps }], neueste zuerst. Maßnahmen stehen bei ihrem Ereignis, ohne eines für sich. */
+/** → [{ id, kind, name, at, to, level, note, steps }], newest first. Steps are listed with their event, those without one on their own. */
 export function arrange(rows) {
   const all = [...rows].filter(r => r.name).map(({ id, kind, name, begin: at, to = 0, level = 0, note = '', of = '', help = '' }) => ({ id, kind, name, at, to, level, note, of, help })), cases = new Map(all.filter(r => r.kind === 'case').map(r => [r.id, { ...r, steps: [] }]));
   const single = [];
@@ -32,7 +32,7 @@ export function arrange(rows) {
   return [...cases.values(), ...single].sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
 }
 
-/** Zuletzt Benutztes zuerst; near: Name eines Ereignisses, dessen Maßnahmen voranstehen */
+/** Most recently used first; near: name of an event whose steps come first */
 export function names(list, kind, near) {
   const seen = new Map(), add = (x, plus) => { const key = x.name.toLowerCase(), e = seen.get(key); if (!e || e.ts < x.at + plus) seen.set(key, { name: x.name, ts: x.at + plus }); };
   for (const x of list) { if (x.kind === kind) add(x, 0); if (kind === 'step') for (const s of x.steps ?? []) add(s, x.name === near ? 1e11 : 0); }
@@ -40,15 +40,15 @@ export function names(list, kind, near) {
 }
 
 const DAY = 86400, noon = ts => { const d = new Date(ts * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) / 1000; };
-/** Alle Kalendertage, die ein Ereignis berührt; was genau um Mitternacht endet, zählt nicht für den neuen Tag */
+/** All calendar days an event touches; something ending exactly at midnight does not count for the new day */
 export function daysOf({ at, to }, now) {
   const last = noon(Math.max(at, (to || now) - 1)), out = [];
   for (let d = noon(at); d <= last + 3 * 3600 && out.length < 1000; d = noon(d + DAY)) out.push(dayOf(d));
   return out;
 }
 /**
- * from: Beginn des Zeitraums in Sekunden. → { days, cases: [{ name, days, n, open, hours, level }], steps: [{ name, days, n, asked, helped }], marks: Tag → { level, case, step } }
- * hours und level: Durchschnitt über das, wozu es eine Angabe gibt, sonst null. only: nur dieses Ereignis und seine Maßnahmen
+ * from: start of the period in seconds. → { days, cases: [{ name, days, n, open, hours, level }], steps: [{ name, days, n, asked, helped }], marks: day → { level, case, step } }
+ * hours and level: average over those with a value, otherwise null. only: just this event and its steps
  */
 export function review(list, { from, now, only }) {
   const first = dayOf(from), today = dayOf(now), inside = day => day >= first && day <= today, cases = new Map(), steps = new Map(), marks = new Map();
@@ -71,9 +71,9 @@ export function review(list, { from, now, only }) {
     steps: sorted(steps).map(e => ({ name: e.name, days: e.days.size, n: e.n, asked: e.asked, helped: e.helped })),
   };
 }
-/** Tabelle für Excel und Co., älteste zuerst, je Maßnahme eine Zeile unter ihrem Ereignis. head: acht Überschriften; time(ts), help(kennung): Texte */
+/** Table for Excel and the like, oldest first, one line per step below its event. head: eight headings; time(ts), help(id): texts */
 export function table(list, { head, time, help }) {
-  const cell = x => { const s = String(x ?? ''); return `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; }; // sonst hielte Excel den Text für eine Formel
+  const cell = x => { const s = String(x ?? ''); return `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; }; // otherwise Excel would take the text for a formula
   const step = (s, of) => ['', '', of, '', time(s.at), s.name, help(s.help), s.note];
   const rows = [...list].reverse().flatMap(x => x.kind === 'step' ? [step(x, '')] : [[time(x.at), x.to ? time(x.to) : '', x.name, x.level || '', '', '', '', x.note], ...x.steps.map(s => step(s, x.name))]);
   return `\uFEFF${[head, ...rows].map(r => r.map(cell).join(';')).join('\r\n')}\r\n`;

@@ -1,8 +1,8 @@
-/* Lagerfeuer und Interessen (src/ui/fire.js, src/ui/favorites.js). Am Feuer ist immer Nacht, auch im hellen Farbschema. */
+/* Campfire and interests (src/ui/fire.js, src/ui/favorites.js). At the fire it is always night, even in the light colour scheme. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fire-title { font-size: 1.5rem; text-wrap: balance; }
 
-/* Menschen in der Nähe auf dem Startbildschirm (src/ui/nearby.js), in den Farben der App */
+/* People nearby on the home screen (src/ui/nearby.js), in the colours of the app */
 .nearby { margin: 4px 16px 12px; padding: 14px 0 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .nearby-head { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; } .nearby-head .grow { flex: 1; min-width: 0; } .nearby-head .btn { min-height: 44px; padding: 0 16px; flex: none; } .nearby-head .icon-btn { color: var(--brand); }
 .nearby-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; font: inherit; text-align: left; } .nearby-title .icon { width: 20px; height: 20px; flex: none; color: var(--muted); transition: rotate .2s; } .nearby-title[aria-expanded=true] .icon { rotate: 180deg; } .nearby h2 { font-size: 1.05rem; margin: 0; }
@@ -10,7 +10,7 @@
 .nearby-dot { display: none; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--ok); } .nearby.on .nearby-dot { display: block; }
 .time-chips { display: grid; gap: 6px; } .time-chips > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: 6px; } .time-chips .chip { justify-content: center; min-height: 44px; padding: 0 2px; border-radius: 22px; font-size: .85rem; } .nearby .time-chips { padding: 8px 16px 2px; }
 .nearby-list { list-style: none; display: grid; gap: 10px; margin: 14px 12px 4px; padding: 0; } .nearby-list:empty { display: none; }
-/* Jede Person eine Karte: Was über ihr steht und was man tun kann, gehört sichtbar zusammen. */
+/* One card per person: what is said about them and what you can do visibly belongs together. */
 .nearby-list li { display: flex; flex-direction: column; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 1px 3px rgb(0 0 0 / .08); overflow: hidden; } .nearby-list .row { min-width: 0; min-height: 64px; padding: 10px 12px; gap: 12px; } .nearby-list .row > .icon { color: var(--muted); }
 .nearby-name { font-size: .98rem; line-height: 1.3; overflow-wrap: anywhere; } .nearby-wave { min-height: 44px; margin: 0 12px 12px; border-radius: 22px; justify-content: center; font-weight: 600; background: var(--brand-soft); color: var(--brand); border-color: transparent; } .nearby-wave .icon { width: 22px; height: 22px; }
 .nearby .nearby-text { display: block; padding: 10px 16px 0; } .nearby-tell { color: var(--brand); } .nearby .nearby-trouble { margin: 10px 16px 0; padding: 10px 14px; border-radius: 12px; background: var(--thread-soft); color: var(--thread); }
@@ -18,14 +18,14 @@
 .spark-big.plain .avatar { width: 72px; height: 72px; } .spark-big.plain .avatar .icon { width: 36px; height: 36px; }
 .spark-plain .spark-warmth { color: var(--ink); } .spark-plain .spark-facts .icon { color: var(--brand); } .spark-plain .wave-btn[aria-pressed=false] { background: var(--brand); color: var(--on-brand); }
 
-/* Weg zum Lagerfeuer */
+/* Way to the campfire */
 .fire-card { color-scheme: dark; display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 4px 16px 12px; padding: 8px 12px 8px 10px; border-radius: var(--radius); color: #f8ecee; text-decoration: none; background: radial-gradient(circle at 32px 50%, rgb(150 50 84 / .55), transparent 150px), linear-gradient(100deg, #2e1530, #1a0f22); }
 .fire-card .grow { flex: 1; min-width: 0; } .fire-card .small { color: #d5bfd0; } .fire-card > .icon { color: #d5bfd0; width: 20px; height: 20px; }
 .fire-card-sign { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: #dc92c4; } .fire-card-sign .icon { width: 32px; height: 32px; }
 .fire-card.lit { background: radial-gradient(circle at 32px 60%, rgb(240 140 60 / .6), rgb(160 50 70 / .4) 60px, transparent 190px), linear-gradient(100deg, #351630, #1c0f22); }
 .fire-card.lit .fire-card-sign { color: #ffd27a; } .fire-card.lit .sign-flame { fill: #ee7a2e; }
 
-/* Nacht, Feuerschein und Holz; --scale kommt aus fire.js, .56 und 268 wie dort FIRE_Y und BASE */
+/* Night, firelight and wood; --scale comes from fire.js, .56 and 268 match FIRE_Y and BASE there */
 .fire-screen { color-scheme: dark; display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--ink); background: #0c0814; }
 .fire-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .fire-stage > canvas:first-child, .fire-hero > canvas:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -40,7 +40,7 @@
 .fire-foot .btn { flex: 1 1 130px; padding: 0 12px; } .fire-foot .btn.primary { background: #f3bd58; color: #2b0f23; }
 .fire-left { text-align: center; font-size: .9rem; color: #dccbd8; }
 
-/* Funken: kleine Flammen, nach oben spitz */
+/* Sparks: small flames, pointed at the top */
 .spark { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; will-change: transform; animation: spark-in .9s ease-out; transition: opacity .6s; touch-action: manipulation; }
 .spark.gone { opacity: 0; pointer-events: none; } @keyframes spark-in { from { opacity: 0; } }
 .spark:focus-visible { outline: 3px solid #fff0c8; outline-offset: 0; }
@@ -53,7 +53,7 @@
 .spark.known { align-content: space-between; border-radius: 16px; } .spark .avatar { width: 44px; height: 44px; font-size: 1rem; box-shadow: 0 0 0 2px #f3bd58, 0 0 22px rgb(243 160 80 / .55); }
 .spark-name { max-width: 100%; padding: 1px 8px; border-radius: 10px; font-size: .8rem; font-weight: 600; color: #fff0e2; background: rgb(20 9 20 / .78); }
 
-/* Blätter am Feuer */
+/* Sheets at the fire */
 dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20121f); }
 .spark-big { display: grid; place-items: center; height: 98px; } .spark-big .spark-flame { --grow: 1.7; width: calc(var(--size) * var(--grow)); height: calc(var(--size) * var(--grow)); }
 .spark-warmth { text-align: center; font: 700 1.3rem/1.2 var(--display); color: #ffd99a; }
@@ -62,7 +62,7 @@ dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20
 .fire-sheet .wave-btn[aria-pressed=true] { background: #4a2c17; color: #ffd99a; box-shadow: inset 0 0 0 2px #ffc46b; } .wave-btn[aria-pressed=true] .icon { animation: wave .8s ease-in-out; } @keyframes wave { 20%, 60% { transform: rotate(-32deg) scale(1.15); } 40%, 80% { transform: rotate(14deg) scale(1.15); } }
 .fire-row-sign { display: grid; place-items: center; width: 52px; height: 52px; flex: none; }
 
-/* Ihr habt euch gefunden: Zwei Flammen finden zusammen */
+/* You have found each other: two flames come together */
 .fire-joy { position: relative; text-align: center; } .fire-joy > .btn { position: sticky; bottom: 0; } .fire-joy > .icon-btn { position: absolute; right: -8px; top: -8px; z-index: 1; } .fire-joy .tags { justify-content: center; } .fire-joy .tags .chip { min-height: 36px; background: #4a2341; border-color: transparent; } .fire-joy .fire-title { font-size: 2rem; color: #ffd99a; } .fire-joy h3 { margin-top: 4px; }
 .joy-art { position: relative; height: 176px; margin-top: -12px; overflow: hidden; background: radial-gradient(closest-side, rgb(250 160 80 / .32), rgb(180 60 90 / .16) 60%, transparent); }
 .joy-art .spark-flame { --size: 78px; --glow: .8; position: absolute; top: 54px; } .joy-art .one { left: calc(50% - 69px); animation: joy-left 1s cubic-bezier(.3, 1.4, .5, 1); } .joy-art .two { right: calc(50% - 69px); mix-blend-mode: screen; background: radial-gradient(circle at 42% 58%, #ffe9cf 6%, #ff8f57 48%, #bf3f24); animation: joy-right 1s cubic-bezier(.3, 1.4, .5, 1); }
@@ -70,14 +70,14 @@ dialog.fire-sheet { color-scheme: dark; background: linear-gradient(#321830, #20
 @keyframes joy-left { from { transform: translateX(-130px) rotate(-70deg); opacity: 0; } } @keyframes joy-right { from { transform: translateX(130px) rotate(-20deg); opacity: 0; } }
 @keyframes joy-burst { from { transform: rotate(var(--a)) translateY(0) scale(2.4); opacity: 0; } }
 
-/* Vor dem Anzünden */
+/* Before lighting */
 .fire-hero { --scale: .8; position: relative; height: clamp(200px, 34dvh, 280px); overflow: hidden; border-radius: 24px; background: #0c0814; } .fire-hero .fire-light { opacity: .45; }
 .fire-hero > .fire-canvas { top: calc(68% - 268px * var(--scale)); } .fire-hero .fire-light { top: 72%; }
 .fire-points { display: grid; gap: 16px; } .fire-points li { display: flex; gap: 14px; } .fire-points .icon { color: var(--brand); margin-top: 1px; }
 .fire-first { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius); background: var(--thread-soft); color: var(--thread); } .fire-first .btn { margin-top: 4px; }
 .fire-screen ~ .footer, .footer .center { text-align: center; } .footer .center { padding-top: 8px; }
 
-/* Dafür brenne ich (src/ui/favorites.js) */
+/* What I love (src/ui/favorites.js) */
 .favorites { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .favorites:empty { display: none; } .favorites .favorite { box-sizing: border-box; }
 .favorite { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 12px 16px; text-align: left; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: inherit; overflow-wrap: anywhere; }
 .favorite-title { font-weight: 600; min-width: 0; } .favorite-topic { max-width: 40vw; font-size: .85rem; color: var(--brand); text-align: right; } .favorite-why { grid-column: 1 / -1; color: var(--muted); }

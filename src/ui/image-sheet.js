@@ -1,20 +1,20 @@
-// Bilder vor dem Senden: Vorschau und fünf Qualitätsstufen mit echter Dateigröße.
+// Images before sending: preview and five quality levels with the real file size.
 import { fmtSize, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
 import { onHold, silentItem } from './planned.js';
 
-/** onClose läuft, wenn das Blatt ohne Senden zugeht. onSend(files, encode, stufe, lautlos) – encode(file) liefert die gewählte Stufe, fertig Berechnetes wird weiterverwendet. */
+/** onClose runs when the sheet closes without sending. onSend(files, encode, level, silent) – encode(file) returns the chosen level, anything already computed is reused. */
 export function openImageSheet({ m, platform }, files, onSend, onClose) {
   files = [...files];
   let list = files, quality = platform.QUALITIES.some(q => q.id === m.settings.imageQuality) ? m.settings.imageQuality : 'hd', closed = false;
   const urls = new Map(list.map(f => [f, URL.createObjectURL(f)]));
 
-  // Nacheinander rechnen: Mehrere große Bilder gleichzeitig sprengen auf dem Handy den Speicher.
-  const results = new Map(); // `${stufe} ${bildnummer}` → {promise, size, error}
+  // Compute one after the other: several large images at once exceed the memory of a phone.
+  const results = new Map(); // `${level} ${image number}` → {promise, size, error}
   let chain = Promise.resolve(), sent = false;
   const slot = (file, q) => results.get(`${q} ${files.indexOf(file)}`) ?? {};
   function encode(file, q) {
-    if (q === 'original') return platform.encodeImage(file, q); // Größe ist bekannt, die Bytes liest erst das Senden
+    if (q === 'original') return platform.encodeImage(file, q); // The size is known, the bytes are only read on sending
     if (slot(file, q).promise) return slot(file, q).promise;
     const r = {};
     results.set(`${q} ${files.indexOf(file)}`, r);
@@ -33,7 +33,7 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     const input = h('input', { type: 'radio', name: 'quality', value: q.id, onchange: () => { quality = q.id; show(); } }), size = h('span', { class: 'quality-size' });
     return { q, input, size, el: h('label', { class: 'quality' }, input, h('b', {}, t(q.label)), size) };
   });
-  // Bewegte Bilder gehen immer unverändert raus, für sie gibt es nichts auszusuchen
+  // Animated images always go out unchanged, there is nothing to choose for them
   const moving = new Set(); Promise.all(files.map(async f => { if (await platform.isMoving(f).catch(() => false)) moving.add(f); })).then(() => { if (!closed) update(); });
   const choices = h('fieldset', { class: 'qualities' }), still = () => list.some(f => !moving.has(f));
   const send = h('button', { type: 'button', class: 'btn primary wide', onclick: () => go() });
@@ -75,7 +75,7 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
   });
   choices.append(h('legend', { class: 'muted small' }, list.length > 1 ? t('Quality for all photos') : t('Quality')), ...options.map(o => o.el));
   show();
-  // Die gewählte Stufe zuerst, damit sie beim Senden meist schon fertig ist.
+  // The chosen level first, so that it is usually ready by the time of sending.
   (async () => {
     for (const q of [quality, ...platform.QUALITIES.map(x => x.id).filter(id => id !== quality)]) for (const f of files) {
       if (closed) return;

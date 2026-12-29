@@ -1,13 +1,13 @@
-// Schach nach FIDE-Regeln. Zug: 'e2e4', Umwandlung 'e7e8q', Rochade als Königszug 'e1g1'.
-// Remis tritt von selbst ein: Patt, zu wenig Material, dreifache Wiederholung, 50 Züge je Seite ohne Schlag und Bauernzug.
-// Felder 0–63: 0 = a1, 7 = h1, 63 = h8. Großbuchstaben sind Weiß (Spieler 0).
+// Chess by FIDE rules. Move: 'e2e4', promotion 'e7e8q', castling as a king move 'e1g1'.
+// A draw happens by itself: stalemate, insufficient material, threefold repetition, 50 moves per side without a capture or pawn move.
+// Squares 0–63: 0 = a1, 7 = h1, 63 = h8. Capital letters are White (player 0).
 export const square = i => 'abcdefgh'[i & 7] + ((i >> 3) + 1);
 export const index = name => name.charCodeAt(0) - 97 + (name.charCodeAt(1) - 49) * 8;
 
 const step = (i, [df, dr]) => { const f = (i & 7) + df, r = (i >> 3) + dr; return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1; };
 const ray = (i, dir) => { const out = []; while ((i = step(i, dir)) >= 0) out.push(i); return out; };
 const FIELDS = [...Array(64).keys()];
-/** RAYS[Feld][Richtung]: Felder bis zum Rand. 0–3 gerade (hoch, runter, rechts, links), 4–5 schräg hoch, 6–7 schräg runter */
+/** RAYS[square][direction]: squares up to the edge. 0–3 straight (up, down, right, left), 4–5 diagonally up, 6–7 diagonally down */
 export const RAYS = FIELDS.map(i => [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(d => ray(i, d)));
 const JUMPS = FIELDS.map(i => [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]].map(d => step(i, d)).filter(j => j >= 0));
 const ways = { r: [0, 1, 2, 3], b: [4, 5, 6, 7], q: [0, 1, 2, 3, 4, 5, 6, 7], k: [0, 1, 2, 3, 4, 5, 6, 7] };
@@ -35,7 +35,7 @@ function after(board, from, to, ep, promo) {
   return b;
 }
 
-/** Zielfelder einer eigenen Figur */
+/** Target squares of one of the player's own pieces */
 function targets({ board, turn, castle, ep }, from) {
   if (owner(board[from]) !== turn) return [];
   const p = lower(board[from]), out = [];
@@ -66,7 +66,7 @@ function barren(board) {
 }
 
 function settle({ board, turn, castle, ep, quiet, last, seen }) {
-  // En passant zählt nur, wenn es wirklich geht, sonst gälten gleiche Stellungen als verschieden.
+  // En passant only counts if it is really possible, otherwise identical positions would be treated as different.
   if (ep !== null && !(turn ? UP : DOWN).some(d => { const i = RAYS[ep][d][0]; return i !== undefined && board[i] === (turn ? 'p' : 'P') && targets({ board, turn, castle, ep }, i).includes(ep); })) ep = null;
   const key = `${board.map(p => p ?? '-').join('')} ${turn} ${castle} ${ep ?? ''}`;
   const state = { turn, over: null, board, check: inCheck(board, turn), last, castle, ep, quiet, seen: quiet ? [...seen, key] : [key] };
@@ -84,7 +84,7 @@ export function fromFen(fen) {
   return settle({ board, turn: turn === 'w' ? 0 : 1, castle: castle === '-' ? '' : castle, ep: ep === '-' ? null : index(ep), quiet: Number(quiet ?? 0), last: null, seen: [] });
 }
 
-// Zieht dort etwas weg oder wird dort geschlagen, ist die Rochade dahin.
+// If something moves away from there or is captured there, castling is gone.
 const RIGHTS = { 0: /Q/, 4: /[KQ]/g, 7: /K/, 56: /q/, 60: /[kq]/g, 63: /k/ };
 
 export default {

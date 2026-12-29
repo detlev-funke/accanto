@@ -1,5 +1,5 @@
 // swift-tools-version:5.10
-// Die Verbindungslogik für sich, damit ihre Tests ohne Xcode-Projekt und ohne iPhone laufen. Die App übersetzt dieselben Dateien direkt mit.
+// The connection logic on its own, so that its tests run without an Xcode project and without an iPhone. The app compiles the same files directly.
 import PackageDescription
 
 let package = Package(

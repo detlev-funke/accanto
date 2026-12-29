@@ -23,7 +23,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js */
+/** window.accantoNative.call(id, method, args) in, window.accantoEvent(json) out. Counterpart: src/platform/native.js */
 final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private static final int MAX_WAITING = 200;
 
@@ -31,7 +31,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     final String code;
     Fail(String code, String message) { super(message); this.code = code; }
   }
-  /** Antwort auf einen Aufruf; gehört zu genau einer geladenen Seite. */
+  /** Answer to a call; belongs to exactly one loaded page. */
   private final class Reply implements Radio.Result<Object> {
     private final String id; private final int from = page.get();
     Reply(String id) { this.id = id; }
@@ -42,12 +42,12 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
 
   private final Shell shell;
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(), updates = Executors.newSingleThreadExecutor(); // Schlüssel für sich: Der Start wartet nicht auf ein Bild
+  private final ExecutorService files = Executors.newSingleThreadExecutor(), keys = Executors.newSingleThreadExecutor(), updates = Executors.newSingleThreadExecutor(); // Keys on their own: startup does not wait for a picture
   private final ArrayDeque<String> waiting = new ArrayDeque<>();
-  private final AtomicInteger page = new AtomicInteger(); // zählt geladene Seiten: Antworten an eine frühere verfallen
-  private final Map<String, ByteArrayOutputStream> parts = new ConcurrentHashMap<>(); // Dateien, die gerade ankommen
+  private final AtomicInteger page = new AtomicInteger(); // counts loaded pages: answers to an earlier one are dropped
+  private final Map<String, ByteArrayOutputStream> parts = new ConcurrentHashMap<>(); // files arriving right now
   private boolean ready;
-  private volatile boolean hold; // Die Seite schläft oder wacht gerade auf: nichts verlieren
+  private volatile boolean hold; // The page is asleep or just waking up: lose nothing
 
   Bridge(Shell shell) { this.shell = shell; }
 
@@ -57,9 +57,9 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     return o;
   }
 
-  // ---- Ereignisse ----
+  // ---- Events ----
 
-  /** @param keep bis zum ready der Seite aufheben? */
+  /** @param keep hold it until the page's ready? */
   private void emit(JSONObject o, boolean keep) {
     String s = o.toString();
     main.post(() -> {
@@ -69,20 +69,20 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       waiting.add(s);
     });
   }
-  /** Jemand hat in der Daueranzeige auf „Stopp“ getippt. Schläft die Seite, erfährt sie es beim nächsten ready. */
+  /** Someone tapped “Stop” in the ongoing notification. If the page is asleep, it learns about it at the next ready. */
   void stopped() { emit(json("t", "background", "on", false), true); }
   void open(String path) { emit(json("t", "open", "path", path), true); }
-  /** Bild aus der Tastatur; ohne data ließ es sich nicht lesen */
+  /** Picture from the keyboard; without data it could not be read */
   void content(String mime, String data) { emit(data == null ? json("t", "content", "mime", mime) : json("t", "content", "mime", mime, "data", data), false); }
-  /** @param step asked: Android fragt gerade; aborted: abgelehnt; failed: ging nicht */
+  /** @param step asked: Android is asking right now; aborted: declined; failed: did not work */
   void update(String step) { emit(json("t", "update", "step", step), false); }
-  /** Etwas Geplantes ist dran. Läuft die Seite erst an, sieht sie selbst nach. */
+  /** Something planned is due. If the page is only just starting, it checks for itself. */
   void due() { emit(json("t", "due"), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
-  @Override public void net() { Trail.note("Netz", "Internet ist da"); shell.nap.net(); emit(json("t", "net"), false); }
+  @Override public void net() { Trail.note("Network", "internet is there"); shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
-  // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
+  // Connections belong to the page that opened them: a new one has no use for them
   @Override public void seen(String id, int rssi, boolean fresh) { if (hold) { if (fresh) shell.nap.around(); return; } emit(json("t", "seen", "id", id, "rssi", rssi), false); }
   @Override public void link(int link, String id, boolean out) { emit(json("t", "link", "link", link, "id", id == null ? JSONObject.NULL : id, "out", out), hold); if (hold) shell.nap.someone(); }
   @Override public void data(int link, byte[] data) { emit(json("t", "data", "link", link, "data", Base64.encodeToString(data, Base64.NO_WRAP)), hold); }
@@ -94,17 +94,17 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   @Override public void speech(String job, String text) { emit(json("t", "speech", "job", job, "text", text), false); }
   @Override public void speechLoad(int percent) { emit(json("t", "speechLoad", "percent", percent), false); }
 
-  /** Die Seite geht schlafen. Der Funk läuft weiter, die nächste Seite bekommt alles, was inzwischen ankam. */
+  /** The page goes to sleep. Bluetooth keeps running, the next page gets everything that arrived in the meantime. */
   void sleep() { hold = true; ready = false; page.incrementAndGet(); shell.speech.stop(null); }
 
-  /** Die Seite wird (neu) geladen; beliebiger Thread. */
+  /** The page is being (re)loaded; any thread. */
   void newPage() { page.incrementAndGet(); parts.clear(); main.post(this::forget); }
   private void forget() { shell.loading(); shell.place.stop(); shell.speech.stop(null); if (ready) { ready = false; shell.radio.stop(null); } }
 
   private void ready(Reply r) {
-    if (ready) { ready = false; shell.radio.stop(null); } // doppelt gerufen: von vorn
+    if (ready) { ready = false; shell.radio.stop(null); } // called twice: start over
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app), "updates", !shell.debug())); // Testfassungen tragen eine andere Signatur
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app), "updates", !shell.debug())); // Test versions carry a different signature
       main.post(() -> {
         if (r.from != page.get()) return;
         ready = true; hold = false;
@@ -114,10 +114,10 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     });
   }
 
-  // ---- Aufrufe ----
+  // ---- Calls ----
 
   @JavascriptInterface
-  public void call(String id, String method, String args) { // läuft auf einem Thread der WebView
+  public void call(String id, String method, String args) { // runs on a WebView thread
     Reply r = new Reply(id);
     try { run(String.valueOf(method), args == null || args.isEmpty() ? new JSONObject() : new JSONObject(args), r); }
     catch (Fail e) { r.fail(e.code, e.getMessage()); }
@@ -135,7 +135,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "radio.eager": { radio.eager(a.getBoolean("on")); r.ok(null); break; }
       case "nap.listen": {
         List<String> relays = strings(a.getJSONArray("relays")), filters = strings(a.getJSONArray("filters"));
-        for (String f : filters) new JSONObject(f); // muss gültig sein, wird ans Relay weitergereicht
+        for (String f : filters) new JSONObject(f); // must be valid, is passed on to the relay
         String slow = a.isNull("slow") ? null : a.getString("slow"); if (slow != null) new JSONObject(slow); long minutes = a.getLong("minutes"); boolean near = a.optBoolean("near", true);
         ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, near, r)); break;
       }
@@ -153,7 +153,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "speech.feed": { String job = a.getString("job"); byte[] d = data(a); ui(r, () -> shell.speech.feed(job, d, r)); break; }
       case "speech.end": { String job = a.getString("job"); ui(r, () -> shell.speech.end(job, r)); break; }
       case "speech.stop": { String job = a.getString("job"); ui(r, () -> { shell.speech.stop(job); r.ok(null); }); break; }
-      case "gallery.part": { // Bilder kommen in Stücken, sonst stünde die Seite so lange still
+      case "gallery.part": { // Pictures come in pieces, otherwise the page would stand still that long
         String job = a.getString("job"); byte[] d = data(a);
         ByteArrayOutputStream all = parts.computeIfAbsent(job, x -> new ByteArrayOutputStream());
         if (all.size() + d.length > Gallery.MAX) { parts.remove(job); throw new Fail("size", "The file is too large."); }
@@ -218,7 +218,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     }
   }
 
-  /** Verpackt das Ergebnis als {key: …}. */
+  /** Wraps the result as {key: …}. */
   private static <T> Radio.Result<T> as(String key, Reply r) {
     return new Radio.Result<>() {
       @Override public void ok(T value) { r.ok(json(key, value)); }
@@ -246,7 +246,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private void file(Reply r, Value v) { files.execute(() -> attempt(r, () -> r.ok(v.get()))); }
   private static void attempt(Reply r, Work w) {
     try { w.run(); } catch (Fail e) { r.fail(e.code, e.getMessage()); } catch (Exception | OutOfMemoryError e) {
-      Log.w("Accanto", "Aufruf gescheitert: " + e.getClass().getSimpleName());
+      Log.w("Accanto", "Call failed: " + e.getClass().getSimpleName());
       r.fail("failed", "That didn’t work");
     }
   }

@@ -1,4 +1,4 @@
-/* Farben des Symbols, aus dev/symbole.mjs. Die Wahl steht als data-symbol an der Wurzel (src/ui/symbol.js). */
+/* Colours of the symbol, from dev/symbole.mjs. The choice is set as data-symbol on the root (src/ui/symbol.js). */
 :root, [data-symbol=pflaume] { --symbol: #7a2e63; --symbol-a: #fff7f0; --symbol-b: #f3bd58; --logo-a: light-dark(#7a2e63, #dc92c4); --logo-b: light-dark(#f3bd58, #f3bd58); }
 [data-symbol=nacht] { --symbol: #1f2f5c; --symbol-a: #f5f7ff; --symbol-b: #8fcdf5; --logo-a: light-dark(#1f2f5c, #9db2f0); --logo-b: light-dark(#5fb0e3, #bfe3fb); }
 [data-symbol=petrol] { --symbol: #0f5c66; --symbol-a: #f2fbfa; --symbol-b: #ffb08f; --logo-a: light-dark(#0f5c66, #6cc5cf); --logo-b: light-dark(#f79a75, #ffb08f); }

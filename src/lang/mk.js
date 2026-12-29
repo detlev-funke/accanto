@@ -1,6 +1,6 @@
-// Македонски. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Македонски. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Назад',
   'Close': 'Затвори',
   'Cancel': 'Откажи',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Како на уредот',
   'Campfire': 'Логорски оган',
   'Nearby': 'Во близина',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto е веќе отворен',
   'Close the other window and reload.': 'Затвори го другиот прозорец и вчитај повторно.',
   'Accanto couldn’t start': 'Accanto не можеше да се стартува',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Таен клуч',
   'Sign in with your key': 'Најави се со клуч',
   'What’s your name?': 'Како се викаш?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Разговори',
   'Pick a conversation on the left.': 'Избери разговор одлево.',
   'Offline – messages will go out as soon as you’re back.': 'Офлајн – пораките ќе тргнат штом пак ќе има врска.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Сака да ти пишува',
   'Not delivered': 'Не е испорачано',
   '{n} unread': { one: '{n} непрочитана', other: '{n} непрочитани' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Покани и додај',
   'Scan code': 'Скенирај код',
   'Invite link': 'Линк за покана',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Прифати и пиши',
   'Just open the chat': 'Само отвори го чатот',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Другата страна ќе го види твоето име. Прифаќај само покани што ги имаш директно од самото лице.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Овој контакт не постои.',
   'Your name for them': 'Име кај тебе',
   'Goes by “{name}”': 'Се нарекува „{name}“',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Врската и историјата на чатот ќе се избришат од сите твои уреди. Лицето веќе не може да стигне до тебе и нема да дознае. За повторно поврзување ќе ви треба нова покана.',
   'Remove': 'Отстрани',
   'Remove contact': 'Отстрани го контактот',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'За група прво ти требаат контакти.',
   'Add contact': 'Додај контакт',
   'For example, Family': 'На пример, Семејство',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Понов резултат',
   'No results': 'Нема резултати',
   'Close search': 'Затвори го пребарувањето',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Порака во нишката {tag}',
   'Write in #{tag}': 'Пиши во #{tag}',
   'Attach': 'Прикачи',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Предмети',
   'Symbols': 'Симболи',
   'Flags': 'Знамиња',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Испрати слика',
   'Send photos': 'Испрати ги сликите',
   'Send {n} photos': { one: 'Испрати {n} слика', other: 'Испрати {n} слики' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Се прикачува',
   'Retry': 'Обиди се пак',
   'Discard': 'Отфрли',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Направи фотографија',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto не смее да ја користи твојата камера. Дозволи го тоа во поставките на телефонот.',
   'More about these photos': 'Повеќе за сликиве',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Позиција во гласовната порака',
   'Your browser can’t play this recording': 'Твојот прелистувач не може да ја пушти снимкава',
   'Your device can’t play this recording': 'Твојот уред не може да ја пушти снимкава',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Тука се собираат сите слики што си ги праќате.',
   'All the links from your messages end up here.': 'Тука се собираат сите линкови од вашите пораки.',
   'All the files you send each other end up here.': 'Тука се собираат сите датотеки што си ги праќате.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} ставка', other: '{n} ставки' },
   '{n} chats': { one: '{n} чат', other: '{n} чатови' },
   '{what} in {n} chats': { one: '{what} во {n} чат', other: '{what} во {n} чатови' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Моето име',
   'My key': 'Мојот клуч',
   'Back up secret key': 'Чувај го тајниот клуч на сигурно',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Твојот таен клуч',
   'Secret key copied': 'Тајниот клуч е копиран',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Најдоброто место за него е менаџер на лозинки. Никогаш не му го праќај никому, ни на тимот за поддршка на некоја апликација.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Резервна копија',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Клуч, контакти, историја и поставки во една датотека, шифрирана со лозинка. Сликите и датотеките не се вклучени.',
   'Back up everything to a file': 'Зачувај сѐ во резервна датотека',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Навистина да се одјавиш?',
   'Have you backed up your secret key? This can’t be undone.': 'Го чуваш ли тајниот клуч на сигурно? Ова не може да се врати.',
   'Yes, sign out and delete': 'Да, одјави се и избриши',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Здраво',
   'Adjust': 'Прилагоди',
   'Text size': 'Големина на текстот',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Розе',
   'Night': 'Ноќ',
   'Ring': 'Прстен',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Колку долго да те гледаат',
   'Strangers don’t see your name.': 'Непознатите не го гледаат твоето име.',
   'You’re visible': 'Сега можат да те видат',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'И двајцата сакате',
   'You could challenge each other on': 'Можете да се предизвикате на тема',
   'Say hi': 'Кажи здраво',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 час',
   'It’s over': 'Крај',
   'You can see each other': 'Се гледате',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Ја бараме твојата локација…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Твојата локација моментално е малку неточна. Надвор станува подобро.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Споделуваш до {time}, додека Accanto е отворен.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Што обожавам',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} сака да разменете Nostr-контакти. Тогаш ќе можете да си пишувате и преку интернет.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Ти и {name} разменивте Nostr-контакти. Отсега можете да си пишувате и преку интернет.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} предлог', other: '{n} предлози' },
   '{n} of {max} selected': 'Избрано: {n} од {max}',
   '{n} selected': { one: 'Избрано: {n}', other: 'Избрани: {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Избери игра',
   'Tic-tac-toe': 'Икс-нула',
   'Checkers': 'Дама',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Мамење: флотата не е таа што беше поставена на почетокот',
   'Cheated: invalid fleet': 'Мамење: неважечка флота',
   'Cheated: false answer': 'Мамење: погрешен одговор',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'недостапно',
   '{1} is unreachable': '{1} е недостапен',
   'Timed out': 'Времето истече',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Снимањето се прекина.',
   'The recording is too short.': 'Снимката е прекратка.',
   'Couldn’t start recording.': 'Снимањето не можеше да започне.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'На отворено',
   'Hiking': 'Планинарење',
   'Canoeing and kayaking': 'Кану и кајак',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Волонтирање',
   'Electric cars': 'Електрични автомобили',
   'Parenting': 'Родителство',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Верзија {version}',
   'As of {date}': 'Состојба од {date}',
   'About Accanto': 'За Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Прескокни',
   'Page {n} of {total}: {title}': 'Страница {n} од {total}: {title}',
   'Intro': 'Вовед',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Германски знаковен јазик',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Повици',
   'Call in progress': 'Повик во тек',
   'Call': 'Повик',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Ова не е TURN-адреса, на пример turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Можеш да им се јавиш само на контакти што те прифатиле.',
   'Calls don’t work in this browser.': 'Повиците не работат во овој прелистувач.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Потрошени податоци',
   'via TURN server': 'преку TURN-сервер',
   'direct connection': 'директна врска',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'При повик звукот и видеото одат право од уред до уред, шифрирани од крај до крај. Твојата IP-адреса ја гледаат сите со кои зборуваш и STUN-серверот, стандардно тој на Cloudflare. Ако повикот оди преку TURN-сервер, ја гледа и тој. Ништо не се снима.',
   'Join the call': 'Вклучи се во повикот',
   'The call is full.': 'Повикот е полн.',

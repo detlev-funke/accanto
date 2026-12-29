@@ -33,9 +33,9 @@ import java.util.List;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/** Das Dauerhafte der App, einmal je Prozess: WebView, Brücke, Funk. Fenster kommen und gehen. Alles auf dem Haupt-Thread. */
+/** The lasting part of the app, once per process: WebView, bridge, Bluetooth. Windows come and go. Everything on the main thread. */
 final class Shell {
-  @SuppressLint("StaticFieldLeak") private static Shell only; // hält nur den App-Kontext
+  @SuppressLint("StaticFieldLeak") private static Shell only; // only holds the app context
   static Shell get(Context c) { return only != null ? only : (only = new Shell(c.getApplicationContext())); }
 
   final Context app;
@@ -51,12 +51,12 @@ final class Shell {
   private MainActivity window;
   private boolean loaded, visible;
   private String hash;
-  private int top, bottom; // Ränder in CSS-Pixeln
+  private int top, bottom; // insets in CSS pixels
 
   private Shell(Context app) {
     this.app = app;
     if (debug()) Trail.open(app);
-    Trail.note("App", "Prozess startet, Version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
+    Trail.note("App", "process starts, version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
     context = new MutableContextWrapper(app);
     Camera.tidy(app); Picked.tidy(app);
     nap = new Nap(this);
@@ -69,7 +69,7 @@ final class Shell {
     WebView.setWebContentsDebuggingEnabled(debug());
     new Pulse(this);
     watchDevice();
-    // Einen Service Worker braucht die App hier nicht (alles liegt im APK); er bekäme sonst eigene Netzanfragen
+    // The app needs no service worker here (everything is in the APK); it would otherwise get network requests of its own
     ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return Assets.missing(); }
     });
@@ -77,15 +77,15 @@ final class Shell {
 
   boolean debug() { return (app.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
   boolean isVisible() { return visible; }
-  /** Warum der Prozess zuletzt endete */
+  /** Why the process last ended */
   private String lastEnd() {
     if (Build.VERSION.SDK_INT < 30) return "";
-    // Der Darsteller der WebView ist ein eigener Prozess mit eigenem Eintrag; gemeint ist die App selbst
+    // The WebView's renderer is a separate process with its own entry; what is meant is the app itself
     for (ApplicationExitInfo x : app.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 10)) if (app.getPackageName().equals(x.getProcessName()))
-      return ", zuletzt beendet: Grund " + x.getReason() + (x.getReason() == ApplicationExitInfo.REASON_CRASH ? " ABSTURZ" : "") + " vor " + (System.currentTimeMillis() - x.getTimestamp()) / 1000 + " s (" + x.getDescription() + ")";
+      return ", last ended: reason " + x.getReason() + (x.getReason() == ApplicationExitInfo.REASON_CRASH ? " CRASH" : "") + ", ago: " + (System.currentTimeMillis() - x.getTimestamp()) / 1000 + " s (" + x.getDescription() + ")";
     return "";
   }
-  /** Bildschirm und Tiefschlaf fürs Protokoll */
+  /** Screen and deep sleep for the log */
   private void watchDevice() {
     if (!debug()) return;
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
@@ -93,7 +93,7 @@ final class Shell {
     app.registerReceiver(new BroadcastReceiver() {
       @Override public void onReceive(Context c, Intent i) {
         PowerManager p = app.getSystemService(PowerManager.class);
-        Trail.note("Handy", "Bildschirm " + (p.isInteractive() ? "an" : "aus") + ", Tiefschlaf " + (p.isDeviceIdleMode() ? "ja" : "nein") + ", Stromsparen " + (p.isPowerSaveMode() ? "ja" : "nein"));
+        Trail.note("Phone", "screen " + (p.isInteractive() ? "on" : "off") + ", deep sleep " + (p.isDeviceIdleMode() ? "yes" : "no") + ", power saving " + (p.isPowerSaveMode() ? "yes" : "no"));
       }
     }, f);
   }
@@ -103,12 +103,12 @@ final class Shell {
 
   // ---- WebView ----
 
-  /** Lädt die Seite, falls noch keine da ist, und springt zum Fragment, falls eins angegeben ist. */
+  /** Loads the page if there is none yet, and jumps to the fragment if one is given. */
   void open(String fragment) {
     if (fragment != null) back = null;
     if (web != null) { if (fragment != null) go(fragment); return; }
     nap.awake();
-    Trail.note("Seite", "wird geladen, " + (visible ? "sichtbar" : "im Hintergrund"));
+    Trail.note("Page", "loading, " + (visible ? "visible" : "in the background"));
     web = build();
     web.loadUrl(Assets.START + (fragment == null ? "" : "#" + fragment));
   }
@@ -121,13 +121,13 @@ final class Shell {
     s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     s.setMediaPlaybackRequiresUserGesture(false);
-    w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); // auch unsichtbar nicht wegräumen
+    w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); // do not clear away even when invisible
     w.setWebViewClient(new Pages(this)); w.setWebChromeClient(new Requests(this));
     w.addJavascriptInterface(bridge, "accantoNative");
     return w;
   }
 
-  /** Eine unsichtbare Seite friert Chromium nach einer Minute ein, dann käme im Hintergrund nichts mehr an. Sie gilt ihm deshalb immer als sichtbar; ob jemand hinsieht, sagt ihr {@link Bridge#visible}. */
+  /** Chromium freezes an invisible page after a minute, then nothing would arrive in the background any more. So it always counts as visible to Chromium; {@link Bridge#visible} tells it whether anyone is looking. */
   private static final class Page extends WebView {
     private final Bridge bridge;
     Page(Context c, Bridge bridge) { super(c); this.bridge = bridge; }
@@ -142,40 +142,40 @@ final class Shell {
 
   private void go(String fragment) { if (loaded) run("location.hash=" + JSONObject.quote("#" + fragment)); else hash = fragment; }
 
-  private String back; // wo man war, als die Seite schlafen ging
-  /** Beendet die Seite und gibt ihren Speicher frei. */
+  private String back; // where one was when the page went to sleep
+  /** Ends the page and frees its memory. */
   void close(String path) {
     if (web == null) return;
     talk.set(false);
     WebView old = web;
     web = null; loaded = false; hash = null;
-    if (back == null || !path.isEmpty()) back = path; // im Hintergrund geweckt und wieder eingeschlafen: der alte Ort gilt noch
+    if (back == null || !path.isEmpty()) back = path; // woken in the background and gone back to sleep: the old place still applies
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
     WebViewRenderProcess worker = old.getWebViewRenderProcess();
     old.destroy();
-    if (worker != null) worker.terminate(); // sonst läuft sein Prozess leer weiter
+    if (worker != null) worker.terminate(); // otherwise its process keeps running empty
   }
-  /** Es geht woandershin, etwa über eine Benachrichtigung. */
+  /** Going somewhere else, for example via a notification. */
   void forget() { back = null; }
   boolean isOpen() { return web != null; }
 
   void insets(int top, int bottom) { this.top = top; this.bottom = bottom; applyInsets(); }
-  /** Ältere WebViews melden in env(safe-area-inset-*) nur Kameralöcher, deshalb die Ränder selbst setzen (css/base.css). */
+  /** Older WebViews only report camera cutouts in env(safe-area-inset-*), so set the insets ourselves (css/base.css). */
   void applyInsets() { run("(s=>{if(s){s.setProperty('--safe-t','" + top + "px');s.setProperty('--safe-b','" + bottom + "px')}})(document.documentElement&&document.documentElement.style)"); }
 
   void keepScreen(boolean on) { if (web != null) web.setKeepScreenOn(on); }
 
-  /** Mit der Seite endet auch ihr Anruf. */
+  /** When the page ends, so does its call. */
   void loading() { loaded = false; talk.set(false); }
   void loaded() {
     loaded = true; applyInsets();
     if (hash != null) { String h = hash; hash = null; go(h); }
   }
-  /** Der Anzeigeprozess ist abgestürzt oder wurde beendet: neue WebView, neue Seite. */
-  void restart() { if (web != null) { Trail.note("Seite", "steht still, wird neu geladen"); crashed(web); } }
+  /** The render process has crashed or was ended: new WebView, new page. */
+  void restart() { if (web != null) { Trail.note("Page", "stands still, reloading"); crashed(web); } }
   void crashed(WebView old) {
     if (old != web) return;
-    Trail.note("Seite", "beendet, neue wird geladen");
+    Trail.note("Page", "ended, loading a new one");
     talk.set(false);
     web = null; loaded = false;
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
@@ -184,7 +184,7 @@ final class Shell {
     if (window != null) window.show(web);
   }
 
-  /** Zurück: offenes Blatt schließen, sonst im Verlauf zurück, sonst App in den Hintergrund. */
+  /** Back: close an open sheet, otherwise go back in the history, otherwise send the app to the background. */
   void back() {
     if (web == null || !loaded) { leave(); return; }
     web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d||history.state?.viewer&&d.matches('.viewer'))return false;"
@@ -193,7 +193,7 @@ final class Shell {
   }
   private void leave() { if (window != null) window.moveTaskToBack(true); }
 
-  /** Fremde Adressen öffnet das System; alles außer Web, Mail und Telefon wird verworfen. */
+  /** The system opens external addresses; everything except web, mail and phone is discarded. */
   void external(Uri u) {
     String scheme = String.valueOf(u.getScheme()).toLowerCase(Locale.ROOT), link = link(u);
     if (link != null) go(link);
@@ -202,9 +202,9 @@ final class Shell {
     else if ("tel".equals(scheme)) start(new Intent(Intent.ACTION_DIAL, u));
   }
   static boolean ours(Uri u) { return "https".equals(u.getScheme()) && "detlev-funke.github.io".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/accanto/"); }
-  /** Teil hinter # eines Links auf die öffentliche Web-App, sonst null. */
+  /** Part after the # of a link to the public web app, otherwise null. */
   static String link(Uri u) { return ours(u) ? u.getEncodedFragment() : null; }
-  /** Die Web-App selbst. Diese Links nimmt auch Accanto an; der Wähler lässt nur zu, was jede Adresse öffnen kann. */
+  /** The web app itself. Accanto accepts these links too; the selector only admits what can open any address. */
   private static Intent browser(Uri u) {
     Intent i = new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE);
     i.setSelector(new Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)); return i;
@@ -218,22 +218,22 @@ final class Shell {
   }
   void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }
-  /** „Stopp“ in der Daueranzeige: Schläft die Seite, hört auch die Hülle auf zuzuhören. Beim nächsten Öffnen startet sie neu. */
+  /** “Stop” in the ongoing notification: if the page is asleep, the shell stops listening too. It starts again the next time the app is opened. */
   void stopped() {
-    Trail.note("App", "Hintergrundbetrieb in der Daueranzeige gestoppt");
+    Trail.note("App", "background operation stopped in the ongoing notification");
     Memo.stopped(app, true);
     if (web == null) { nap.awake(); radio.stop(null); } else bridge.stopped();
   }
-  void due() { Trail.note("App", "Wecker: etwas Geplantes ist dran"); if (web == null) open(null); else bridge.due(); }
+  void due() { Trail.note("App", "alarm: something planned is due"); if (web == null) open(null); else bridge.due(); }
   void appSettings() { start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null))); }
 
-  // ---- Fenster ----
+  // ---- Window ----
 
   void attach(MainActivity a) {
     window = a;
     context.setBaseContext(a);
     a.show(web);
-    // Hell/Dunkel liest die WebView aus dem Fenster, aber nur, wenn sich eine Einstellung ändert
+    // The WebView reads light/dark from the window, but only when a setting changes
     WebSettings s = web.getSettings();
     int size = s.getDefaultFixedFontSize();
     s.setDefaultFixedFontSize(size + 1); s.setDefaultFixedFontSize(size);
@@ -248,20 +248,20 @@ final class Shell {
   void visible(boolean on) {
     if (visible == on) return;
     visible = on;
-    Trail.note("App", on ? "sichtbar" : "im Hintergrund");
+    Trail.note("App", on ? "visible" : "in the background");
     if (on) {
       String b = back;
       if (web == null) open(null);
-      if (window != null && web.getParent() == null) window.show(web); // auch wenn sie im Hintergrund aufgewacht ist: Dann war gerade kein Fenster da, in das sie gehört, und es bliebe schwarz
+      if (window != null && web.getParent() == null) window.show(web); // even if it woke up in the background: there was no window for it to belong to then, and it would stay black
       back = null;
-      if (b != null && !b.isEmpty()) go(b); // erst die Übersicht, dann der Chat: So führt Zurück dorthin
+      if (b != null && !b.isEmpty()) go(b); // first the overview, then the chat: that way Back leads there
     }
     radio.visible(on);
     place.visible(on);
     bridge.visible(on);
   }
 
-  // ---- Rückfragen an den Nutzer, eine nach der anderen ----
+  // ---- Prompts to the user, one after the other ----
 
   interface Then<T> { void run(T value); }
   private static final class Question {
@@ -272,9 +272,9 @@ final class Shell {
   private Question asked;
 
   private boolean granted(String[] rights) { for (String r : rights) if (app.checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) return false; return true; }
-  /** Holt Rechte ein; antwortet sofort, wenn alle da sind. */
+  /** Obtains permissions; answers at once if all are there. */
   void ask(String[] rights, Then<Boolean> then) { if (granted(rights)) then.run(true); else queue(new Question(rights, null, x -> then.run(granted(rights)))); }
-  /** Öffnet ein fremdes Fenster; das Ergebnis ist null bei Abbruch. */
+  /** Opens an external window; the result is null if cancelled. */
   void launch(Intent i, Then<Intent> then) { queue(new Question(null, i, then)); }
 
   private void queue(Question q) {
@@ -292,7 +292,7 @@ final class Shell {
   void answer(Intent data) {
     Question q = asked;
     if (q == null) return;
-    q.then.run(data); // darf neue Fragen anhängen
+    q.then.run(data); // may append new prompts
     if (asked == q) next();
   }
 
@@ -330,7 +330,7 @@ final class Shell {
     String[] rights = Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.POST_NOTIFICATIONS} : new String[0];
     ask(rights, ok -> r.ok(Bridge.json("granted", ok, "blocked", blocked(rights))));
   }
-  /** Endgültig abgelehnt: Android fragt nicht mehr, nur noch die Einstellungen helfen. */
+  /** Permanently denied: Android no longer asks, only the settings help now. */
   private boolean blocked(String[] rights) {
     if (window != null) for (String x : rights) if (app.checkSelfPermission(x) != PackageManager.PERMISSION_GRANTED && !window.shouldShowRequestPermissionRationale(x)) return true;
     return false;

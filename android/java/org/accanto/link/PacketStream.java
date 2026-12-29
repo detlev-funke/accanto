@@ -4,17 +4,17 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** Pakete auf einem Byte-Strom (L2CAP): [Länge:2][Paket]. */
+/** Packets on a byte stream (L2CAP): [length:2][packet]. */
 public final class PacketStream {
   public static final int MAX = 4096;
   private final DataInputStream in;
 
   public PacketStream(InputStream in) { this.in = new DataInputStream(in); }
 
-  /** Wartet auf das nächste Paket. */
+  /** Waits for the next packet. */
   public byte[] read() throws IOException {
     int n = in.readUnsignedShort();
-    if (n < 1 || n > MAX) throw new IOException("ungültige Paketlänge");
+    if (n < 1 || n > MAX) throw new IOException("invalid packet length");
     byte[] p = new byte[n];
     in.readFully(p);
     return p;

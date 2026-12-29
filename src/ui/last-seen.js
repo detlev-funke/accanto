@@ -1,18 +1,18 @@
-// Zuletzt gesehen: je Kontakt einschaltbar und nur gegenseitig (messenger.js, shareSeen).
+// Last seen: can be turned on per contact and only mutually (messenger.js, shareSeen).
 import { fmtDay, fmtTime, fmtWhen, h, icon } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
-/** „Zuletzt gesehen: Heute, 14:20“ oder leer */
+/** “Last seen: Today, 14:20” or empty */
 export function seenText(m, id) {
   const ts = m.lastSeen(id);
   return ts ? t('Last seen: {when}', { when: `${fmtDay(ts)}, ${fmtTime(ts)}` }) : '';
 }
 
-/** Für den Chatkopf: Uhr und Zeit, der ganze Satz hätte neben den Knöpfen keinen Platz. */
+/** For the chat header: clock and time, the whole sentence would not fit next to the buttons. */
 export const seenBadge = (m, id) => h('span', { class: 'small muted seen-badge', role: 'img', 'aria-label': seenText(m, id), title: seenText(m, id) }, icon('clock'), h('span', { class: 'ellipsis' }, fmtWhen(m.lastSeen(id))));
 
-/** Zeile auf der Kontaktseite */
+/** Row on the contact page */
 export function seenRow({ m }, id, name) {
   const mine = m.sharesSeen(id), theirs = m.offersSeen(id);
   const box = h('input', { type: 'checkbox', role: 'switch', checked: mine, onchange: guard(async () => { try { await m.shareSeen(id, box.checked); } finally { box.checked = m.sharesSeen(id); } }) });

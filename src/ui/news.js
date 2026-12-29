@@ -1,10 +1,10 @@
-// Neuigkeiten: was in den letzten Fassungen dazukam, neueste oben. Nur was man selbst bemerkt, der Rest steht im Release und in Git.
+// News: what was added in recent versions, newest at the top. Only what people notice themselves, the rest is in the release and in Git.
 import { version } from './about.js';
 import { h, icon, iconBtn } from './dom.js';
 import { t, tk } from './lang.js';
 import { page, section, topBar } from './parts.js';
 
-// Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
+// Add to the top here before a release; id counts up. Item: [icon, title, text, address?, app only?]
 const NEWS = [
   { id: 6, title: tk('Thirty languages'), items: [
     ['globe', tk('Accanto in your language'), tk('Accanto now speaks thirty languages and starts in the one your device uses. You can pick another at the top of the settings.'), 'settings'],
@@ -50,11 +50,11 @@ const NEWS = [
   ] },
 ];
 const KEY = 'accanto-neues';
-/** Wer gerade erst anfängt, kennt nichts Altes: Für diese Person ist alles gelesen. */
-export const readNews = () => { try { localStorage.setItem(KEY, String(NEWS[0].id)); } catch { /* privater Modus */ } };
+/** Someone just starting out knows nothing old: for them everything counts as read. */
+export const readNews = () => { try { localStorage.setItem(KEY, String(NEWS[0].id)); } catch { /* private mode */ } };
 const unread = () => { try { return !(Number(localStorage.getItem(KEY)) >= NEWS[0].id); } catch { return false; } };
 
-/** Einmal nach einem Update auf dem Startbildschirm; Ansehen und Schließen erledigen es. */
+/** Once after an update on the home screen; viewing or closing settles it. */
 export function newsRow() {
   const el = h('div', { class: 'notice news-row', hidden: !unread() }, h('a', { href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('New in Accanto'), h('span', { class: 'block small' }, t(NEWS[0].title)))),
     iconBtn('close', t('Close'), () => { readNews(); el.hidden = true; }));

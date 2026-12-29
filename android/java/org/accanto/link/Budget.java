@@ -1,6 +1,6 @@
 package org.accanto.link;
 
-/** Höchstens max Vorgänge je Zeitspanne (Android bremst z. B. Suchen nach dem fünften Start in 30 s aus). */
+/** At most max operations per time span (Android throttles scans after the fifth start in 30 s, for example). */
 public final class Budget {
   private final long[] at;
   private final long span;
@@ -8,13 +8,13 @@ public final class Budget {
 
   public Budget(int max, long span) { at = new long[max]; this.span = span; }
 
-  /** Millisekunden, bis wieder einer erlaubt ist; 0 = jetzt. */
+  /** Milliseconds until another one is allowed; 0 = now. */
   public long delay(long now) { return used < at.length ? 0 : Math.max(0, at[used % at.length] + span - now); }
 
   public boolean take(long now) {
     if (delay(now) > 0) return false;
     at[used % at.length] = now;
-    used = used + 1 < 2 * at.length ? used + 1 : at.length; // Überlauf vermeiden, Ringstelle behalten
+    used = used + 1 < 2 * at.length ? used + 1 : at.length; // avoid overflow, keep the ring position
     return true;
   }
 }

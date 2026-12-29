@@ -1,15 +1,15 @@
-// Bringt einen Nachrichtenstil auf ein Element: Blase (Schrift gilt dann nur für .msg-text darin), Textelement oder Eingabefeld.
+// Applies a message style to an element: bubble (the font then only applies to .msg-text inside it), text element or input field.
 import { cleanStyle, styleOf } from '../core/styles.js';
 import { decorate } from './decos.js';
 
-/** Schriften, die nicht jeder lesen kann: Hier gehört immer ein Weg zum Klartext dazu. */
+/** Fonts that not everyone can read: these always need a way to the plain text. */
 export const isCryptic = style => ['suetterlin', 'ring'].includes(style?.id);
-/** Schriften, die sich glühend schreiben. */
+/** Fonts that write themselves glowing. */
 export const isGlowing = style => ['ring', 'ringlesbar'].includes(style?.id);
 
 const OURS = /^(msg-style|mood|(s|ink|paper)-[a-z0-9]+)$/;
 
-/** Setzt den Stil und entfernt einen vorherigen; null = ohne Stil. */
+/** Sets the style and removes a previous one; null = no style. */
 export function applyStyle(el, style) {
   el.classList.remove(...[...el.classList].filter(c => OURS.test(c)));
   el.style.removeProperty('--msg-scale');

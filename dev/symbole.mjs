@@ -1,12 +1,12 @@
-// Erzeugt das Symbol in allen Farben: css/symbol.css, icons/, android/res und die Symbole der iPhone-Hülle.
-// Aufruf: node dev/symbole.mjs (braucht Playwright mit Chromium, nur für die PNG-Dateien)
+// Generates the symbol in all colours: css/symbol.css, icons/, android/res and the symbols of the iPhone shell.
+// Usage: node dev/symbole.mjs (needs Playwright with Chromium, only for the PNG files)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const root = new URL('../', import.meta.url);
 const put = (path, data) => { mkdirSync(new URL('./', new URL(path, root)), { recursive: true }); writeFileSync(new URL(path, root), data); };
 
-// Grund, linke und rechte Gestalt; ohne Grund (Kopfzeile der App) je [hell, dunkel]. Namen stehen in src/ui/symbol.js, Umschalter in AndroidManifest.xml.
+// Background, left and right figure; without background (header of the app) [light, dark] each. Names are in src/ui/symbol.js, switches in AndroidManifest.xml.
 const COLORS = {
   pflaume: ['#7a2e63', '#fff7f0', '#f3bd58', ['#7a2e63', '#dc92c4'], ['#f3bd58', '#f3bd58']],
   nacht: ['#1f2f5c', '#f5f7ff', '#8fcdf5', ['#1f2f5c', '#9db2f0'], ['#5fb0e3', '#bfe3fb']],
@@ -21,13 +21,13 @@ const COLORS = {
   rose: ['#f2b8c6', '#8c2f55', '#fff8f6', ['#b9456f', '#f2b8c6'], ['#f0a3b6', '#fff0f3']],
   hell: ['#fdf4ea', '#7a2e63', '#e9a93a', ['#7a2e63', '#dc92c4'], ['#e9a93a', '#f3bd58']],
 };
-// Zwei Gestalten Schulter an Schulter auf einer Fläche von 48 × 48, dieselben Pfade wie in logo() (src/ui/parts.js)
+// Two figures shoulder to shoulder on an area of 48 × 48, the same paths as in logo() (src/ui/parts.js)
 const PATHS = [...readFileSync(new URL('src/ui/parts.js', root), 'utf8').matchAll(/'(M[\d.]+ 39\.3[^']+)'/g)].map(m => m[1]);
-if (PATHS.length !== 2) throw new Error('Pfade in src/ui/parts.js nicht gefunden');
+if (PATHS.length !== 2) throw new Error('Paths not found in src/ui/parts.js');
 
 const svg = ([ground, a, b], size = .8, round = true) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48"${round ? ' rx="11"' : ''} fill="${ground}"/><g transform="translate(24 24) scale(${String(size).slice(1)}) translate(-24 -24)"><path fill="${a}" d="${PATHS[0]}"/><path fill="${b}" d="${PATHS[1]}"/></g></svg>\n`;
 const vector = (a, b, size, view, scale, move) => `<?xml version="1.0" encoding="utf-8"?>
-<!-- Aus dev/symbole.mjs -->
+<!-- From dev/symbole.mjs -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${size}dp" android:height="${size}dp" android:viewportWidth="${view}" android:viewportHeight="${view}">
   <group android:scaleX="${scale}" android:scaleY="${scale}" android:translateX="${move}" android:translateY="${move}">
     <path android:fillColor="${a}" android:pathData="${PATHS[0]}" />
@@ -53,12 +53,12 @@ for (const [id, c] of Object.entries(COLORS)) {
   put(`android/res/drawable/icon_front${first ? '' : `_${id}`}.xml`, vector(c[1], c[2], 108, 108, '1.2', '25.2'));
   if (first) continue;
   put(`android/res/mipmap-anydpi-v26/icon_${id}.xml`, adaptive(`symbol_${id}`, `icon_front_${id}`));
-  // Dieselbe App, nur mit anderem Bild: Adressen gelten ab dem Ordner des Manifests
+  // The same app, only with a different picture: addresses are relative to the folder of the manifest
   put(`${dir}manifest.webmanifest`, `${JSON.stringify({ ...manifest, start_url: '../../', scope: '../../', share_target: { ...manifest.share_target, action: '../../teilen' }, icons: manifest.icons.map(i => ({ ...i, src: i.src.replace('icons/', '') })) }, null, 2)}\n`);
 }
 for (const [name, size, view, scale, move] of [['icon_mono', 108, 108, '1.2', '25.2'], ['ic_note', 24, 24, '.5', '0']]) put(`android/res/drawable/${name}.xml`, vector('#ffffff', '#ffffff', size, view, scale, move));
-put('android/res/values/symbole.xml', `<?xml version="1.0" encoding="utf-8"?>\n<!-- Aus dev/symbole.mjs -->\n<resources>\n${Object.entries(COLORS).filter(([id]) => id !== 'pflaume').map(([id, [ground]]) => `  <color name="symbol_${id}">${ground}</color>\n`).join('')}</resources>\n`);
-put('css/symbol.css', `/* Farben des Symbols, aus dev/symbole.mjs. Die Wahl steht als data-symbol an der Wurzel (src/ui/symbol.js). */
+put('android/res/values/symbole.xml', `<?xml version="1.0" encoding="utf-8"?>\n<!-- From dev/symbole.mjs -->\n<resources>\n${Object.entries(COLORS).filter(([id]) => id !== 'pflaume').map(([id, [ground]]) => `  <color name="symbol_${id}">${ground}</color>\n`).join('')}</resources>\n`);
+put('css/symbol.css', `/* Colours of the symbol, from dev/symbole.mjs. The choice is set as data-symbol on the root (src/ui/symbol.js). */
 ${Object.entries(COLORS).map(([id, [ground, a, b, one, two]]) => `${id === 'pflaume' ? ':root, ' : ''}[data-symbol=${id}] { --symbol: ${ground}; --symbol-a: ${a}; --symbol-b: ${b}; --logo-a: light-dark(${one}); --logo-b: light-dark(${two}); }`.replaceAll(',#', ', #')).join('\n')}
 
 .logo path { fill: var(--logo-a); } .logo path + path { fill: var(--logo-b); }

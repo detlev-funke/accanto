@@ -1,4 +1,4 @@
-// Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
+// Images in full screen: swipe, zoom, save. Lies over the app as a dialog; “Back” closes it.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
 import { BUBBLE, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
 import { canForward, forward } from './forward.js';
@@ -6,18 +6,18 @@ import { t } from './lang.js';
 import { guard } from './parts.js';
 
 const MAX_ZOOM = 6;
-const allowed = new Set(); // Bilder von Fremden, die der Nutzer selbst angetippt hat
+const allowed = new Set(); // Images from strangers that the user tapped themselves
 export const mayLoad = (ctx, msg) => trusted(ctx, msg) || allowed.has(msg.id);
 export const allowLoad = msg => allowed.add(msg.id);
 
-/** own: Bilder, die keine Nachrichten sind (shots.js): { load(x) → url, preview(x), title(x), when(x), note(x), words(x) → Element | null, shown(x), closed() } */
+/** own: images that are not messages (shots.js): { load(x) → url, preview(x), title(x), when(x), note(x), words(x) → Element | null, shown(x), closed() } */
 export function openViewer(ctx, messages, index = 0, own) {
   const { m } = ctx, slides = new Map();
   let zoom = { s: 1, x: 0, y: 0 }, busy = false;
   const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('div', { class: 'viewer-note', 'aria-live': 'polite' });
   const prev = iconBtn('back', t('Previous photo'), () => step(-1)), next = iconBtn('back', t('Next photo'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
-  // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
+  // Only if there is still something to do: received images are usually already in the gallery, the user's own come from there.
   const save = h('button', { class: 'icon-btn', 'aria-label': t('Save to gallery'), title: t('Save to gallery'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, [messages[index]], conv => conv && (location.hash === `#/chat/${conv}` ? el.close() : ctx.go(`chat/${conv}`, { replace: true }))));
   const showSave = () => { const msg = messages[index]; send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
@@ -31,7 +31,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     img.onload = () => img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); img.src = src;
     return img;
   };
-  /** Gezeigt wird eine verkleinerte Fassung. Erst wer hineinzoomt, braucht das ganze Bild. */
+  /** A reduced version is shown. Only those who zoom in need the whole image. */
   async function sharpen(fig, msg) {
     if (own || fig.dataset.sharp || !fig.querySelector('img.less')) return;
     fig.dataset.sharp = '1';
@@ -43,7 +43,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     slides.set(i, fig);
     const load = async () => {
       const early = own?.preview(msg), there = !own && readyUrl(msg, BUBBLE), current = messages[index] === msg;
-      if (there) fig.replaceChildren(picture(msg, there, true)); // aus dem Chat schon da, gleich wird es schärfer
+      if (there) fig.replaceChildren(picture(msg, there, true)); // already there from the chat, about to get sharper
       else fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Loading…'))].filter(Boolean));
       try {
         const url = await (own ? own.load(msg) : imageUrl(ctx, msg, screenSide(), current)), img = picture(msg, url, !own && url !== await fileUrl(ctx, msg));
@@ -59,7 +59,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     for (const i of slides.keys()) if (Math.abs(i - index) > 1) slides.delete(i);
     const figs = [0, 1, -1].filter(d => messages[index + d]).map(d => { const fig = slide(index + d); fig.className = ['before', 'current', 'after'][d + 1]; fig.style.removeProperty('transform'); return fig; });
     for (const old of [...track.children]) if (!figs.includes(old)) old.remove();
-    for (const fig of figs) if (fig.parentNode !== track) track.append(fig); // was schon da ist, bleibt stehen, sonst müsste es neu gezeichnet werden
+    for (const fig of figs) if (fig.parentNode !== track) track.append(fig); // what is already there stays, otherwise it would have to be redrawn
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
     title.textContent = own ? own.title(msg) : msg.mine ? t('You') : m.displayName(msg.from);
     when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} of {max}', { n: index + 1, max: messages.length })}` : ''}`;
@@ -80,7 +80,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     move(x, 0);
   }
 
-  // --- Zoomen und Wischen ---
+  // --- Zooming and swiping ---
   function setZoom(s, x, y) {
     const fig = track.querySelector('.current'), img = fig.querySelector('img');
     if (!img) return;
@@ -90,7 +90,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     fig.style.setProperty('transform', `translate(${zoom.x}px, ${zoom.y}px) scale(${s})`);
     if (s > 1.2) sharpen(fig, messages[index]);
   }
-  /** Der Punkt unter dem Finger bleibt stehen. */
+  /** The point under the finger stays in place. */
   function zoomAt(s, px, py, from = zoom) { s = Math.min(MAX_ZOOM, Math.max(1, s)); const k = s / from.s, cx = px - innerWidth / 2, cy = py - innerHeight / 2; setZoom(s, cx - (cx - from.x) * k, cy - (cy - from.y) * k); }
 
   const points = new Map(); let start, axis, lastTap = 0;
@@ -124,7 +124,7 @@ export function openViewer(ctx, messages, index = 0, own) {
   track.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zoom.s * Math.exp(-e.deltaY / 400), e.clientX, e.clientY); }, { passive: false });
   el.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); if (messages[index + d]) step(d); } });
 
-  // --- Öffnen und Schließen: ein eigener Verlaufseintrag, damit die Zurück-Taste nur die Ansicht schließt ---
+  // --- Opening and closing: a history entry of its own so that the Back button only closes the view ---
   function showInChat() {
     const msg = messages[index], path = `chat/${msg.conv}/m/${msg.id}`;
     location.hash === `#/${path}` ? el.close() : ctx.go(path, { replace: true });

@@ -14,14 +14,14 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Fotos aus der Kamera-App des Handys. Sie schreibt gleich in die Galerie (Bilder/Accanto), in der App liegt nie eine Kopie.
- * Bis feststeht, ob das Foto verschickt wird, merkt sich die App seinen Ort; wird es verworfen, verschwindet es wieder.
+ * Photos from the phone's camera app. It writes straight to the gallery (Pictures/Accanto), the app never holds a copy.
+ * Until it is clear whether the photo will be sent, the app remembers its place; if it is discarded, it disappears again.
  */
 final class Camera {
   private static final String OPEN = "offen";
   private static SharedPreferences notes(Context c) { return c.getSharedPreferences("kamera", Context.MODE_PRIVATE); }
 
-  /** Leerer Eintrag, den die Kamera füllt. Nicht IS_PENDING: Daran dürfte nur die eigene App schreiben. Null, wenn es nicht geht. */
+  /** Empty entry for the camera to fill. Not IS_PENDING: only our own app could write to that. Null if it does not work. */
   static Uri target(Context c) {
     ContentValues v = new ContentValues();
     v.put(MediaStore.MediaColumns.DISPLAY_NAME, "Accanto " + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(new Date()) + ".jpg");
@@ -31,27 +31,27 @@ final class Camera {
       Uri uri = c.getContentResolver().insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
       if (uri != null) notes(c).edit().putString(OPEN, uri.toString()).apply();
       return uri;
-    } catch (RuntimeException e) { return null; } // kein Speicher eingebunden
+    } catch (RuntimeException e) { return null; } // no storage mounted
   }
   static Intent intent(Uri target) {
     Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, target).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-    i.setClipData(ClipData.newRawUri("", target)); // nur so gilt die Freigabe auch für EXTRA_OUTPUT
+    i.setClipData(ClipData.newRawUri("", target)); // only this way does the grant apply to EXTRA_OUTPUT too
     return i;
   }
-  /** Zurück aus der Kamera: Ist wirklich ein Foto da? Sonst den leeren Eintrag wegräumen. */
+  /** Back from the camera: is there really a photo? Otherwise clear away the empty entry. */
   static boolean taken(Context c, Uri target, boolean ok) {
     if (ok && !empty(c, target)) return true;
     drop(c, target);
     return false;
   }
-  /** Verschickt oder verworfen. Liefert beim Behalten den Verweis. */
+  /** Sent or discarded. Returns the reference when keeping it. */
   static String settle(Context c, boolean keep) {
     String open = notes(c).getString(OPEN, null);
     if (open == null) return null;
     if (keep) notes(c).edit().remove(OPEN).apply(); else drop(c, Uri.parse(open));
     return keep ? open : null;
   }
-  /** Nach dem Neustart: Endete die App, während die Kamera offen war, bleibt ein fertiges Foto, ein leerer Eintrag nicht. */
+  /** After the restart: if the app ended while the camera was open, a finished photo stays, an empty entry does not. */
   static void tidy(Context c) {
     new Thread(() -> {
       String open = notes(c).getString(OPEN, null);
@@ -64,7 +64,7 @@ final class Camera {
     try (AssetFileDescriptor f = c.getContentResolver().openAssetFileDescriptor(uri, "r")) { return f == null || f.getLength() == 0; } catch (Exception e) { return true; }
   }
   private static void drop(Context c, Uri uri) {
-    try { c.getContentResolver().delete(uri, null, null); } catch (RuntimeException ignored) { /* schon weg */ }
+    try { c.getContentResolver().delete(uri, null, null); } catch (RuntimeException ignored) { /* already gone */ }
     notes(c).edit().remove(OPEN).apply();
   }
 }

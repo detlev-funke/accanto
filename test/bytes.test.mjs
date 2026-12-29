@@ -1,9 +1,9 @@
-// Base64 muss jede Länge und jeden Wert überstehen und Kaputtes ablehnen
+// Base64 must survive every length and every value and reject broken input
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fromBase64, toBase64 } from '../src/core/bytes.js';
 
-test('Base64: hin und zurück wie bei allen anderen', () => {
+test('Base64: there and back as everywhere else', () => {
   for (let n = 0; n < 300; n++) {
     const bytes = Uint8Array.from({ length: n }, (_, i) => (i * 37 + n * 11) & 255), text = toBase64(bytes);
     assert.equal(text, Buffer.from(bytes).toString('base64')); assert.deepEqual(fromBase64(text), bytes); assert.deepEqual(fromBase64(text.replace(/=+$/, '')), bytes);

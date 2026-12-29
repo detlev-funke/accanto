@@ -1,4 +1,4 @@
-// Start und Navigation. Jeder Bildschirm: render(root, params, ctx) → Aufräumfunktion.
+// Startup and navigation. Every screen: render(root, params, ctx) → cleanup function.
 import { Locked, SealedStore } from '../core/sealed.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
@@ -50,7 +50,7 @@ import * as tags from './tags.js';
 import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
-// Lokaler Entwicklungsserver bringt eigenes Relay und eigenen Datei-Server mit.
+// The local development server brings its own relay and its own file server.
 const local = location.hostname === 'localhost' ? { relays: [`ws://${location.host}/relay`], blossom: [location.origin] } : {};
 
 const ROUTES = [
@@ -87,11 +87,11 @@ const ROUTES = [
 const ctx = {
   m: null, platform,
   go(path, { replace = false } = {}) { replace ? location.replace(`#/${path}`) : location.hash = `#/${path}`; },
-  // Auch nach einem Direkteinstieg (Link, Neuladen) führt „Zurück“ in die App, nicht hinaus.
+  // Even after a direct entry (link, reload), “Back” leads into the app, not out of it.
   back() { history.state?.inside ? history.back() : ctx.go('', { replace: true }); },
 };
 
-const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // kaputte Links nicht abstürzen lassen
+const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // do not let broken links crash the app
 let cleanMain, cleanList, started = false;
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
@@ -122,12 +122,12 @@ function updateBadge() {
 }
 
 async function start() {
-  await loadLang().catch(e => console.error('Sprache', e)); // dann eben englisch
+  await loadLang().catch(e => console.error('Language', e)); // English it is, then
   list.setAttribute('aria-label', t('Conversations'));
   list.setAttribute('aria-label', t('Conversations'));
-  // Zwei offene Fenster würden sich beim Speichern in die Quere kommen: nur eines arbeitet.
+  // Two open windows would get in each other's way when saving: only one works.
   if (navigator.locks) {
-    // In der nativen Hülle gibt es nur ein Fenster: Dort geht höchstens gerade die vorige Seite schlafen
+    // The native shell has only one window: at most, the previous page is just going to sleep there
     const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !ctx.platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
     if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto is already open')), h('p', {}, t('Close the other window and reload.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Reload')))); app.dataset.pane = 'main'; return; }
   }
@@ -137,7 +137,7 @@ async function start() {
     store = new SealedStore(store, ctx.platform.native.safe);
     try { await store.unlock(); } catch (e) {
       if (!(e instanceof Locked)) throw e;
-      console.warn('Schlüsselbund', e.cause?.message); app.dataset.pane = 'main';
+      console.warn('Keychain', e.cause?.message); app.dataset.pane = 'main';
       return locked.render(main, store, e);
     }
   }
@@ -145,13 +145,13 @@ async function start() {
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
-    if (e.detail.type === 'account' && !ctx.m.me) { location.hash = ''; return location.reload(); } // nichts vom alten Konto im Speicher lassen
+    if (e.detail.type === 'account' && !ctx.m.me) { location.hash = ''; return location.reload(); } // leave nothing of the old account in memory
     if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
   });
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
   startTints(ctx.m); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
-  const present = () => { ctx.m.present().catch(e => console.warn('Zuletzt gesehen', e.message)); };
+  const present = () => { ctx.m.present().catch(e => console.warn('Last seen', e.message)); };
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); present(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
@@ -162,25 +162,25 @@ async function start() {
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
 
-/** Was nur die native Hülle kann: Funk, Benachrichtigungen, Weiterlaufen im Hintergrund. */
+/** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   const { m } = ctx, up = native.ready(), open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
   native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) location.hash = `#/${path}`; });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
-  native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
+  native.on('net', () => m.wake()); // in the background the pauses are long
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));
   native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
   startNotices(ctx, native, up); startPlanned(ctx, up); startShortcuts(ctx, native);
   up.then(() => startUpdates(ctx, native)).catch(() => {});
-  // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
+  // “Stop” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
-  native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
+  native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
   if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Stop'), hide: t('Hide'), messages: t('Messages'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {
-    if (!native.visible || document.hidden) return; // dann meldet es notices.js
+    if (!native.visible || document.hidden) return; // then notices.js reports it
     if (e.type === 'sparked') fire.celebrate(ctx, e);
     if (e.type === 'swap' && open() !== e.conv) toast(t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: m.displayName(e.conv) }), 5000);
   });

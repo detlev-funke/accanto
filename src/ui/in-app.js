@@ -1,22 +1,22 @@
-// Web oder App? Wer Accanto auf Android im Browser öffnet, soll es sich aussuchen können; Einladungslinks landen dort oft, obwohl die App da ist.
-// Ob die App installiert ist, verrät der Browser nicht. Fehlt sie, führt der Versuch mit „?app=fehlt“ hierher zurück, und dann steht da, wie man sie bekommt.
+// Web or app? Anyone opening Accanto in the browser on Android should be able to choose; invite links often end up there although the app is installed.
+// The browser does not reveal whether the app is installed. If it is missing, the attempt leads back here with “?app=fehlt”, and then it says how to get it.
 import { h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 
 const PACKAGE = 'org.accanto.app', APK = 'https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk', KEY = 'accanto-im-browser', MISSING = 'app=fehlt';
-const kept = store => { try { return !!store().getItem(KEY); } catch { return false; } }, keep = store => { try { store().setItem(KEY, '1'); } catch { /* privater Modus */ } };
+const kept = store => { try { return !!store().getItem(KEY); } catch { return false; } }, keep = store => { try { store().setItem(KEY, '1'); } catch { /* private mode */ } };
 const forever = () => localStorage, thisTime = () => sessionStorage;
 
-/** Adresse, die auf Android genau diese App öffnet. Das letzte „#“ trennt die Angaben ab, das im Link davor bleibt erhalten. */
+/** Address that opens exactly this app on Android. The last “#” separates the parameters, the one in the link before it is kept. */
 export function appLink(link) {
   const { protocol, host, pathname, hash } = new URL(link), place = hash.replaceAll(';', '%3B');
   return `intent://${host}${pathname}${place}#Intent;scheme=${protocol.slice(0, -1)};package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(`${protocol}//${host}${pathname}?${MISSING}${place}`)};end`;
 }
-/** Browser auf Android ab 10, dort läuft die App */
+/** Browser on Android 10 or later, where the app runs */
 export const appFits = ({ native }) => !native && Number(/Android (\d+)/.exec(navigator.userAgent)?.[1]) >= 10 && !matchMedia('(display-mode: standalone)').matches;
 
 const row = (tag, sign, title, text, props) => h(tag, { class: 'row', ...props }, icon(sign), h('span', { class: 'grow' }, title, text && h('span', { class: 'block muted small' }, text)));
-/** missing: Der Versuch, die App zu öffnen, ging gerade ins Leere. */
+/** missing: the attempt to open the app has just come to nothing. */
 export function chooseApp({ m, platform }, { missing = false } = {}) {
   const link = appLink(`${platform.home}${location.hash}`), invited = location.hash.startsWith('#/add/'), body = h('div', { class: 'stack' }); let s;
   const open = () => row('a', 'next', t('Open in the app'), t('If you already have Accanto installed'), { href: link });
@@ -33,11 +33,11 @@ export function chooseApp({ m, platform }, { missing = false } = {}) {
   s = sheet(body, { title: invited ? t('Open invitation with') : t('Open Accanto with') });
   keep(thisTime);
 }
-/** Von selbst beim ersten Besuch und bei Einladungen, bis sich jemand für den Browser entscheidet; nach einem Versuch ohne App immer. */
+/** Automatically on the first visit and for invites, until someone decides on the browser; always after an attempt without the app. */
 export function offerApp(ctx) {
   const missing = location.search.includes(MISSING);
   if (missing) history.replaceState(history.state, '', `${location.pathname}${location.hash}`);
   if (appFits(ctx.platform) && (missing || !kept(forever) && !kept(thisTime))) chooseApp(ctx, { missing });
 }
-/** Damit die Wahl nicht endgültig ist */
+/** So that the choice is not final */
 export const appButton = ctx => appFits(ctx.platform) && h('button', { type: 'button', class: 'btn plain wide', onclick: () => chooseApp(ctx) }, t('Use the app instead'));

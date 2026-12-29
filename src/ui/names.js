@@ -1,10 +1,10 @@
-// Namen, die nicht aus der Oberfläche kommen, in der eigenen Sprache: Ersatznamen, Interessen, Gesprächssprachen.
-// Gespeichert und verglichen wird immer die id bzw. der englische Katalogtext, übersetzt wird erst beim Anzeigen.
+// Names that do not come from the UI, in the user's own language: fallback names, interests, conversation languages.
+// What is stored and compared is always the id or the English catalogue text, translation only happens on display.
 import { CATALOG, LANGUAGES } from '../core/interests.js';
 import { Messenger } from '../core/messenger.js';
 import { capital, displayLang, lang, t } from './lang.js';
 
-/** Messenger mit übersetzten Ersatznamen für alles, was selbst keinen Namen hat. */
+/** Messenger with translated fallback names for everything that has no name of its own. */
 export class NamedMessenger extends Messenger {
   displayName(pubkey) {
     const mine = pubkey === this.me?.pubkey;
@@ -19,13 +19,13 @@ export class NamedMessenger extends Messenger {
 }
 
 const topics = new Map(CATALOG.map(c => [c.id, c.text])), topicTexts = new Set(topics.values()), spoken = new Map(LANGUAGES.map(l => [l.id, l.text]));
-/** Der ganze Katalog in der eigenen Sprache, zum Stöbern und Vorschlagen */
+/** The whole catalogue in the user's own language, for browsing and suggesting */
 export const catalog = () => CATALOG.map(c => ({ id: c.id, text: t(c.text), group: t(c.group) }));
-/** Eintrag { id, text } oder nur sein gespeicherter Text (nach dem Funken) */
+/** Entry { id, text } or just its stored text (after the spark) */
 export const interestName = x => typeof x === 'string' ? topicTexts.has(x) ? t(x) : x : topics.has(x.id) ? t(topics.get(x.id)) : x.text;
-/** So wird ein Eintrag gespeichert: Katalogeinträge immer mit ihrem englischen Text */
+/** How an entry is stored: catalogue entries always with their English text */
 export const storedInterest = x => ({ id: x.id, text: topics.get(x.id) ?? x.text });
-/** Name einer Sprache mitten im Satz; undefined, wenn wir sie nicht kennen. Das Wörterbuch geht vor, sonst weiß es das Gerät. */
+/** Name of a language in mid-sentence; undefined if we do not know it. The dictionary takes precedence, otherwise the device knows. */
 export function languageName(id) {
   const text = spoken.get(id), own = text && t(text);
   return !text || lang() === 'en' || own !== text ? own : displayLang(id) ?? own;

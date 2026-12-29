@@ -1,7 +1,7 @@
-// Kleine Helfer für die Oberfläche. Texte landen immer als Textknoten im DOM, nie als HTML.
+// Small helpers for the UI. Text always ends up in the DOM as text nodes, never as HTML.
 import { capital, date, list, num, t, tn } from './lang.js';
 
-/** h('button', {class: 'btn', onclick: fn}, 'Text', knoten, null) */
+/** h('button', {class: 'btn', onclick: fn}, 'Text', node, null) */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props ?? {})) {
@@ -65,7 +65,7 @@ export function icon(name, label) {
 }
 export const iconBtn = (name, label, onclick, props = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick, ...props }, icon(name));
 
-/** Öffnet ein Blatt von unten; liefert {el, close}. onclose läuft in jedem Fall. */
+/** Opens a sheet from below; returns {el, close}. onclose runs in any case. */
 export function sheet(content, { title, onclose } = {}) {
   const el = h('dialog', { class: 'sheet' });
   const close = () => el.close();
@@ -77,7 +77,7 @@ export function sheet(content, { title, onclose } = {}) {
   return { el, close };
 }
 
-/** Rückfrage; liefert true/false. */
+/** Confirmation prompt; returns true/false. */
 export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
   return new Promise(resolve => {
     let result = false;
@@ -87,7 +87,7 @@ export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
   });
 }
 
-/** Menü aus [{icon, label, danger, run}] */
+/** Menu from [{icon, label, danger, run}] */
 export function menuSheet(items, { title, head } = {}) {
   const s = sheet(h('div', {}, head, items.filter(Boolean).map(it =>
     h('button', { class: `row ${it.danger ? 'danger' : ''}`, onclick: () => { s.close(); it.run(); } }, icon(it.icon), h('span', { class: 'grow' }, it.label)))), { title });
@@ -100,19 +100,19 @@ export function toast(text, ms = 3200) {
   const el = h('div', { class: 'toast' }, text);
   box.append(el);
   if (box.matches(':popover-open')) box.hidePopover();
-  box.showPopover(); // neu geöffnet liegt es auch über offenen Dialogen
+  box.showPopover(); // opened anew, it also lies above open dialogs
   setTimeout(() => { el.remove(); if (!box.children.length) box.hidePopover(); }, ms);
 }
 
 let tintOf = () => undefined, faceOf = () => '', isFresh = () => false;
-/** Selbst gewählte Chatfarben gehen vor, sonst entscheidet der Schlüssel. */
+/** Chat colours the user chose take precedence, otherwise the key decides. */
 export const useTints = f => { tintOf = f; };
 export const hueVar = id => ({ '--h': tintOf(id) ?? parseInt(id.slice(0, 6), 16) % 360 });
-/** Woher Profilbilder kommen (faces.js): id → Objekt-URL oder ''. Nie eine Adresse im Netz, das verriete die eigene. */
-/** Adresse des Profilbilds oder '' */
+/** Where profile pictures come from (faces.js): id → object URL or ''. Never an address on the network, that would reveal the user's own. */
+/** Address of the profile picture or '' */
 export const faceUrl = id => faceOf(id);
-export const useFaces = (f, fresh) => { faceOf = f; isFresh = fresh; }; // fresh(id): Es gibt neue Statusbilder
-/** Bilder haben sich geändert: alle gezeigten Kürzel nachziehen */
+export const useFaces = (f, fresh) => { faceOf = f; isFresh = fresh; }; // fresh(id): there are new status pictures
+/** Pictures have changed: update all avatars shown */
 export const showFaces = () => { for (const el of document.querySelectorAll('.avatar[data-face]')) paintFace(el); };
 function paintFace(el) {
   const { face, letters } = el.dataset, url = faceOf(face), img = el.querySelector('img');
@@ -128,7 +128,7 @@ export function initialsOf(name) {
   const words = (name || '?').trim().split(/\s+/);
   return ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
 }
-/** Notizbuch mit Lesezeichen und Stift: das Bild von „Notizen an mich“; Farben in css/base.css und shortcuts.js */
+/** Notebook with bookmark and pen: the picture for “Notes to self”; colours in css/base.css and shortcuts.js */
 export const NOTEBOOK = [['cover', 'M13 9.5h19a3 3 0 0 1 3 3v23a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3v-23a3 3 0 0 1 3-3z'], ['back', 'M13 9.5h2.6v29H13a3 3 0 0 1-3-3v-23a3 3 0 0 1 3-3z'],
   ['lines', 'M20 24h9.5M20 29h6M20 34h4'], ['mark', 'M26.5 9.5h5v9.2l-2.5-2-2.5 2z'], ['pen', 'M37.2 20.8l3.6 3.6-10.6 10.6-4.9 1.3 1.3-4.9z'], ['tip', 'M26 33.8l1.8 1.8-2.5.7z']];
 function notebook() {
@@ -139,7 +139,7 @@ function notebook() {
   }
   return svg;
 }
-/** Profilbild oder Anfangsbuchstaben; deren Farbe folgt dem Schlüssel. ring: zeigt an, wenn es neue Statusbilder gibt. */
+/** Profile picture or initials; their colour follows the key. ring: indicates when there are new status pictures. */
 export function avatar(id, name, { group = false, small = false, ring = false, notes = false } = {}) {
   if (notes) return h('span', { class: `avatar notes ${small ? 'sm' : ''}`, 'aria-hidden': 'true' }, notebook());
   const el = h('span', { class: `avatar ${group ? 'group' : ''} ${small ? 'sm' : ''}`, vars: hueVar(id), 'data-face': id, 'data-letters': initialsOf(name), 'data-ring': ring && '', 'aria-hidden': 'true' });
@@ -153,12 +153,12 @@ const fmtWeekday = ts => capital(date(ts, { weekday: 'long' })), fmtDate = fmt({
 const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
 export const fmtMonth = fmt({ month: 'long', year: 'numeric' }), fmtShortMonth = fmt({ month: 'short' });
 export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Today') : d === 1 ? t('Yesterday') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
-/** Für Listen: heute Uhrzeit, sonst Tag. */
+/** For lists: time if today, otherwise the day. */
 export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? t('Yesterday') : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
 export const fmtSize = b => b < 1000 ? t('{n} B', { n: b }) : b < 1e6 ? t('{n} KB', { n: Math.round(b / 1000) }) : t('{n} MB', { n: num(b / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
 export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-/** Wie steht es in der Partie? */
+/** How is the game going? */
 export function gameStatus(m, g) {
   const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
   if (g.engine.live) return liveStatus(m, g, other);
@@ -167,7 +167,7 @@ export function gameStatus(m, g) {
   return g.turn ? t('Your turn') : t('{name}’s turn', { name: other });
 }
 
-/** Was im Verlauf bei einem Anruf steht: { title, note, missed } */
+/** What the history shows for a call: { title, note, missed } */
 export function callText(msg, m) {
   const { how = '', video, secs = 0, people } = msg.call ?? {}, title = video ? t('Video call') : t('Call'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
   if (m?.groupCreator(msg.conv)) {
@@ -188,7 +188,7 @@ export function callText(msg, m) {
   if (msg.mine) return { title, note: how === 'busy' ? t('Busy') : t('No answer') };
   return { title: video ? t('Missed video call') : t('Missed call'), note: how === 'busy' && t('You were on another call'), missed: true };
 }
-/** Punktestand aus Sicht eines Spielers */
+/** Score from one player's point of view */
 export const points = (score, player) => `${score[player]}\u2009:\u2009${score[1 - player]}`;
 function liveStatus(m, g, name) {
   const { over, state: { score } } = g, stand = text => over.score ? `${text} · ${points(over.score, over.winner)}` : text;
@@ -197,7 +197,7 @@ function liveStatus(m, g, name) {
   return m.awaits(g.id) ? t('{name} is on the court', { name }) : t('Not played yet');
 }
 
-/** Textzeile für eine Nachricht (Liste, Benachrichtigung). n: wie viele Bilder zusammen verschickt wurden */
+/** Line of text for a message (list, notification). n: how many pictures were sent together */
 export function preview(msg, m, n = 1) {
   if (!msg) return '';
   if (msg.deleted) return t('Message deleted');

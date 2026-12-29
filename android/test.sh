@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prüft die Verbindungslogik (reines Java, ohne Android).  --neu schreibt test/funkformat.txt neu: nur, wenn sich das Funkformat ändern soll
+# Checks the connection logic (pure Java, without Android).  --neu rewrites test/funkformat.txt: only if the radio format is meant to change
 set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT

@@ -1,4 +1,4 @@
-// „Rückmeldung geben“: ein Formular, zwei Wege. Die Fragen sind dieselben wie in .github/ISSUE_TEMPLATE, damit aus jeder Meldung etwas zu bauen ist.
+// “Give feedback”: one form, two ways. The questions are the same as in .github/ISSUE_TEMPLATE, so every report gives something to work with.
 import { h, icon, toast } from './dom.js';
 import { lang, t, tk } from './lang.js';
 import { guard, page, topBar } from './parts.js';
@@ -7,7 +7,7 @@ import { decodeInvite } from '../core/channel.js';
 import { PROJECT, describe, issueUrl } from '../core/project.js';
 
 const PLACES = [tk('Chats'), tk('Groups'), tk('Search and gallery'), tk('Fonts and appearance'), tk('Nearby and Bluetooth'), tk('Contacts and invitations'), tk('What I love'), tk('Games'), tk('To-dos and diary'), tk('Notifications'), tk('Settings'), tk('A completely new area'), tk('I don’t know')];
-// id: Feld im GitHub-Formular; head: Überschrift in der Meldung
+// id: field in the GitHub form; head: heading in the report
 const KINDS = {
   wunsch: { label: tk('I have a wish'), short: tk('Wish'),
     pick: { id: 'art', head: tk('Type'), ask: tk('What is it about?'), options: [tk('Something new'), tk('Change something'), tk('Remove something')] },
@@ -24,11 +24,11 @@ const KINDS = {
       { id: 'erwartet', head: tk('Expected'), ask: tk('What would you have expected?') }] },
 };
 const fresh = () => ({ kind: 'wunsch', pick: 0, place: '', values: {}, device: true });
-/** Hat jemand angefangen zu schreiben? */
+/** Has someone started writing? */
 export const begun = () => Object.values(draft.values).some(x => x.trim());
-let draft = fresh(); // überlebt einen Abstecher in die App, zum Beispiel um etwas nachzusehen
+let draft = fresh(); // survives a detour into the app, for example to look something up
 
-/** Was über Fassung und Gerät mitgeht; steht so auch im Formular. */
+/** What goes along about version and device; the form shows it like this too. */
 function device(ctx) {
   const { native } = ctx.platform, { system, browser } = describe(navigator.userAgent);
   return [native ? `Accanto ${native.version ?? ''}`.trim() : 'Accanto (web)', !native && version(ctx), system, !native && browser, lang()].filter(Boolean).join(' · ');
@@ -41,7 +41,7 @@ export function render(root, _params, ctx) {
     const cfg = KINDS[draft.kind], v = id => (draft.values[id] ?? '').trim(), pick = cfg.pick.options[draft.pick];
     return { [cfg.pick.id]: pick ? t(pick) : '', was: v('was'), wo: [draft.place && t(draft.place), v('stelle')].filter(Boolean).join(': '), ...Object.fromEntries(cfg.more.map(f => [f.id, v(f.id)])), umgebung: draft.device ? env : '' };
   };
-  /** Erst fragen, was unbedingt dazugehört */
+  /** First ask for what is absolutely required */
   const complete = () => {
     for (const el of body.querySelectorAll('[required]')) if (!el.value.trim()) { toast(t('Please fill in “{field}”', { field: el.getAttribute('aria-label') })); el.focus(); return false; }
     return true;

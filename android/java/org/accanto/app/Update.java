@@ -26,9 +26,9 @@ import javax.net.ssl.HttpsURLConnection;
 import org.accanto.link.Release;
 
 /**
- * Neue Fassungen von GitHub: nachsehen, laden, prüfen, Android übergeben. Ob installiert wird, fragt immer Android.
- * Angenommen wird nur eine neuere Fassung mit demselben Namen und demselben Signaturzertifikat; woher sie kam, ist dann gleich.
- * Alles außer {@link #confirm} abseits des Haupt-Threads.
+ * New versions from GitHub: check, download, verify, hand over to Android. Whether to install is always asked by Android.
+ * Only a newer version with the same name and the same signing certificate is accepted; where it came from then does not matter.
+ * Everything except {@link #confirm} off the main thread.
  */
 final class Update {
   static final class Fake extends Exception {}
@@ -44,55 +44,55 @@ final class Update {
   private static HttpsURLConnection open(String url) throws IOException {
     HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
     c.setConnectTimeout(WAIT); c.setReadTimeout(WAIT); c.setUseCaches(false);
-    c.setRequestProperty("User-Agent", "Accanto"); // sonst nennt Android hier Handymodell und Version
+    c.setRequestProperty("User-Agent", "Accanto"); // otherwise Android states phone model and version here
     return c;
   }
 
-  /** Die neueste Fassung, falls sie neuer ist als diese, sonst null. Die Adresse leitet auf die Seite des Releases weiter, mehr braucht es nicht. */
+  /** The latest version if it is newer than this one, otherwise null. The address redirects to the release's page, nothing more is needed. */
   String check() throws IOException, PackageManager.NameNotFoundException {
     HttpsURLConnection c = open(HOME + "latest");
     try {
       c.setInstanceFollowRedirects(false); c.setRequestMethod("HEAD");
       int code = c.getResponseCode();
       String v = code == 302 || code == 301 ? Release.at(c.getHeaderField("Location"), HOME) : null;
-      if (v == null) throw new IOException("Antwort " + code);
+      if (v == null) throw new IOException("status " + code);
       if (Release.code(v) > own()) return v;
       tidy(null); return null;
     } finally { c.disconnect(); }
   }
 
-  /** Lädt und prüft. Was schon geprüft daliegt, wird nicht noch einmal geladen: Erlaubt jemand die Quelle, startet Android die App womöglich neu. */
+  /** Downloads and verifies. What is already there and verified is not downloaded again: if someone allows the source, Android may restart the app. */
   File load(String version, Progress progress) throws IOException, Fake, PackageManager.NameNotFoundException {
     long code = Release.code(version);
     if (code <= own()) throw new Fake();
     File done = new File(dir(), code + ".apk"), part = new File(dir(), code + ".teil");
     tidy(done);
     if (done.exists()) { if (genuine(done, code)) return done; drop(done); }
-    if (!dir().isDirectory() && !dir().mkdirs()) throw new IOException("Kein Ordner");
+    if (!dir().isDirectory() && !dir().mkdirs()) throw new IOException("no folder");
     HttpsURLConnection c = open(HOME + "download/v" + version + "/accanto.apk");
     try {
-      if (c.getResponseCode() != 200) throw new IOException("Antwort " + c.getResponseCode());
+      if (c.getResponseCode() != 200) throw new IOException("status " + c.getResponseCode());
       long size = c.getContentLengthLong(), got = 0, told = 0;
       try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
         byte[] b = new byte[64 * 1024];
         for (int n; (n = in.read(b)) > 0; ) {
-          if ((got += n) > LIMIT) throw new IOException("Zu groß");
+          if ((got += n) > LIMIT) throw new IOException("too large");
           out.write(b, 0, n);
           if (size > 0 && SystemClock.elapsedRealtime() - told > STEP) { told = SystemClock.elapsedRealtime(); progress.at(Math.min(1, (double) got / size)); }
         }
       }
-      if (size > 0 && got != size) throw new IOException("Unvollständig");
+      if (size > 0 && got != size) throw new IOException("incomplete");
     } catch (IOException e) { drop(part); throw e; } finally { c.disconnect(); }
     if (!genuine(part, code)) { drop(part); throw new Fake(); }
-    if (!part.renameTo(done)) { drop(part); throw new IOException("Umbenennen"); }
+    if (!part.renameTo(done)) { drop(part); throw new IOException("rename"); }
     return done;
   }
 
-  /** Übergibt die Datei an Android; das meldet sich über {@link Answer} mit der Rückfrage. */
+  /** Hands the file over to Android, which responds via {@link Answer} with the prompt. */
   @SuppressLint("UnspecifiedImmutableFlag")
   void install(File apk) throws IOException {
     PackageInstaller installer = app.getPackageManager().getPackageInstaller();
-    for (PackageInstaller.SessionInfo old : installer.getMySessions()) try { installer.abandonSession(old.getSessionId()); } catch (SecurityException e) { Log.w("Accanto", "Alte Installation bleibt"); }
+    for (PackageInstaller.SessionInfo old : installer.getMySessions()) try { installer.abandonSession(old.getSessionId()); } catch (SecurityException e) { Log.w("Accanto", "Old installation remains"); }
     PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
     p.setAppPackageName(app.getPackageName()); p.setSize(apk.length());
     int id = installer.createSession(p);
@@ -102,15 +102,15 @@ final class Update {
         for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
         s.fsync(out);
       }
-      // Android trägt die Antwort in diesen Intent ein, deshalb veränderlich; er geht nur an die eigene, nicht exportierte Klasse
+      // Android enters the answer into this intent, hence mutable; it only goes to our own, non-exported class
       int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
       s.commit(PendingIntent.getBroadcast(app, id, new Intent(app, Answer.class), flags).getIntentSender());
     }
   }
 
-  /** Was Android zur Installation sagt */
+  /** What Android says about the installation */
   public static final class Answer extends BroadcastReceiver {
-    @SuppressWarnings("deprecation") // die neue Form gibt es erst ab Android 13
+    @SuppressWarnings("deprecation") // the new form only exists from Android 13
     @Override public void onReceive(Context c, Intent i) {
       int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
       Shell shell = Shell.get(c);
@@ -122,11 +122,11 @@ final class Update {
     }
   }
 
-  // ---- Prüfen ----
+  // ---- Verifying ----
 
   private long own() throws PackageManager.NameNotFoundException { return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).getLongVersionCode(); }
 
-  @SuppressWarnings("deprecation") // Android 10 liest die Signatur einer Datei nur mit GET_SIGNATURES
+  @SuppressWarnings("deprecation") // Android 10 only reads a file's signature with GET_SIGNATURES
   private boolean genuine(File f, long code) throws PackageManager.NameNotFoundException {
     int how = PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES;
     PackageManager pm = app.getPackageManager();
@@ -138,7 +138,7 @@ final class Update {
     Signature[] all = p.signingInfo != null ? p.signingInfo.getApkContentsSigners() : p.signatures;
     return all == null ? Set.of() : new HashSet<>(Arrays.asList(all));
   }
-  /** @param keep diese Datei bleibt */
+  /** @param keep this file stays */
   private void tidy(File keep) { File[] old = dir().listFiles(); if (old != null) for (File f : old) if (!f.equals(keep)) drop(f); }
-  private static void drop(File f) { if (!f.delete() && f.exists()) Log.w("Accanto", "Update liegt noch da"); }
+  private static void drop(File f) { if (!f.delete() && f.exists()) Log.w("Accanto", "Update is still there"); }
 }

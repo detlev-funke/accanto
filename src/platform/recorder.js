@@ -1,10 +1,10 @@
-// Sprachnotizen aufnehmen.
+// Record voice notes.
 
-// AAC zuerst: iOS spielt WebM nicht zuverlässig ab.
+// AAC first: iOS does not play WebM reliably.
 const FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp4'];
 const BARS = 48;
 
-/** onLevel bekommt laufend den Pegel (0..1), in der Pause nicht. */
+/** onLevel continuously receives the level (0..1), but not while paused. */
 export async function startRecording({ onLevel } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) throw new Error('Your browser can’t record audio.');
   let stream;
@@ -28,15 +28,15 @@ export async function startRecording({ onLevel } = {}) {
     const mimeType = FORMATS.find(f => MediaRecorder.isTypeSupported(f));
     const rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
     const chunks = [], levels = [];
-    let since = performance.now(), before = 0; // since: läuft seit, null in der Pause und am Ende; before: Millisekunden aus den Teilen davor
+    let since = performance.now(), before = 0; // since: running since, null while paused and at the end; before: milliseconds from the parts before
     const length = () => before + (since === null ? 0 : performance.now() - since), hold = () => { before = length(); since = null; };
     const done = new Promise((resolve, reject) => {
       rec.onstart = () => { since = performance.now(); };
       rec.ondataavailable = e => chunks.push(e.data);
       rec.onerror = e => reject(new Error('The recording was interrupted.', { cause: e.error }));
-      rec.onstop = resolve; // auch, wenn das Mikrofon mittendrin verschwindet
+      rec.onstop = resolve; // also if the microphone disappears midway
     }).finally(() => { hold(); release(); });
-    done.catch(() => {}); // der Fehler kommt beim stop() an
+    done.catch(() => {}); // the error arrives at stop()
 
     audio = new AudioContext();
     audio.resume().catch(() => {});
@@ -54,7 +54,7 @@ export async function startRecording({ onLevel } = {}) {
     rec.start();
 
     const finish = () => { hold(); if (rec.state !== 'inactive') rec.stop(); };
-    const listen = on => stream.getTracks().forEach(track => { track.enabled = on; }); // in der Pause kommt vom Mikrofon nur Stille
+    const listen = on => stream.getTracks().forEach(track => { track.enabled = on; }); // while paused, only silence comes from the microphone
     return {
       get seconds() { return length() / 1000; },
       get paused() { return rec.state === 'paused'; },
@@ -77,14 +77,14 @@ export async function startRecording({ onLevel } = {}) {
   }
 }
 
-/** Effektivwert, mit Wurzel gestreckt: Normales Sprechen landet etwa in der Mitte. */
+/** RMS value, stretched with a square root: normal speech ends up roughly in the middle. */
 export function loudness(samples) {
   let sum = 0;
   for (const s of samples) sum += s * s;
   return Math.min(1, Math.sqrt(Math.sqrt(sum / samples.length)) * 1.6);
 }
 
-/** Beliebig viele Pegel (0..1) → 48 Balken (0..100), je Abschnitt der lauteste Wert. */
+/** Any number of levels (0..1) → 48 bars (0..100), the loudest value per section. */
 export function toWaveform(levels) {
   return Array.from({ length: BARS }, (_, i) => {
     const from = Math.floor(i * levels.length / BARS), to = Math.floor((i + 1) * levels.length / BARS);

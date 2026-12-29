@@ -4,15 +4,15 @@
 <dict>
   <key>NSPrivacyTracking</key><false/>
   <key>NSPrivacyTrackingDomains</key><array/>
-  <!-- Nichts davon erreicht uns: Nachrichten und Standort gehen verschlüsselt an die Kontakte -->
+  <!-- None of this reaches us: messages and location go to the contacts encrypted -->
   <key>NSPrivacyCollectedDataTypes</key><array/>
   <key>NSPrivacyAccessedAPITypes</key>
   <array>
-    <dict><!-- Zeitabstände messen (Fristen des Funks) -->
+    <dict><!-- Measuring intervals (radio time limits) -->
       <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategorySystemBootTime</string>
       <key>NSPrivacyAccessedAPITypeReasons</key><array><string>35F9.1</string></array>
     </dict>
-    <dict><!-- Hell oder dunkel, eigene Einstellung der App -->
+    <dict><!-- Light or dark, the app's own setting -->
       <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string>
       <key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array>
     </dict>

@@ -13,7 +13,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Map;
 
-/** Bilder und Videos nach Bilder/Accanto, alles andere nach Downloads/Accanto. Für eigene Dateien braucht das ab Android 10 kein Recht. */
+/** Pictures and videos to Pictures/Accanto, everything else to Downloads/Accanto. For our own files this needs no permission from Android 10. */
 final class Gallery {
   static final int MAX = 64 * 1024 * 1024;
 
@@ -22,7 +22,7 @@ final class Gallery {
     boolean image = mime.startsWith("image/"), video = mime.startsWith("video/");
     Uri where = image ? MediaStore.Images.Media.getContentUri(volume) : video ? MediaStore.Video.Media.getContentUri(volume) : MediaStore.Downloads.getContentUri(volume);
     String clean = name.replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", "_").replaceAll("^\\.+", "");
-    if (clean.length() > 120) clean = clean.substring(clean.length() - 120); // die Endung zählt
+    if (clean.length() > 120) clean = clean.substring(clean.length() - 120); // the extension counts
     ContentValues v = new ContentValues();
     v.put(MediaStore.MediaColumns.DISPLAY_NAME, clean.isEmpty() ? "Accanto" : clean);
     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
@@ -43,7 +43,7 @@ final class Gallery {
     }
   }
 
-  /** Inhalt einer selbst gespeicherten Datei, damit die Seite sie wie jede andere lädt; 404, wenn sie gelöscht ist oder uns nicht (mehr) gehört. */
+  /** Content of a file we saved ourselves, so that the page loads it like any other; 404 if it is deleted or does not belong to us (any more). */
   static WebResourceResponse answer(Context c, String text) {
     Uri uri = Uri.parse(String.valueOf(text));
     if (!"content".equals(uri.getScheme()) || !MediaStore.AUTHORITY.equals(uri.getAuthority()) || uri.getQuery() != null

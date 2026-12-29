@@ -1,6 +1,6 @@
-// Shqip. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Shqip. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Prapa',
   'Close': 'Mbyll',
   'Cancel': 'Anulo',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Si pajisja',
   'Campfire': 'Zjarri',
   'Nearby': 'Afër teje',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto është tashmë i hapur',
   'Close the other window and reload.': 'Mbylle dritaren tjetër dhe ringarko.',
   'Accanto couldn’t start': 'Accanto nuk mundi të nisej',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Çelësi sekret',
   'Sign in with your key': 'Hyr me çelësin tënd',
   'What’s your name?': 'Si e ke emrin?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Bisedat',
   'Pick a conversation on the left.': 'Zgjidh një bisedë majtas.',
   'Offline – messages will go out as soon as you’re back.': 'Pa internet – mesazhet do të nisen sapo të kthehet lidhja.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Do të të shkruajë',
   'Not delivered': 'Nuk u dorëzua',
   '{n} unread': { one: '{n} i palexuar', other: '{n} të palexuar' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Fto dhe shto',
   'Scan code': 'Skano kodin',
   'Invite link': 'Linku i ftesës',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Prano dhe shkruaj',
   'Just open the chat': 'Vetëm hap bisedën',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Personi do ta shohë emrin tënd. Prano vetëm ftesa që i ke marrë drejtpërdrejt nga vetë personi.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Ky kontakt nuk ekziston.',
   'Your name for them': 'Emri që i vë ti',
   'Goes by “{name}”': 'Përdor emrin “{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Lidhja dhe historiku i bisedës do të fshihen në të gjitha pajisjet e tua. Personi nuk do të mund të të shkruajë më dhe nuk do ta marrë vesh. Për t’u lidhur sërish do të duhet një ftesë e re.',
   'Remove': 'Hiq',
   'Remove contact': 'Hiq kontaktin',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Për të krijuar një grup të duhen më parë disa kontakte.',
   'Add contact': 'Shto kontakt',
   'For example, Family': 'Për shembull, Familja',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Rezultat më i ri',
   'No results': 'Asnjë rezultat',
   'Close search': 'Mbyll kërkimin',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Mesazh te filli {tag}',
   'Write in #{tag}': 'Shkruaj te #{tag}',
   'Attach': 'Bashkëngjit',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Sende',
   'Symbols': 'Simbole',
   'Flags': 'Flamuj',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Dërgo foton',
   'Send photos': 'Dërgo fotot',
   'Send {n} photos': { one: 'Dërgo foton', other: 'Dërgo {n} foto' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Po ngarkohet',
   'Retry': 'Riprovo',
   'Discard': 'Hidhe',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Bëj foto',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto nuk ka leje për kamerën. Lejoje te cilësimet e telefonit.',
   'More about these photos': 'Më shumë për këto foto',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Pozicioni në mesazhin zanor',
   'Your browser can’t play this recording': 'Shfletuesi yt nuk mund ta luajë këtë regjistrim',
   'Your device can’t play this recording': 'Pajisja jote nuk mund ta luajë këtë regjistrim',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Këtu mblidhen të gjitha fotot që i dërgoni njëri-tjetrit.',
   'All the links from your messages end up here.': 'Këtu mblidhen të gjitha linket nga mesazhet tuaja.',
   'All the files you send each other end up here.': 'Këtu mblidhen të gjithë skedarët që i dërgoni njëri-tjetrit.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} element', other: '{n} elemente' },
   '{n} chats': { one: '{n} bisedë', other: '{n} biseda' },
   '{what} in {n} chats': { one: '{what} në {n} bisedë', other: '{what} në {n} biseda' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Emri im',
   'My key': 'Çelësi im',
   'Back up secret key': 'Ruaj çelësin sekret',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Çelësi yt sekret',
   'Secret key copied': 'Çelësi sekret u kopjua',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Vendi më i mirë për të është një menaxhues fjalëkalimesh. Mos ia dërgo kurrë askujt, as ekipit të ndihmës së një aplikacioni.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Kopja rezervë',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Çelësi, kontaktet, historiku dhe cilësimet në një skedar, i enkriptuar me fjalëkalim. Fotot dhe skedarët nuk përfshihen.',
   'Back up everything to a file': 'Ruaji të gjitha në një skedar',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Vërtet të dalësh?',
   'Have you backed up your secret key? This can’t be undone.': 'E ke ruajtur çelësin tënd sekret? Kjo nuk mund të zhbëhet.',
   'Yes, sign out and delete': 'Po, dil dhe fshi',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Përshëndetje',
   'Adjust': 'Përshtat',
   'Text size': 'Madhësia e tekstit',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Roze',
   'Night': 'Natë',
   'Ring': 'Unazë',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Shfaqu për',
   'Strangers don’t see your name.': 'Të panjohurit nuk e shohin emrin tënd.',
   'You’re visible': 'Të shohin të tjerët afër',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Ju pëlqejnë të dyve',
   'You could challenge each other on': 'Mund ta sfidoni njëri-tjetrin për',
   'Say hi': 'Thuaj ç’kemi',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 orë',
   'It’s over': 'Mbaroi',
   'You can see each other': 'E shihni njëri-tjetrin',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Po gjendet vendndodhja jote…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Vendndodhja jote tani nuk është e saktë. Jashtë përmirësohet.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Po ndan deri në {time}, për sa kohë Accanto mbetet i hapur.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Pasionet e mia',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} dëshiron t’i shkëmbeni kontaktet Nostr. Atëherë mund t’i shkruani njëri-tjetrit edhe përmes internetit.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Ti dhe {name} i shkëmbyet kontaktet Nostr. Tani e tutje mund t’i shkruani njëri-tjetrit edhe përmes internetit.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: 'Një sugjerim', other: '{n} sugjerime' },
   '{n} of {max} selected': '{n} nga {max} të zgjedhura',
   '{n} selected': { one: '{n} e zgjedhur', other: '{n} të zgjedhura' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Zgjidh një lojë',
   'Tic-tac-toe': 'Iks-zero',
   'Checkers': 'Damë',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Hile: flota nuk është ajo që u vendos në fillim',
   'Cheated: invalid fleet': 'Hile: flotë e pavlefshme',
   'Cheated: false answer': 'Hile: përgjigje e rreme',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'e paarritshme',
   '{1} is unreachable': '{1} nuk arrihet',
   'Timed out': 'Koha skadoi',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Regjistrimi u ndërpre.',
   'The recording is too short.': 'Regjistrimi është shumë i shkurtër.',
   'Couldn’t start recording.': 'Regjistrimi nuk filloi.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Në natyrë',
   'Hiking': 'Ecje në mal',
   'Canoeing and kayaking': 'Kanoe dhe kajak',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Vullnetarizëm',
   'Electric cars': 'Makina elektrike',
   'Parenting': 'Jeta me fëmijë',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versioni {version}',
   'As of {date}': 'Gjendja më {date}',
   'About Accanto': 'Rreth Accanto-s',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Kapërce',
   'Page {n} of {total}: {title}': 'Faqja {n} nga {total}: {title}',
   'Intro': 'Prezantimi',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Gjuha gjermane e shenjave',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Thirrjet',
   'Call in progress': 'Thirrje në vazhdim',
   'Call': 'Thirrje',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Kjo nuk është adresë TURN, për shembull turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Mund të telefonosh vetëm kontakte që të kanë pranuar.',
   'Calls don’t work in this browser.': 'Thirrjet nuk funksionojnë në këtë shfletues.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Të dhëna të përdorura',
   'via TURN server': 'përmes serverit TURN',
   'direct connection': 'lidhje e drejtpërdrejtë',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Gjatë një thirrjeje, zëri dhe figura shkojnë drejt nga pajisja në pajisje, të enkriptuara skaj më skaj. Të gjithë ata me të cilët flet dhe serveri STUN, si parazgjedhje ai i Cloudflare, e shohin adresën tënde IP. Nëse thirrja kalon përmes një serveri TURN, e sheh ai. Asgjë nuk regjistrohet.',
   'Join the call': 'Bashkohu në thirrje',
   'The call is full.': 'Thirrja është plot.',

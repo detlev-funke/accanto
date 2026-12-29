@@ -1,4 +1,4 @@
-// Suche innerhalb eines Chats: ersetzt vorübergehend die Kopfzeile und springt von Treffer zu Treffer.
+// Search within a chat: temporarily replaces the header and jumps from match to match.
 import { inThread } from '../core/text.js';
 import { h, iconBtn } from './dom.js';
 import { t } from './lang.js';

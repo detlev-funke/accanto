@@ -1,6 +1,6 @@
-// Nederlands. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Nederlands. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Terug',
   'Close': 'Sluiten',
   'Cancel': 'Annuleren',
@@ -52,7 +52,7 @@ export default {
   'Same as device': 'Zoals het apparaat',
   'Campfire': 'Kampvuur',
   'Nearby': 'In de buurt',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto is al open',
   'Close the other window and reload.': 'Sluit het andere venster en laad opnieuw.',
   'Accanto couldn’t start': 'Accanto kon niet starten',
@@ -67,7 +67,7 @@ export default {
   'Secret key': 'Geheime sleutel',
   'Sign in with your key': 'Inloggen met sleutel',
   'What’s your name?': 'Hoe heet je?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Gesprekken',
   'Pick a conversation on the left.': 'Kies links een gesprek.',
   'Offline – messages will go out as soon as you’re back.': 'Offline – je berichten gaan de deur uit zodra je weer verbinding hebt.',
@@ -87,7 +87,7 @@ export default {
   'Wants to write to you': 'Wil met je chatten',
   'Not delivered': 'Niet bezorgd',
   '{n} unread': { one: '{n} ongelezen', other: '{n} ongelezen' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Uitnodigen',
   'Scan code': 'Code scannen',
   'Invite link': 'Uitnodigingslink',
@@ -144,7 +144,7 @@ export default {
   'Accept and write': 'Accepteren en schrijven',
   'Just open the chat': 'Alleen naar de chat',
   'They’ll see your name. Only accept invites you got directly from the person.': 'De ander krijgt dan je naam te zien. Accepteer alleen uitnodigingen die je rechtstreeks van die persoon hebt.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Dit contact bestaat niet.',
   'Your name for them': 'Jouw naam voor de ander',
   'Goes by “{name}”': 'Noemt zich “{name}”',
@@ -164,7 +164,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'De verbinding en de geschiedenis worden op al je apparaten gewist. De ander kan je niet meer bereiken en krijgt daar geen bericht van. Opnieuw verbinden kan alleen met een uitnodiging.',
   'Remove': 'Verwijderen',
   'Remove contact': 'Contact verwijderen',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Voor een groep heb je eerst contacten nodig.',
   'Add contact': 'Contact toevoegen',
   'For example, Family': 'Bijvoorbeeld Familie',
@@ -220,7 +220,7 @@ export default {
   'Newer result': 'Nieuwer resultaat',
   'No results': 'Niets gevonden',
   'Close search': 'Zoeken sluiten',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Bericht in thread {tag}',
   'Write in #{tag}': 'Schrijf in #{tag}',
   'Attach': 'Bijvoegen',
@@ -255,7 +255,7 @@ export default {
   'Objects': 'Voorwerpen',
   'Symbols': 'Symbolen',
   'Flags': 'Vlaggen',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Foto versturen',
   'Send photos': 'Foto’s versturen',
   'Send {n} photos': { one: 'Foto versturen', other: '{n} foto’s versturen' },
@@ -276,7 +276,7 @@ export default {
   'Uploading': 'Uploaden',
   'Retry': 'Opnieuw',
   'Discard': 'Weggooien',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Foto maken',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto mag je camera niet gebruiken. Sta het toe in de instellingen van je telefoon.',
   'More about these photos': 'Meer over deze foto’s',
@@ -360,7 +360,7 @@ export default {
   'Position in the voice message': 'Positie in het spraakbericht',
   'Your browser can’t play this recording': 'Je browser kan deze opname niet afspelen',
   'Your device can’t play this recording': 'Je apparaat kan deze opname niet afspelen',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Hier komen alle foto’s samen die jullie elkaar sturen.',
   'All the links from your messages end up here.': 'Hier komen alle links uit jullie berichten samen.',
   'All the files you send each other end up here.': 'Hier komen alle bestanden samen die jullie elkaar sturen.',
@@ -392,7 +392,7 @@ export default {
   '{n} items': { one: '{n} item', other: '{n} items' },
   '{n} chats': { one: '{n} chat', other: '{n} chats' },
   '{what} in {n} chats': { one: '{what} in {n} chat', other: '{what} in {n} chats' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Mijn naam',
   'My key': 'Mijn sleutel',
   'Back up secret key': 'Geheime sleutel bewaren',
@@ -402,7 +402,7 @@ export default {
   'Your secret key': 'Je geheime sleutel',
   'Secret key copied': 'Geheime sleutel gekopieerd',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Bewaar hem het liefst in een wachtwoordmanager. Stuur hem naar niemand, ook niet naar de helpdesk van een app.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Back-up',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Sleutel, contacten, geschiedenis en instellingen in één bestand, versleuteld met een wachtwoord. Afbeeldingen en bestanden zitten er niet bij.',
   'Back up everything to a file': 'Alles in een bestand bewaren',
@@ -492,7 +492,7 @@ export default {
   'Really sign out?': 'Echt uitloggen?',
   'Have you backed up your secret key? This can’t be undone.': 'Heb je je geheime sleutel bewaard? Dit kun je niet terugdraaien.',
   'Yes, sign out and delete': 'Ja, uitloggen en wissen',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Hallo',
   'Adjust': 'Aanpassen',
   'Text size': 'Lettergrootte',
@@ -524,7 +524,7 @@ export default {
   'Rosé': 'Rosé',
   'Night': 'Nacht',
   'Ring': 'Ring',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Zichtbaar worden voor',
   'Strangers don’t see your name.': 'Onbekenden zien je naam niet.',
   'You’re visible': 'Je bent zichtbaar',
@@ -592,7 +592,7 @@ export default {
   'You’re both into': 'Hier houden jullie allebei van',
   'You could challenge each other on': 'Hier kunnen jullie elkaar uitdagen',
   'Say hi': 'Schrijven',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 uur',
   'It’s over': 'Afgelopen',
   'You can see each other': 'Jullie zien elkaar',
@@ -627,7 +627,7 @@ export default {
   'Finding your location…': 'Je locatie wordt gezocht…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Je locatie is nu niet zo nauwkeurig. Buiten gaat het beter.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Je deelt tot {time}, zolang Accanto open is.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Hier loop ik warm voor',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} wil graag Nostr-contacten uitwisselen. Dan kunnen jullie elkaar ook via internet schrijven.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Jij en {name} hebben Nostr-contacten uitgewisseld. Vanaf nu kunnen jullie elkaar ook via internet schrijven.',
@@ -819,7 +819,7 @@ export default {
   '{n} suggestions': { one: 'Eén suggestie', other: '{n} suggesties' },
   '{n} of {max} selected': '{n} van {max} gekozen',
   '{n} selected': { one: '{n} gekozen', other: '{n} gekozen' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Spel uitkiezen',
   'Tic-tac-toe': 'Boter-kaas-en-eieren',
   'Checkers': 'Dammen',
@@ -1482,7 +1482,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Valsgespeeld: vloot klopt niet met de opstelling van het begin',
   'Cheated: invalid fleet': 'Valsgespeeld: ongeldige vloot',
   'Cheated: false answer': 'Valsgespeeld: verkeerd antwoord',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'niet bereikbaar',
   '{1} is unreachable': '{1} niet bereikbaar',
   'Timed out': 'Duurde te lang',
@@ -1555,7 +1555,7 @@ export default {
   'The recording was interrupted.': 'De opname werd onderbroken.',
   'The recording is too short.': 'De opname is te kort.',
   'Couldn’t start recording.': 'De opname kan niet worden gestart.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Buiten en onderweg',
   'Hiking': 'Wandelen',
   'Canoeing and kayaking': 'Kanoën en kajakken',
@@ -1596,7 +1596,7 @@ export default {
   'Volunteering': 'Vrijwilligerswerk',
   'Electric cars': 'Elektrische auto’s',
   'Parenting': 'Leven met kinderen',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versie {version}',
   'As of {date}': 'Versie van {date}',
   'About Accanto': 'Over Accanto',
@@ -1693,9 +1693,9 @@ export default {
   'Skip': 'Overslaan',
   'Page {n} of {total}: {title}': 'Pagina {n} van {total}: {title}',
   'Intro': 'Introductie',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Duitse Gebarentaal',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Oproepen',
   'Call in progress': 'Gesprek bezig',
   'Call': 'Oproep',
@@ -1747,7 +1747,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Dat is geen TURN-adres, bijvoorbeeld turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Je kunt alleen contacten bellen die je hebben geaccepteerd.',
   'Calls don’t work in this browser.': 'Bellen werkt niet in deze browser.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1760,7 +1760,7 @@ export default {
   'Data used': 'Dataverbruik',
   'via TURN server': 'via TURN-server',
   'direct connection': 'directe verbinding',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Bij een gesprek gaan geluid en beeld rechtstreeks van apparaat naar apparaat, end-to-end versleuteld. Iedereen met wie je praat en de STUN-server, standaard die van Cloudflare, zien daarbij je IP-adres. Loopt het gesprek via een TURN-server, dan ziet die het. Er wordt niets opgenomen.',
   'Join the call': 'Meedoen met het gesprek',
   'The call is full.': 'Het gesprek is vol.',

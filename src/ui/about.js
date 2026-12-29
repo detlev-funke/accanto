@@ -1,11 +1,11 @@
-// „Über Accanto“ und Datenschutz. Jede Aussage hier ist am Code belegt; Fundstellen stehen in docs/ARCHITEKTUR.md unter „Datenschutzseite“.
+// “About Accanto” and privacy. Every statement here is backed by the code; the places are listed in docs/ARCHITEKTUR.md under “Datenschutzseite”.
 import { copyText, h, icon, sheet, toast } from './dom.js';
 import { date, t } from './lang.js';
 import { dataMap } from './data-map.js';
 import { logo, page, section, topBar } from './parts.js';
 import { techSheet } from './tech.js';
 
-/** App: Fassung der Hülle. Browser: wann die geladene Seite veröffentlicht wurde; sagt der Server es nicht, nennt der Browser die Ladezeit, dann lieber nichts. */
+/** App: version of the native shell. Browser: when the loaded page was published; if the server does not say, the browser gives the load time, in which case better nothing. */
 export function version(ctx) {
   const { native } = ctx.platform;
   if (native) return native.version ? t('Version {version}', { version: native.version }) : '';
@@ -13,14 +13,14 @@ export function version(ctx) {
   return built && built < performance.timeOrigin - 60_000 ? t('As of {date}', { date: date(built / 1000, { dateStyle: 'long' }) }) : '';
 }
 
-/** Nur in Fassungen der Hülle, die ein Ablaufprotokoll schreiben. Verschickt wird erst, was jemand im Teilen-Menü auswählt. */
+/** Only in versions of the native shell that write an event log. Nothing is sent until someone picks a target in the share menu. */
 function shareLog(native) {
   const go = h('button', { class: 'btn primary wide', onclick: async () => { go.disabled = true; try { await native.shareLog(); s.close(); } catch (e) { toast(t(e.message)); go.disabled = false; } } }, t('Share'));
   const s = sheet(h('div', { class: 'stack' }, h('p', {}, t('A text file: when Accanto connected, sent and slept, plus phone model and Android version.')),
     h('p', {}, t('It contains no messages, names or keys. You choose who gets it.')), go), { title: t('Share log') });
 }
 
-/** Adresse der Webversion, zum Öffnen am selben Gerät oder zum Mitnehmen an ein anderes */
+/** Address of the web version, to open on the same device or take along to another */
 function webSheet({ platform: { home, native, share } }) {
   const away = share && (() => share(home).catch(e => { if (e.name !== 'AbortError') toast(t('Couldn’t share that')); }));
   sheet(h('div', { class: 'stack' }, h('p', {}, t('Accanto also works on a computer and on other phones, without installing anything. Open this address there:')), h('p', { class: 'address' }, home),
@@ -51,13 +51,13 @@ export function renderPrivacy(root, { at }, ctx) {
   root.append(topBar(ctx, t('Privacy')), page(privacy(ctx.platform, ctx.m.devices)));
   if (at) requestAnimationFrame(() => root.querySelector('.data-map')?.closest('section').scrollIntoView());
 }
-/** Vor der Anmeldung gibt es keine Bildschirme, deshalb als Blatt. */
+/** There are no screens before sign-in, hence a sheet. */
 export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' }, privacy(platform)), { title: t('Privacy') });
 
-/** Bluetooth und Galerie gibt es so nur in der App; der Browser bekommt dafür, was für ihn gilt. */
+/** Bluetooth and gallery exist in this form only in the app; the browser gets what applies to it instead. */
 function privacy({ native }, devices) {
   const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
-  const label = [icon('sliders'), h('span', { class: 'grow' }, t('How it works in detail')), icon('next')]; // vor der Anmeldung gibt es die Adresse noch nicht
+  const label = [icon('sliders'), h('span', { class: 'grow' }, t('How it works in detail')), icon('next')]; // before sign-in the address does not exist yet
   return [
     part(t('In short'), t('Only you and the people you write to can read your messages. Accanto doesn’t ask for a phone number or an email address, shows no ads and doesn’t analyze what you do.')),
     section(t('How your data travels'), dataMap(devices), native && h('p', {}, t('When you’re within Bluetooth range of each other, the same encrypted envelopes go straight from phone to phone.'))),

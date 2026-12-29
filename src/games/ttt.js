@@ -1,4 +1,4 @@
-// Tic-Tac-Toe. Zug: Feld '0'–'8', zeilenweise ab links oben.
+// Tic-tac-toe. Move: square '0'–'8', row by row from the top left.
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 
 const moves = (state, player) => state.over || player !== state.turn ? [] : state.board.flatMap((p, i) => p === null ? [String(i)] : []);

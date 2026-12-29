@@ -1,6 +1,6 @@
-// Català. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Català. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Enrere',
   'Close': 'Tanca',
   'Cancel': 'Cancel·la',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Com el dispositiu',
   'Campfire': 'Foguera',
   'Nearby': 'A prop',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto ja és obert',
   'Close the other window and reload.': 'Tanca l’altra finestra i torna a carregar la pàgina.',
   'Accanto couldn’t start': 'Accanto no s’ha pogut iniciar',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Clau secreta',
   'Sign in with your key': 'Inicia la sessió amb la clau',
   'What’s your name?': 'Com et dius?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Converses',
   'Pick a conversation on the left.': 'Tria una conversa a l’esquerra.',
   'Offline – messages will go out as soon as you’re back.': 'Sense connexió – els missatges sortiran quan tornis a tenir-ne.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Et vol escriure',
   'Not delivered': 'No lliurat',
   '{n} unread': { one: '{n} sense llegir', other: '{n} sense llegir' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Convida i afegeix',
   'Scan code': 'Escaneja un codi',
   'Invite link': 'Enllaç d’invitació',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Accepta i escriu',
   'Just open the chat': 'Només obre el xat',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Aquesta persona veurà el teu nom. Accepta només invitacions que t’hagi donat directament.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Aquest contacte no existeix.',
   'Your name for them': 'El nom que li poses tu',
   'Goes by “{name}”': 'Es fa dir «{name}»',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'La connexió i l’historial s’esborraran de tots els teus dispositius. Aquesta persona ja no et podrà escriure i no se n’assabentarà. Per tornar a connectar us caldrà una invitació nova.',
   'Remove': 'Treu',
   'Remove contact': 'Treu el contacte',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Per crear un grup, primer necessites contactes.',
   'Add contact': 'Afegeix un contacte',
   'For example, Family': 'Per exemple, Família',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Resultat més nou',
   'No results': 'Cap resultat',
   'Close search': 'Tanca la cerca',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Missatge al fil {tag}',
   'Write in #{tag}': 'Escriu a #{tag}',
   'Attach': 'Adjunta',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Objectes',
   'Symbols': 'Símbols',
   'Flags': 'Banderes',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Envia la foto',
   'Send photos': 'Envia les fotos',
   'Send {n} photos': { one: 'Envia {n} foto', other: 'Envia {n} fotos' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'S’està pujant',
   'Retry': 'Reintenta',
   'Discard': 'Descarta',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Fes una foto',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto no té permís per fer servir la càmera. Permet-ho a la configuració del mòbil.',
   'More about these photos': 'Més sobre aquestes fotos',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Posició al missatge de veu',
   'Your browser can’t play this recording': 'El teu navegador no pot reproduir aquesta gravació',
   'Your device can’t play this recording': 'El teu dispositiu no pot reproduir aquesta gravació',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Aquí es recullen totes les fotos que us envieu.',
   'All the links from your messages end up here.': 'Aquí es recullen tots els enllaços dels vostres missatges.',
   'All the files you send each other end up here.': 'Aquí es recullen tots els fitxers que us envieu.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} element', other: '{n} elements' },
   '{n} chats': { one: '{n} xat', other: '{n} xats' },
   '{what} in {n} chats': { one: '{what} en {n} xat', other: '{what} en {n} xats' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'El meu nom',
   'My key': 'La meva clau',
   'Back up secret key': 'Desa la clau secreta',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'La teva clau secreta',
   'Secret key copied': 'Clau secreta copiada',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'El millor lloc és un gestor de contrasenyes. No l’enviïs mai a ningú, ni tan sols al suport d’una app.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Còpia de seguretat',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Clau, contactes, historial i configuració en un sol fitxer, xifrat amb una contrasenya. No s’hi inclouen ni imatges ni fitxers.',
   'Back up everything to a file': 'Desa-ho tot en un fitxer',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Segur que vols tancar la sessió?',
   'Have you backed up your secret key? This can’t be undone.': 'Has desat la clau secreta? Això no es pot desfer.',
   'Yes, sign out and delete': 'Sí, tanca la sessió i esborra',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Hola',
   'Adjust': 'Ajusta',
   'Text size': 'Mida del text',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rosat',
   'Night': 'Nit',
   'Ring': 'Anell',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Fes-te visible durant',
   'Strangers don’t see your name.': 'La gent desconeguda no veu el teu nom.',
   'You’re visible': 'Ara ets visible',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Coincidiu en',
   'You could challenge each other on': 'Us podríeu desafiar en',
   'Say hi': 'Digues hola',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 hora',
   'It’s over': 'S’ha acabat',
   'You can see each other': 'Us podeu veure',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'S’està buscant la teva ubicació…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Ara mateix la teva ubicació és poc precisa. A l’aire lliure millora.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Comparteixes fins a les {time}, mentre Accanto estigui obert.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'El que m’apassiona',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} vol que intercanvieu els contactes de Nostr. Així també us podreu escriure per internet.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Tu i {name} heu intercanviat els contactes de Nostr. A partir d’ara també us podeu escriure per internet.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} suggeriment', other: '{n} suggeriments' },
   '{n} of {max} selected': 'Selecció: {n} de {max}',
   '{n} selected': { one: 'Selecció: {n}', other: 'Selecció: {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Tria un joc',
   'Tic-tac-toe': 'Tres en ratlla',
   'Checkers': 'Dames',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Trampa: la flota no és la que es va col·locar al principi',
   'Cheated: invalid fleet': 'Trampa: flota no vàlida',
   'Cheated: false answer': 'Trampa: resposta falsa',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'no accessible',
   '{1} is unreachable': '{1} no és accessible',
   'Timed out': 'S’ha esgotat el temps',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'La gravació s’ha interromput.',
   'The recording is too short.': 'La gravació és massa curta.',
   'Couldn’t start recording.': 'No s’ha pogut començar a gravar.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Aire lliure',
   'Hiking': 'Senderisme',
   'Canoeing and kayaking': 'Canoa i caiac',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Voluntariat',
   'Electric cars': 'Cotxes elèctrics',
   'Parenting': 'Criança',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versió {version}',
   'As of {date}': 'Data: {date}',
   'About Accanto': 'Quant a Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Omet',
   'Page {n} of {total}: {title}': 'Pàgina {n} de {total}: {title}',
   'Intro': 'Introducció',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Llengua de signes alemanya',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Trucades',
   'Call in progress': 'Trucada en curs',
   'Call': 'Trucada',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Això no és una adreça TURN, per exemple turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Només pots trucar a contactes que t’hagin acceptat.',
   'Calls don’t work in this browser.': 'Les trucades no funcionen en aquest navegador.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Dades gastades',
   'via TURN server': 'per servidor TURN',
   'direct connection': 'connexió directa',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'En una trucada, el so i la imatge van directament de dispositiu a dispositiu, xifrats d’extrem a extrem. Tothom amb qui parles i el servidor STUN, per defecte el de Cloudflare, veuen la teva adreça IP. Si la trucada passa per un servidor TURN, la veu aquest servidor. No es grava res.',
   'Join the call': 'Uneix-te a la trucada',
   'The call is full.': 'La trucada és plena.',

@@ -2,14 +2,14 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Verschließt den Kontoschlüssel der Seite mit einem Schlüssel aus der Keychain. Gegenstück: src/core/sealed.js
-/// Der Keychain-Eintrag bleibt auf diesem Gerät, auch bei Sicherungen, und ist nach dem ersten Entsperren seit dem Einschalten lesbar.
+/// Seals the page's account key with a key from the keychain. Counterpart: src/core/sealed.js
+/// The keychain entry stays on this device, even with backups, and is readable after the first unlock since power-on.
 enum Safe {
   private static let version: UInt8 = 1
   private static var entry: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "org.accanto.app", kSecAttrAccount as String: "konto"] }
   private static let busy = Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly."), gone = Fail("gone", "keystore no longer knows the key")
 
-  /// nil: Es gibt keinen. Alles andere kann vorübergehen und wirft.
+  /// nil: there is none. Everything else may be temporary and throws.
   private static func key() throws -> SymmetricKey? {
     var q = entry, found: CFTypeRef?
     q[kSecReturnData as String] = true
@@ -33,7 +33,7 @@ enum Safe {
     guard let box = try AES.GCM.seal(Data(text.utf8), using: try key() ?? make(), authenticating: head).combined else { throw busy }
     return (head + box).base64EncodedString()
   }
-  /// code „gone“: Diesen Schlüssel gibt es nicht mehr.
+  /// code “gone”: this key no longer exists.
   static func open(_ sealed: String) throws -> String {
     guard let d = Data(base64Encoded: sealed), d.first == version, let k = try key() else { throw gone }
     guard let box = try? AES.GCM.SealedBox(combined: d.dropFirst()), let text = try? AES.GCM.open(box, using: k, authenticating: Data([version])) else { throw gone }

@@ -1,4 +1,4 @@
-// Statusbilder: eigene hinzufügen und pflegen, die von Kontakten nacheinander ansehen (messenger.js, „Statusbilder“).
+// Status pictures: add and manage your own, view those of contacts one after the other (messenger.js, “Status pictures”).
 import { MAX_CAPTION, MAX_SHOTS, MAX_TITLE, openPicture, SHOT_SIDE } from '../core/picture.js';
 import { crop, cropFace } from './crop.js';
 import { fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
@@ -12,21 +12,21 @@ import { createStyleBar } from './style-bar.js';
 import { openViewer } from './viewer.js';
 
 let input = null, picked = null;
-/** Ein Bild vom Gerät aussuchen. Das Feld liegt fest im Dokument: Die Seite darunter zeichnet sich vielleicht neu, während jemand aussucht. */
+/** Choose a picture from the device. The field has a fixed place in the document: the page below may redraw while someone is choosing. */
 export function pickImage(run) {
   picked = run;
   if (!input) document.body.append(input = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const [file] = input.files; input.value = ''; if (file) picked(file).catch(e => toast(t(e.message))); } }));
   input.click();
 }
 
-const loaded = new Map(), LIMIT = 20; // Kennung → Promise<Objekt-URL>, nur solange die App offen ist
+const loaded = new Map(), LIMIT = 20; // ID → Promise<object URL>, only while the app is open
 const drop = id => { loaded.get(id)?.then(url => setTimeout(() => URL.revokeObjectURL(url), 60_000), () => {}); loaded.delete(id); };
 const keep = (id, job) => { loaded.set(id, job); job.catch(() => loaded.delete(id)); if (loaded.size > LIMIT) drop(loaded.keys().next().value); return job; };
 const link = ({ bytes, mime }) => URL.createObjectURL(new Blob([bytes], { type: mime }));
 const shotUrl = (m, who, x) => loaded.get(x) ?? keep(x, m.fetchShot(who, x).then(link));
 
 const nameOf = s => s.title || s.text.split('\n')[0];
-/** Titel und Beschreibung, im Stil als Blase; null ohne beides */
+/** Title and description, as a bubble in the style; null without either */
 function words(m, s) {
   const plain = m.settings.plainStyles || !s.style, parts = [s.title && h('strong', { class: 'shot-title' }, s.title), s.text && h('span', { class: 'shot-text' }, s.text)].filter(Boolean);
   if (!parts.length) return null;
@@ -35,7 +35,7 @@ function words(m, s) {
   applyStyle(box, s.style); dressLetters(text, s.style); moodTip(box, s.style);
   return box;
 }
-/** Nacheinander im Vollbild, ab dem ersten neuen; face: das Profilbild steht dann am Ende. */
+/** One after the other in full screen, starting with the first new one; face: the profile picture then comes at the end. */
 export function viewShots(ctx, who, { face, at } = {}) {
   const { m } = ctx, list = m.shots(who).filter(s => !(s.hidden || s.over) || s.x === at), name = m.displayName(who), own = who === m.me.pubkey, previews = new Map();
   const items = [...list, ...(face ? [{ id: 'face', face }] : [])], first = at ? list.findIndex(s => s.x === at) : list.findIndex(s => s.fresh);
@@ -44,37 +44,37 @@ export function viewShots(ctx, who, { face, at } = {}) {
     load: s => s.face ?? shotUrl(m, who, s.x).catch(e => { throw e.missing ? gone() : e; }),
     preview: s => { const found = s.thumb && !previews.has(s.id) && openPicture(s.thumb); if (found) previews.set(s.id, link(found)); return previews.get(s.id); },
     title: () => own ? t('You') : name, when: s => s.face ? t('Profile photo') : `${fmtDay(s.ts)}, ${fmtTime(s.ts)}`, note: s => s.face ? '' : nameOf(s), words: s => s.face ? null : words(m, s),
-    shown: s => { if (!s.face) m.seeShot(who, s.x); }, closed: () => { previews.forEach(url => URL.revokeObjectURL(url)); if (document.activeElement === document.body) document.querySelector('.chat-face, .face-open')?.focus({ preventScroll: true }); }, // der Knopf hat sich inzwischen neu gezeichnet
+    shown: s => { if (!s.face) m.seeShot(who, s.x); }, closed: () => { previews.forEach(url => URL.revokeObjectURL(url)); if (document.activeElement === document.body) document.querySelector('.chat-face, .face-open')?.focus({ preventScroll: true }); }, // the button has been redrawn in the meantime
   });
 }
 export const shotsLabel = (list, name) => list.some(s => s.fresh) ? t('View new status photos from {name}', { name }) : t('View status photos from {name}', { name });
-const tiny = new Map(), TINY = 60; // Kennung → Objekt-URL der winzigen Vorschau aus der Liste
-/** Kleines Bild: sofort die winzige Vorschau, scharf, sobald `job` das Bild selbst bringt */
+const tiny = new Map(), TINY = 60; // ID → object URL of the tiny preview from the list
+/** Small picture: the tiny preview at once, sharp as soon as `job` delivers the picture itself */
 function thumb(s, job) {
   const found = !tiny.has(s.x) && openPicture(s.thumb);
   if (found) { tiny.set(s.x, link(found)); if (tiny.size > TINY) { const [old, url] = tiny.entries().next().value; tiny.delete(old); URL.revokeObjectURL(url); } }
   const some = tiny.has(s.x), img = h('img', { class: 'shot-thumb', src: tiny.get(s.x), alt: '', draggable: false, hidden: !some }), none = some ? '' : h('span', { class: 'shot-thumb' }, icon('image'));
-  job?.then(url => { img.src = url; img.hidden = false; none.remove?.(); }, () => {}); // ohne Netz bleibt die Vorschau
+  job?.then(url => { img.src = url; img.hidden = false; none.remove?.(); }, () => {}); // without a network the preview stays
   return [img, none];
 }
-/** Auf der Kontaktseite: alle nebeneinander. Geladen wird dafür nichts, scharf ist nur, was schon angesehen ist. */
+/** On the contact page: all side by side. Nothing is loaded for this, only what has already been viewed is sharp. */
 export function shotsRow(ctx, id) {
   const list = ctx.m.shots(id), fresh = list.filter(s => s.fresh).length;
   return list.length > 0 && h('section', { class: 'shot-row' }, h('h3', {}, t('Status photos'), h('span', { class: 'muted small' }, [tn(list.length, '{n} photo', '{n} photos'), fresh > 0 && tn(fresh, '{n} new', '{n} new')].filter(Boolean).join(' · '))),
     h('div', { class: 'shot-strip' }, list.map((s, i) => h('button', { type: 'button', class: s.fresh ? 'fresh' : '', title: nameOf(s), 'aria-label': [nameOf(s) || t('Status photo'), t('{n} of {all}', { n: i + 1, all: list.length }), s.fresh && t('New')].filter(Boolean).join(', '), onclick: () => viewShots(ctx, id, { at: s.x }) }, thumb(s, loaded.get(s.x))))));
 }
 
-// --- Meine: eigene Seite unter dem Profil ---
+// --- Mine: a page of its own below the profile ---
 export function myShotsRow(ctx) {
   const n = ctx.m.shots(ctx.m.me.pubkey).length;
   return h('a', { class: 'row', href: '#/status' }, icon('image'), h('span', { class: 'grow' }, t('My status photos'), h('span', { class: 'block muted small' }, n ? tn(n, '{n} photo', '{n} photos') : t('None chosen yet'))), icon('next'));
 }
 const DAY = 86400, soon = s => Math.floor(Date.now() / 1000) + s, moment = ts => `${fmtDay(ts)}, ${fmtTime(ts)}`, untilWhen = ts => t('until {day}', { day: date(ts, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
-/** Titel, Beschreibung, Stil und wie lange es zu sehen ist. save(Angaben) */
+/** Title, description, style and how long it can be seen. save(details) */
 function editor(ctx, { shot = { text: '' }, image, title, button, again, save, onclose }) {
   const { m } = ctx, field = (tag, value, label, more) => h(tag, { class: 'input', autocomplete: 'off', placeholder: label, 'aria-label': label, value, ...more });
   const head = field('input', shot.title ?? '', t('Title, if you like'), { maxLength: MAX_TITLE }), text = field('textarea', shot.text, t('Description, if you like'), { maxLength: MAX_CAPTION, rows: 3 });
-  let style = shot.style ?? null, until = again ? DAY : shot.until ?? 0; // unter einem Jahr: Dauer ab dem Speichern
+  let style = shot.style ?? null, until = again ? DAY : shot.until ?? 0; // less than a year: duration from the time of saving
   const bar = createStyleBar({ m, label: t('Style of this entry'), text: () => [head.value, text.value].filter(Boolean).join('\n'), onChange: s => { style = s; applyStyle(head, s); applyStyle(text, s); } });
   head.oninput = text.oninput = () => bar.refresh();
   const times = [[0, t('No limit')], [DAY, tn(24, '{n} hour', '{n} hours')], [7 * DAY, t('1 week')], !again && shot.until && [shot.until, shot.over ? t('Expired') : untilWhen(shot.until)]].filter(Boolean);
@@ -85,7 +85,7 @@ function editor(ctx, { shot = { text: '' }, image, title, button, again, save, o
 }
 export function render(root, _params, ctx) {
   const { m, platform } = ctx, mine = () => m.me ? m.shots(m.me.pubkey) : [], rows = h('ul', { class: 'shot-list' }), said = h('p', { class: 'visually-hidden', role: 'status' });
-  /** Aussuchen, zuschneiden, dann next(fertiges Bild) */
+  /** Choose, crop, then next(finished picture) */
   const pick = next => pickImage(file => crop(platform, file, async (image, ...area) => { const shot = await platform.encodeShot(image, ...area); await next(shot); }, { free: true, side: SHOT_SIDE * 2 }));
   const add = h('button', { class: 'btn primary wide', onclick: () => pick(compose) }, icon('plus'), t('Add photo')), full = h('p', { class: 'muted small' }, t('15 photos is the most. Remove one to make room for a new one.'));
   const order = h('p', { class: 'muted small' }, t('Your contacts see them in this order. Drag the handle to change it.')), empty = h('div', { class: 'empty' }, icon('image'), h('p', {}, t('Show what’s on your mind: a photo and, if you like, a few words.')));

@@ -1,13 +1,13 @@
 import AVFoundation
 import Speech
 
-/// Sprachnachrichten in Text, mit der Erkennung von iOS, und nur dort, wo sie auf dem iPhone selbst läuft. Ohne diese Zusage geht der Ton gar nicht erst hinaus.
+/// Voice messages to text, using the iOS recognition, and only where it runs on the iPhone itself. Without that guarantee the audio is not sent out at all.
 @MainActor final class Dictation {
   @MainActor protocol Events: AnyObject { func speech(_ job: String, _ text: String) }
   private static let silent = 30.0, waiting = 2 * Pieces.most
 
   private weak var events: Events?
-  private var wanted: String? // Auftrag, der gerade laufen soll
+  private var wanted: String? // job that should be running now
   private var run: Run?
 
   init(events: Events) { self.events = events }
@@ -16,16 +16,16 @@ import Speech
     guard let r = SFSpeechRecognizer(locale: Locale(identifier: lang)), r.supportsOnDeviceRecognition else { return nil }
     return r
   }
-  /// Die Sprachen, die dieses iPhone ohne Netz versteht; leer, wenn es das gar nicht kann.
+  /// The languages this iPhone understands without a network; empty if it cannot do that at all.
   func info(_ wishes: [String]) -> [String] {
     let known = Set(SFSpeechRecognizer.supportedLocales().map { $0.identifier.replacingOccurrences(of: "_", with: "-") })
     return wishes.filter { known.contains($0) && Self.recognizer($0) != nil }
   }
 
-  /// Fragt beim ersten Mal nach dem Recht. Währenddessen kann der Auftrag schon wieder abgesagt sein.
+  /// Asks for permission the first time. The job may already have been cancelled again in the meantime.
   func start(_ job: String, _ lang: String, _ then: @escaping Answer<Void>) {
     stop(nil); wanted = job
-    SFSpeechRecognizer.requestAuthorization { @Sendable status in // auf irgendeinem Thread
+    SFSpeechRecognizer.requestAuthorization { @Sendable status in // on any thread
       Task { @MainActor in self.begin(job, lang, status == .authorized, then) }
     }
   }
@@ -38,20 +38,20 @@ import Speech
   }
   private static let stopped = Fail("stopped", "cancelled")
   private func known(_ job: String) throws -> Run { if let run, wanted == job { return run }; throw Self.stopped }
-  /// Bestätigt erst, wenn wieder Platz ist.
+  /// Confirms only once there is room again.
   func feed(_ job: String, _ pcm: Data, _ then: @escaping Answer<Void>) throws { try known(job).feed(pcm, then) }
   func end(_ job: String, _ then: @escaping Answer<String>) throws { try known(job).end(then) }
-  /// - Parameter job: nil: was auch immer gerade läuft
+  /// - Parameter job: nil: whatever is running right now
   func stop(_ job: String?) {
     if job != nil, job != wanted { return }
     wanted = nil; run?.fail(Self.stopped); run = nil
   }
 
-  /// Eine Aufnahme, Stück für Stück.
+  /// One recording, piece by piece.
   @MainActor private final class Run {
     private let recognizer: SFSpeechRecognizer, tell: (String) -> Void
     private var pieces = Pieces(), heard = Heard(), last = false, over: Fail?
-    private var piece: [Int16] = [], tries = 0, turn = 0 // turn: Rückrufe früherer Aufgaben verfallen
+    private var piece: [Int16] = [], tries = 0, turn = 0 // turn: callbacks of earlier tasks are dropped
     private var task: SFSpeechRecognitionTask?, timer: Timer?
     private var fed: Answer<Void>?, done: Answer<String>?
 
@@ -81,7 +81,7 @@ import Speech
       if pieces.rest.count < Dictation.waiting { let f = fed; fed = nil; f?(.success(())) }
     }
     private func quiet() { turn += 1; timer?.invalidate(); task?.cancel(); task = nil }
-    /// iOS meldet sich manchmal gar nicht.
+    /// Sometimes iOS does not respond at all.
     private func watch() {
       timer?.invalidate()
       timer = Timer.scheduledTimer(withTimeInterval: Dictation.silent, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.broken(Fail("failed", "That didn’t work")) } }
@@ -93,7 +93,7 @@ import Speech
       request.shouldReportPartialResults = true; request.addsPunctuation = true; request.taskHint = .dictation
       quiet(); watch()
       let mine = turn
-      task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in // auf der Haupt-Warteschlange, siehe SFSpeechRecognizer.queue
+      task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in // on the main queue, see SFSpeechRecognizer.queue
         let text = result?.bestTranscription.formattedString, end = result?.speechRecognitionMetadata != nil, final = result?.isFinal == true
         let fail = error.map { Dictation.reason($0 as NSError) }
         MainActor.assumeIsolated {
@@ -114,18 +114,18 @@ import Speech
       request.endAudio()
     }
     private func finished() { heard.settle(); quiet(); next() }
-    /// Einmal darf ein Stück schiefgehen: Im Hintergrund hält iOS die App an und beendet die Erkennung.
+    /// A piece may fail once: in the background iOS suspends the app and ends the recognition.
     private func broken(_ e: Fail) {
       if e.code == "lang" || tries > 0 { return fail(e) }
       tries += 1; heard.again(); listen()
     }
   }
 
-  /// nil: In diesem Stück war nur nichts zu hören. Die Nummern stehen nicht in Apples Dokumentation; was unbekannt ist, gilt als gescheitert.
+  /// nil: there was just nothing to hear in this piece. The numbers are not in Apple's documentation; anything unknown counts as failed.
   nonisolated private static func reason(_ e: NSError) -> Fail? {
     switch (e.domain, e.code) {
     case ("kAFAssistantErrorDomain", 1110): return nil
-    case ("kLSRErrorDomain", 102), ("kLSRErrorDomain", 201): return Fail("lang", "language pack missing") // 201: Diktierfunktion aus
+    case ("kLSRErrorDomain", 102), ("kLSRErrorDomain", 201): return Fail("lang", "language pack missing") // 201: dictation is off
     default: return Fail("failed", "That didn’t work")
     }
   }

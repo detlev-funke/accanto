@@ -34,11 +34,11 @@ import org.accanto.link.Heard;
 import org.json.JSONArray;
 
 /**
- * Sprachnachrichten in Text, mit der Erkennung von Android, die auf dem Gerät läuft (createOnDeviceSpeechRecognizer), nie mit der anderen.
- * Fertigen Ton statt des Mikrofons nimmt sie erst ab Android 13. Alles auf dem Haupt-Thread, nur das Schreiben in die Leitung nicht.
+ * Voice messages to text, with the Android recogniser that runs on the device (createOnDeviceSpeechRecognizer), never with the other one.
+ * It only accepts finished audio instead of the microphone from Android 13. Everything on the main thread, except writing to the pipe.
  */
 final class Speech {
-  static final String[] RIGHTS = {Manifest.permission.RECORD_AUDIO}; // verlangt Android auch dann, wenn das Mikrofon aus bleibt
+  static final String[] RIGHTS = {Manifest.permission.RECORD_AUDIO}; // Android requires this even if the microphone stays off
   private static final int RATE = 16_000, BUSY_TRIES = 12, EMPTY_TRIES = 3;
   private static final long SILENT = 30_000, ANSWER = 5_000, LOAD = 20_000, STUCK = 120_000;
 
@@ -48,7 +48,7 @@ final class Speech {
   private final Events events;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService pipe = Executors.newSingleThreadExecutor();
-  private String wanted; // Auftrag, der gerade laufen soll
+  private String wanted; // job that should be running now
   private Run run;
 
   Speech(Context context, Events events) { this.context = context; this.events = events; }
@@ -59,9 +59,9 @@ final class Speech {
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang).putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
   }
 
-  // ---- Was geht? ----
+  // ---- What is possible? ----
 
-  /** → {load, langs: [{id, state}]}; langs leer, wenn die Erkennung es nicht verrät. null: Dieses Gerät kann es nicht. */
+  /** → {load, langs: [{id, state}]}; langs empty if the recogniser does not reveal it. null: this device cannot do it. */
   void info(List<String> wishes, Radio.Result<Object> r) {
     if (able()) support(wishes, r); else r.ok(null);
   }
@@ -76,7 +76,7 @@ final class Speech {
     main.postDelayed(() -> done.run(new JSONArray()), ANSWER);
     s.checkRecognitionSupport(intent(wishes.get(0)), main::post, new RecognitionSupportCallback() {
       @Override public void onSupportResult(RecognitionSupport x) {
-        Map<String, String> states = new LinkedHashMap<>(); // das Beste zuerst
+        Map<String, String> states = new LinkedHashMap<>(); // the best first
         for (String l : x.getInstalledOnDeviceLanguages()) states.putIfAbsent(tag(l), "ready");
         for (String l : x.getPendingOnDeviceLanguages()) states.putIfAbsent(tag(l), "loading");
         for (String l : x.getSupportedOnDeviceLanguages()) states.putIfAbsent(tag(l), "missing");
@@ -88,7 +88,7 @@ final class Speech {
   }
   private static String tag(String l) { return Locale.forLanguageTag(l.replace('_', '-')).toLanguageTag(); }
   private static String base(String l) { return Locale.forLanguageTag(l).getLanguage(); }
-  /** Genau das Gewünschte, sonst dieselbe Sprache aus einer anderen Gegend. */
+  /** Exactly what was asked for, otherwise the same language from another region. */
   private static JSONArray match(List<String> wishes, Map<String, String> states) {
     Map<String, String> found = new LinkedHashMap<>();
     for (String w : wishes) if (states.containsKey(tag(w))) found.put(tag(w), states.get(tag(w)));
@@ -101,7 +101,7 @@ final class Speech {
     return out;
   }
 
-  /** Lässt Android ein Sprachpaket laden. → „ready“ oder „later“ */
+  /** Has Android download a language pack. → “ready” or “later” */
   void load(String lang, Radio.Result<Object> r) {
     if (able()) packet(lang, r); else r.fail("failed", "not available on this device");
   }
@@ -114,19 +114,19 @@ final class Speech {
       over[0] = true; s.destroy();
       if (state == null) r.fail("failed", "Couldn’t download the language pack."); else r.ok(Bridge.json("state", state));
     };
-    if (Build.VERSION.SDK_INT < 34) { s.triggerModelDownload(intent(lang)); main.postDelayed(() -> done.run("later"), ANSWER); return; } // ohne Rückmeldung
+    if (Build.VERSION.SDK_INT < 34) { s.triggerModelDownload(intent(lang)); main.postDelayed(() -> done.run("later"), ANSWER); return; } // without feedback
     main.postDelayed(() -> done.run("later"), over, LOAD);
     s.triggerModelDownload(intent(lang), main::post, new ModelDownloadListener() {
       @Override public void onProgress(int percent) { main.removeCallbacksAndMessages(over); main.postDelayed(() -> done.run("later"), over, STUCK); events.speechLoad(percent); }
       @Override public void onSuccess() { done.run("ready"); }
       @Override public void onScheduled() { done.run("later"); }
-      @Override public void onError(int error) { Log.w("Accanto", "Sprachpaket: Fehler " + error); done.run(null); }
+      @Override public void onError(int error) { Log.w("Accanto", "Language pack: error " + error); done.run(null); }
     });
   }
 
-  // ---- Erkennen ----
+  // ---- Recognising ----
 
-  /** Erst vormerken, dann nach dem Recht fragen: Währenddessen kann der Auftrag schon wieder abgesagt sein. */
+  /** Register it first, then ask for the permission: meanwhile the job may already have been cancelled. */
   void want(String job) { stop(null); wanted = job; }
   void start(String job, String lang, Radio.Result<Object> r) {
     if (!job.equals(wanted)) { r.fail("stopped", "cancelled"); return; }
@@ -134,34 +134,34 @@ final class Speech {
     try { run = new Run(job, lang); } catch (IOException | ErrnoException e) { r.fail("failed", "That didn’t work"); return; }
     run.listen(); r.ok(null);
   }
-  /** Bestätigt erst, wenn alles in der Leitung ist. */
+  /** Only confirms once everything is in the pipe. */
   void feed(String job, byte[] pcm, Radio.Result<Object> r) { if (known(job, r)) run.feed(pcm, r); }
   void end(String job, Radio.Result<Object> r) { if (known(job, r)) run.end(r); }
   private boolean known(String job, Radio.Result<Object> r) {
     if (run != null && run.job.equals(job)) return true;
     r.fail("stopped", "cancelled"); return false;
   }
-  /** @param job null: was auch immer gerade läuft */
+  /** @param job null: whatever is running right now */
   void stop(String job) {
     if (job == null || job.equals(wanted)) wanted = null;
     if (run != null && (job == null || run.job.equals(job))) { run.fail("stopped"); run = null; }
   }
 
   /**
-   * Ein Stück einer Aufnahme, siehe src/platform/pieces.js. Das Leseende der Leitung bleibt auch hier offen: Hört eine Erkennung mittendrin auf (nach einer Pause, oder weil sie keine Abschnitte kennt), liest die nächste dort weiter.
+   * A piece of a recording, see src/platform/pieces.js. The read end of the pipe stays open here too: if a recogniser stops midway (after a pause, or because it does not know segments), the next one reads on from there.
    */
   @TargetApi(33)
   private final class Run {
     final String job; private final String lang;
     private final ParcelFileDescriptor out, in;
-    private final FileInputStream left; // nur für available()
+    private final FileInputStream left; // only for available()
     private final Heard heard = new Heard();
     private SpeechRecognizer recognizer;
     private boolean listening, closed;
     private int busy, empty;
-    private volatile long written; // Bytes
-    private long startedAt, seenAt, sign = System.nanoTime(); // gelesen beim Beginn dieser Erkennung, zuletzt gelesen, letztes Lebenszeichen
-    private volatile String over; // Ende, mit Grund
+    private volatile long written; // bytes
+    private long startedAt, seenAt, sign = System.nanoTime(); // read at the start of this recognition, last read, last sign of life
+    private volatile String over; // end, with reason
     private Radio.Result<Object> then;
 
     Run(String job, String lang) throws IOException, ErrnoException {
@@ -206,15 +206,15 @@ final class Speech {
       } catch (ErrnoException | IOException e) { return false; }
     }
     void end(Radio.Result<Object> r) {
-      if (over != null) { r.fail(over, "That didn’t work"); return; } // inzwischen gescheitert
+      if (over != null) { r.fail(over, "That didn’t work"); return; } // failed in the meantime
       then = r;
       pipe.execute(() -> { shut(out); main.post(() -> { closed = true; sign = System.nanoTime(); if (!listening && over == null) next(); }); });
     }
 
-    /** Eine Erkennung ist zu Ende: fertig, warten oder mit dem Rest weiter. */
+    /** A recognition has ended: finished, wait or continue with the rest. */
     private void next() {
       quiet();
-      if (waiting() == 0) { if (closed) finish(); return; } // sonst geht es weiter, wenn mehr kommt
+      if (waiting() == 0) { if (closed) finish(); return; } // otherwise it continues when more comes
       if (read() == startedAt && ++empty >= EMPTY_TRIES) { fail("failed"); return; }
       if (read() != startedAt) empty = 0;
       listen();
@@ -229,17 +229,17 @@ final class Speech {
       over = code; clean();
       if (then != null) { then.fail(code, "That didn’t work"); then = null; }
     }
-    private void clean() { quiet(); pipe.execute(() -> { shut(out); shut(in); }); } // nach dem letzten Schreiben
-    private void shut(ParcelFileDescriptor f) { try { f.close(); } catch (IOException e) { Log.w("Accanto", "Leitung schließt nicht"); } }
+    private void clean() { quiet(); pipe.execute(() -> { shut(out); shut(in); }); } // after the last write
+    private void shut(ParcelFileDescriptor f) { try { f.close(); } catch (IOException e) { Log.w("Accanto", "Pipe does not close"); } }
 
-    /** Scheitert die Verbindung zum Dienst, sagt Android manchmal gar nichts. */
+    /** If the connection to the service fails, Android sometimes says nothing at all. */
     private void watch() {
       if (over != null) return;
       long read = read();
       if (read != seenAt || !listening || (waiting() == 0 && !closed)) { seenAt = read; sign = System.nanoTime(); }
       boolean late = System.nanoTime() - sign > SILENT * 1_000_000;
-      if (late && closed && waiting() == 0 && !heard.text().isEmpty()) finish(); // hat alles gelesen und nur das Ende nicht gemeldet
-      else if (late) { Log.w("Accanto", "Spracherkennung antwortet nicht"); fail("failed"); } else main.postDelayed(this::watch, ANSWER);
+      if (late && closed && waiting() == 0 && !heard.text().isEmpty()) finish(); // has read everything and just not reported the end
+      else if (late) { Log.w("Accanto", "Speech recognition does not answer"); fail("failed"); } else main.postDelayed(this::watch, ANSWER);
     }
 
     private void tell() { sign = System.nanoTime(); events.speech(job, heard.text()); }
@@ -252,12 +252,12 @@ final class Speech {
         case SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED: case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE: fail("lang"); break;
         case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: case SpeechRecognizer.ERROR_TOO_MANY_REQUESTS:
           if (++busy > BUSY_TRIES) { fail("failed"); break; }
-          quiet(); listening = true; main.postDelayed(this::listen, 300); break; // die vorige räumt noch auf
-        default: Log.w("Accanto", "Spracherkennung: Fehler " + error); fail("failed");
+          quiet(); listening = true; main.postDelayed(this::listen, 300); break; // the previous one is still cleaning up
+        default: Log.w("Accanto", "Speech recognition: error " + error); fail("failed");
       }
     }
 
-    /** Lässt nur durch, was von der laufenden Erkennung kommt: Rückrufe einer beendeten können noch unterwegs sein. */
+    /** Only lets through what comes from the current recognition: callbacks of an ended one may still be on their way. */
     private final class Ear implements RecognitionListener {
       private SpeechRecognizer from;
       private boolean mine() { return over == null && from == recognizer; }

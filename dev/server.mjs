@@ -1,5 +1,5 @@
-// Entwicklungsserver ohne Abhängigkeiten: App, Mini-Relay (/relay) und Mini-Blossom in einem Prozess.
-// Daten liegen nur im Arbeitsspeicher. Start: npm run dev → http://localhost:8787
+// Development server without dependencies: app, mini relay (/relay) and mini Blossom in one process.
+// Data is only kept in memory. Start: npm run dev → http://localhost:8787
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 
 export async function startServer({ port = 8787, requireAuth = false } = {}) {
   const events = new Map(), blobs = new Map(), clients = new Set();
-  const control = { ahead: 0 }; // für Tests. reject: Relay lehnt alles ab; hang: Relay antwortet nicht; ahead: Uhr geht so viele Sekunden vor (für Ablaufdaten, NIP-40)
+  const control = { ahead: 0 }; // for tests. reject: relay refuses everything; hang: relay does not answer; ahead: clock is fast by this many seconds (for expiration dates, NIP-40)
   const expired = e => Number(e.tags.find(t => t[0] === 'expiration')?.[1] ?? Infinity) < Date.now() / 1000 + control.ahead;
 
   // --- Relay ---
@@ -54,7 +54,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
     }
   }
 
-  // --- WebSocket (RFC 6455, nur das Nötige) ---
+  // --- WebSocket (RFC 6455, only what is needed) ---
   function onUpgrade(req, socket) {
     const accept = createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
@@ -81,7 +81,7 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
     });
   }
 
-  // --- Blossom und Dateien ---
+  // --- Blossom and files ---
   async function onRequest(req, res) {
     const url = new URL(req.url, `http://${req.headers.host}`), origin = `http://${req.headers.host}`;
     const reply = (status, body = '', headers = {}) => { res.writeHead(status, { ...CORS, ...headers }); res.end(body); };
@@ -119,5 +119,5 @@ export async function startServer({ port = 8787, requireAuth = false } = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await startServer({ port: Number(process.env.PORT ?? 8787), requireAuth: process.env.AUTH === '1' });
-  console.log(`Accanto läuft auf ${s.http}`);
+  console.log(`Accanto is running on ${s.http}`);
 }

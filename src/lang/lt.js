@@ -1,6 +1,6 @@
-// Lietuvių. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Lietuvių. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Atgal',
   'Close': 'Užverti',
   'Cancel': 'Atšaukti',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Kaip įrenginio',
   'Campfire': 'Laužas',
   'Nearby': 'Netoliese',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto jau atverta',
   'Close the other window and reload.': 'Užverk kitą langą ir įkelk iš naujo.',
   'Accanto couldn’t start': 'Nepavyko paleisti Accanto',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Slaptasis raktas',
   'Sign in with your key': 'Prisijungti su raktu',
   'What’s your name?': 'Kuo tu vardu?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Pokalbiai',
   'Pick a conversation on the left.': 'Pasirink pokalbį kairėje.',
   'Offline – messages will go out as soon as you’re back.': 'Nėra ryšio – žinutės iškeliaus, kai tik jis atsiras.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Nori tau parašyti',
   'Not delivered': 'Nepristatyta',
   '{n} unread': { one: '{n} neskaityta', few: '{n} neskaitytos', other: '{n} neskaitytų' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Pakviesti ir pridėti',
   'Scan code': 'Nuskaityti kodą',
   'Invite link': 'Kvietimo nuoroda',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Priimti ir rašyti',
   'Just open the chat': 'Tik atverti pokalbį',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Šis žmogus matys tavo vardą. Priimk tik tuos kvietimus, kuriuos gavai tiesiai iš jo.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Tokio kontakto nėra.',
   'Your name for them': 'Kaip vadini tu',
   'Goes by “{name}”': 'Pasivadino „{name}“',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Ryšys ir pokalbio istorija bus ištrinti visuose tavo įrenginiuose. Šis žmogus tavęs nebepasieks ir apie tai nesužinos. Vėl susisiekti galėsite tik su nauju kvietimu.',
   'Remove': 'Pašalinti',
   'Remove contact': 'Pašalinti kontaktą',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Kad sukurtum grupę, pirmiausia reikia kontaktų.',
   'Add contact': 'Pridėti kontaktą',
   'For example, Family': 'Pavyzdžiui, Šeima',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Naujesnis rezultatas',
   'No results': 'Nieko nerasta',
   'Close search': 'Užverti paiešką',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Žinutė gijoje {tag}',
   'Write in #{tag}': 'Rašyti į #{tag}',
   'Attach': 'Prisegti',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Daiktai',
   'Symbols': 'Simboliai',
   'Flags': 'Vėliavos',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Siųsti nuotrauką',
   'Send photos': 'Siųsti nuotraukas',
   'Send {n} photos': { one: 'Siųsti {n} nuotrauką', few: 'Siųsti {n} nuotraukas', other: 'Siųsti {n} nuotraukų' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Įkeliama',
   'Retry': 'Bandyti dar',
   'Discard': 'Atmesti',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Fotografuoti',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto neturi leidimo naudoti kameros. Suteik jį telefono nustatymuose.',
   'More about these photos': 'Daugiau apie šias nuotraukas',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Vieta balso žinutėje',
   'Your browser can’t play this recording': 'Tavo naršyklė negali paleisti šio įrašo',
   'Your device can’t play this recording': 'Tavo įrenginys negali paleisti šio įrašo',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Čia kaupiasi visos nuotraukos, kurias siunčiate vieni kitiems.',
   'All the links from your messages end up here.': 'Čia kaupiasi visos nuorodos iš jūsų žinučių.',
   'All the files you send each other end up here.': 'Čia kaupiasi visi failai, kuriuos siunčiate vieni kitiems.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} įrašas', few: '{n} įrašai', other: '{n} įrašų' },
   '{n} chats': { one: '{n} pokalbis', few: '{n} pokalbiai', other: '{n} pokalbių' },
   '{what} in {n} chats': { one: '{what} iš {n} pokalbio', few: '{what} iš {n} pokalbių', other: '{what} iš {n} pokalbių' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Mano vardas',
   'My key': 'Mano raktas',
   'Back up secret key': 'Slaptojo rakto kopija',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Tavo slaptasis raktas',
   'Secret key copied': 'Slaptasis raktas nukopijuotas',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Geriausia jį laikyti slaptažodžių tvarkytuvėje. Niekam jo nesiųsk, net ir programėlės pagalbos komandai.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Atsarginė kopija',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Raktas, kontaktai, istorija ir nustatymai viename faile, užšifruotame slaptažodžiu. Nuotraukos ir failai neįtraukiami.',
   'Back up everything to a file': 'Išsaugoti viską į failą',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Tikrai atsijungti?',
   'Have you backed up your secret key? This can’t be undone.': 'Ar tavo slaptasis raktas išsaugotas? To nebus galima atšaukti.',
   'Yes, sign out and delete': 'Taip, atsijungti ir ištrinti',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Labas',
   'Adjust': 'Pritaikyti',
   'Text size': 'Teksto dydis',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rausva',
   'Night': 'Naktis',
   'Ring': 'Žiedas',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Kiek laiko rodytis',
   'Strangers don’t see your name.': 'Nepažįstami tavo vardo nemato.',
   'You’re visible': 'Kiti tave mato',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Jums abiem patinka',
   'You could challenge each other on': 'Čia galite mesti vienas kitam iššūkį',
   'Say hi': 'Pasisveikinti',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 valanda',
   'It’s over': 'Baigėsi',
   'You can see each other': 'Matote vienas kitą',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Ieškoma tavo vietos…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Tavo vieta dabar netiksli. Lauke bus geriau.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Bendrini iki {time}, kol Accanto atverta.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Ką mėgstu',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} nori apsikeisti Nostr kontaktais. Tada galėsite rašyti ir internetu.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Tu ir {name} apsikeitėte Nostr kontaktais. Nuo šiol galite rašyti ir internetu.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} pasiūlymas', few: '{n} pasiūlymai', other: '{n} pasiūlymų' },
   '{n} of {max} selected': 'Pasirinkta {n} iš {max}',
   '{n} selected': { one: 'Pasirinkta {n}', few: 'Pasirinkta {n}', other: 'Pasirinkta {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Pasirink žaidimą',
   'Tic-tac-toe': 'Kryžiukai ir nuliukai',
   'Checkers': 'Šaškės',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Sukčiauta: laivynas ne toks, koks buvo išdėstytas pradžioje',
   'Cheated: invalid fleet': 'Sukčiauta: netinkamas laivynas',
   'Cheated: false answer': 'Sukčiauta: neteisingas atsakymas',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nepasiekiama',
   '{1} is unreachable': '{1} nepasiekiama',
   'Timed out': 'Baigėsi laukimo laikas',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Įrašymas nutrūko.',
   'The recording is too short.': 'Įrašas per trumpas.',
   'Couldn’t start recording.': 'Nepavyko pradėti įrašymo.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Gryname ore',
   'Hiking': 'Žygiai pėsčiomis',
   'Canoeing and kayaking': 'Kanojos ir baidarės',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Savanorystė',
   'Electric cars': 'Elektromobiliai',
   'Parenting': 'Gyvenimas su vaikais',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versija {version}',
   'As of {date}': 'Atnaujinta {date}',
   'About Accanto': 'Apie Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Praleisti',
   'Page {n} of {total}: {title}': '{n} puslapis iš {total}: {title}',
   'Intro': 'Įžanga',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Vokiečių gestų kalba',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Skambučiai',
   'Call in progress': 'Vyksta skambutis',
   'Call': 'Skambutis',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Tai ne TURN adresas, pavyzdys: turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Skambinti gali tik kontaktams, kurie tave priėmė.',
   'Calls don’t work in this browser.': 'Šioje naršyklėje skambučiai neveikia.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Sunaudota duomenų',
   'via TURN server': 'per TURN serverį',
   'direct connection': 'tiesioginis ryšys',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Skambučio metu garsas ir vaizdas keliauja tiesiai iš įrenginio į įrenginį, apsaugoti ištisiniu šifravimu. Tavo IP adresą mato visi, su kuriais kalbi, ir STUN serveris, numatytasis – Cloudflare. Jei skambutis eina per TURN serverį, tavo IP adresą mato ir tas serveris. Niekas neįrašoma.',
   'Join the call': 'Prisijungti prie skambučio',
   'The call is full.': 'Skambutyje nebėra vietos.',

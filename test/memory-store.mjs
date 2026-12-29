@@ -1,4 +1,4 @@
-// Store im Arbeitsspeicher; klont wie IndexedDB, damit Tests echtes Speichern prüfen.
+// Store in memory; clones like IndexedDB, so that tests check real storing.
 import { TABLES } from '../src/platform/store.js';
 export class MemoryStore {
   tables = Object.fromEntries(Object.keys(TABLES).map(t => [t, new Map()]));

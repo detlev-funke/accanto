@@ -1,4 +1,4 @@
-// Hashtags als Baum: „#politik/china“ liegt unter „#politik“. Chips mit Ausklappliste für Chatkopf und Infos, dazu die Übersicht über alle Chats.
+// Hashtags as a tree: “#politik/china” is below “#politik”. Chips with a drop-down list for chat header and info pages, plus the overview of all chats.
 import { normalize } from '../core/text.js';
 import { avatar, h, icon, sheet } from './dom.js';
 import { compare, num, t, tn } from './lang.js';
@@ -7,10 +7,10 @@ import { resetSearch } from './search.js';
 
 const NAMES = 3, WIDTH = 280, EDGE = 8, GAP = 6, FIND = 9;
 const label = x => tn(x.n, 'Thread {tag}, {n} message', 'Thread {tag}, {n} messages', { tag: x.tag });
-/** Der Baum als Liste von A bis Z, jedes Unterthema unter seinem Thema: [[Knoten, Tiefe, Thema darüber]] */
+/** The tree as a list from A to Z, each subtopic below its topic: [[node, depth, topic above]] */
 const flat = (nodes, depth = 0, above = null) => nodes.toSorted((a, b) => compare(a.name, b.name)).flatMap(x => [[x, depth, above], ...flat(x.sub, depth + 1, x)]);
 
-/** tree: aus tagTree(); open(tag); sign: was vor dem Namen steht */
+/** tree: from tagTree(); open(tag); sign: what comes before the name */
 export const tagChips = (tree, open, sign = '#') => tree.flatMap(x => {
   const chip = h('button', { type: 'button', class: 'chip thread', 'aria-label': label(x) }, `${sign}${x.name}`, h('span', { class: 'thread-count' }, num(x.n)), x.sub.length > 0 && icon('down'));
   if (!x.sub.length) { chip.addEventListener('click', () => open(x.tag)); return [chip]; }
@@ -19,14 +19,14 @@ export const tagChips = (tree, open, sign = '#') => tree.flatMap(x => {
   const box = h('div', { class: 'tag-drop', popover: 'auto' }, item(x, 0), flat(x.sub, 1).map(y => item(...y)));
   box.addEventListener('beforetoggle', e => {
     if (e.newState !== 'open') return;
-    const at = chip.getBoundingClientRect(), under = innerHeight - at.bottom, up = under < 260 && at.top > under; // unten kein Platz: nach oben aufklappen
+    const at = chip.getBoundingClientRect(), under = innerHeight - at.bottom, up = under < 260 && at.top > under; // no room below: open upwards
     Object.assign(box.style, { left: `${Math.max(EDGE, Math.min(at.left, innerWidth - WIDTH - EDGE))}px`, top: up ? 'auto' : `${at.bottom + GAP}px`, bottom: up ? `${under + at.height + GAP}px` : 'auto', maxHeight: `${(up ? at.top : under) - GAP - EDGE}px` });
   });
   chip.popoverTargetElement = box;
   return [chip, box];
 });
 
-/** Alle Tags aus allen Chats, von A bis Z. */
+/** All tags from all chats, from A to Z. */
 export function render(root, _params, ctx) {
   const { m, go } = ctx;
   let rows = [], dead = false;
@@ -35,7 +35,7 @@ export function render(root, _params, ctx) {
   root.append(topBar(ctx, t('Tags')), page(field, list, empty));
 
   const thread = (conv, tag) => go(`chat/${conv}/t/${encodeURIComponent(tag)}`);
-  /** Nur in einem Chat: gleich dorthin. Sonst wählen, in welchem, oder alles zusammen in der Suche. */
+  /** Only in one chat: straight there. Otherwise choose which one, or everything together in the search. */
   function open(x) {
     const chats = [...x.convs].sort((a, b) => b[1] - a[1]);
     if (chats.length === 1) return thread(chats[0][0], x.tag);

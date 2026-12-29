@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { safeName } from '../src/platform/gallery.js';
 import { loudness, toWaveform } from '../src/platform/recorder.js';
 
-test('fremde Dateinamen werden entschärft', () => {
+test('untrusted file names are made safe', () => {
   assert.equal(safeName('Urlaub.jpg', 'image/jpeg'), 'Urlaub.jpg');
   assert.equal(safeName('../../etc/passwd', 'image/png'), 'passwd.png');
   assert.equal(safeName('C:\\bild.PNG', 'image/png'), 'bild.PNG');
@@ -17,7 +17,7 @@ test('fremde Dateinamen werden entschärft', () => {
   assert.ok(safeName('ä'.repeat(500) + '.jpg', 'image/jpeg').length < 100);
 });
 
-test('Wellenform hat immer 48 Werte von 0 bis 100', () => {
+test('Waveform always has 48 values from 0 to 100', () => {
   for (const n of [0, 1, 7, 48, 1000]) {
     const w = toWaveform(Array(n).fill(0.5));
     assert.equal(w.length, 48);
@@ -28,7 +28,7 @@ test('Wellenform hat immer 48 Werte von 0 bis 100', () => {
   assert.equal(loudness(new Float32Array(8).fill(1)), 1);
 });
 
-test('Emoji-Liste ist vollständig und durchsuchbar', () => {
+test('Emoji list is complete and searchable', () => {
   const groups = JSON.parse(readFileSync(new URL('../src/data/emoji-de.json', import.meta.url), 'utf8'));
   const all = groups.flatMap(x => x.e);
   assert.equal(groups[0].g, 'Smileys');

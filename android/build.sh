@@ -1,8 +1,8 @@
 #!/bin/sh
-# Baut die App: Web-Dateien aus dem Repo + dünne Java-Hülle, ohne Gradle.
-#   ANDROID_HOME            SDK mit build-tools und platforms (Pflicht)
-#   ACCANTO_OUT             Ausgabedatei, sonst ~/.cache/accanto/accanto.apk
-#   ACCANTO_KEYSTORE, ACCANTO_KEYSTORE_PASS   Signaturschlüssel; ohne sie entsteht eine Debug-Fassung mit eigenem Schlüssel
+# Builds the app: web files from the repo + thin Java shell, without Gradle.
+#   ANDROID_HOME            SDK with build-tools and platforms (required)
+#   ACCANTO_OUT             output file, otherwise ~/.cache/accanto/accanto.apk
+#   ACCANTO_KEYSTORE, ACCANTO_KEYSTORE_PASS   signing key; without them a debug version with its own key is built
 set -eu
 here=$(cd "$(dirname "$0")" && pwd); repo=$(dirname "$here")
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/accanto; mkdir -p "$cache"
@@ -14,12 +14,12 @@ tools=$(newest "$ANDROID_HOME/build-tools/35."); platform=$ANDROID_HOME/platform
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/assets/web" "$work/gen" "$work/classes" "$work/dex"
 
-# Genau die Dateien, die auch der Service Worker vorhält
+# Exactly the files that the service worker keeps too
 sed -n '/^const FILES = \[/,/^\];/p' "$repo/sw.js" | grep -o "'[^']*'" | tr -d "'" | sed 's|^\./$|index.html|' > "$work/files"
 [ "$(wc -l < "$work/files")" -gt 50 ] || { echo "Die Dateiliste in sw.js ist nicht lesbar." >&2; exit 1; }
 (cd "$repo" && xargs -d '\n' cp --parents -t "$work/assets/web" < "$work/files")
 
-# Die eigene Lizenz und die Lizenztexte der fremden Bestandteile gehören in jede Kopie
+# Our own licence and the licence texts of third-party components belong in every copy
 cp "$repo/LICENSE" "$work/assets/"
 (cd "$repo" && find vendor fonts -path '*lizenzen/*' -type f -o -name LICENSE -o -name 'LIZENZEN.md' | xargs -d '\n' cp --parents -t "$work/assets")
 

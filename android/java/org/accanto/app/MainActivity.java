@@ -12,8 +12,8 @@ import android.view.WindowInsets;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
-/** Das Fenster: Rahmen um die WebView, Ränder, Tastatur, Zurück und Antworten auf Rückfragen. */
-@SuppressWarnings("deprecation") // Android 10 kennt die neuen Aufrufe für Ränder noch nicht
+/** The window: frame around the WebView, insets, keyboard, Back and answers to prompts. */
+@SuppressWarnings("deprecation") // Android 10 does not know the new calls for insets yet
 public final class MainActivity extends Activity {
   private FrameLayout frame;
   private Shell shell;
@@ -29,13 +29,13 @@ public final class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
     else frame.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         | (getResources().getBoolean(R.bool.light) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
-    // Beim Drehen, Umschalten auf Dunkel oder Öffnen aus „Zuletzt verwendet“ kommt dieselbe Absicht noch einmal: nicht wieder ausführen
+    // On rotating, switching to dark or opening from “Recents” the same intent comes again: do not run it again
     boolean fresh = state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
     if (fresh) follow(getIntent()); else shell.open(null);
     shell.attach(this);
   }
 
-  /** Einladungslink, angetippte Benachrichtigung oder etwas Geteiltes. */
+  /** Invite link, tapped notification or something shared. */
   private void follow(Intent i) {
     shell.open(i.getData() == null ? null : Shell.link(i.getData()));
     String path = i.getStringExtra(Notes.PATH);
@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
     web.requestFocus();
   }
 
-  /** Oben und unten zeichnet die Seite unter die Leisten; seitlich und über der Tastatur rückt der Rahmen ein. */
+  /** At the top and bottom the page draws under the bars; at the sides and above the keyboard the frame is inset. */
   private WindowInsets insets(WindowInsets i) {
     int left, top, right, bottom, keyboard;
     if (Build.VERSION.SDK_INT >= 30) {

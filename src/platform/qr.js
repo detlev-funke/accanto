@@ -1,7 +1,7 @@
-// QR-Codes erzeugen (ISO 18004: Byte-Modus, Fehlerkorrektur M, Version 1–15) und mit der Kamera lesen.
+// Generate QR codes (ISO 18004: byte mode, error correction M, versions 1–15) and read them with the camera.
 import { native } from './native.js';
 
-// Je Version (Index 0 = Version 1) für Stufe M: Korrekturbytes je Block und Anzahl der Blöcke
+// Per version (index 0 = version 1) for level M: correction bytes per block and number of blocks
 const ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24];
 const BLOCKS = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10];
 const QUIET = 4;
@@ -12,7 +12,7 @@ const MASKS = [
   (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2,
 ];
 
-/** Text → quadratische Matrix [y][x], true = dunkel. */
+/** Text → square matrix [y][x], true = dark. */
 export function qrMatrix(text) {
   const data = new TextEncoder().encode(text);
   const version = BLOCKS.findIndex((_, i) => data.length <= capacity(i + 1)) + 1;
@@ -32,7 +32,7 @@ export function qrMatrix(text) {
 const sizeOf = version => version * 4 + 17;
 const lengthBits = version => version < 10 ? 8 : 16;
 
-/** Alle Bytes einer Version, Nutzdaten und Korrektur zusammen. */
+/** All bytes of a version, payload and correction together. */
 function totalCodewords(version) {
   let bits = (16 * version + 128) * version + 64;
   if (version >= 2) {
@@ -81,7 +81,7 @@ function reedSolomon(data, degree) {
   return rest;
 }
 
-/** Daten auf Blöcke verteilen, Korrektur anhängen und alles verschränken; die hinteren Blöcke sind ein Byte länger. */
+/** Distribute data over blocks, append correction and interleave everything; the later blocks are one byte longer. */
 function withEcc(version, data) {
   const count = BLOCKS[version - 1], short = Math.floor(data.length / count), longFrom = count - data.length % count;
   const blocks = [];
@@ -91,7 +91,7 @@ function withEcc(version, data) {
   return [...interleave(blocks), ...interleave(ecc)];
 }
 
-/** Feste Muster; `fixed` markiert alles, was keine Daten trägt. */
+/** Fixed patterns; `fixed` marks everything that carries no data. */
 function frame(version) {
   const size = sizeOf(version);
   const grid = Array.from({ length: size }, () => Array(size).fill(false));
@@ -107,7 +107,7 @@ function frame(version) {
   }
   const align = alignment(version), last = align.length - 1;
   align.forEach((cx, i) => align.forEach((cy, j) => {
-    if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return; // dort sitzen die großen Marken
+    if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return; // the large markers sit there
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }));
   if (version >= 7) {
@@ -117,7 +117,7 @@ function frame(version) {
       set(a, b, dark); set(b, a, dark);
     }
   }
-  drawFormat({ set, size }, 0); // reserviert den Platz
+  drawFormat({ set, size }, 0); // reserves the space
   return { grid, fixed };
 }
 
@@ -127,28 +127,28 @@ function alignment(version) {
   return [6, ...Array.from({ length: n - 1 }, (_, i) => sizeOf(version) - 7 - (n - 2 - i) * step)];
 }
 
-/** Prüfbits der Format- und Versionsangabe. */
+/** Check bits of the format and version information. */
 function bch(value, poly, degree) {
   let r = value;
   for (let i = 0; i < degree; i++) r = r << 1 ^ (r >> degree - 1) * poly;
   return r;
 }
 
-/** Stufe M (00) und Maske, doppelt neben den Marken. */
+/** Level M (00) and mask, twice next to the markers. */
 function drawFormat(target, mask) {
   const size = target.size ?? target.length;
   const set = target.set ?? ((x, y, dark) => { target[y][x] = dark; });
   const bits = (mask << 10 | bch(mask, 0x537, 10)) ^ 0x5412;
   const bit = i => (bits >> i & 1) === 1;
   for (let i = 0; i < 15; i++) {
-    const near = i < 6 ? i : i < 8 ? i + 1 : 14 - i; // überspringt die Taktlinie
+    const near = i < 6 ? i : i < 8 ? i + 1 : 14 - i; // skips the timing line
     if (i < 8) { set(8, near, bit(i)); set(size - 1 - i, 8, bit(i)); }
     else { set(i === 8 ? 7 : near, 8, bit(i)); set(8, size - 15 + i, bit(i)); }
   }
   set(8, size - 8, true);
 }
 
-/** Zickzack in Doppelspalten von rechts unten. */
+/** Zigzag in double columns from the bottom right. */
 function placeData(grid, fixed, bytes) {
   const size = grid.length;
   let i = 0;
@@ -167,7 +167,7 @@ function penalty(grid) {
   for (const lines of [grid, grid[0].map((_, x) => grid.map(row => row[x]))]) for (const line of lines) {
     const s = line.map(Number).join('');
     for (const run of s.match(/0{5,}|1{5,}/g) ?? []) score += run.length - 2;
-    // Folgen, die wie eine Eckmarke aussehen
+    // Sequences that look like a corner marker
     for (let i = 0; i <= size - 11; i++) if (s.startsWith('10111010000', i) || s.startsWith('00001011101', i)) score += 40;
   }
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -178,7 +178,7 @@ function penalty(grid) {
   return score + 10 * Math.floor(Math.abs(dark / size ** 2 - 0.5) * 20);
 }
 
-/** Immer schwarz auf weiß mit Ruhezone, unabhängig vom Farbschema. */
+/** Always black on white with a quiet zone, regardless of the colour scheme. */
 export function qrSvg(text) {
   const grid = qrMatrix(text), full = grid.length + 2 * QUIET;
   const node = (tag, attrs, ...children) => {
@@ -199,13 +199,13 @@ export async function canScan() {
   return (await BarcodeDetector.getSupportedFormats().catch(() => [])).includes('qr_code');
 }
 
-/** Zeigt die Kamera im <video> und liefert den ersten gelesenen Code. Abbruch über das Signal wirft AbortError. */
+/** Shows the camera in the <video> and returns the first code read. Cancelling through the signal throws AbortError. */
 export async function scan(video, signal) {
   if (native?.scan) {
     signal?.throwIfAborted();
     const text = await native.scan(signal).catch(e => { throw new Error(e.message, { cause: e }); });
     if (text !== null) return text;
-    video.closest('dialog')?.close(); // im Bild der Hülle abgebrochen
+    video.closest('dialog')?.close(); // cancelled in the shell's view
     throw new DOMException('Abgebrochen', 'AbortError');
   }
   let stream;
@@ -224,7 +224,7 @@ export async function scan(video, signal) {
     await video.play();
     for (;;) {
       signal?.throwIfAborted();
-      const [code] = await detector.detect(video).catch(() => []); // vor dem ersten Bild wirft detect()
+      const [code] = await detector.detect(video).catch(() => []); // detect() throws before the first frame
       signal?.throwIfAborted();
       if (code?.rawValue) return code.rawValue;
       await new Promise(resolve => setTimeout(resolve, 150));

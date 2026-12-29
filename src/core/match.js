@@ -1,55 +1,55 @@
-// Eine Partie in Echtzeit zwischen zwei Geräten (Pong), über flüchtige Umschläge: Nachrichten brauchen bis zu einer Sekunde, kommen doppelt, vertauscht oder gar nicht.
+// A real-time match between two devices (Pong), over ephemeral envelopes: messages take up to a second, arrive twice, out of order or not at all.
 //
-// Jede Seite entscheidet nur über ihren eigenen Schläger. Schläge wechseln sich streng ab und tragen Nummern (games/pong.js); jeder wird wiederholt, bis die
-// andere Seite ihn bestätigt. Zwischen zwei Schlägen rechnet jedes Gerät den Flug selbst, ohne gemeinsame Uhr: Der ankommende Ball fliegt in voller Länge ab dem
-// Moment, in dem der Schlag hier eintrifft. Der weggehende lässt sich um die gemessene Laufzeit mehr Zeit und ist gerade drüben, wenn die Antwort kommt.
+// Each side only decides about its own paddle. Strokes strictly alternate and carry numbers (games/pong.js); each is repeated until the
+// other side confirms it. Between two strokes each device computes the flight itself, without a shared clock: the incoming ball flies its full length from the
+// moment the stroke arrives here. The outgoing one takes longer by the measured round-trip time and is just reaching the other side when the answer comes.
 //
-// Nachricht: { t, s: Zufallszahl dieser Teilnahme, z: die der anderen Seite, n: fortlaufend, … }
-//   da:  bin hier; w: 1 = gerade weg, p: 1 = spiele, k: letzter Schlag, den ich habe (zugleich Bestätigung), e: n der Nachricht, auf die ich antworte (für die Laufzeit)
-//   zug: Schlag; k, x, w, m: 1 = verfehlt, c: so viele ms bis zum Abflug
-//   ort: mein Schläger steht bei x. Nur zum Ansehen, darf verloren gehen
-//   aus: abgebrochen
-// s und z machen alte, noch einmal eingespielte Nachrichten wertlos. Kein Zeitgeber hier drin: Wer eine Partie hält, ruft regelmäßig tick().
+// Message: { t, s: random number of this participation, z: that of the other side, n: sequential, … }
+//   da:  I am here; w: 1 = away right now, p: 1 = playing, k: last stroke I have (also the confirmation), e: n of the message I am answering (for the round-trip time)
+//   zug: stroke; k, x, w, m: 1 = missed, c: this many ms until take-off
+//   ort: my paddle is at x. Only for show, may get lost
+//   aus: aborted
+// s and z make old, replayed messages worthless. No timer in here: whoever holds a match calls tick() regularly.
 import { bytesToHex, randomBytes } from './bytes.js';
 import { advance, along, begin, clampPaddle, covers, serve, strike, WIDE } from '../games/pong.js';
 
-// BEAT: Lebenszeichen im Spiel und beim Warten, nach einer Minute (CALM) seltener. SILENT: danach gilt jemand als weg. PATIENCE: so lange bleibt eine Partie angehalten.
+// BEAT: sign of life while playing and waiting, less often after a minute (CALM). SILENT: after this someone counts as gone. PATIENCE: how long a match stays paused.
 const BEAT = 2000, WAIT_BEAT = 4000, CALM_BEAT = 8000, CALM = 60_000, SILENT = 6500, WAIT_SILENT = 20_000, JUST = 3000, PATIENCE = 30_000, LEAD = 3000, AGAIN = 2000, BREAK = 1300, LAST = 12_000, REPLY = 400;
-const PADDLE_EVERY = 400, PADDLE_NEAR = 250, PADDLE_STEP = 80, STALL = 700, BLEND = 260, GHOST = 450, REACH = 40; // REACH: so weit gleitet mein Schläger je ms höchstens
-const BURST = 40, RATE = 15; // Nachrichten je Sekunde, die ich mir ansehe
+const PADDLE_EVERY = 400, PADDLE_NEAR = 250, PADDLE_STEP = 80, STALL = 700, BLEND = 260, GHOST = 450, REACH = 40; // REACH: the furthest my paddle glides per ms
+const BURST = 40, RATE = 15; // Messages per second that I look at
 const isRun = s => typeof s === 'string' && /^[0-9a-f]{16}$/.test(s);
 const whole = (x, low, high) => Number.isSafeInteger(x) && x >= low && x <= high;
 const clamp = (x, low, high) => Math.min(Math.max(x, low), high);
 
 export class Match {
   #away = true; #n = 0; #spoke = -1e9; #placed = -1e9; #shown = null; #out = null; #skipped = 0; #start = 0; #stopped = null; #last = null; #resume = 0; #blend = null; #ghost = null; #bucket = BURST; #poured = 0; #ended = new Map(); #replied = -1e9; #struck = 0; #here = false; #echo = 0; #sent = new Map(); #lag = 0;
-  /** seat: 0 oder 1 (games/pong.js); send(nachricht, wichtig): wichtig = auf allen Wegen; near(): verbindet uns Bluetooth?; onchange(was); ondone([Punkte von 0, von 1], habe ich verloren?) */
+  /** seat: 0 or 1 (games/pong.js); send(message, important): important = by every route; near(): are we connected by Bluetooth?; onchange(what); ondone([points of 0, of 1], did I lose?) */
   constructor({ seat, send, near = () => false, onchange = () => {}, ondone = () => {}, now = () => performance.now(), random = Math.random }) {
     Object.assign(this, { seat, sendOut: send, near, onchange, ondone, now, random });
     this.rtt = 400; this.paddle = WIDE / 2; this.foe = WIDE / 2; this.foeAt = WIDE / 2; this.began = now(); this.note = null;
     this.#fresh();
   }
-  /** phase: warten | woanders (ein anderes eigenes Gerät spielt) | spiel | fertig | zu */
+  /** phase: warten (waiting) | woanders (another of my own devices is playing) | spiel (playing) | fertig (finished) | zu (closed) */
   #fresh() { this.s = bytesToHex(randomBytes(8)); this.#n = 0; this.phase = 'warten'; this.peer = null; this.other = null; this.rally = begin(); this.#out = this.#stopped = this.#blend = this.#ghost = null; this.#resume = 0; this.#shown = null; }
   get away() { return this.#away; }
   get playing() { return this.phase === 'spiel'; }
-  /** Nichts mehr zu tun: Niemand sieht hin, und keine Partie läuft oder wartet noch auf eine Bestätigung */
+  /** Nothing left to do: nobody is looking, and no match is running or still waiting for a confirmation */
   get idle() { return this.phase === 'zu' || (this.phase === 'fertig' ? !this.#out || this.now() - this.#out.first > LAST : this.#away && !this.playing); }
   get score() { return this.rally.score; }
 
-  // --- Reden ---
+  // --- Talking ---
   #say(t, more, important = true) { this.#spoke = this.now(); this.sendOut({ t, s: this.s, z: this.peer?.s ?? '', n: ++this.#n, ...more }, important); if (t !== 'ort') { this.#sent.set(this.#n, this.#spoke); if (this.#sent.size > 20) this.#sent.delete(this.#sent.keys().next().value); } }
   #hello() { this.#say('da', { w: this.#away ? 1 : 0, p: this.playing ? 1 : 0, k: this.rally.k, e: this.#echo }, !this.playing || !this.near()); this.#echo = 0; }
-  /** Antworten auf Zuruf, aber nicht beliebig oft */
+  /** Answers on request, but not any number of times */
   #answer() { if (this.now() - this.#replied >= REPLY) { this.#replied = this.now(); this.#hello(); } }
-  /** Sieht jemand auf das Spielfeld? */
+  /** Is someone looking at the playing field? */
   look(on) {
     if (this.#away === !on || this.phase === 'zu') return;
     this.#away = !on; this.began = this.now();
     if (this.phase !== 'woanders') this.#hello();
     this.tick();
   }
-  /** Für beide beenden, ohne Wertung */
+  /** End for both, without a score */
   quit() { if (this.playing) this.#say('aus'); else if (this.phase === 'warten' && !this.#away) { this.#away = true; this.#hello(); } this.phase = 'zu'; this.onchange('zu'); }
   #abort(note, tell) {
     if (tell) this.#say('aus');
@@ -58,14 +58,14 @@ export class Match {
     if (!this.#away) this.#hello();
   }
 
-  // --- Zeit: Im Stillstand steht auch der Ball ---
+  // --- Time: at a standstill the ball stands still too ---
   #clock() { return (this.#stopped ?? this.now()) - this.#skipped; }
   #present() { const p = this.peer; return !!p && !p.away && this.now() - p.at < (this.playing ? SILENT : WAIT_SILENT); }
   tick() {
     const now = this.now(), gap = now - (this.#last ?? now);
     this.#last = now;
     if (this.phase === 'zu') return;
-    if (this.playing && gap > STALL && this.#stopped === null) { this.#skipped += gap; if (this.peer) this.peer.at += gap; } // das Gerät hat kurz geschlafen
+    if (this.playing && gap > STALL && this.#stopped === null) { this.#skipped += gap; if (this.peer) this.peer.at += gap; } // the device was asleep briefly
     if (this.phase === 'woanders') { if (now - this.other.at > SILENT) { this.phase = 'warten'; this.other = null; this.began = now; this.onchange('da'); } else return; }
     if (this.playing) this.#play(now); else if (this.phase === 'warten') this.#gather();
     this.#glide(gap);
@@ -96,20 +96,20 @@ export class Match {
     }
     const { flight } = this.rally;
     if (!flight || flight.by === this.seat || this.#clock() < this.#start + flight.ms) return;
-    // Der Ball ist an meiner Linie: Nur ich weiß, wo mein Schläger steht.
+    // The ball is at my line: only I know where my paddle is.
     const x = along(flight, 1), hit = covers(this.paddle, x);
     this.#strike(hit ? { ...strike(flight, this.paddle), miss: false } : { ...serve(this.paddle, this.random), miss: true }, hit ? 0 : BREAK);
   }
-  /** Mein Schlag (oder Fehlschlag mit neuem Aufschlag) */
+  /** My stroke (or a miss with a new serve) */
   #strike({ x, w, miss }, wait) {
     const before = this.rally, state = advance(before, { k: before.k + 1, x, w, miss }), now = this.now();
-    this.#lag = this.rtt; // steht für diesen Flug fest, sonst ruckte der Ball
+    this.#lag = this.rtt; // fixed for this flight, otherwise the ball would jerk
     this.#follow(before, state, miss, wait, 0);
     this.#struck = now; this.#out = { move: { k: state.k, x, w, m: miss ? 1 : 0, c: wait }, at: now, first: now };
     this.#say('zug', this.#out.move, !this.near());
     this.#after(miss);
   }
-  /** Übernimmt den neuen Stand. early: um so viel fliegt der Ball hier früher los, weil die Nachricht schon unterwegs war */
+  /** Takes over the new state. early: how much sooner the ball takes off here because the message was already on its way */
   #follow(before, state, miss, wait, early) {
     const was = this.#ball(), at = this.#clock();
     this.rally = state; this.#start = at + Math.max(0, wait - early); this.#blend = null;
@@ -121,8 +121,8 @@ export class Match {
     this.onchange(this.rally.over ? 'fertig' : miss ? 'punkt' : 'schlag');
   }
 
-  // --- Hören ---
-  /** mine: von einem anderen meiner Geräte. Alles hier drin kann gelogen sein. */
+  // --- Listening ---
+  /** mine: from another of my devices. Everything in here may be a lie. */
   receive(msg, mine = false) {
     const now = this.now();
     this.#bucket = Math.min(BURST, this.#bucket + (now - this.#poured) * RATE / 1000); this.#poured = now;
@@ -135,7 +135,7 @@ export class Match {
     let p = this.peer;
     if (p?.s !== s) {
       if (this.phase === 'fertig' || t !== 'da') return;
-      if (this.playing) { const unborn = this.#out?.move.k === 0; if (now - p.at < SILENT && !p.away && !unborn) return; this.#abort(unborn ? null : 'weg'); } // neu gestartet oder zweites Gerät: erst, wenn das bisherige verstummt ist
+      if (this.playing) { const unborn = this.#out?.move.k === 0; if (now - p.at < SILENT && !p.away && !unborn) return; this.#abort(unborn ? null : 'weg'); } // restarted or a second device: only once the current one has gone silent
       if (p) this.#ended.set(p.s, p.n);
       if (this.#ended.size > 20) this.#ended.delete(this.#ended.keys().next().value);
       p = this.peer = { s, n: 0, at: now, away: false, knows: false };
@@ -146,7 +146,7 @@ export class Match {
       if (!news) return;
       p.away = msg.w === 1;
       if (z === this.s && whole(msg.k, -1, 1e6)) this.#confirmed(msg.k, msg.e, now);
-      if (this.phase === 'warten' && !this.#away && !p.away && (!p.knows || !p.told)) { p.told = p.knows; this.#echo = n; this.#answer(); } // gleich antworten, statt auf den Takt zu warten
+      if (this.phase === 'warten' && !this.#away && !p.away && (!p.knows || !p.told)) { p.told = p.knows; this.#echo = n; this.#answer(); } // answer right away instead of waiting for the beat
       return this.tick();
     }
     if (z !== this.s) return;
@@ -163,9 +163,9 @@ export class Match {
     const first = this.phase === 'warten' && k === 0 && this.seat === 1, before = this.rally;
     if (!whole(k, 0, 1e6) || !(first || ['spiel', 'fertig'].includes(this.phase))) return;
     this.#echo = n;
-    if (k <= before.k) return this.#answer(); // meine Bestätigung ging verloren
+    if (k <= before.k) return this.#answer(); // my confirmation got lost
     if (this.phase === 'fertig' || k % 2 === this.seat || !whole(c, 0, 5000) || ![0, 1].includes(m)) return;
-    if (k && now - this.#struck < before.flight?.ms * .5) return; // so schnell kann der Ball nicht drüben gewesen sein
+    if (k && now - this.#struck < before.flight?.ms * .5) return; // the ball cannot have been on the other side this quickly
     const state = advance(before, { k, x, w, miss: m === 1 });
     if (!state) return;
     if (first) { this.#begin(); this.peer.away = false; }
@@ -174,7 +174,7 @@ export class Match {
     if (!k || m) this.foeAt = clampPaddle(x);
     this.#hello(); this.#after(m === 1);
   }
-  /** Zwei eigene Geräte auf demselben Feld: Es spielt nur eines. */
+  /** Two of my own devices on the same field: only one plays. */
   #sibling(msg, now) {
     if (this.phase === 'woanders') { if (msg.t === 'da' && msg.w === 1 && msg.s === this.other.s) this.other.at = -1e9; else if (!(msg.t === 'da' && msg.w === 1)) this.other = { s: msg.s, at: now }; return; }
     if (this.playing || this.phase === 'fertig' || (msg.t === 'da' && msg.w === 1)) return;
@@ -182,11 +182,11 @@ export class Match {
     this.phase = 'woanders'; this.other = { s: msg.s, at: now }; this.onchange('da');
   }
 
-  // --- Sehen: alles aus meiner Sicht, ich stehe unten. x und y von 0 bis 1, y = 0 ist meine Linie ---
-  /** Wunschort des Schlägers, 0 bis 1. Er gleitet dorthin, statt zu springen. */
+  // --- Seeing: everything from my point of view, I am at the bottom. x and y from 0 to 1, y = 0 is my line ---
+  /** Desired position of the paddle, 0 to 1. It glides there instead of jumping. */
   aim(x) { if (Number.isFinite(x)) this.target = clampPaddle((this.seat ? 1 - x : x) * WIDE); }
   push(by) { this.aim(this.#see(this.target ?? this.paddle) + by); }
-  /** Stelle im Spielfeld → 0 bis 1 aus meiner Sicht */
+  /** Position on the playing field → 0 to 1 from my point of view */
   #see(x) { return this.seat ? 1 - x / WIDE : x / WIDE; }
   #glide(gap) {
     if (this.target !== undefined) this.paddle = clampPaddle(this.paddle + clamp(this.target - this.paddle, -gap * REACH, gap * REACH));
@@ -197,10 +197,10 @@ export class Match {
     if (!flight) return null;
     const mine = flight.by === this.seat, passed = at - this.#start;
     let p = clamp(passed / flight.ms, 0, 1);
-    if (mine) { const u = Math.max(0, passed) / (flight.ms + this.#lag * (flight.fresh ? .5 : 1)); p = u < .88 ? u : 1 - .12 * Math.exp((.88 - u) / .12); } // kurz vor der anderen Linie langsamer werden, bis die Antwort da ist
+    if (mine) { const u = Math.max(0, passed) / (flight.ms + this.#lag * (flight.fresh ? .5 : 1)); p = u < .88 ? u : 1 - .12 * Math.exp((.88 - u) / .12); } // slow down just before the other line until the answer is there
     return { x: this.#see(along(flight, p)), y: mine ? p : 1 - p, waits: passed < 0 ? -passed : 0 };
   }
-  /** Für jedes Bild. here: die andere Person ist da; ghost: der verfehlte Ball auf seinem Weg hinaus; count: Sekunden bis zum Start; left: so lange wird noch gewartet */
+  /** For every frame. here: the other person is there; ghost: the missed ball on its way out; count: seconds until the start; left: how much longer to wait */
   view() {
     const now = this.now(), at = this.#clock(), ball = this.playing ? this.#ball() : null, b = this.#blend, g = this.#ghost, { score } = this.rally;
     if (ball && b && at - b.at < BLEND) { const rest = (1 - (at - b.at) / BLEND) ** 2; ball.x += b.x * rest; ball.y += b.y * rest; }

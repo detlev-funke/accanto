@@ -1,4 +1,4 @@
-/* Live-Standort: Karte oder Kompass, darunter die Leute und die Knöpfe */
+/* Live location: map or compass, below it the people and the buttons */
 .find { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .find-stage { position: relative; flex: 1 1 46%; min-height: 200px; display: grid; overflow: hidden; } .find-stage > * { min-width: 0; min-height: 0; }
 .find-stage.round { flex: none; min-height: 0; }
@@ -11,7 +11,7 @@
 .find-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); gap: 6px; margin-top: 6px; } .find-times .btn { padding: 0 6px; min-height: 48px; white-space: nowrap; } .find-times .chip { justify-content: center; min-height: 44px; padding: 0 6px; border-radius: 14px; }
 .find-times .chip[aria-checked=true] { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); font-weight: 600; }
 .find-preview { display: grid; } .find-shot { display: grid; height: 150px; margin: -2px -4px 4px; border-radius: 14px; overflow: hidden; cursor: pointer; }
-/* Kreis mit mir in der Mitte; --x und --y laufen von -1 bis 1 */
+/* Circle with me in the centre; --x and --y run from -1 to 1 */
 .find-empty { flex: 1; min-height: 120px; display: grid; place-items: center; } .find-empty[hidden], .find-stage[hidden] { display: none; }
 .find-sign { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); } .find-sign .icon { width: 46px; height: 46px; }
 .find-field { position: relative; width: min(100%, 380px, 42vh); aspect-ratio: 1; margin: 12px auto; border-radius: 50%; background: radial-gradient(circle, var(--brand-soft), transparent 70%); --r: 42%; }

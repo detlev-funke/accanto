@@ -1,4 +1,4 @@
-// Zusammen verschickte Bilder als eine Kachel. Jedes Bild bleibt eine eigene Nachricht mit eigenen Aktionen, Reaktionen und eigenem Zustellstatus.
+// Pictures sent together as one tile. Each picture remains its own message with its own actions, reactions and delivery status.
 import { sameAlbum } from '../core/album.js';
 import { forwardedNote, loveNote, meta, quote, reached, threadChips } from './bubble.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
@@ -13,13 +13,13 @@ import { allowLoad } from './viewer.js';
 const SHOWN = 4;
 const count = n => tn(n, '{n} photo', '{n} photos');
 
-/** Ende der Reihe, die in list an Stelle i beginnt */
+/** End of the run that starts at position i in list */
 export function albumEnd(list, i) { let end = i + 1; while (sameAlbum(list[end - 1], list[end])) end++; return end; }
 
-/** Je kleiner, desto weiter weg vom Ziel: gescheitert, unterwegs, gesendet, angekommen, gelesen */
+/** The smaller, the further from the goal: failed, on its way, sent, delivered, read */
 const stage = (msg, m) => ({ failed: -2, pending: -1 })[msg.status] ?? reached(msg, m).all;
 
-/** run: Nachrichten dieser Kachel, ups: ihre Bilder, die noch hochladen (uploads.js) */
+/** run: messages of this tile, ups: those of its pictures still uploading (uploads.js) */
 export function albumBubble(run, ups, view, { first, last }) {
   const { m } = view, live = run.filter(x => !x.deleted), gone = run.length - live.length, head = run[0], mine = !head || head.mine;
   const all = [...live, ...ups], shown = all.slice(0, SHOWN), more = all.length > SHOWN ? all.length - SHOWN + 1 : 0, failed = ups.filter(u => u.error);
@@ -30,7 +30,7 @@ export function albumBubble(run, ups, view, { first, last }) {
       rest.length > 1 && h('span', { class: 'album-more' }, h('span', { 'aria-hidden': 'true' }, `+${more}`), h('span', { class: 'visually-hidden' }, tn(more, '{n} more photo', '{n} more photos'))),
       reacts.length > 0 && h('span', { class: 'album-reacts' }, reacts.join('')));
   });
-  // Unten zählt, was für alle Bilder gilt. Was hinterherhinkt, trägt sein eigenes Zeichen.
+  // The bottom shows what holds for all pictures. Any that lag behind carry their own mark.
   const worst = live.reduce((a, b) => stage(b, m) < stage(a, m) ? b : a, live[0]);
   if (mine && live.length > 1) shown.forEach((x, i) => {
     if (x.status === 'failed') cells[i].append(h('span', { class: 'album-state failed' }, icon('warn', t('Not delivered'))));
@@ -57,7 +57,7 @@ export function albumBubble(run, ups, view, { first, last }) {
     h('div', { class: 'msg-line' }, box, iconBtn('more', t('More about these photos'), () => view.albumActions(run), { class: 'icon-btn msg-more' })));
 }
 
-/** Ein Bild der Kachel: lädt, sobald es in die Nähe des Sichtfelds kommt */
+/** One picture of the tile: loads as soon as it gets near the viewport */
 function picture(msg, view) {
   const el = h('div', { class: 'album-picture' });
   let turn = 0;
@@ -76,7 +76,7 @@ function picture(msg, view) {
     }
   };
   if (trusted(view.ctx, msg) || view.loaded.has(msg.id)) view.observe(el, load);
-  // Von Fremden: Einmal antippen lädt die ganze Kachel, nicht jedes Bild einzeln.
+  // From strangers: one tap loads the whole tile, not each picture separately.
   else el.append(h('button', { type: 'button', class: 'image-ask', 'aria-label': t('Load photos'), onclick: () => {
     view.albumOf(msg).forEach(allowLoad);
     for (const x of el.closest('.album').querySelectorAll('.album-picture')) if (!x.querySelector('img')) x.load?.();
@@ -84,7 +84,7 @@ function picture(msg, view) {
   return el;
 }
 
-/** Alle Bilder der Kachel, auch die hinter „+n“: antippen für eines, darunter, was für alle gilt */
+/** All pictures of the tile, including those behind “+n”: tap for a single one, below that what applies to all */
 export function openAlbumActions(view, run) {
   const { ctx, m } = view, live = run.filter(x => !x.deleted), open = live.filter(x => !inGallery(ctx, x)), tiles = thumbnails(ctx);
   if (!live.length) return askRemove(m, run);

@@ -1,7 +1,7 @@
-/* Ringschrift: Feuerlicht von der Seite und Schreibanimation (src/ui/glow.js). */
+/* Ring script: firelight from the side and writing animation (src/ui/glow.js). */
 
-/* Das Feuer zieht beim Schreiben hinter der Blase von einer Seite zur anderen und bleibt dort. Alles Licht zeigt von ihm weg.
-   --from: Startseite (1 = links, -1 = rechts), --side: wo es gerade steht, --heat: wie hell es brennt. */
+/* While writing, the fire moves behind the bubble from one side to the other and stays there. All light points away from it.
+   --from: starting side (1 = left, -1 = right), --side: where it is right now, --heat: how brightly it burns. */
 @property --heat { syntax: '<number>'; inherits: true; initial-value: .55; }
 @property --side { syntax: '<number>'; inherits: true; initial-value: -1; }
 
@@ -9,36 +9,36 @@
   isolation: isolate; --from: 1; --side: calc(-1 * var(--from));
   box-shadow: inset 0 0 0 1px #6b4a1c, calc(var(--side) * -8px) 0 26px -8px rgb(255 122 30 / var(--heat)), calc(var(--side) * -26px) 0 60px -22px rgb(255 90 0 / var(--heat));
 }
-/* Die Fläche selbst bleibt dunkel, nur an der Kante zum Feuer glimmt sie. */
+/* The surface itself stays dark, it only glows at the edge facing the fire. */
 .bubble.paper-ring::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background: radial-gradient(26% 120% at calc(50% - var(--side) * 58%) 50%, rgb(255 120 30 / calc(var(--heat) * .4)), transparent);
 }
-/* Das Licht, das durch die Buchstaben dringt (src/ui/light.js) */
+/* The light that shines through the letters (src/ui/light.js) */
 .bubble.paper-ring > .light { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; mix-blend-mode: screen; }
-/* Goldrand: am Feuer voll beschienen, gegenüber im Dunkeln */
+/* Gold edge: fully lit at the fire, in the dark on the opposite side */
 .bubble.paper-ring > .rim { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: radial-gradient(90% 160% at calc(50% - var(--side) * 52%) 50%, #fff0c2 4%, #ffb84d 18%, #b4772699 50%, #b4772600);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-/* Buchstaben: helle Kante zum Feuer hin, Schatten und Glut auf der abgewandten Seite */
+/* Letters: bright edge towards the fire, shadow and embers on the side facing away */
 .bubble.paper-ring.ink-glut .msg-text { text-shadow: calc(var(--side) * -.028em) 0 0 #fff0c8, calc(var(--side) * .045em) 0 .03em #6e2000, calc(var(--side) * .12em) 0 .3em #ff7a1e85, calc(var(--side) * .34em) 0 .8em #ff5a004d; }
 
 .bubble.paper-ring:has(.glow-run) { animation: glow-fire calc(var(--write, 2s) + 1.5s) linear both, glow-wander calc(var(--write, 2s) + 1.5s) cubic-bezier(.45, 0, .4, 1) both; }
 @keyframes glow-fire { 0% { --heat: .1; } 12% { --heat: 1.2; } 24% { --heat: .85; } 37% { --heat: 1.1; } 48% { --heat: .9; } 60% { --heat: 1.1; } 75% { --heat: .9; } 100% { --heat: .55; } }
 @keyframes glow-wander { from { --side: var(--from); } to { --side: calc(-1 * var(--from)); } }
 
-/* Zwei Bewegungen je Wort: Die Feder legt es frei, die Hitze kühlt ab. */
+/* Two movements per word: the pen uncovers it, the heat cools down. */
 .glow-wait { visibility: hidden; }
 .glow-word {
-  display: inline-block; --reach: .9em;              /* Raum für Schwünge und Schein außerhalb der Wortbox */
+  display: inline-block; --reach: .9em;              /* Room for swashes and glow outside the word box */
   margin: calc(-1 * var(--reach)); padding: var(--reach);
   -webkit-mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat; mask: linear-gradient(100deg, #000 45%, transparent 55%) no-repeat;
   -webkit-mask-size: 220% 100%; mask-size: 220% 100%;
   animation: glow-write var(--time) linear var(--at) both, glow-cool 1.5s ease-out calc(var(--at) + var(--time) * .35) both;
 }
 @keyframes glow-write { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-/* Der Schein reißt zur Seite aus, weg vom Licht */
+/* The glow flares out to the side, away from the light */
 @keyframes glow-cool {
   0% { color: #fffbe8; text-shadow: calc(var(--side) * -.03em) 0 .05em #fff, calc(var(--side) * .1em) 0 .25em #ffd97a, calc(var(--side) * .35em) 0 .5em #ff8a1e, calc(var(--side) * .65em) 0 .8em #ff4d00; }
   35% { color: #ffe2a0; text-shadow: calc(var(--side) * -.03em) 0 .04em #fff3c4, calc(var(--side) * .1em) 0 .28em #ffb23e, calc(var(--side) * .3em) 0 .55em #ff6a00, calc(var(--side) * .55em) 0 .8em #e03a00b3; }

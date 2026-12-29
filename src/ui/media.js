@@ -1,4 +1,4 @@
-// Übersichten: Bilder, Links, Dateien, Audio – über alle Chats oder für einen.
+// Overviews: images, links, files, audio – across all chats or for one.
 import { tokenize } from '../core/text.js';
 import { fmtDuration, fmtSize, fmtWhen, h, icon, iconBtn, toast } from './dom.js';
 import { TILE, fileName, fileUrl, imageUrl, readyUrl, saveFile } from './files.js';
@@ -41,7 +41,7 @@ const where = (ctx, msg, showConv) => {
 };
 const toChat = (ctx, msg) => iconBtn('reply', t('Show in chat'), () => ctx.go(`chat/${msg.conv}/m/${msg.id}`));
 
-// --- Bilder ---
+// --- Images ---
 function images(ctx, body, items) {
   const tiles = thumbnails(ctx); let month, grid;
   const off = chunked(body, items, part => {
@@ -56,7 +56,7 @@ function images(ctx, body, items) {
   return () => { off(); tiles.stop(); };
 }
 
-/** Kacheln laden erst, wenn sie in Sicht kommen, und nur drei gleichzeitig. */
+/** Tiles only load when they come into view, and only three at a time. */
 export function thumbnails(ctx) {
   const jobs = new Map(), waiting = new Set(); let running = 0;
   const io = new IntersectionObserver(entries => {
@@ -87,7 +87,7 @@ export function thumbnails(ctx) {
   };
 }
 
-// --- Links: jeder einzeln, auch wenn mehrere in einer Nachricht stehen ---
+// --- Links: each on its own, even if a message contains several ---
 function links(ctx, body, items, all) {
   const list = h('ul', { class: 'entries' }); body.append(list);
   return chunked(list, items.flatMap(msg => msg.links.map(href => ({ msg, href }))), part => part.map(({ msg, href }) => h('li', { class: 'entry' },
@@ -98,7 +98,7 @@ function linkText(href) {
   return h('a', { class: 'link', href, target: '_blank', rel: 'noopener noreferrer' }, h('strong', {}, url.host.replace(/^www\./, '')), rest !== '/' && h('span', { class: 'address' }, rest));
 }
 const decodeSafe = s => { try { return decodeURI(s).replace(/[\s\p{C}]/gu, encodeURIComponent); } catch { return s; } };
-/** Text rund um den Link; steht der Link allein, gibt es nichts zu zeigen. */
+/** Text around the link; if the link stands alone, there is nothing to show. */
 function context(text, href) {
   const tokens = tokenize(text), at = tokens.findIndex(x => x.href === href), clean = part => part.map(x => x.value).join('').replace(/\s+/g, ' ');
   const before = clean(tokens.slice(0, at)).trimStart(), after = clean(tokens.slice(at + 1)).trimEnd();
@@ -106,7 +106,7 @@ function context(text, href) {
   return h('p', { class: 'around' }, before.length > 80 ? `…${before.slice(-80)}` : before, h('span', { class: 'muted' }, icon('link', t('Link'))), after.length > 100 ? `${after.slice(0, 100)}…` : after);
 }
 
-// --- Dateien ---
+// --- Files ---
 const KIND = { 'application/pdf': 'PDF', 'application/zip': 'ZIP', 'text/plain': tk('Text'), 'text/csv': 'CSV' };
 const kindOf = file => t(KIND[file.mime] ?? file.name?.match(/\.([a-z0-9]{1,5})$/i)?.[1].toUpperCase() ?? (file.mime.startsWith('video/') ? tk('Video') : tk('File')));
 function files(ctx, body, items, all) {
@@ -116,7 +116,7 @@ function files(ctx, body, items, all) {
     h('button', { class: 'icon-btn', 'aria-label': t('Save {name}', { name: fileName(msg) }), title: t('Save'), onclick: guard(() => saveFile(ctx, msg)) }, icon('download')), toChat(ctx, msg))));
 }
 
-// --- Audio: immer nur eine Aufnahme gleichzeitig ---
+// --- Audio: only ever one recording at a time ---
 function audio(ctx, body, items, all) {
   const list = h('ul', { class: 'entries' }), player = new Audio(); let current;
   body.append(list);

@@ -1,12 +1,12 @@
-// Profilbilder: klein genug für eine Nachricht, als Base64. Statusbilder: größer, als verschlüsselte Datei; in der Liste stehen Verweis, Schlüssel, Untertitel und eine winzige Vorschau.
-// Was von außen kommt, muss wirklich ein stehendes JPEG, PNG oder WebP in erlaubter Größe sein.
+// Profile pictures: small enough for a message, as Base64. Status pictures: larger, as an encrypted file; the list holds the reference, key, caption and a tiny preview.
+// Whatever comes from outside must really be a still JPEG, PNG or WebP of a permitted size.
 import { safeUrl } from './blossom.js';
 import { fromBase64, isHex64, utf8ToBytes } from './bytes.js';
 import { cleanStyle } from './styles.js';
 import { printable } from './text.js';
 
-export const MAX_PIC = 16_384; // Byte
-const MAX_SIDE = 1024, MAX_TEXT = Math.ceil(MAX_PIC / 3) * 4; // Wenige Byte könnten sonst ein riesiges Bild beschreiben
+export const MAX_PIC = 16_384; // bytes
+const MAX_SIDE = 1024, MAX_TEXT = Math.ceil(MAX_PIC / 3) * 4; // Otherwise a few bytes could describe a huge picture
 const text = (b, at, n) => String.fromCharCode(...b.subarray(at, at + n)), big = (b, at) => b[at] << 8 | b[at + 1], little = (b, at) => b[at] | b[at + 1] << 8;
 
 function jpeg(b) {
@@ -24,7 +24,7 @@ function webp(b) {
   if (kind === 'VP8X' && !(b[20] & 2)) return [(b[24] | b[25] << 8 | b[26] << 16) + 1, (b[27] | b[28] << 8 | b[29] << 16) + 1];
   return null;
 }
-/** Art eines Bildes: { mime, w, h }, null bei allem anderen und bei Bewegtem */
+/** Type of a picture: { mime, w, h }, null for everything else and for anything animated */
 function read(b, max = MAX_SIDE) {
   if (b.length < 32) return null;
   const [mime, side] = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? ['image/jpeg', jpeg(b)]
@@ -32,24 +32,24 @@ function read(b, max = MAX_SIDE) {
       : text(b, 0, 4) === 'RIFF' && text(b, 8, 4) === 'WEBP' ? ['image/webp', webp(b)] : [];
   return side?.every(n => n > 0 && n <= max) ? { mime, w: side[0], h: side[1] } : null;
 }
-/** Base64 → { bytes, mime, w, h } oder null */
+/** Base64 → { bytes, mime, w, h } or null */
 export function openPicture(data) {
   if (typeof data !== 'string' || !data || data.length > MAX_TEXT) return null;
   try { const bytes = fromBase64(data), found = bytes.length <= MAX_PIC && read(bytes); return found ? { bytes, ...found } : null; } catch { return null; }
 }
 
-export const MAX_SHOTS = 15, MAX_TITLE = 60, MAX_CAPTION = 300, SHOT_SIDE = 1920, MAX_SHOT = 1_500_000, MAX_THUMB = 1400, THUMB_SIZE = 900; // Eine volle Liste muss in eine Nachricht passen, viele Relays nehmen höchstens 64 KB
+export const MAX_SHOTS = 15, MAX_TITLE = 60, MAX_CAPTION = 300, SHOT_SIDE = 1920, MAX_SHOT = 1_500_000, MAX_THUMB = 1400, THUMB_SIZE = 900; // A full list must fit into one message, many relays accept 64 KB at most
 export const openShot = bytes => bytes?.length <= MAX_SHOT ? read(bytes, SHOT_SIDE) : null;
 const cut = (text, max) => text.slice(0, max).replace(/\p{Cs}$/u, '').trim();
-/** Beschreibung: Zeilenumbrüche bleiben, aber keine Wände aus Leerzeilen */
+/** Description: line breaks stay, but no walls of blank lines */
 export const caption = text => cut(String(text ?? '').split(/\r\n?|\n/).map(printable).join('\n').replace(/\n{3,}/g, '\n\n'), MAX_CAPTION);
-/** Angaben zu einem Statusbild. Nur was gesetzt ist, steht auch in der Liste. until: Zeitpunkt, ab dem es niemand mehr sieht; off: ausgeblendet, steht nur bei mir */
+/** Details of a status picture. Only what is set is in the list. until: time from which nobody sees it any more; off: hidden, only stored with me */
 export function shotInfo({ text, title, until, style, off } = {}) {
   const head = cut(printable(String(title ?? '')), MAX_TITLE), look = cleanStyle(style);
   return { text: caption(text), ...(head && { title: head }), ...(until > 0 && { until }), ...(look && { style: look }), ...(off === true && { off }) };
 }
-const ROOM = 40_000, weight = list => utf8ToBytes(JSON.stringify(JSON.stringify({ list }))).length; // verschlüsselt und aufgefüllt bleibt das unter 64 KB
-/** Passt die Liste mit sehr langen Texten nicht in eine Nachricht, verzichten die hinteren Bilder auf ihre Vorschau. */
+const ROOM = 40_000, weight = list => utf8ToBytes(JSON.stringify(JSON.stringify({ list }))).length; // encrypted and padded, this stays under 64 KB
+/** If the list with very long texts does not fit into one message, the pictures at the back give up their preview. */
 export function slimShots(list) {
   let out = list;
   for (let i = list.length - 1; i >= 0 && weight(out) > ROOM; i--) if (out[i].thumb) out = out.with(i, { ...out[i], thumb: '' });
@@ -57,7 +57,7 @@ export function slimShots(list) {
 }
 export const isShown = (s, now) => !s.off && !(s.until <= now);
 const whole = (n, max) => Number.isInteger(n) && n > 0 && n <= max;
-/** Liste der Statusbilder, streng geprüft: null, wenn etwas nicht stimmt. url ist leer, wenn die Datei nur über Funk zu haben ist. */
+/** List of status pictures, strictly checked: null if something is wrong. url is empty if the file is only available over Bluetooth. */
 export function cleanShots(list) {
   if (!Array.isArray(list) || list.length > MAX_SHOTS) return null;
   const all = list.map(s => {

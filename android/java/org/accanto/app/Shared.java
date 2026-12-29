@@ -17,8 +17,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Was eine andere App über „Teilen“ hergibt. Kopiert wird nichts: Die Seite liest es über /geteilt, sobald jemand einen Chat ausgesucht hat. */
-@SuppressWarnings("deprecation") // die typsicheren Aufrufe gibt es erst ab Android 13
+/** What another app hands over via “Share”. Nothing is copied: the page reads it via /geteilt as soon as someone has picked a chat. */
+@SuppressWarnings("deprecation") // the type-safe calls only exist from Android 13
 final class Shared {
   static final int FILES = 30, TEXT = 30_000;
   static final long SIZE = 100_000_000;
@@ -29,7 +29,7 @@ final class Shared {
   private final String text;
   private final List<Uri> files = new ArrayList<>();
   private final String type;
-  final String chat; // im Teilen-Menü direkt ausgesucht, siehe Chats.java
+  final String chat; // picked directly in the share menu, see Chats.java
 
   private Shared(Context c, Intent i) {
     CharSequence said = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -44,20 +44,20 @@ final class Shared {
       if (list != null) for (Object o : list) add(c, o);
     } else add(c, i.getParcelableExtra(Intent.EXTRA_STREAM));
   }
-  /** Nur fremde Inhalte: Mit einem Verweis auf unsere eigenen Dateien ließe sich sonst das Protokoll verschicken. */
+  /** Only content from others: otherwise a reference to our own files could be used to send the log. */
   private void add(Context c, Object o) {
     if (!(o instanceof Uri u) || files.size() >= FILES || !"content".equals(u.getScheme()) || u.getAuthority() == null) return;
     String from = u.getAuthority().substring(u.getAuthority().lastIndexOf('@') + 1).toLowerCase(java.util.Locale.ROOT);
     if (!from.startsWith(c.getPackageName())) files.add(u);
   }
 
-  /** null, wenn die Absicht nichts zum Teilen enthält */
+  /** null if the intent contains nothing to share */
   static Shared of(Context c, Intent i) {
     if (!Intent.ACTION_SEND.equals(i.getAction()) && !Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) return null;
     try {
       Shared s = new Shared(c, i);
       return last = s;
-    } catch (RuntimeException e) { Trail.note("Teilen", "unlesbar: " + e.getClass().getSimpleName()); return null; } // fremde Daten
+    } catch (RuntimeException e) { Trail.note("Share", "unreadable: " + e.getClass().getSimpleName()); return null; } // data from others
   }
 
   static JSONObject list(Context c, String id) throws JSONException {
@@ -68,8 +68,8 @@ final class Shared {
       String name = "", mime = null; long size = -1;
       try (Cursor q = c.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
         if (q != null && q.moveToFirst()) { name = q.getString(0); size = q.isNull(1) ? -1 : q.getLong(1); }
-      } catch (RuntimeException e) { Trail.note("Teilen", "ohne Namen: " + e.getClass().getSimpleName()); }
-      try { mime = c.getContentResolver().getType(u); } catch (RuntimeException e) { Trail.note("Teilen", "ohne Art: " + e.getClass().getSimpleName()); }
+      } catch (RuntimeException e) { Trail.note("Share", "without a name: " + e.getClass().getSimpleName()); }
+      try { mime = c.getContentResolver().getType(u); } catch (RuntimeException e) { Trail.note("Share", "without a type: " + e.getClass().getSimpleName()); }
       if (mime == null) mime = s.type == null || s.type.contains("*") ? "" : s.type;
       files.put(new JSONObject().put("name", name == null ? "" : name).put("mime", mime).put("size", size));
     }

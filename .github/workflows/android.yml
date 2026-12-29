@@ -1,5 +1,5 @@
-# Android: prüfen und bauen bei jeder Änderung an der Hülle, ohne Geheimnisse.
-# Release: nur von Hand („Run workflow“ auf main) und erst nach Freigabe in der Umgebung „release“. Einrichtung: android/README.md
+# Android: checks and builds on every change to the native shell, without secrets.
+# Release: only by hand (“Run workflow” on main) and only after approval in the “release” environment. Setup: android/README.md
 name: Android
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # die Versionsnummer zählt Commits
+          fetch-depth: 0 # the version number counts commits
           persist-credentials: false
       - name: Java 21
         run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
@@ -27,7 +27,7 @@ jobs:
         run: android/test.sh
       - name: Kern prüfen
         run: node --test --test-force-exit --test-concurrency=2 $(ls test/*.test.mjs | grep -v angriffe)
-      - name: Angriffe abwehren # misst Zeiten, deshalb allein
+      - name: Angriffe abwehren # measures times, so it runs alone
         run: node --test --test-force-exit test/angriffe.test.mjs
       - name: Testfassung bauen
         run: ACCANTO_OUT="$RUNNER_TEMP/accanto-test.apk" sh android/build.sh
@@ -37,7 +37,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: release # hier liegen die Geheimnisse, und hier wird freigegeben
+    environment: release # the secrets live here, and this is where approval happens
     permissions:
       contents: write
     steps:
@@ -68,5 +68,5 @@ jobs:
         run: |
           set -eu
           cd "$RUNNER_TEMP/release"
-          cp "accanto-$VERSION.apk" accanto.apk # gleicher Name in jedem Release: releases/latest/download/accanto.apk führt immer zur neuesten
+          cp "accanto-$VERSION.apk" accanto.apk # same name in every release: releases/latest/download/accanto.apk always leads to the newest
           gh release create "v$VERSION" "accanto-$VERSION.apk" accanto.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Accanto $VERSION" --notes-file "$RUNNER_TEMP/text.md" --latest

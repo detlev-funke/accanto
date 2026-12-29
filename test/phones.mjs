@@ -1,4 +1,4 @@
-// Nachgebaute Telefone für test/call.test.mjs: eigene Uhr, ein verlustreicher Weg und Verbindungen, die sich wie RTCPeerConnection verhalten.
+// Mock phones for test/call.test.mjs: their own clock, a lossy path and connections that behave like RTCPeerConnection.
 import { Phone } from '../src/core/call.js';
 
 export const fakeTrack = kind => ({ kind, enabled: true, readyState: 'live', getSettings: () => ({ width: 1280, height: 720 }), stop() { this.readyState = 'ended'; } });
@@ -33,23 +33,23 @@ class FakePc {
     this.net.check();
   }
   async addIceCandidate({ candidate }) { if (!this.remoteDescription) throw new Error('noch keine Beschreibung'); this.#remote.add(candidate); this.net.check(); }
-  /** Verbunden sind zwei, wenn jeder einen heutigen Weg des anderen kennt. */
+  /** Two are connected when each knows a current path of the other. */
   knows(peer) { return peer.#cands.some(c => !c.startsWith('candidate:0') && this.#remote.has(c)); }
   become(state) { if (this.connectionState === 'closed' || this.connectionState === state) return; this.connectionState = state; if (state === 'connected') { this.since ??= this.net.time; if (this.line.readyState !== 'open') { this.line.readyState = 'open'; this.line.onopen?.(); } this.linked = this.#ufrag; } this.onconnectionstatechange?.(); }
   fresh() { return this.linked !== this.#ufrag; }
-  /** Jede Verbindung schickt und bekommt ein Byte je Millisekunde. */
+  /** Every connection sends and receives one byte per millisecond. */
   async getStats() { const n = this.since ? this.net.time - this.since : 0; return new Map([['p', { id: 'p', type: 'candidate-pair', nominated: true, state: 'succeeded', bytesSent: n, bytesReceived: n, currentRoundTripTime: .03 }]]); }
   close() { this.connectionState = 'closed'; this.line.readyState = 'closed'; }
 }
 
-/** Uhr und Weg zwischen allen Geräten. drop(m), lag(von, an, m) und cut (keine Verbindung möglich) lassen sich setzen. */
+/** Clock and path between all devices. drop(m), lag(from, to, m) and cut (no connection possible) can be set. */
 export class Net {
   time = 1_800_000_000_000; pcs = []; notes = []; bills = []; offers = 0; replaced = 0; devices = []; drop = () => false; lag = () => 40; slowNotes = 0; cut = false; parted = () => false; group = []; watch() {}
   #jobs = []; #ids;
   constructor({ ids = [], late = 100 } = {}) { this.#ids = ids; this.lateBy = late; }
   later(fn, ms) { const job = { at: this.time + ms, fn, no: ++count }; this.#jobs.push(job); return () => { this.#jobs = this.#jobs.filter(j => j !== job); }; }
   device(who) {
-    // Gespräch „G“ ist die Gruppe, sonst heißt es wie die andere Person
+    // Conversation “G” is the group, otherwise it is named after the other person
     const d = { who }, others = to => this.devices.filter(x => (to === 'G' ? this.group.includes(x.who) : x.who === to) && !x.gone && x !== d), seen = conv => conv === 'G' ? 'G' : who, post = (to, fn, m, ms = 0) => { for (const x of others(to)) this.later(() => fn(x), this.lag(who, x.who, m) + ms); };
     d.phone = new Phone({
       now: () => this.time, later: (fn, ms) => this.later(() => { if (!d.gone) fn(); }, ms), many: conv => conv === 'G', rtc: config => Object.assign(new FakePc(this, config), { owner: d }), servers: () => [{ urls: 'stun:test' }], change() {},
@@ -64,7 +64,7 @@ export class Net {
     if (this.cut) return;
     for (const p of this.pcs) if (p.peer && p.peer.peer === p && p.fresh() && p.signalingState === 'stable' && p.peer.signalingState === 'stable' && p.knows(p.peer) && p.peer.knows(p) && !this.parted(p.owner, p.peer.owner)) this.later(() => { if (!this.cut) { p.become('connected'); p.peer.become('connected'); } }, 60);
   }
-  /** Ohne Abschied weg: Die anderen merken es nach fünf Sekunden an der Verbindung. */
+  /** Gone without a goodbye: the others notice from the connection after five seconds. */
   crash(d) { d.gone = true; const mates = this.pcs.filter(p => p.owner === d).map(p => p.peer); this.later(() => mates.forEach(p => p?.become('disconnected')), 5000); }
   async run(ms) {
     const end = this.time + ms;
@@ -79,7 +79,7 @@ export class Net {
   async until(ok, max = 10_000) { const end = this.time + max; while (!ok()) { if (this.time >= end) throw new Error('kam nicht zustande'); await this.run(20); } }
 }
 
-/** Dasselbe in echter Zeit, für ganze Messenger: m.rtc = live.rtc */
+/** The same in real time, for whole messengers: m.rtc = live.rtc */
 export class LiveNet extends Net {
   later(fn, ms) { const t = setTimeout(fn, ms); t.unref(); return () => clearTimeout(t); }
   rtc = ((net) => function (config) { return new FakePc(net, config); })(this);

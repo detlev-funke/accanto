@@ -1,11 +1,11 @@
-// Emoji-Auswahl mit Suche. Die Daten (~100 KB) kommen erst beim ersten Öffnen.
+// Emoji picker with search. The data (~100 KB) is only loaded on first opening.
 import { normalize, words } from '../core/text.js';
 import { h, icon } from './dom.js';
 import { lang, t } from './lang.js';
 import { plural } from './parts.js';
 
 const KEY = 'accanto-emoji';
-const NAMES = ['da', 'de', 'en', 'es', 'et', 'fi', 'fr', 'hu', 'it', 'lt', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk']; // Namen und Suchwörter gibt es in diesen Sprachen, sonst englisch (dev/build-emoji.mjs)
+const NAMES = ['da', 'de', 'en', 'es', 'et', 'fi', 'fr', 'hu', 'it', 'lt', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk']; // Names and search words exist in these languages, otherwise English (dev/build-emoji.mjs)
 let data;
 const load = () => data ??= fetch(new URL(`../data/emoji-${NAMES.includes(lang()) ? lang() : 'en'}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`Status ${r.status}`); return r.json(); })
   .then(groups => groups.map(({ g, e }) => ({ name: t(g), items: e.map(([emoji, text]) => ({ emoji, text, find: normalize(text) })) })))
@@ -13,10 +13,10 @@ const load = () => data ??= fetch(new URL(`../data/emoji-${NAMES.includes(lang()
 
 const recent = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { return []; } };
 function remember(emoji) {
-  try { localStorage.setItem(KEY, JSON.stringify([emoji, ...recent().filter(e => e !== emoji)].slice(0, 24))); } catch { /* privater Modus */ }
+  try { localStorage.setItem(KEY, JSON.stringify([emoji, ...recent().filter(e => e !== emoji)].slice(0, 24))); } catch { /* private mode */ }
 }
 
-/** Ganze Wörter vor Wortanfängen vor Wortteilen, Namen vor Schlagwörtern: „sonne“ zeigt erst die Sonne, dann die Sonnenblume. */
+/** Whole words before word beginnings before parts of words, names before keywords: “sonne” shows the sun first, then the sunflower. */
 function find(groups, query) {
   const terms = words(query);
   const score = (text, w) => { const i = ` ${text} `.indexOf(` ${w} `); if (i >= 0) return i ? 1 : 0; return text.startsWith(w) ? 2 : text.includes(` ${w}`) ? 3 : text.includes(w) ? 5 : Infinity; };
@@ -24,7 +24,7 @@ function find(groups, query) {
   return groups.flatMap(g => g.items).map(item => ({ item, r: rank(item) })).filter(x => x.r < Infinity).sort((a, b) => a.r - b.r).map(x => x.item);
 }
 
-/** Tafel zum Einbetten; onPick(emoji) je Auswahl. */
+/** Panel for embedding; onPick(emoji) per selection. */
 export function emojiPanel(onPick) {
   const body = h('div', { class: 'emoji-body' }), tabs = h('div', { class: 'emoji-tabs chips', role: 'group', 'aria-label': t('Categories') });
   const input = h('input', { class: 'input', type: 'search', placeholder: t('Search emoji'), 'aria-label': t('Search emoji'), autocomplete: 'off', enterkeyhint: 'search' });
@@ -48,7 +48,7 @@ export function emojiPanel(onPick) {
   input.addEventListener('input', show);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) body.querySelector('[data-emoji]')?.click(); } });
   body.addEventListener('click', e => { const emoji = e.target.closest('[data-emoji]')?.dataset.emoji; if (emoji) { remember(emoji); onPick(emoji); } });
-  // Eine Tabulator-Station je Kategorie, darin mit den Pfeiltasten.
+  // One tab stop per category, arrow keys within it.
   body.addEventListener('keydown', e => {
     const now = e.target.closest('[data-emoji]'), step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!now || !(step || ['ArrowUp', 'ArrowDown'].includes(e.key))) return;

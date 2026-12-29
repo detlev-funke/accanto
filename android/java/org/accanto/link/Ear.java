@@ -20,33 +20,33 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
-/** Hört an einem Relay mit, solange die Seite schläft: WebSocket (RFC 6455) und Abos, sonst nichts. Kennt weder Schlüssel noch Inhalte. Ein Thread je Relay. */
+/** Listens in at a relay while the page is asleep: WebSocket (RFC 6455) and subscriptions, nothing else. Knows neither keys nor content. One thread per relay. */
 final class Ear implements Runnable {
   static final int LIMIT = 500, MAX = 1024 * 1024;
-  static final long WINDOW = 3 * 86_400; // Umschläge sind bis zu 2 Tage rückdatiert
+  static final long WINDOW = 3 * 86_400; // envelopes are backdated by up to 2 days
   private static final int PATIENCE = 10_000, QUIET = 9 * 60_000, ANSWER = 30_000;
   private static final long PAUSE = 5_000, LONGEST = 5 * 60_000;
   private static final Pattern TYPE = Pattern.compile("\\s*\\[\\s*\"([A-Z]+)\"\\s*(?:,\\s*\"([^\"]*)\")?"), ID = Pattern.compile("\"id\"\\s*:\\s*\"([0-9a-f]{16})[0-9a-f]{48}\"");
 
   private final Ears all;
   private final URI url;
-  private final List<String> filters; // Nachrichten
-  private final String slow; // Abgleich mit eigenen Geräten, eilt nicht; oder null
+  private final List<String> filters; // messages
+  private final String slow; // sync with own devices, not urgent; or null
   private Socket socket;
   private OutputStream out;
   private long pause = PAUSE;
   private int count;
   private volatile boolean closed;
-  volatile boolean parked; // nur auf Zuruf (poll) kurz nachsehen, was da ist, und wieder auflegen. Unter der Sperre von all gesetzt
+  volatile boolean parked; // only on request (poll) check briefly what is there, and hang up again. Set under the lock of all
   private volatile boolean poll;
-  private volatile int heard; // empfangene Rahmen
-  private volatile long last; // wann zuletzt, in Sekunden
-  boolean settled, live; // erster Versuch vorbei; hört gerade zu. Beides unter der Sperre von all
+  private volatile int heard; // received frames
+  private volatile long last; // when last, in seconds
+  boolean settled, live; // first attempt over; listening right now. Both under the lock of all
 
   Ear(Ears all, String url, List<String> filters, String slow) {
     this.all = all; this.url = URI.create(url); this.filters = filters; this.slow = slow;
     String host = this.url.getHost();
-    if (host == null || !("wss".equals(this.url.getScheme()) || "ws".equals(this.url.getScheme()) && (host.equals("localhost") || host.equals("127.0.0.1")))) throw new IllegalArgumentException("Relay-Adresse");
+    if (host == null || !("wss".equals(this.url.getScheme()) || "ws".equals(this.url.getScheme()) && (host.equals("localhost") || host.equals("127.0.0.1")))) throw new IllegalArgumentException("relay address");
   }
 
   @Override public void run() {
@@ -54,7 +54,7 @@ final class Ear implements Runnable {
       if (parked && !poll) { synchronized (this) { try { if (parked && !poll && !closed) wait(); } catch (InterruptedException e) { return; } } continue; }
       poll = false;
       boolean refused = false;
-      try { connect(); refused = listen(); } catch (IOException | RuntimeException e) { /* gleich noch einmal */ }
+      try { connect(); refused = listen(); } catch (IOException | RuntimeException e) { /* again in a moment */ }
       shut();
       all.state(this, false);
       if (refused || closed) return;
@@ -65,20 +65,20 @@ final class Ear implements Runnable {
       }
     }
   }
-  static volatile Thread forbidden; // nur für den Test: auf diesem Thread darf nichts ins Netz
-  private static void check() { if (Thread.currentThread() == forbidden) throw new IllegalStateException("Netz auf dem Hauptthread"); }
+  static volatile Thread forbidden; // only for the test: nothing may go to the network on this thread
+  private static void check() { if (Thread.currentThread() == forbidden) throw new IllegalStateException("network on the main thread"); }
   void end() { closed = true; }
-  /** Auch das Schließen schreibt bei TLS noch ins Netz: nie auf dem Hauptthread, Android bricht sonst ab. Aufrufe kommen deshalb über Ears.work */
+  /** With TLS even closing still writes to the network: never on the main thread, otherwise Android aborts. So calls come via Ears.work */
   void close() { closed = true; shut(); synchronized (this) { notifyAll(); } }
-  /** Neues Netz: Die alte Verbindung taugt nichts mehr. */
+  /** New network: the old connection is no longer any good. */
   void again() { shut(); synchronized (this) { pause = PAUSE / 5; notifyAll(); } }
   boolean isParked() { return parked; }
-  /** parked hat sich geändert. Wer gerade erst verbindet, darf noch zu Ende nachsehen, ob etwas da ist. */
+  /** parked has changed. Whoever is only just connecting may still finish checking whether anything is there. */
   void turned(boolean live) { if (parked && live) { poll = false; shut(); } else if (parked) look(); else synchronized (this) { pause = PAUSE; notifyAll(); } }
   synchronized void look() { if (parked) { poll = true; notifyAll(); } }
   boolean silent(int seconds) { return !parked && all.now() - last >= seconds; }
   String name() { return url.toString(); }
-  /** Kommt keine Antwort, ist die Verbindung tot: Mobilfunknetze vergessen stille Verbindungen, ohne Bescheid zu sagen. */
+  /** If no answer comes, the connection is dead: mobile networks forget quiet connections without telling anyone. */
   void ping() {
     Socket s; synchronized (this) { s = socket; }
     int before = heard;
@@ -94,14 +94,14 @@ final class Ear implements Runnable {
     boolean tls = "wss".equals(url.getScheme());
     int port = url.getPort() > 0 ? url.getPort() : tls ? 443 : 80;
     Socket s = new Socket();
-    synchronized (this) { if (closed) throw new IOException("zu"); socket = s; }
+    synchronized (this) { if (closed) throw new IOException("closed"); socket = s; }
     s.connect(new InetSocketAddress(url.getHost(), port), PATIENCE);
     s.setSoTimeout(PATIENCE);
     if (tls) {
       SSLSocket x = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(s, url.getHost(), port, true);
-      SSLParameters p = x.getSSLParameters(); p.setEndpointIdentificationAlgorithm("HTTPS"); x.setSSLParameters(p); // sonst prüft niemand den Namen im Zertifikat
+      SSLParameters p = x.getSSLParameters(); p.setEndpointIdentificationAlgorithm("HTTPS"); x.setSSLParameters(p); // otherwise nobody checks the name in the certificate
       x.startHandshake();
-      synchronized (this) { if (closed || socket != s) { x.close(); throw new IOException("zu"); } socket = s = x; }
+      synchronized (this) { if (closed || socket != s) { x.close(); throw new IOException("closed"); } socket = s = x; }
     }
     byte[] nonce = new byte[16]; new SecureRandom().nextBytes(nonce);
     String key = Base64.getEncoder().encodeToString(nonce), path = url.getRawPath() == null || url.getRawPath().isEmpty() ? "/" : url.getRawPath();
@@ -111,8 +111,8 @@ final class Ear implements Runnable {
     o.flush();
     in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
     String head = head();
-    if (!head.startsWith("HTTP/1.1 101") || !head.toLowerCase(java.util.Locale.ROOT).contains("\nsec-websocket-accept: " + accept(key).toLowerCase(java.util.Locale.ROOT) + "\r")) throw new IOException("kein WebSocket");
-    synchronized (this) { if (socket != s) throw new IOException("zu"); out = o; }
+    if (!head.startsWith("HTTP/1.1 101") || !head.toLowerCase(java.util.Locale.ROOT).contains("\nsec-websocket-accept: " + accept(key).toLowerCase(java.util.Locale.ROOT) + "\r")) throw new IOException("no WebSocket");
+    synchronized (this) { if (socket != s) throw new IOException("closed"); out = o; }
     count = 0;
     long since = all.now() - WINDOW;
     StringBuilder req = new StringBuilder("[\"REQ\",\"w\"");
@@ -124,14 +124,14 @@ final class Ear implements Runnable {
   private String head() throws IOException {
     StringBuilder s = new StringBuilder();
     while (s.length() < 8192) { s.append((char) in.readUnsignedByte()); if (s.length() > 3 && s.substring(s.length() - 4).equals("\r\n\r\n")) return s.toString(); }
-    throw new IOException("Antwort zu lang");
+    throw new IOException("response too long");
   }
   static String accept(String key) {
     try { return Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII))); }
     catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
   }
 
-  /** @return true, wenn das Relay uns nicht zuhören lässt */
+  /** @return true if the relay does not let us listen */
   private boolean listen() throws IOException {
     boolean slowLive = false;
     for (;;) {
@@ -149,7 +149,7 @@ final class Ear implements Runnable {
           if ("v".equals(sub)) { slowLive = true; break; }
           synchronized (this) { pause = PAUSE; }
           all.state(this, true);
-          if (count >= 100 && count % 50 == 0) all.cut(); // runde Zahl: Das Relay hat vermutlich gekürzt, da kann etwas fehlen
+          if (count >= 100 && count % 50 == 0) all.cut(); // round number: the relay has probably cut it short, something may be missing
           if (parked) return false;
           break;
         case "CLOSED":
@@ -160,40 +160,40 @@ final class Ear implements Runnable {
     }
   }
 
-  // ---- Rahmen ----
+  // ---- Frames ----
 
-  /** Nächste Textnachricht */
+  /** Next text message */
   private String read() throws IOException {
     byte[] text = new byte[0];
     for (;;) {
       int first = first(), op = first & 15, len = in.readUnsignedByte();
-      if ((first & 0x70) != 0 || (len & 0x80) != 0) throw new IOException("Rahmen");
+      if ((first & 0x70) != 0 || (len & 0x80) != 0) throw new IOException("frame");
       long size = len == 126 ? in.readUnsignedShort() : len == 127 ? in.readLong() : len;
-      if (size < 0 || size + text.length > MAX) throw new IOException("zu groß");
+      if (size < 0 || size + text.length > MAX) throw new IOException("too large");
       byte[] data = new byte[(int) size]; in.readFully(data);
-      if (op == 8) throw new IOException("beendet");
+      if (op == 8) throw new IOException("ended");
       if (op == 9) { all.nudged(this); send(10, data); continue; }
       if (op == 10) continue;
-      if (op > 2) throw new IOException("Rahmen");
+      if (op > 2) throw new IOException("frame");
       int at = text.length; text = java.util.Arrays.copyOf(text, at + data.length); System.arraycopy(data, 0, text, at, data.length);
       if ((first & 0x80) != 0) return new String(text, StandardCharsets.UTF_8);
     }
   }
-  /** Wartet auf den nächsten Rahmen. Bei langer Stille einmal nachfragen. */
+  /** Waits for the next frame. Asks once after a long silence. */
   private int first() throws IOException {
     Socket s; synchronized (this) { s = socket; }
-    if (s == null) throw new IOException("zu");
+    if (s == null) throw new IOException("closed");
     s.setSoTimeout(QUIET);
     int b;
     try { b = in.read(); } catch (SocketTimeoutException e) { send(9, new byte[0]); s.setSoTimeout(ANSWER); b = in.read(); }
-    if (b < 0) throw new IOException("beendet");
+    if (b < 0) throw new IOException("ended");
     heard++; last = all.now();
     s.setSoTimeout(PATIENCE);
     return b;
   }
   private synchronized void send(int op, byte[] data) throws IOException {
     check();
-    if (out == null) throw new IOException("zu");
+    if (out == null) throw new IOException("closed");
     byte[] mask = new byte[4]; new SecureRandom().nextBytes(mask);
     java.io.ByteArrayOutputStream f = new java.io.ByteArrayOutputStream(data.length + 14);
     f.write(0x80 | op);

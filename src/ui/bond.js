@@ -1,4 +1,4 @@
-// Bekanntschaft über Bluetooth: eine Leiste im Chat, bis beide ihre Nostr-Kontakte austauschen (messenger.js, offerSwap).
+// Acquaintance over Bluetooth: a bar in the chat until both exchange their Nostr contacts (messenger.js, offerSwap).
 import { h, icon, toast } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
@@ -20,7 +20,7 @@ export function createBond(ctx, id, quiet) {
     sig = next; el.hidden = !show;
     if (!show) return;
     const { name } = conv;
-    // Was gerade gilt, dann was man tun kann
+    // What currently applies, then what can be done
     const reach = conv.near ? t('You’re messaging over Bluetooth only.') : off ? t('You’re messaging over Bluetooth only, and it’s currently off here.') : t('{name} isn’t nearby. Messages will arrive when you meet again.', { name });
     const wish = mine ? t('As soon as {name} agrees too, you’ll exchange Nostr contacts.', { name }) : theirs ? t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name }) : '';
     el.classList.toggle('asked', !!theirs && !mine);

@@ -15,8 +15,8 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Gibt beim Teilen genau eine Datei heraus: die Abschrift des Ablaufprotokolls ({@link Trail#copy}). Nur lesend, nur an die App, die der Nutzer im Teilen-Menü wählt
- * (nicht exportiert, Erlaubnis je Absicht), und nur in Testfassungen.
+ * Hands out exactly one file when sharing: the copy of the event log ({@link Trail#copy}). Read-only, only to the app the user picks in the share menu
+ * (not exported, permission per intent), and only in test versions.
  */
 public final class LogFile extends ContentProvider {
   private static final String NAME = "accanto-protokoll.txt";
@@ -25,7 +25,7 @@ public final class LogFile extends ContentProvider {
   private static Uri uri(Context c) { return Uri.parse("content://" + c.getPackageName() + ".protokoll/" + NAME); }
   static Intent share(Context c) {
     Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri(c)).putExtra(Intent.EXTRA_SUBJECT, NAME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-    i.setClipData(ClipData.newRawUri(NAME, uri(c))); // erst damit gilt die Erlaubnis auch durch das Teilen-Menü hindurch
+    i.setClipData(ClipData.newRawUri(NAME, uri(c))); // only with this does the permission carry through the share menu
     return Intent.createChooser(i, null);
   }
 

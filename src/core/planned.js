@@ -1,15 +1,15 @@
-// Geplante Nachrichten: Sie warten auf genau diesem Gerät und gehen von hier raus, wenn es so weit ist. Kein Server weiß davon.
-// Zeile: { id, conv, at, text, style, replyTo, thread, about, silent, created }; begun: Senden hat angefangen; failed: Es ging nicht.
-// Die Erinnerung ans Tagebuch ist dieselbe Zeile an mich selbst, nur mit clock ('21:00', jeden Tag) und last (die zuletzt verschickte).
+// Planned messages: they wait on exactly this device and go out from here when the time comes. No server knows about them.
+// Row: { id, conv, at, text, style, replyTo, thread, about, silent, created }; begun: sending has started; failed: it did not work.
+// The diary reminder is the same row to myself, only with clock ('21:00', every day) and last (the one sent most recently).
 import { bytesToHex, randomBytes, utf8ToBytes } from './bytes.js';
 import { dayOf } from './jots.js';
 import { cleanStyle } from './styles.js';
 
-export const DIARY = 'tagebuch', LATE = 3600; // Sekunden: Was so lange überfällig ist, passt vielleicht nicht mehr. Dann entscheidet ein Mensch
+export const DIARY = 'tagebuch', LATE = 3600; // Seconds: anything overdue this long may no longer be fitting. Then a human decides
 const LOOK = 10 * 60_000, MAX = 200, MAX_BYTES = 30_000, AHEAD = 366 * 86400;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Wann es das nächste Mal so spät ist, nach dem Kalender des Geräts */
+/** When it is next this time of day, by the device's calendar */
 export function nextAt(clock, now = Date.now() / 1000) {
   const [h, min] = clock.split(':').map(Number), d = new Date(now * 1000), on = plus => new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus, h, min).getTime() / 1000;
   return on(0) > now ? on(0) : on(1);
@@ -17,15 +17,15 @@ export function nextAt(clock, now = Date.now() / 1000) {
 
 export class Planned {
   #rows = new Map(); #busy = null; #again = false; #timer = 0;
-  /** env: { store, now, later(fn, ms), me(), exists(conv), send(row) → Nachricht, sent(row) → gibt es sie schon?, remove(id), wrote(day), changed({ conv, message }) } */
+  /** env: { store, now, later(fn, ms), me(), exists(conv), send(row) → message, sent(row) → does it exist already?, remove(id), wrote(day), changed({ conv, message }) } */
   constructor(env) { this.env = env; }
   async load() { for (const row of await this.env.store.getAll('planned')) this.#rows.set(row.id, row); return this; }
   get busy() { return !!this.#busy; }
   #own(row) { return row.conv === this.env.me(); }
   #late(row) { return !!row.failed || (!this.#own(row) && this.env.now() - row.at > LATE); }
-  /** Ohne die Erinnerung ans Tagebuch, die nächste zuerst. late: überfällig, geht nicht mehr von selbst raus */
+  /** Without the diary reminder, the next one first. late: overdue, no longer goes out by itself */
   list(conv) { return [...this.#rows.values()].filter(r => !r.clock && (!conv || r.conv === conv) && this.env.exists(r.conv)).map(r => ({ ...r, late: this.#late(r) })).sort((a, b) => a.at - b.at || a.created - b.created); }
-  /** Was von selbst rausgeht, mit der Erinnerung */
+  /** What goes out by itself, including the reminder */
   next() { return [...this.#rows.values()].filter(r => !this.#late(r) && this.env.exists(r.conv)).sort((a, b) => a.at - b.at); }
 
   async #put(row) { this.#rows.set(row.id, row); await this.env.store.put('planned', row); }
@@ -57,14 +57,14 @@ export class Planned {
   }
   async drop(id) { const row = this.#rows.get(id); if (row) { await this.#drop(id); this.#tell(row); } }
   async dropAll(conv) { for (const row of [...this.#rows.values()]) if (row.conv === conv && !row.clock) await this.drop(row.id); }
-  /** Das Gespräch hat jetzt eine andere Kennung. */
+  /** The conversation now has a different ID. */
   async rename(from, to) { for (const row of [...this.#rows.values()]) if (row.conv === from) await this.#put({ ...row, conv: to }); }
-  /** Jetzt, auch wenn sie noch nicht dran oder schon überfällig ist */
+  /** Now, even if it is not due yet or already overdue */
   async now(id) { await this.#busy; const row = this.#rows.get(id); if (row) await this.#send(row, true); }
 
-  // --- Tagebuch ---
+  // --- Diary ---
   get clock() { return this.#rows.get(DIARY)?.clock ?? ''; }
-  /** clock '' schaltet ab. text: was in der Erinnerung steht, in der Sprache der Oberfläche */
+  /** clock '' turns it off. text: what the reminder says, in the language of the UI */
   async remind(clock, text) {
     const old = this.#rows.get(DIARY);
     if (!CLOCK.test(clock)) { if (old) { await this.#drop(DIARY); await this.#tidy(old); this.#tell(old); } return; }
@@ -72,15 +72,15 @@ export class Planned {
     await this.#put(row); this.#tell(row); this.run();
   }
   async #tidy(row) { if (row.last) await this.env.remove(row.last).catch(() => {}); }
-  /** Für heute steht etwas da: Die Erinnerung hat sich erledigt. */
+  /** There is something written for today: the reminder is no longer needed. */
   async written() { const row = this.#rows.get(DIARY); if (row?.last) { await this.#put({ ...row, last: null }); await this.#tidy(row); } this.#tell(row); }
 
-  // --- Verschicken ---
+  // --- Sending ---
   #tell(row, message) { this.env.changed({ conv: row?.conv, message }); }
-  /** Schickt los, was dran ist. Mehrfach gerufen schadet nicht. */
+  /** Sends off what is due. Calling it several times does no harm. */
   run() {
     if (this.#busy) { this.#again = true; return this.#busy; }
-    return this.#busy = this.#round().catch(e => console.error('Geplant', e)).finally(() => { this.#busy = null; if (this.#again) { this.#again = false; this.run(); } else this.#arm(); });
+    return this.#busy = this.#round().catch(e => console.error('Planned', e)).finally(() => { this.#busy = null; if (this.#again) { this.#again = false; this.run(); } else this.#arm(); });
   }
   #arm() {
     const turn = ++this.#timer, next = this.next()[0];
@@ -94,21 +94,21 @@ export class Planned {
     }
   }
   async #send(row, asked) {
-    // Ging die App mitten im Senden aus, ist sie vielleicht schon draußen
+    // If the app went off in the middle of sending, it may be out already
     if (row.begun && await this.env.sent(row)) { await this.#drop(row.id); return this.#tell(row); }
     const { failed, ...rest } = row; await this.#put({ ...rest, begun: this.env.now() });
     try { const message = await this.env.send(row); await this.#drop(row.id); this.#tell(row, message); } catch (e) {
       const { begun, ...open } = rest; await this.#put({ ...open, failed: true }); this.#tell(row);
       if (asked) throw e;
-      console.warn('Geplant', e.message);
+      console.warn('Planned', e.message);
     }
   }
-  /** Erst der nächste Termin, dann die Erinnerung: Lieber einmal keine als eine doppelt. Ein verpasster Tag wird nicht nachgeholt. */
+  /** First the next date, then the reminder: better none for once than one twice. A missed day is not made up for. */
   async #recall(row) {
     const day = dayOf(row.at), due = day === dayOf(this.env.now()) && !this.env.wrote(day);
     await this.#put({ ...row, at: nextAt(row.clock, this.env.now()), ...(due && { last: null }) });
     if (!due) return this.#tell(row);
-    await this.#tidy(row); // höchstens eine steht in den Notizen
+    await this.#tidy(row); // at most one is in the notes
     const message = await this.env.send(row), now = this.#rows.get(DIARY);
     if (now) await this.#put({ ...now, last: message?.id ?? null });
     this.#tell(row, message);

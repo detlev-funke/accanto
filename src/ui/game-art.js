@@ -1,12 +1,12 @@
-// Kleine Bilder der Spiele für Karten und Listen, von Hand gezeichnet. Farben stehen in css/game.css: a Hauptfarbe, b Gold, c hell, d Linien, s Schatten.
+// Small pictures of the games for cards and lists, drawn by hand. Colours are in css/game.css: a main colour, b gold, c light, d lines, s shadow.
 const SVG = 'http://www.w3.org/2000/svg';
 const round = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
 const board = Array.from({ length: 16 }, (_, i) => (i % 8 + (i >> 3)) % 2 ? '' : box((i % 8) * 15, 42 + (i >> 3) * 15, 15, 15)).join('');
-/** Ein Stein von schräg oben */
+/** A piece seen from above at an angle */
 const stone = (cls, x, y) => [[`${cls} dim`, `M${x - 15} ${y}v7a15 7 0 0 0 30 0v-7z`], [cls, `M${x - 15} ${y}a15 7 0 1 0 30 0a15 7 0 1 0 -30 0z`], ['line', `M${x - 9} ${y}a9 4 0 1 0 18 0a9 4 0 1 0 -18 0z`]];
 
-/** Brett mit Löchern: Die Kreise laufen andersherum und bleiben deshalb frei. */
+/** Board with holes: the circles run the other way round and therefore stay clear. */
 const holes = (x, y, n) => Array.from({ length: n }, (_, i) => round(x + (i % 6) * 18, y + Math.floor(i / 6) * 18, 7)).join('');
 
 const ART = {

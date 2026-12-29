@@ -1,5 +1,5 @@
-/* Ränder und Muster der Nachrichtenbox, siehe DECOS in src/core/styles.js. Jede Dekoration ist ein eigenes Element hinter dem Text (src/ui/decos.js), deshalb gehen beliebig viele zugleich.
-   Muster und Linien nehmen die Tinte der Nachricht, was über den Rand hinausgeht, das Papier. */
+/* Borders and patterns of the message box, see DECOS in src/core/styles.js. Each decoration is an element of its own behind the text (src/ui/decos.js), so any number can be combined.
+   Patterns and lines take the ink of the message; whatever extends beyond the edge takes the paper. */
 .bubble:has(> .deco) { isolation: isolate; }
 .deco { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
 .deco.pat { background: var(--msg-ink); opacity: var(--deco, .17); mask: var(--m) var(--at, 0 0) / var(--tile, auto) repeat; -webkit-mask: var(--m) var(--at, 0 0) / var(--tile, auto) repeat; }
@@ -16,22 +16,22 @@
 .d-leuchten { --shine: light-dark(oklch(from var(--msg-ink) .7 max(c, .16) h), color-mix(in srgb, var(--msg-ink) 65%, var(--s-bg, var(--msg-ink)))); box-shadow: 0 0 0 1.5px var(--shine), 0 0 9px 1px var(--shine), 0 0 20px 2px color-mix(in srgb, var(--shine) 60%, transparent); }
 .d-schnoerkel, .d-ranken { background: var(--msg-ink); opacity: .75; mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; border-radius: 0; }
 .d-schnoerkel { --m: url('zier/schnoerkel.svg'); } .d-ranken { --m: url('zier/ranken.svg'); }
-/* Das Element liegt als unsichtbarer Strich im Papier und gibt nur dessen Farbe weiter; die Tropfen hängen darunter */
+/* The element lies in the paper as an invisible stroke and only passes on its colour; the drops hang below it */
 .d-tropfen { inset: calc(100% - 3px) 16px auto; height: 1px; border-radius: 0; background: inherit; filter: drop-shadow(0 .6px .4px var(--rim)); }
 .d-tropfen::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: inherit; mask: url('zier/tropfen.svg') 0 0 / 72px 20px round no-repeat; -webkit-mask: url('zier/tropfen.svg') 0 0 / 72px 20px round no-repeat; }
-/* Zacken und Wellen: ::before trägt oben und unten, ::after links und rechts; so bleiben die Ecken sauber */
-.deco { --rim: color-mix(in srgb, var(--msg-ink) 45%, transparent); } /* feine Kontur, sonst verschwindet helles Papier auf hellem Grund */
+/* Zigzags and waves: ::before carries top and bottom, ::after left and right; that keeps the corners clean */
+.deco { --rim: color-mix(in srgb, var(--msg-ink) 45%, transparent); } /* fine outline, otherwise light paper disappears on a light background */
 .d-zacken, .d-wellen { border-radius: 0; background: inherit; filter: drop-shadow(0 0 .6px var(--rim)); } :is(.d-zacken, .d-wellen)::before, :is(.d-zacken, .d-wellen)::after { content: ''; position: absolute; background: inherit; mask: var(--m); -webkit-mask: var(--m); }
 :is(.d-zacken, .d-wellen)::before { inset: -8px 0; --m: var(--up) 50% 0 / var(--z) 9px round no-repeat, var(--low) 50% 100% / var(--z) 9px round no-repeat; } :is(.d-zacken, .d-wellen)::after { inset: 0 -8px; --m: var(--left) 0 50% / 9px var(--z) no-repeat round, var(--right) 100% 50% / 9px var(--z) no-repeat round; }
 .d-zacken { --z: 9px; --up: conic-gradient(from 153deg at top, #000 54deg, #0000 0); --low: conic-gradient(from -27deg at bottom, #000 54deg, #0000 0); --left: conic-gradient(from 63deg at left, #000 54deg, #0000 0); --right: conic-gradient(from 243deg at right, #000 54deg, #0000 0); }
 .d-wellen { --z: 16px; --up: radial-gradient(circle at 50% 100%, #000 7.5px, #0000 8.2px); --low: radial-gradient(circle at 50% 0, #000 7.5px, #0000 8.2px); --left: radial-gradient(circle at 100% 50%, #000 7.5px, #0000 8.2px); --right: radial-gradient(circle at 0 50%, #000 7.5px, #0000 8.2px); }
-/* Platz für alles, was übersteht oder am Rand liegt */
+/* Room for everything that sticks out or lies on the edge */
 .bubble:has(> .d-zacken, > .d-wellen) { margin: 9px 8px; border-radius: 0 !important; box-shadow: none !important; } .bubble:has(> .d-tropfen) { margin-bottom: 18px; } .bubble:has(> .d-leuchten) { margin: 6px 5px; }
 .bubble:has(> .d-doppelt, > .d-naht) { padding: 13px 17px 13px; } .bubble:has(> .d-schnoerkel) { padding: 14px 20px 14px; } .bubble:has(> .d-ranken) { padding: 18px 24px 17px; min-width: 130px; }
 .bubble.tail:has(> .d-doppelt, > .d-naht) .meta { right: 17px !important; bottom: 12px !important; } .bubble.tail:has(> .d-schnoerkel) .meta { right: 20px !important; bottom: 14px !important; } .bubble.tail:has(> .d-ranken) .meta { right: 24px !important; bottom: 17px !important; }
 
-/* Buchstaben, siehe src/ui/letters.js */
-.fx-text { user-select: none; -webkit-user-select: none; } /* sonst käme beim Markieren alles doppelt mit */
+/* Letters, see src/ui/letters.js */
+.fx-text { user-select: none; -webkit-user-select: none; } /* otherwise a selection would contain everything twice */
 .fx i { display: inline-block; font-style: normal; } .fx .w { display: inline-block; white-space: nowrap; }
 .fx-kippen .w { transform: skewX(15deg); transform-origin: 50% 70%; }
 .fx-schnipsel i.cut { padding: 0 .13em; margin: 0 .02em; font-size: .84em; line-height: 1.25; }

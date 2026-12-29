@@ -5,11 +5,11 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import java.util.List;
 
-/** Farbe des Symbols auf dem Startbildschirm. Android kennt nur feste Bilder: Je Farbe steht ein Eintrag im Manifest, genau einer ist eingeschaltet. */
+/** Colour of the icon on the home screen. Android only knows fixed images: there is one entry per colour in the manifest, exactly one is enabled. */
 final class Symbol {
   static final List<String> ALL = List.of("pflaume", "nacht", "petrol", "wald", "terrakotta", "schwarz", "pink", "orange", "gelb", "tuerkis", "rose", "hell");
 
-  /** Erst einschalten, dann ausschalten: So steht zu jeder Zeit mindestens eins auf dem Startbildschirm. */
+  /** Enable first, then disable: that way there is at least one on the home screen at all times. */
   static void set(Context c, String id) {
     turn(c, id, true);
     for (String other : ALL) if (!other.equals(id)) turn(c, other, false);

@@ -1,5 +1,5 @@
-// „Technikdetails“: wie Accanto arbeitet und warum. Was mit den Daten geschieht, steht kurz auf der Datenschutzseite (about.js).
-// Jede Aussage ist am Code belegt; Fundstellen in docs/ARCHITEKTUR.md unter „Technikseite“, Zahlen hält test/privacy.test.mjs fest.
+// “Technical details”: how Accanto works and why. What happens to the data is briefly explained on the privacy page (about.js).
+// Every statement is backed by the code; references in docs/ARCHITEKTUR.md under “Technikseite”, test/privacy.test.mjs pins the numbers.
 import { REPO } from '../core/project.js';
 import { box, way } from './data-map.js';
 import { h, icon, sheet } from './dom.js';
@@ -7,21 +7,21 @@ import { t } from './lang.js';
 import { page, topBar } from './parts.js';
 
 const text = (...list) => list.map(x => h('p', {}, x));
-/** Drei nebeneinander: [Zeichen, Name] */
+/** Three side by side: [icon, name] */
 const three = (kind, items) => h('div', { class: 'map-pair three' }, items.map(([sign, name]) => box(kind, sign, name)));
 const list = (...items) => h('ul', { class: 'facts' }, items.map(x => h('li', {}, x)));
 const more = (title, ...items) => h('details', { class: 'topic exact' }, h('summary', {}, h('span', { class: 'grow' }, title), icon('down')), h('ul', {}, items.map(x => h('li', {}, x))));
 const why = (...texts) => [h('h3', {}, t('Why this way?')), ...text(...texts)];
 const limits = (...texts) => [h('h3', {}, t('Where the limits are')), ...text(...texts)];
 
-// --- Schaubilder: echter Text, die Linien dazwischen sind nur Schmuck ---
+// --- Diagrams: real text, the lines in between are only decoration ---
 const figure = (caption, ...parts) => h('figure', { class: 'data-map' }, parts, h('figcaption', { class: 'muted small' }, caption));
-/** Ablauf von oben nach unten: [[wer oder was, was geschieht, andere Seite?]] */
+/** Sequence from top to bottom: [[who or what, what happens, other side?]] */
 const course = steps => h('ol', { class: 'course' }, steps.map(([who, what, other]) => h('li', { class: other ? 'other' : '' }, h('strong', {}, who), h('span', {}, what))));
-/** Kasten, in dem ein zweiter steckt */
+/** Box with a second one inside */
 const nested = (outer, inner) => { outer.append(inner); return outer; };
 
-/** Steht immer da, auch wenn alles zugeklappt ist */
+/** Always there, even if everything is collapsed */
 const overview = () => [
   h('div', { class: 'key-point' }, icon('lock'), h('div', {}, h('strong', {}, t('Everything on the relays is encrypted')), h('p', {}, t('Your device encrypts everything before it goes out: messages, names, lists and the links to pictures. No relay ever gets to see the content.')))),
   figure(t('A message takes several routes at once'),
@@ -30,7 +30,7 @@ const overview = () => [
     way('join3', t('One that accepts it is enough')), box('them', 'users', t('Your contact’s device'), null, t('Opens the envelope and checks the signature.'))),
 ];
 
-/** [Kennung, Zeichen, Titel, das Wichtigste in einem Satz, Inhalt] */
+/** [ID, icon, title, the essentials in one sentence, content] */
 const CHAPTERS = [
   ['nostr', 'globe', () => t('What Nostr is'), () => t('Many independent servers pass sealed envelopes on. None of them belongs to Accanto.'), () => [
     ...text(t('Nostr isn’t a service but a common language for many independent servers. They’re called relays; they accept small packets of data, keep them and pass them on.')),
@@ -242,7 +242,7 @@ const CHAPTERS = [
   ]],
 ];
 
-/** inside: innerhalb der App, sonst als Blatt vor der Anmeldung, wo es noch keine anderen Seiten gibt */
+/** inside: within the app, otherwise as a sheet before signing in, where there are no other pages yet */
 function chapters(inside) {
   const all = CHAPTERS.map(([id, sign, title, gist, body]) => ({ id, el: h('details', { class: 'chapter' },
     h('summary', {}, icon(sign), h('div', { class: 'grow' }, h('h2', {}, title()), h('p', { class: 'muted small' }, gist())), icon('down')), h('section', {}, body())) }));

@@ -1,4 +1,4 @@
-// Geplante und lautlose Nachrichten: Zeit aussuchen, was noch wartet, und der Wecker der Hülle. Verschickt wird in core/planned.js.
+// Planned and silent messages: choosing a time, what is still waiting, and the shell's alarm. Sending happens in core/planned.js.
 import { nextAt } from '../core/planned.js';
 import { dayOf } from '../core/jots.js';
 import { fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
@@ -6,27 +6,27 @@ import { date, t, tn } from './lang.js';
 import { guard, live } from './parts.js';
 import { swallowClick } from './message-actions.js';
 
-const HOLD = 450, DAYS = 7; // so viele Abende im Voraus erinnert das iPhone ans Tagebuch, falls Accanto nie offen ist
+const HOLD = 450, DAYS = 7; // how many evenings ahead the iPhone gives diary reminders if Accanto is never opened
 const secs = () => Date.now() / 1000;
 const far = ts => Math.round((new Date(ts * 1000).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
-/** „Heute, 20:00“ */
+/** “Today, 20:00” */
 export const planTime = ts => { const d = far(ts); return `${d === 0 ? t('Today') : d === 1 ? t('Tomorrow') : date(ts, { weekday: 'short', day: 'numeric', month: 'short', ...(Math.abs(d) > 300 && { year: 'numeric' }) })}, ${fmtTime(ts)}`; };
 const local = ts => { const d = new Date(ts * 1000); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const typed = field => field.value ? new Date(field.value).getTime() / 1000 : NaN;
 
-/** Langes Drücken oder Rechtsklick auf einen Knopf öffnet etwas anderes als das Tippen. open() liefert false, wenn es gerade nichts gibt. */
+/** A long press or right click on a button opens something other than a tap does. open() returns false if there is nothing at the moment. */
 export function onHold(el, open) {
   let timer = 0, x = 0, y = 0, done = false;
   const end = () => { clearTimeout(timer); timer = 0; };
   el.addEventListener('pointerdown', e => { done = false; if (e.pointerType === 'mouse' || e.button) return; x = e.clientX; y = e.clientY; timer = setTimeout(() => { done = true; swallowClick(); if (open() !== false) navigator.vibrate?.(12); }, HOLD); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 12) end(); });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, end);
-  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!done && !timer) open(); }); // auf dem Handy meldet sich danach auch noch das Kontextmenü
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!done && !timer) open(); }); // on the phone the context menu fires afterwards as well
 }
 export const silentItem = run => ({ icon: 'mute', label: t('Send silently'), run });
 export const laterItem = run => ({ icon: 'clock', label: t('Send later …'), run });
 
-let exact = true; // Android darf auf die Minute genau wecken
+let exact = true; // Android may wake to the exact minute
 function promise({ native }, own) {
   if (!native) return own ? t('Accanto has to be open here at that time.') : t('Goes out as soon as it’s time and Accanto is open here.');
   if (native.staysAwake) return own ? t('Your phone reminds you, even if Accanto is closed.') : t('Goes out from this phone, even if Accanto is closed. The phone just has to be on and connected.');
@@ -40,14 +40,14 @@ function quick() {
   const now = new Date(), on = (plus, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + plus, hour).getTime() / 1000, monday = (8 - now.getDay()) % 7 || 7;
   return [[t('In an hour'), Math.floor(secs()) + 3600], now.getHours() < 19 && [t('This evening'), on(0, 20)], [t('Tomorrow morning'), on(1, 8)], monday > 1 && [t('Monday morning'), on(monday, 8)]].filter(Boolean);
 }
-/** Wann? Ein Tippen auf einen Vorschlag plant sofort. plan(at, silent) darf scheitern, dann bleibt das Blatt offen. */
+/** When? Tapping a suggestion plans it at once. plan(at, silent) may fail, then the sheet stays open. */
 export function pickTime(ctx, { own, plan }) {
   const { box, el } = quietly(false), go = at => guard(async () => { await plan(typeof at === 'function' ? at() : at, !own && box.checked); s.close(); });
   const field = h('input', { type: 'datetime-local', class: 'input', min: local(secs() + 60), value: local(secs() + 7200), 'aria-label': t('Day and time') });
   const s = sheet(h('div', { class: 'stack' }, h('div', { class: 'rows' }, quick().map(([label, at]) => h('button', { type: 'button', class: 'row', onclick: go(at) }, icon('clock'), h('span', { class: 'grow' }, label), h('span', { class: 'muted' }, far(at) > 1 ? planTime(at) : fmtTime(at))))),
     h('form', { class: 'inline', onsubmit: go(() => typed(field)) }, field, h('button', { class: 'btn primary' }, own ? t('Remind me') : t('Schedule'))), !own && h('div', { class: 'rows' }, el), about(ctx.platform, own)), { title: own ? t('When should I remind you?') : t('When should it be sent?') });
 }
-/** Text, Zeit und Ton einer wartenden Nachricht */
+/** Text, time and sound of a waiting message */
 function change(ctx, row) {
   const { m } = ctx, own = row.conv === m.me.pubkey, { box, el } = quietly(row.silent);
   const text = h('textarea', { class: 'input', rows: 4, 'aria-label': t('Message'), value: row.text }), field = h('input', { type: 'datetime-local', class: 'input', min: local(secs() + 60), value: local(row.late ? secs() + 3600 : row.at), 'aria-label': t('Day and time') });
@@ -68,7 +68,7 @@ function openList(ctx, conv) {
 }
 const state = r => r.failed ? t('Not sent: {time}', { time: planTime(r.at) }) : r.late ? t('Missed: {time}', { time: planTime(r.at) }) : planTime(r.at);
 
-/** Zeile über der Eingabe, solange in diesem Chat etwas wartet */
+/** Row above the input while something is waiting in this chat */
 export function createPlanStrip(ctx, conv) {
   const name = h('span', { class: 'grow ellipsis' }), sign = h('span', { class: 'plan-sign' }), el = h('button', { type: 'button', class: 'play-strip plan-strip', hidden: true, onclick: () => openList(ctx, conv) }, sign, name, icon('next'));
   const draw = () => {
@@ -81,14 +81,14 @@ export function createPlanStrip(ctx, conv) {
   draw(); const off = live(ctx, ['planned'], draw), timer = setInterval(draw, 60_000);
   return { el, destroy() { off(); clearInterval(timer); } };
 }
-/** Auf dem Startbildschirm nur, was ohne mich nicht mehr weitergeht */
+/** On the home screen only what cannot continue without me */
 export function overdueRow({ m, go }) {
   const name = h('span', { class: 'grow' }), el = h('button', { class: 'notice action', hidden: true, onclick: () => { const [first] = m.planned().filter(r => r.late); if (first) go(`chat/${first.conv}`); } }, icon('clock'), name, icon('down'));
   const draw = () => { const n = m.planned().filter(r => r.late).length; el.hidden = !n; name.textContent = tn(n, '{n} scheduled message is waiting for you', '{n} scheduled messages are waiting for you'); };
   return { el, draw };
 }
 
-/** Abends ans Tagebuch erinnern: Zeile und Blatt */
+/** Diary reminder in the evening: row and sheet */
 export function diaryReminder(ctx) {
   const { m, platform } = ctx, value = h('span', { class: 'block muted small' }), el = h('button', { type: 'button', class: 'row diary-bell', onclick: open }, icon('bell'), h('span', { class: 'grow' }, t('Diary reminder'), value), icon('next'));
   const clockTime = clock => fmtTime(nextAt(clock, secs()));
@@ -106,7 +106,7 @@ export function diaryReminder(ctx) {
   return { el, draw };
 }
 
-/** Sagt Bescheid, wenn etwas dran war, und hält den Wecker der Hülle aktuell. */
+/** Tells when something was due and keeps the shell's alarm up to date. */
 export function startPlanned(ctx, up) {
   const { m, platform: { native } } = ctx, looking = () => !document.hidden && (!native || native.visible);
   let told = '', timer = 0;
@@ -125,7 +125,7 @@ export function startPlanned(ctx, up) {
     const list = m.me ? dues() : [], at = (m.me && m.dues()[0]?.at * 1000) || 0, sig = JSON.stringify([at, list]);
     if (sig === told) return;
     told = sig;
-    try { ({ exact = true } = await native.due(at, list) ?? {}); } catch (e) { told = ''; console.warn('Wecker', e.message); }
+    try { ({ exact = true } = await native.due(at, list) ?? {}); } catch (e) { told = ''; console.warn('Alarm', e.message); }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(wake, 200); };
   m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
@@ -136,8 +136,8 @@ export function startPlanned(ctx, up) {
     await up;
     if (own && native && m.settings.notes) native.notify(diary ? 'tagebuch' : conv, diary ? t('Diary') : t('Reminder'), diary || m.settings.noteText ? text : t('Notes to self'), diary ? 'diary/neu' : `chat/${conv}`).catch(() => {});
   });
-  // Der Wecker ist damit verbraucht, auch wenn sich an der Liste nichts ändert
+  // This uses up the alarm, even if nothing changes in the list
   native?.on('due', () => { told = ''; m.wake().catch(() => {}); soon(); });
-  native?.on('visible', () => { told = ''; soon(); }); // vielleicht wurde die genaue Uhrzeit gerade erlaubt
+  native?.on('visible', () => { told = ''; soon(); }); // perhaps the exact time has just been allowed
   up?.then(soon, () => {});
 }

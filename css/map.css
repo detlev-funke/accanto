@@ -1,4 +1,4 @@
-/* Landkarte (src/ui/map.js). Die Farben liest map-paint.js. */
+/* Map (src/ui/map.js). map-paint.js reads the colours. */
 .map {
   --map-land: light-dark(#f4f1f2, #1c1720); --map-built: light-dark(#ece7ea, #231c28); --map-grass: light-dark(#dcead3, #1d2a24); --map-wood: light-dark(#c7dfbf, #1b3228); --map-sand: light-dark(#f2e8cf, #322b20); --map-ice: light-dark(#ffffff, #39404a);
   --map-water: light-dark(#afd3e8, #1a3f54); --map-house: light-dark(#ded5dc, #30273a); --map-house-line: light-dark(#cdc1ca, #3e3349);

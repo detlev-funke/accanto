@@ -1,6 +1,6 @@
-// Spiele. Jedes Modul: { id, title, start(), play(state, player, move), moves(state, player) }.
-// Spieler 0 beginnt. play liefert den neuen Zustand, null bei jedem unerlaubten Zug, und wirft nie: Züge kommen vom Gegenüber.
-// live: Echtzeit, gespielt wird über core/match.js; die Züge melden nur das Ergebnis.
+// Games. Each module: { id, title, start(), play(state, player, move), moves(state, player) }.
+// Player 0 starts. play returns the new state, null for any illegal move, and never throws: moves come from the opponent.
+// live: real time, played through core/match.js; the moves only report the result.
 import ttt from './ttt.js';
 import dame from './dame.js';
 import chess from './chess.js';

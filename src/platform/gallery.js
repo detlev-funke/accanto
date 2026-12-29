@@ -1,5 +1,5 @@
-// Empfangene Bilder landen in einem Ordner des Nutzers (z. B. „Bilder/Accanto“).
-// Die App merkt sich nur den Dateinamen und – in einer eigenen Mini-Datenbank – den Ordner.
+// Received pictures end up in a folder of the user's (e.g. “Bilder/Accanto”).
+// The app only remembers the file name and, in a mini database of its own, the folder.
 
 const RW = { mode: 'readwrite' };
 
@@ -28,7 +28,7 @@ export const gallery = {
     return await dir.queryPermission(RW) === 'granted' ? 'ready' : 'locked';
   },
 
-  /** Ordner aussuchen; false, wenn der Nutzer abbricht. */
+  /** Choose a folder; false if the user cancels. */
   async choose() {
     try {
       const dir = await showDirectoryPicker({ id: 'accanto-galerie', startIn: 'pictures', ...RW });
@@ -40,15 +40,15 @@ export const gallery = {
     }
   },
 
-  /** Freigabe nach einem Neustart erneuern; true, wenn erteilt. */
+  /** Renew the permission after a restart; true if granted. */
   async unlock() {
     return await (await folder())?.requestPermission(RW) === 'granted';
   },
 
-  /** Speichert, ohne je etwas zu überschreiben, und liefert den endgültigen Namen. */
+  /** Saves without ever overwriting anything and returns the final name. */
   async save(name, bytes, mime) {
     const dir = await openFolder();
-    // Die Sperre gilt über alle Tabs: sonst könnten zwei Bilder denselben freien Namen finden.
+    // The lock applies across all tabs: otherwise two pictures could find the same free name.
     return navigator.locks.request('accanto-galerie', async () => {
       try {
         const free = await freeName(dir, safeName(name, mime));
@@ -73,7 +73,7 @@ export const gallery = {
     });
   },
 
-  /** null, wenn der Nutzer die Datei gelöscht hat; wirft, solange der Ordner nicht freigegeben ist. */
+  /** null if the user has deleted the file; throws as long as access to the folder is not granted. */
   async read(name) {
     const dir = await openFolder();
     try {
@@ -93,7 +93,7 @@ async function freeName(dir, name) {
       await dir.getFileHandle(candidate);
     } catch (e) {
       if (e.name === 'NotFoundError') return candidate;
-      if (e.name !== 'TypeMismatchError') throw e; // gleichnamiger Unterordner zählt als belegt
+      if (e.name !== 'TypeMismatchError') throw e; // a subfolder of the same name counts as taken
     }
   }
 }
@@ -103,7 +103,7 @@ const EXTENSIONS = {
   'image/heic': ['heic'], 'image/heif': ['heif', 'heic'], 'audio/mp4': ['m4a', 'mp4'], 'audio/webm': ['webm'], 'audio/ogg': ['ogg', 'opus'], 'audio/mpeg': ['mp3'], 'text/csv': ['csv'],
 };
 
-/** Namen kommen von Fremden: keine Pfade, Steuer- oder Sonderzeichen, und die Endung passt zum Typ. */
+/** Names come from strangers: no paths, control or special characters, and the extension matches the type. */
 export function safeName(name, mime) {
   let s = String(name ?? '').split(/[/\\]/).pop()
     .replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[<>:"|?*]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
@@ -112,14 +112,14 @@ export function safeName(name, mime) {
   const keep = !allowed || allowed.includes(ext.toLowerCase());
   const base = [...(keep ? stem : s)].slice(0, 80).join('').trim() || 'Accanto';
   const end = keep ? ext : allowed[0];
-  // Unter Windows reservierte Gerätenamen
+  // Device names reserved on Windows
   return (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base.split('.')[0]) ? '_' : '') + base + (end && `.${end}`);
 }
 
-/** Einzelne Datei sichern: am Handy übers Teilen-Menü, sonst als Download. → 'download', 'shared' (wohin, sagt das Handy nicht) oder false, wenn abgebrochen */
+/** Save a single file: on the phone through the share menu, otherwise as a download. → 'download', 'shared' (the phone does not say where to) or false if cancelled */
 export async function saveManually(name, bytes, mime) {
   const file = new File([bytes], safeName(name, mime), { type: mime });
-  // Nur iOS bietet dort „Bild sichern“; auf Android taucht ein Download von selbst in der Galerie auf.
+  // Only iOS offers “Save Image” there; on Android a download shows up in the gallery by itself.
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (ios && navigator.canShare?.({ files: [file] })) {
     try {
@@ -127,7 +127,7 @@ export async function saveManually(name, bytes, mime) {
       return 'shared';
     } catch (e) {
       if (e.name === 'AbortError') return false;
-      if (e.name !== 'NotAllowedError') throw e; // Tippen liegt zu lange zurück → Download
+      if (e.name !== 'NotAllowedError') throw e; // the tap was too long ago → download
     }
   }
   const url = URL.createObjectURL(file);

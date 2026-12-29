@@ -8,7 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Map;
 
-/** Liefert die Web-App aus dem APK. Unser Host geht nie ins Netz. */
+/** Serves the web app from the APK. Our host never goes to the network. */
 final class Assets {
   static final String HOST = "accanto.localhost", START = "https://" + HOST + "/index.html";
   private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json",

@@ -13,12 +13,12 @@ import org.accanto.link.Link;
 import org.accanto.link.PacketStream;
 import org.accanto.link.Transport;
 
-/** Schneller Weg für viele Daten: L2CAP-Kanal neben der GATT-Verbindung. Geht er nicht oder bricht er ab, läuft alles über GATT weiter. */
+/** Fast path for lots of data: L2CAP channel alongside the GATT connection. If it does not work or breaks off, everything continues over GATT. */
 @SuppressLint("MissingPermission")
 final class Pipe extends Transport {
   private static final int PACKET = 2048, MAX_UNKNOWN = 4;
   private static final long JOIN_WITHIN = 5_000, CONNECT_WITHIN = 8_000;
-  private static final AtomicInteger unknown = new AtomicInteger(); // angenommen, aber noch ohne Ausweis
+  private static final AtomicInteger unknown = new AtomicInteger(); // accepted, but not identified yet
   private static final byte[] END = new byte[0];
 
   interface Opened { void done(Pipe pipe); }
@@ -26,7 +26,7 @@ final class Pipe extends Transport {
   private final Radio radio;
   private final BluetoothSocket socket;
   private final LinkedBlockingQueue<byte[]> outbox = new LinkedBlockingQueue<>();
-  private final Semaphore room = new Semaphore(32); // bremst den Leser, wenn der Funk-Thread nicht nachkommt
+  private final Semaphore room = new Semaphore(32); // slows the reader down when the radio thread cannot keep up
   private volatile boolean over;
   private int max = 512;
   Link link;
@@ -65,13 +65,13 @@ final class Pipe extends Transport {
     }
   }
 
-  /** Wählt den Kanal der Gegenseite an; opened läuft auf dem Funk-Thread, nur bei Erfolg. */
+  /** Dials the other side's channel; opened runs on the radio thread, only on success. */
   static Pipe dial(Radio radio, BluetoothDevice device, int psm, byte[] join, Opened opened) {
     BluetoothSocket s;
     try { s = device.createInsecureL2capChannel(psm); } catch (IOException | RuntimeException e) { return null; }
     Pipe p = new Pipe(radio, s);
     Runnable late = () -> Radio.shut(s);
-    radio.h.postDelayed(late, CONNECT_WITHIN); // connect() kennt keine Frist
+    radio.h.postDelayed(late, CONNECT_WITHIN); // connect() has no time limit
     thread("funk-lesen", () -> {
       try {
         s.connect();
@@ -88,7 +88,7 @@ final class Pipe extends Transport {
     return p;
   }
 
-  /** Nimmt schnelle Wege an, solange der Funk läuft. */
+  /** Accepts fast paths as long as Bluetooth is running. */
   static final class Listener {
     final int psm;
     volatile boolean dead;
@@ -99,7 +99,7 @@ final class Pipe extends Transport {
 
   static Listener listen(Radio radio, BluetoothAdapter adapter) {
     BluetoothServerSocket server;
-    try { server = adapter.listenUsingInsecureL2capChannel(); } catch (IOException | RuntimeException e) { return null; } // dann eben nur GATT
+    try { server = adapter.listenUsingInsecureL2capChannel(); } catch (IOException | RuntimeException e) { return null; } // GATT only, then
     Listener l = new Listener(server);
     thread("funk-annehmen", () -> {
       while (!l.dead) {

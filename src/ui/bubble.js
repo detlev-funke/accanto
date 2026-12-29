@@ -1,4 +1,4 @@
-// Eine Nachricht als Blase. Bekommt eine „view“ vom Chat-Bildschirm:
+// A message as a bubble. Gets a “view” from the chat screen:
 // { ctx, m, tag, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
 import { extractTags, isEmojiOnly } from '../core/text.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
@@ -17,7 +17,7 @@ import { dressLetters } from './letters.js';
 import { moodName, moodTip, moodWord } from './mood.js';
 
 const TYPE = { image: ['image', tk('Photo')], audio: ['mic', tk('Voice message')], file: ['file', tk('File')], game: ['game', tk('Game')], find: ['find', tk('Live location')], call: ['phone', tk('Call')] };
-/** Kurzfassung für Zitat und Antwortleiste. */
+/** Short version for quote and reply bar. */
 export function summary(msg) {
   if (!msg) return h('span', {}, t('Message not available'));
   if (msg.deleted) return h('span', {}, t('Message deleted'));
@@ -26,13 +26,13 @@ export function summary(msg) {
 }
 
 export const forwardedNote = () => h('p', { class: 'msg-forwarded' }, icon('forward'), t('Forwarded'));
-/** Was als To-do auf die Liste kommt: der Text, bei einer Sprachnachricht der erkannte, sonst der Name. */
+/** What goes on the list as a to-do: the text, for a voice message the recognised text, otherwise the name. */
 export function todoText(msg, m) {
   return (msg.type === 'text' ? msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
 }
 export const signOf = msg => TYPE[msg.type]?.[0];
 
-/** Wird die Nachricht gerade ohne Stil gezeigt? Einzeln umschaltbar, gegenüber der allgemeinen Einstellung. */
+/** Is the message currently shown without style? Can be toggled individually, relative to the general setting. */
 export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
 
 export function bubble(msg, view, { first, last }) {
@@ -52,13 +52,13 @@ export function bubble(msg, view, { first, last }) {
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));
-  // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
+  // The time sits in the last line of text when the text ends the bubble.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
-  if (msg.silent && !msg.deleted) box.classList.add('hushed'); // das Zeichen neben der Uhrzeit braucht Platz
+  if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
   const ring = styled && !plain && msg.style.paper === 'ring';
-  if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
+  if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // gold border, see glow.css
   const light = ring ? lightThrough(box) : null;
   if (styled && !plain && isGlowing(msg.style)) glowOnSight(box, msg.id, view.onSight, light);
 
@@ -79,7 +79,7 @@ function content(msg, view, plain) {
   return msg.type === 'audio' ? [media, saidNode(msg, view)] : media;
 }
 
-/** Bezug auf einen Eintrag aus „Dafür brenne ich“. Antippen führt zur Liste, aus der er stammt. */
+/** Reference to an entry from “What I love”. Tapping leads to the list it comes from. */
 export const loveNote = ({ about, mine, conv }, view) => h('button', { type: 'button', class: 'love-note', onclick: () => view.ctx.go(mine && !view.group ? `contact/${conv}` : 'favorites') }, icon('star'), h('span', { class: 'grow' }, h('b', {}, about.title), h('span', { class: 'block small' }, interestName(about.topic))));
 export function quote(original, msg, view) {
   const known = original && !original.deleted;
@@ -87,7 +87,7 @@ export function quote(original, msg, view) {
     known && h('b', {}, original.mine ? t('You') : view.m.displayName(original.from)), summary(original));
 }
 
-// Nur die Adresse zeigen: Eine Vorschau zu laden, würde der Seite deine IP verraten.
+// Show only the address: loading a preview would reveal your IP to the site.
 function linkCards(links) {
   return links.slice(0, 3).map(href => {
     const url = new URL(href), path = `${url.pathname}${url.search}`.replace(/\/$/, '');
@@ -98,7 +98,7 @@ function linkCards(links) {
 
 export function meta(msg, view, styled, plain) {
   const el = h('div', { class: 'meta' },
-    // Nicht jeder liest Sütterlin oder Tengwar: der Weg zur Klarschrift steht direkt an der Nachricht.
+    // Not everyone reads Sütterlin or Tengwar: the way to plain text is right at the message.
     styled && isCryptic(msg.style) && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? t('Show style') : t('Read plainly')),
     msg.silent && !msg.deleted && icon('mute', t('Silent')),
     msg.editedAt && !msg.deleted && h('span', {}, t('edited')),
@@ -110,7 +110,7 @@ export function meta(msg, view, styled, plain) {
   return el;
 }
 
-/** Wer hat die Nachricht? In Gruppen zählt, was für alle gilt. */
+/** Who has the message? In groups, what counts is what holds for everyone. */
 export function reached(msg, m) {
   const { peers = [] } = m.conversation(msg.conv) ?? {}, level = p => Math.min(msg.got?.[p] ?? 0, m.settings.receipts ? 2 : 1);
   return { peers, level, all: peers.length && msg.conv !== m.me.pubkey ? Math.min(...peers.map(level)) : 0 };

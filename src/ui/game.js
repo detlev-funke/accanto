@@ -1,4 +1,4 @@
-// Spiele: Karte im Chat, Auswahl und Spielbildschirm. Regeln in src/games, Züge verschickt der Messenger.
+// Games: card in the chat, selection and game screen. Rules in src/games, the messenger sends the moves.
 import { GAMES } from '../games/index.js';
 import { RESIGN } from '../core/play.js';
 import { bytesToHex, randomBytes } from '../core/bytes.js';
@@ -20,25 +20,25 @@ const fail = e => toast(t(e.message));
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (box, ...paths) => { const el = document.createElementNS(SVG, 'svg'); el.setAttribute('viewBox', box); el.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); el.append(p); } return el; };
 
-/** Lädt ein. Bei Pong geht es gleich aufs Spielfeld, denn dort treffen sich beide; sonst done(). */
+/** Sends an invite. With Pong it goes straight to the playing field, because both meet there; otherwise done(). */
 const invite = (m, conv, game, done) => GAMES[game].live ? pong.meet(m, conv).then(id => { location.hash = `#/game/${id}`; }, fail) : m.invitePlay(conv, game).then(done, fail);
-/** Blatt mit allen Spielen; done() nach dem Einladen. */
+/** Sheet with all games; done() after inviting. */
 export function pickGame(m, conv, done) {
   const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); invite(m, conv, id, done); } },
     h('span', { class: 'game-art small-art' }, gameArt(id)), h('span', { class: 'grow' }, t(title), h('span', { class: 'block muted small' }, t(ABOUT[id])))))), { title: t('Pick a game') });
 }
-/** Alle Spiele als kleine Karten, ein Tipp lädt ein. */
+/** All games as small cards, one tap invites. */
 export const gameTiles = (m, conv, done) => h('div', { class: 'mini-games' }, Object.values(GAMES).map(({ id, title }) => h('button', { type: 'button', class: `mini-game tile-${id}`, onclick: () => invite(m, conv, id, done) }, h('span', { class: 'game-art' }, gameArt(id)), h('span', { class: 'mini-name' }, t(title)))));
 const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, vier: 'M4 8v27h32V8M11 24a4 4 0 1 0 .01 0zM29 24a4 4 0 1 0 .01 0zM20 24a4 4 0 1 0 .01 0zM20 12a4 4 0 1 0 .01 0z', chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
 const titled = (m, g) => t('{game} with {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
 const waiting = (m, g) => g.turn || (!g.over && m.awaits(g.id));
-/** Laufende Partien, zuerst die, bei der gerade jemand auf dem Spielfeld wartet. Im Chat verblasst Unbeantwortetes nach drei Tagen. */
+/** Games in progress, first those where someone is waiting on the playing field right now. In the chat, unanswered ones fade after three days. */
 const current = (m, conv) => m.plays().filter(g => !g.over && (!conv || (g.conv === conv && (waiting(m, g) || Date.now() / 1000 - (g.moves.at(-1)?.ts ?? m.message(g.id).ts) < 3 * 86400))))
   .sort((a, b) => m.awaits(b.id) - m.awaits(a.id));
 
-/** Übersicht: laufende Partien, alle Spiele als Karten, die letzten beendeten. */
+/** Overview: games in progress, all games as cards, the most recently finished ones. */
 export function renderAll(root, _params, ctx) {
   const { m } = ctx, scroll = page(), body = scroll.firstChild;
   root.append(topBar(ctx, t('Games')), scroll);
@@ -61,7 +61,7 @@ export function renderAll(root, _params, ctx) {
   draw();
   return live(ctx, ['message', 'contacts', 'conversations', 'field'], draw, 250);
 }
-/** Kachel auf der Startseite: alle Spiele, mit der Zahl der Partien, in denen jemand auf mich wartet */
+/** Tile on the start page: all games, with the number of matches in which someone is waiting for me */
 export function gamesTile({ m }) {
   const n = h('span', { class: 'badge', hidden: true }), el = h('a', { class: 'games-tile', href: '#/games' }, icon('game'), h('span', {}, t('Games')), n);
   return { el, draw() {
@@ -69,7 +69,7 @@ export function gamesTile({ m }) {
     n.hidden = !turns; n.textContent = turns; el.setAttribute('aria-label', label);
   } };
 }
-/** Laufende Partien auf der Startseite: verschwindet, wenn nichts läuft. Gibt es nur eine oder wartet jemand, geht es direkt dorthin. */
+/** Games in progress on the start page: disappears when nothing is running. If there is only one or someone is waiting, it leads straight there. */
 export function playsRow({ m }) {
   const mine = h('span', { class: 'grow ellipsis' }), el = h('a', { class: 'notice action', hidden: true }, icon('game'), mine, icon('down'));
   return { el, draw() {
@@ -79,7 +79,7 @@ export function playsRow({ m }) {
     mine.textContent = one ? `${named ? t(one.engine.title) : titled(m, one)}: ${status}` : turns ? tn(turns, 'It’s your turn in one game', 'It’s your turn in {n} games') : tn(open.length, 'One game in progress', '{n} games in progress');
   } };
 }
-/** Schmale Zeile oben im Chat: die laufende Partie */
+/** Narrow row at the top of the chat: the game in progress */
 export function createPlayStrip({ m }, id, quiet) {
   const el = h('a', { class: 'play-strip', hidden: true }); let sig = '';
   function draw() {
@@ -93,7 +93,7 @@ export function createPlayStrip({ m }, id, quiet) {
   draw();
   return { el, draw };
 }
-/** Karte in der Blase. */
+/** Card in the bubble. */
 export function gameCard(msg, { m, ctx }) {
   const g = m.game(msg.id);
   if (!g) return h('div', { class: 'game-card' }, h('span', { class: 'game-sign' }, sign()), h('span', { class: 'grow' }, h('b', {}, t('Unknown game')), h('span', { class: 'block small' }, t('Get the latest version of Accanto to join in.'))));
@@ -101,21 +101,21 @@ export function gameCard(msg, { m, ctx }) {
     h('span', { class: 'grow' }, h('b', {}, t(g.engine.title)), h('span', { class: 'block small' }, gameStatus(m, g))), icon('next'));
 }
 
-// --- Schiffe versenken: Was die App von selbst erledigt ---
+// --- Battleship: what the app takes care of by itself ---
 const mySecret = (m, g) => { try { const { fleet, salt } = JSON.parse(m.openForMe(g.state.geheim[g.me])); return { fleet: decodeFleet(fleet), salt }; } catch { return null; } };
 const busy = new Set();
-/** Zu Ende gebrachte Partien aufdecken: Dabei gibt es nichts zu entscheiden. */
+/** Reveal games played to the end: there is nothing to decide in doing so. */
 async function settle(m, id) {
   const g = m.game(id);
   if (g?.game !== 'ships' || !m.isContact(g.conv) || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
   const mine = mySecret(m, g), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : answer(g.state, g.me, mine.fleet, mine.salt)?.end);
   if (!move) return;
   busy.add(id);
-  try { await m.playMove(id, move); } catch (e) { console.warn('Aufdecken', e); } finally { busy.delete(id); }
+  try { await m.playMove(id, move); } catch (e) { console.warn('Reveal', e); } finally { busy.delete(id); }
 }
 export function watchGames(m) { m.addEventListener('change', ({ detail: { type, message } }) => { if (type === 'message' && message.game === 'ships') settle(m, message.id); }); }
 
-// --- Spielbildschirm ---
+// --- Game screen ---
 export function render(root, { id }, ctx) {
   const { m } = ctx;
   if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
@@ -154,7 +154,7 @@ export function render(root, { id }, ctx) {
       p !== null && svg('0 0 40 40', p ? 'M20 9a11 11 0 1 0 .01 0z' : 'M10 10l20 20M30 10L10 30'))));
   }
 
-  /** Vier gewinnt: Jede Spalte ist eine Taste. Nur ein eben gekommener Stein fällt; wird währenddessen neu gezeichnet, fällt er von dort weiter. */
+  /** Four in a row: every column is a button. Only a piece that has just arrived falls; if it is redrawn meanwhile, it goes on falling from there. */
   function four({ engine, state, turn, me, players }) {
     const free = turn ? engine.moves(state, me) : [], since = performance.now() - fell, names = [0, 1].map(p => p === me ? t('you') : m.displayName(players[p]));
     const cells = c => Array.from({ length: ROWS }, (_, r) => r * COLUMNS + c), said = i => [names[state.board[i]], state.last?.includes(i) && t('latest'), state.line?.includes(i) && t('winning line')].filter(Boolean).join(' – ');
@@ -165,7 +165,7 @@ export function render(root, { id }, ctx) {
     })), h('p', { class: 'four-who small', 'aria-hidden': 'true' }, [me, 1 - me].map(p => h('span', {}, coin(p), h('span', { class: 'ellipsis' }, p === me ? t('You') : names[p])))));
   }
 
-  /** Schach und Dame: Figur antippen, dann ihr Ziel. Bei Mehrfachschlägen Feld für Feld. */
+  /** Chess and checkers: tap a piece, then its destination. Square by square for multiple captures. */
   function squares({ game, engine, state, turn, me }) {
     const chess = game === 'chess', name = i => 'abcdefgh'[i & 7] + ((i >> 3) + 1);
     const options = (turn ? engine.moves(state, me) : []).map(move => ({ move, steps: chess ? [move.slice(0, 2), move.slice(2, 4)] : move.split(/[-x]/) }));
@@ -178,7 +178,7 @@ export function render(root, { id }, ctx) {
       if (full.length === 1) return play(full[0].move);
       const s = sheet(h('div', { class: 'promote' }, full.map(({ move }) => h('button', { type: 'button', 'aria-label': { q: t('Queen|Chess'), r: t('Rook'), b: t('Bishop'), n: t('Knight') }[move[4]], onclick: () => { s.close(); play(move); } }, piece(me ? move[4] : move[4].toUpperCase())))), { title: t('Promote pawn to') });
     };
-    const order = [...Array(64).keys()].map(i => me ? (i & ~7) + 7 - (i & 7) : (7 - (i >> 3)) * 8 + (i & 7)); // eigene Seite unten
+    const order = [...Array(64).keys()].map(i => me ? (i & ~7) + 7 - (i & 7) : (7 - (i >> 3)) * 8 + (i & 7)); // own side at the bottom
     return h('div', { class: `board ${game}`, role: 'group', 'aria-label': t('Board') }, order.map(i => {
       const sq = name(i), p = state.board[i];
       return h('button', { type: 'button', class: [(i + (i >> 3)) & 1 ? 'light' : 'dark', state.last?.includes(i) && 'last', path.includes(sq) && 'picked', path.length && next.has(sq) && 'target', !path.length && movable.has(sq) && 'movable'].filter(Boolean).join(' '),
@@ -201,7 +201,7 @@ export function render(root, { id }, ctx) {
       h('h2', {}, t('{name}’s waters', { name: m.displayName(players[1 - me]) })), sea({ shots: state.shots[me], ships: state.fleets[1 - me], fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
       h('h2', {}, t('Your fleet')), sea({ shots: incoming, ships: mine?.fleet, small: true }));
   }
-  /** Ein Meer mit 10×10 Feldern. Eigene Schiffe zeigen Treffer sofort, auch bevor die Antwort raus ist. */
+  /** A sea with 10×10 squares. The user's own ships show hits at once, even before the answer has gone out. */
   function sea({ shots = [], ships: list, fire, small }) {
     const at = new Map(shots.map(s => [s.cell, s])), sunk = new Set(shots.flatMap(s => s.sunk ?? [])), ship = new Set(list?.flat());
     return h('div', { class: `sea ${small ? 'small-sea' : ''} ${fire ? 'open' : ''}`, role: 'group', 'aria-label': small ? t('Your fleet') : t('Sea|Board') }, [...Array(100).keys()].map(i => {
@@ -218,7 +218,7 @@ export function render(root, { id }, ctx) {
   return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); };
 }
 
-// --- Figuren ---
+// --- Pieces ---
 const FOOT = 'M9 29h22v5H9z', DISC = 'M20 7a13 13 0 1 0 .01 0zM20 13a7 7 0 1 0 .01 0z', CROWN = 'M13 25l-2-10 5 4 4-7 4 7 5-4-2 10z';
 const PIECES = {
   p: `M20 8a5.5 5.5 0 0 1 3.6 9.6c3 2 4.4 5.9 4.9 9.400h-17c.5-3.5 1.9-7.4 4.9-9.400A5.5 5.5 0 0 1 20 8z${FOOT}`,
@@ -237,5 +237,5 @@ const SHOT = { wasser: tk('miss'), treffer: tk('hit'), versenkt: tk('sunk'), off
 const colored = (el, white) => { el.setAttribute('class', `piece ${white ? 'white' : 'black'}`); return el; };
 const piece = p => colored(svg('0 0 40 40', PIECES[p.toLowerCase()]), p === p.toUpperCase());
 const disc = p => colored(svg('0 0 40 40', 'M20 5a15 15 0 1 0 .01 0z', p === p.toUpperCase() ? CROWN : 'M20 11a9 9 0 1 0 .01 0z'), p.toLowerCase() === 'w');
-/** Stein bei Vier gewinnt: Ring für den, der beginnt, sonst Punkt */
+/** Piece in four in a row: ring for whoever starts, otherwise a dot */
 const coin = p => { const el = svg('0 0 40 40', 'M20 4a16 16 0 1 0 .01 0z', p ? 'M20 14.500a5.500 5.500 0 1 0 .01 0z' : 'M20 11a9 9 0 1 0 .01 0z'); el.setAttribute('class', `coin p${p}`); return el; };

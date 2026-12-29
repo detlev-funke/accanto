@@ -1,5 +1,5 @@
-// Neue Leute in der Nähe, als einklappbare Liste auf dem Startbildschirm: sichtbar werden, Dauer wählen, zuwinken. Kontakte stehen schon in der Liste darunter und fehlen deshalb hier.
-// Ohne Bluetooth bleibt der Bereich zu und sagt nur das. Das Lagerfeuer (fire.js) zeigt dasselbe als Bild.
+// New people nearby, as a collapsible list on the home screen: become visible, choose a duration, wave. Contacts are already in the list below and are therefore left out here.
+// Without Bluetooth the section stays closed and just says so. The campfire (fire.js) shows the same as a picture.
 import { h, icon, iconBtn, toast } from './dom.js';
 import { areaNames, burning, distance, sign, sparkSheet, speaks, timeChips, timeLeft, topicNames, trouble } from './fire.js';
 import { capital, t } from './lang.js';
@@ -16,7 +16,7 @@ export function nearbyPanel(ctx) {
   const tell = h('a', { class: 'small nearby-text nearby-tell', href: '#/favorites' }, t('Say what you’re into and you’ll both see what you share.'));
   const fireIcon = iconBtn('star', t('Campfire'), () => ctx.go('fire')); fireIcon.replaceChildren(sign('flame'));
   const asFire = h('a', { class: 'fire-card lit', href: '#/fire' }, h('span', { class: 'fire-card-sign' }, sign('flame')), h('strong', { class: 'grow' }, t('View as a campfire')), icon('next'));
-  let peek = false; // ohne Bluetooth nur für jetzt aufgeklappt
+  let peek = false; // without Bluetooth only expanded for now
   const fold = h('button', { type: 'button', class: 'nearby-title', 'aria-controls': 'nearby-body', onclick: () => {
     if (silent()) { peek = !peek; draw(); } else m.setSettings({ nearbyOpen: !m.settings.nearbyOpen }).catch(e => toast(t(e.message)));
   } }, dot, title, count, icon('down'));
@@ -28,11 +28,11 @@ export function nearbyPanel(ctx) {
     const name = h('strong', { class: 'block nearby-name' }), sub = h('span', { class: 'block muted small' }), word = h('span');
     const wave = h('button', { class: 'chip nearby-wave', onclick: guard(async () => {
       const on = !m.fire().people.find(q => q.id === p.id)?.heart;
-      if (on) { m.lookAtSpark(p.id); m.lookAtSpark(null); } // gleich verbinden, nicht erst beim nächsten Treffen
+      if (on) { m.lookAtSpark(p.id); m.lookAtSpark(null); } // connect right away, not only at the next meeting
       await m.giveHeart(p.id, on);
     }) }, sign('hand'), word);
     return { el: h('li', {}, h('button', { class: 'row', onclick: () => sparkSheet(ctx, p.id, true) }, h('span', { class: 'avatar small plain' }, icon('user')), h('span', { class: 'grow' }, name, sub), icon('next')), wave), draw(q) {
-        const both = q.topics.filter(x => x.both), others = q.topics.filter(x => !x.both); // Genaues schlägt Grobes
+        const both = q.topics.filter(x => x.both), others = q.topics.filter(x => !x.both); // Precise beats broad
         set(name, both.length ? topicNames(both, 4) : q.areas.map(a => areaNames([a])).join(' · ') || t('Someone nearby'));
         set(sub, [distance(q.heat), others.length > 0 && (both.length ? t('also loves {topics}', { topics: topicNames(others, 3, ', ') }) : t('loves {topics}', { topics: topicNames(others, 3, ', ') })), capital(speaks(q.languages))].filter(Boolean).join(' · '));
         set(word, q.heart ? t('Waved') : t('Wave')); wave.setAttribute('aria-pressed', String(!!q.heart));
@@ -54,7 +54,7 @@ export function nearbyPanel(ctx) {
       let r = rows.get(p.id);
       if (!r) { r = row(p); rows.set(p.id, r); }
       r.draw(p);
-      if (list.children[i] !== r.el && !list.contains(document.activeElement)) list.insertBefore(r.el, list.children[i] ?? null); // nicht unter dem Finger umsortieren
+      if (list.children[i] !== r.el && !list.contains(document.activeElement)) list.insertBefore(r.el, list.children[i] ?? null); // do not re-sort under the finger
       else if (!r.el.isConnected) list.append(r.el);
     });
     fireIcon.hidden = on || !open; asFire.hidden = !on;

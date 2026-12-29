@@ -1,12 +1,12 @@
-// Textlogik: Links, Hashtags, Emoticons, Suche.
+// Text logic: links, hashtags, emoticons, search.
 
 const TLDS = 'de|at|ch|eu|com|org|net|io|app|dev|info|social|me|tv|it|fr|es|nl|uk|us|be|dk|se|no|fi|pl|cz|gov|edu|xyz|shop|blog|online|cloud|ai|gg|to|ly|berlin|hamburg|koeln|bayern|wien';
 const LINK = `https?://[^\\s<>"]+|(?<![\\p{L}\\p{N}@._/-])(?:www\\.|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLDS})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}]|@))[^\\s<>"]*`;
-const PART = '[\\p{L}\\p{M}\\p{N}_-]', DEEPER = `/(?=${PART})`; // „#politik/china“: Der Schrägstrich ordnet unter, am Ende gehört er nicht dazu
+const PART = '[\\p{L}\\p{M}\\p{N}_-]', DEEPER = `/(?=${PART})`; // “#politik/china”: the slash makes a subtopic, at the end it is not part of it
 const TAG = `(?<![\\p{L}\\p{N}_&/#])#(?=(?:[\\p{N}_-]|${DEEPER})*\\p{L})${PART}(?:${PART}|${DEEPER}){0,49}`;
 const TOKEN = new RegExp(`(?<link>${LINK})|(?<tag>${TAG})`, 'giu');
 
-// Satzzeichen am Ende gehören nicht zum Link; eine schließende Klammer nur, wenn sie im Link geöffnet wurde.
+// Punctuation at the end is not part of the link; a closing bracket only if it was opened inside the link.
 function trimLink(raw) {
   let end = raw.length, open = 0, hasBracket = raw.includes('[');
   for (const c of raw) open += c === '(' ? 1 : c === ')' ? -1 : 0;
@@ -41,11 +41,11 @@ function tryUrl(value) { try { return new URL(/^https?:/i.test(value) ? value : 
 export const cleanTag = s => s.replace(/^#/, '').normalize('NFC').toLowerCase().slice(0, 50).replace(/\/$/, '');
 export const isTag = s => s.length <= 50 && /^(?=[\p{N}_/-]*\p{L})[\p{L}\p{M}\p{N}_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)*$/u.test(s);
 export const extractTags = text => [...new Set(tokenize(text).filter(t => t.type === 'tag').map(t => cleanTag(t.value)))];
-/** Zum Thread „politik“ gehört auch alles unter „politik/…“. */
+/** The thread “politik” also includes everything under “politik/…”. */
 export const inThread = (tags, thread) => tags.some(x => x === thread || x.startsWith(`${thread}/`));
 /**
- * Hashtags der Nachrichten als Baum: [{ tag, name, n: Nachrichten samt Unterthemen, ts: jüngste, convs: Map(Chat → n), sub }].
- * Ein Thema, das nur aus einem einzigen Unterthema besteht, wird mit ihm zusammengefasst. under: nur, was unter diesem Tag liegt
+ * Hashtags of the messages as a tree: [{ tag, name, n: messages including subtopics, ts: newest, convs: Map(chat → n), sub }].
+ * A topic consisting of just a single subtopic is merged with it. under: only what lies under this tag
  */
 export function tagTree(messages, under = '') {
   const all = new Map(), top = { tag: '', sub: [] };
@@ -75,7 +75,7 @@ const EMOTICONS = {
   ':/': '😕', ':-/': '😕', ':$': '😳', '8-)': '😎', 'xD': '😆', 'XD': '😆', '<3': '❤️', '</3': '💔', '>:(': '😠', ':3': '😺', '^^': '😊', 'o_O': '🤨', 'O_o': '🤨', '\\o/': '🙌', '-.-': '😑',
 };
 const EMOTICON = new RegExp(`(?<=^|\\s)(?:${Object.keys(EMOTICONS).sort((a, b) => b.length - a.length).map(k => k.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).join('|')})(?=$|\\s|[.,!?](?:\\s|$))`, 'g');
-/** Nur freistehende Emoticons, damit z. B. Uhrzeiten und Links heil bleiben. */
+/** Only free-standing emoticons, so that times and links, for example, stay intact. */
 export const replaceEmoticons = text => text.replace(EMOTICON, s => EMOTICONS[s]);
 
 export const isEmojiOnly = text => /^(?:\s*(?:\p{RI}\p{RI}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?(?:[\u{E0020}-\u{E007F}]+)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*)){1,6}\s*$/u.test(text);
@@ -84,7 +84,7 @@ const foldChar = c => c.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').re
 export const normalize = text => foldChar(text);
 export const words = query => normalize(query).split(/\s+/).filter(Boolean);
 
-/** Fundstellen aller Suchwörter im Originaltext, zusammengefasst. */
+/** Matches of all search words in the original text, merged. */
 export function matchRanges(text, query) {
   let folded = ''; const map = [];
   let i = 0;
@@ -95,5 +95,5 @@ export function matchRanges(text, query) {
   return ranges.reduce((out, r) => { const last = out.at(-1); if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else out.push([...r]); return out; }, []);
 }
 
-/** Ohne Steuerzeichen und ohne Zeichen, die die Schreibrichtung verdrehen */
+/** Without control characters and without characters that twist the writing direction */
 export const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';

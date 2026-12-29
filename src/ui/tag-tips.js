@@ -1,21 +1,21 @@
-// Hashtags vorschlagen, während im Eingabefeld „#…“ entsteht. Die Auswahl steht als Leiste über dem Feld.
+// Suggest hashtags while “#…” is being typed in the input field. The selection is a bar above the field.
 import { cleanTag, extractTags, normalize } from '../core/text.js';
 import { h, icon } from './dom.js';
 import { t, tn } from './lang.js';
 
 const MOST = 12;
-/** Steht der Cursor am Ende eines angefangenen Hashtags? → { from, to, word } */
+/** Is the cursor at the end of a hashtag that has been started? → { from, to, word } */
 export function tagAt(text, caret) {
   const m = /(?:^|[\s(])#((?:[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_/-]*)?)$/u.exec(text.slice(0, caret));
   return m && !/^[\p{L}\p{M}\p{N}_/-]/u.test(text.slice(caret)) ? { from: caret - m[1].length - 1, to: caret, word: m[1] } : null;
 }
-/** Wortanfänge vor Treffern mittendrin, sonst bleibt die Reihenfolge. */
+/** Word beginnings before hits in the middle, otherwise the order stays. */
 export function pickTags(all, word, skip = []) {
   const q = normalize(word.normalize('NFC')), hits = all.filter(x => x !== cleanTag(word) && !skip.includes(x) && normalize(x).includes(q));
   return [...hits.filter(x => normalize(x).startsWith(q)), ...hits.filter(x => !normalize(x).startsWith(q))].slice(0, MOST);
 }
 
-/** load() → alle Hashtags, die passendsten zuerst; own: der Thread, in dem geschrieben wird; changed(): Text wurde ergänzt */
+/** load() → all hashtags, the best matches first; own: the thread being written in; changed(): text was completed */
 export function createTagTips({ field, load, own, changed }) {
   const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': t('Hashtags to choose from'), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
   let all = null, at = null, shown = [], now = -1, shut = null;
@@ -37,7 +37,7 @@ export function createTagTips({ field, load, own, changed }) {
     at = document.activeElement === field && field.selectionStart === field.selectionEnd ? tagAt(field.value, field.selectionStart) : null;
     if (!at) { all = null; shut = null; return hide(); }
     if (shut === at.from) return hide();
-    if (!all) { const mine = all = []; load().then(tags => { if (all === mine) { all = tags; if (all.length) draw(); } }, () => {}); return; } // je Hashtag einmal frisch
+    if (!all) { const mine = all = []; load().then(tags => { if (all === mine) { all = tags; if (all.length) draw(); } }, () => {}); return; } // fresh once per hashtag
     const rest = field.value.slice(0, at.from) + field.value.slice(at.to), next = pickTags(all, at.word, [...extractTags(rest), ...own ? [own] : []]);
     if (!next.length) return hide();
     if (next.join() === shown.join() && !list.hidden) return;
@@ -45,7 +45,7 @@ export function createTagTips({ field, load, own, changed }) {
     list.replaceChildren(...shown.map((tag, i) => h('button', { type: 'button', role: 'option', id: `${list.id}-${i}`, class: 'chip thread', tabIndex: -1, 'aria-selected': 'false', onpointerdown: e => e.preventDefault(), onclick: () => take(tag) }, icon('hash'), h('span', { class: 'ellipsis' }, tag))));
     list.scrollLeft = 0; mark(-1); said.textContent = tn(shown.length, '{n} hashtag to choose from', '{n} hashtags to choose from');
   }
-  /** true: Die Taste galt den Vorschlägen. */
+  /** true: the key was meant for the suggestions. */
   function key(e) {
     if (list.hidden || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

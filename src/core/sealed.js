@@ -1,6 +1,6 @@
-// Verschlossene Schlüssel auf dem Handy: Der geheime Kontoschlüssel liegt nur umhüllt in der Datenbank, öffnen kann ihn allein der Schlüsselbund des Geräts (safe, siehe platform/native.js).
-// Was Kontakte und Gruppen an Schlüsseln tragen, ist mit einem Schlüssel verschlossen, der aus dem Kontoschlüssel folgt: Wer ihn von Hand eingibt, hat damit alles wieder.
-// Nach außen ist das ein gewöhnlicher Store; messenger.js und backup.js merken davon nichts. Nachrichten bleiben im Klartext, siehe docs/ARCHITEKTUR.md.
+// Sealed keys on the phone: the secret account key is only stored wrapped in the database, and only the device's keychain can open it (safe, see platform/native.js).
+// The keys that contacts and groups carry are sealed with a key derived from the account key: whoever enters that by hand has everything back.
+// From outside this is an ordinary store; messenger.js and backup.js notice nothing. Messages stay in plain text, see docs/ARCHITEKTUR.md.
 import { bytesToHex, concatBytes, fromBase64, hexToBytes, isHex64, randomBytes, toBase64, utf8ToBytes } from './bytes.js';
 import { deriveKey, getPublicKey } from './nostr.js';
 import { xchacha20poly1305 } from '../../vendor/noble/ciphers/chacha.js';
@@ -8,21 +8,21 @@ import { xchacha20poly1305 } from '../../vendor/noble/ciphers/chacha.js';
 const ACCOUNT = 'account', NONCE = 24, PATIENCE = 6000;
 const SECRET = { contacts: ['keys', '_funk', '_once'], groups: ['key'], self: ['turn'] };
 const toJson = (_, x) => x instanceof Uint8Array ? { $bytes: bytesToHex(x) } : x, fromJson = (_, x) => typeof x?.$bytes === 'string' ? hexToBytes(x.$bytes) : x;
-const timed = (promise, ms) => { let timer; return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error('stumm')), ms); })]).finally(() => clearTimeout(timer)); };
+const timed = (promise, ms) => { let timer; return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error('silent')), ms); })]).finally(() => clearTimeout(timer)); };
 
-/** Das Konto ist da, aber gerade (gone: vermutlich für immer) nicht zu öffnen. Dann darf niemand ein neues anlegen oder etwas löschen. */
+/** The account is there but cannot be opened right now (gone: probably for good). Then nobody may create a new one or delete anything. */
 export class Locked extends Error { constructor(cause) { super('verschlossen', { cause }); this.gone = cause?.code === 'gone'; } }
 
 export class SealedStore {
   #key = null; #account = null;
-  /** safe: { seal(text), open(sealed), forget() }; open wirft mit code „gone“, wenn es den Schlüssel nicht mehr gibt */
+  /** safe: { seal(text), open(sealed), forget() }; open throws with code “gone” if the key no longer exists */
   constructor(inner, safe, { pauses = [300, 1200], patience = PATIENCE } = {}) { Object.assign(this, { inner, safe, pauses, patience }); }
 
-  /** Vor allem anderen: öffnet das Konto oder wirft Locked. Ändert nichts, außer dass ein Schlüssel im Klartext verschlossen wird. */
+  /** Before anything else: opens the account or throws Locked. Changes nothing, except that a plain-text key gets sealed. */
   async unlock() {
     const v = (await this.inner.get('kv', ACCOUNT))?.v;
     if (!v) return;
-    if (v.sk) { this.use(v); return this.#lock(v, true); } // aus einer älteren Fassung, oder die App ging mitten im Umzug aus
+    if (v.sk) { this.use(v); return this.#lock(v, true); } // from an older version, or the app went off in the middle of the move
     const sk = await this.#open(v);
     this.use({ sk, since: v.since });
   }
@@ -30,7 +30,7 @@ export class SealedStore {
     for (const pause of [...this.pauses, null]) {
       try {
         const text = await timed(this.safe.open(sealed), this.patience);
-        if (!isHex64(text) || getPublicKey(hexToBytes(text)) !== pub) throw Object.assign(new Error('vertauscht'), { code: 'gone' });
+        if (!isHex64(text) || getPublicKey(hexToBytes(text)) !== pub) throw Object.assign(new Error('swapped'), { code: 'gone' });
         return hexToBytes(text);
       } catch (e) {
         if (pause === null || e.code === 'gone') throw new Locked(e);
@@ -38,28 +38,28 @@ export class SealedStore {
       }
     }
   }
-  /** Der Schlüssel, von Hand eingegeben oder aus einer Sicherung: Kontakte und Verlauf sind noch da und gelten weiter. */
+  /** The key, entered by hand or from a backup: contacts and history are still there and remain valid. */
   async rescue(sk) {
     const v = (await this.inner.get('kv', ACCOUNT)).v;
     if (getPublicKey(sk) !== v.pub) throw new Error('This is a different key from the one used here before.');
-    await timed(this.safe.forget(), this.patience).catch(() => {}); // der alte taugt nicht mehr
+    await timed(this.safe.forget(), this.patience).catch(() => {}); // the old one is no good any more
     this.use({ sk, since: v.since });
     await this.#lock(this.#account, false);
   }
-  /** Ab jetzt gehören alle Zeilen zu diesem Konto. */
+  /** From now on all rows belong to this account. */
   use({ sk, since }) { this.#account = { sk, since }; this.#key = deriveKey(sk, 'accanto/geraet'); }
 
-  /** Erst umhüllt schreiben, zurücklesen und öffnen, dann den Klartext weg. Kann das Gerät das nicht, bleibt es beim Klartext: lieber so als ohne Konto. */
+  /** First write it wrapped, read it back and open it, then remove the plain text. If the device cannot do that, it stays plain text: better that than no account. */
   async #lock({ sk, since }, plain) {
     const text = bytesToHex(sk), write = async v => { await this.inner.put('kv', { k: ACCOUNT, v }); await this.settled(); };
     try {
       const done = { since, pub: getPublicKey(sk), sealed: await timed(this.safe.seal(text), this.patience) };
       await write(plain ? { ...done, sk } : done);
-      if (await timed(this.safe.open((await this.inner.get('kv', ACCOUNT)).v.sealed), this.patience) !== text) throw new Error('vertauscht');
+      if (await timed(this.safe.open((await this.inner.get('kv', ACCOUNT)).v.sealed), this.patience) !== text) throw new Error('swapped');
       if (plain) await write(done);
       this.safe.failed = false;
     } catch (e) {
-      console.warn('Schlüsselbund', e.message);
+      console.warn('Keychain', e.message);
       this.safe.failed = true;
       await write({ sk, since });
     }
@@ -80,7 +80,7 @@ export class SealedStore {
     try {
       const text = new TextDecoder().decode(xchacha20poly1305(this.#key, bytes.subarray(0, NONCE), utf8ToBytes(`${table}:${row.id}`)).decrypt(bytes.subarray(NONCE)));
       return { ...rest, ...JSON.parse(text, fromJson) };
-    } catch { console.warn('Zeile ohne Schlüssel', table); return rest; } // gehört nicht zu diesem Konto oder ist beschädigt, das wird nie mehr lesbar
+    } catch { console.warn('Row without a key', table); return rest; } // does not belong to this account or is damaged, it will never be readable again
   }
 
   async get(table, key) {
@@ -91,7 +91,7 @@ export class SealedStore {
     const all = await this.inner.getAll(table);
     if (!SECRET[table]) return all;
     const open = all.filter(r => SECRET[table].some(f => r[f] !== undefined));
-    if (this.#key && open.length) await this.inner.fill(table, open.map(r => this.#hide(table, r))); // noch von einer älteren Fassung
+    if (this.#key && open.length) await this.inner.fill(table, open.map(r => this.#hide(table, r))); // still from an older version
     return all.map(r => this.#show(table, r));
   }
   async part(table, after, n) { return (await this.inner.part(table, after, n)).map(r => this.#show(table, r)); }
@@ -101,7 +101,7 @@ export class SealedStore {
   }
   fill(table, rows) { return this.inner.fill(table, rows.map(r => this.#hide(table, r))); }
   delete(table, key) { return this.inner.delete(table, key); }
-  /** Mit dem Konto geht auch sein Schlüssel im Schlüsselbund: Reste auf der Platte sind dann nicht mehr zu öffnen. */
+  /** Along with the account goes its key in the keychain: remnants on the disk can then no longer be opened. */
   async clear() { await this.inner.clear(); this.#key = this.#account = null; await timed(this.safe.forget(), this.patience).catch(() => {}); }
   settled() { return this.inner.settled?.(); }
   ways() { return this.inner.ways(); }

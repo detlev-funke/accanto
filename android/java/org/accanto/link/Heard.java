@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Setzt Zwischenergebnisse der Spracherkennung zusammen. Manche fangen nach einer Sprechpause von vorn an und vergessen, was vorher war. Wie Heard in Pieces.swift. */
+/** Puts together interim results of the speech recognition. Some start over after a pause in speech and forget what came before. Like Heard in Pieces.swift. */
 public final class Heard {
   private String done = "";
   private List<String> before = List.of(), now = List.of();
@@ -17,15 +17,15 @@ public final class Heard {
     all.addAll(before); all.addAll(now);
     return String.join(" ", all);
   }
-  /** @param end Die Erkennung hält den Satz für beendet. */
+  /** @param end The recogniser considers the sentence finished. */
   public void hear(String text, boolean end) {
     List<String> next = text.isBlank() ? List.of() : List.of(text.trim().split("\\s+"));
     if (next.isEmpty()) { ended |= end; return; }
-    if (!before.isEmpty() && next.size() >= before.size() && same(next, before, 3)) before = List.of(); // doch alles auf einmal
+    if (!before.isEmpty() && next.size() >= before.size() && same(next, before, 3)) before = List.of(); // everything at once after all
     else if (!now.isEmpty() && (ended ? !same(next, now, 1) || next.size() < now.size() : next.size() * 2 <= now.size())) { List<String> both = new ArrayList<>(before); both.addAll(now); before = both; }
     now = next; ended = end;
   }
-  /** Dieser Abschnitt ist fertig, der nächste beginnt von vorn. */
+  /** This segment is finished, the next one starts from scratch. */
   public void settle() { done = text(); before = now = Collections.emptyList(); ended = false; }
 
   private static boolean same(List<String> a, List<String> b, int n) { return plain(a, n).equals(plain(b, n)); }

@@ -1,9 +1,9 @@
-// Einstellung „Mehrere Geräte“: Ablage auf den Servern an oder aus, dazu der Weg zum nächsten Gerät.
+// “Multiple devices” setting: vault on the servers on or off, plus the way to the next device.
 import { confirmSheet, h, icon, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
 import { section } from './parts.js';
 
-/** showKey(): geheimen Schlüssel zeigen → { el, draw } */
+/** showKey(): show the secret key → { el, draw } */
 export function devicesSection({ m }, showKey) {
   const box = h('input', { type: 'checkbox', role: 'switch', onchange: change }), hint = h('span', { class: 'block muted small' }), rest = h('p', { class: 'muted small', role: 'status' });
   const add = h('button', { class: 'row', onclick: next }, icon('plus'), h('span', { class: 'grow' }, t('Sign in another device')));

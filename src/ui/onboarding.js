@@ -1,4 +1,4 @@
-// Erster Start: neues Konto oder vorhandener Schlüssel. Nach der Anmeldung zeigt app.js die Adresse, mit der man kam.
+// First start: new account or existing key. After signing in, app.js shows the address the user came with.
 import { privacySheet } from './about.js';
 import { openRestore } from './backup.js';
 import { h, sheet } from './dom.js';
@@ -13,7 +13,7 @@ export function render(root, _params, ctx) {
   const invited = location.hash.startsWith('#/add/');
   const name = h('input', { class: 'input', name: 'name', required: true, maxLength: 60, autocomplete: 'nickname', placeholder: t('What should people call you?') });
   const intro = introPages(platform.native), title = h('h1', { tabIndex: -1 }, 'Accanto');
-  // Die Namenseingabe ist die letzte Seite der Einführung. Eingeladene und alle, die sie schon kennen, fangen gleich dort an.
+  // Entering the name is the last page of the introduction. Those invited and all who already know it start right there.
   const page = h('div', { class: 'welcome-page' },
     h('div', { class: 'wordmark' }, logo(), title),
     h('p', { class: 'lead' }, invited ? t('You’re invited. Just tell us your name. Only your contacts will see it.') : t('Write to the people close to you – privately, and in a style that’s all yours.')),
@@ -54,6 +54,6 @@ function askName(m) {
   const s = sheet(h('form', { class: 'stack', onsubmit: guard(async () => { if (name.value.trim()) { await m.setName(name.value); s.close(); } }) },
     h('p', { class: 'muted' }, t('There’s nothing on the servers for this key yet. If you already use it on another device, turn on “Multiple devices” there and everything will come here. Or start fresh here.')),
     h('label', { class: 'field' }, h('span', {}, t('Your name')), name), h('button', { class: 'btn primary wide' }, t('Done'))), { title: t('What’s your name?'), onclose: () => m.removeEventListener('change', came) });
-  const came = ({ detail }) => { if (detail.type === 'account' && m.me?.name) s.close(); }; // das andere Gerät hat inzwischen geliefert
+  const came = ({ detail }) => { if (detail.type === 'account' && m.me?.name) s.close(); }; // the other device has delivered in the meantime
   m.addEventListener('change', came);
 }

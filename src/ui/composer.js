@@ -1,4 +1,4 @@
-// Eingabe: Text, Stil, Emojis, Anhänge und Sprachnotizen.
+// Input: text, style, emojis, attachments and voice notes.
 import { newAlbum } from '../core/album.js';
 import { replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
@@ -17,18 +17,18 @@ import { createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
-const drafts = new Map(); // je Chat und Thread, nur solange die App offen ist
+const drafts = new Map(); // per chat and thread, only while the app is open
 let writing = null;
-/** Steht irgendwo etwas Angefangenes? */
+/** Is there anything unfinished anywhere? */
 export const unsent = () => drafts.size > 0 || !!writing?.();
-/** Öffnet den Chat; der Eintrag hängt schon an der nächsten Nachricht, den Text schreibt man selbst. */
+/** Opens the chat; the entry is already attached to the next message, the text is up to the user. */
 export function talkAbout(ctx, conv, item) {
   const key = `${conv}/`;
   drafts.set(key, { text: '', style: null, ...drafts.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
   ctx.go(`chat/${conv}`);
 }
-const waiting = new Map(); // Gespräch → Dateien aus einer anderen App
-/** Legt Geteiltes in diesen Chat. Abgeschickt wird es erst dort. */
+const waiting = new Map(); // conversation → files from another app
+/** Puts shared content into this chat. It is not sent until the user does so there. */
 export function handOver(conv, { text, files }) {
   const key = `${conv}/`, d = { text: '', style: null, ...drafts.get(key) };
   if (text) drafts.set(key, { ...d, text: [d.text, text].filter(Boolean).join('\n') });
@@ -42,18 +42,18 @@ export function createComposer({ ctx, conv, tag, on }) {
   const { m, platform } = ctx, key = `${conv.id}/${tag ?? ''}`;
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
-  // --- Aufbau ---
+  // --- Structure ---
   const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
   const tips = createTagTips({ field, load: () => m.usedTags(conv.id), own: tag, changed: () => { grow(); typed(); } });
-  /** Was hier entsteht, geht nur mit, wenn ich diese Person live mitlesen lasse. */
+  /** What is written here only goes along if I let this person read live. */
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
   const live = createLiveNote(ctx, conv.id);
   const context = h('div', { class: 'context', hidden: true });
   const styleBar = createStyleBar({ m, text: () => field.value, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); if (m.livesTo(conv.id)) typed(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
-  const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Mitlesen bei Sütterlin und Ringschrift
+  const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Reading along with Sütterlin and ring script
   let drawerKind = null, panel;
-  // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
+  // Tapping the buttons should not close the keyboard.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
   const clipBtn = iconBtn('clip', t('Attach picture, file, game or location'), () => attach(), keep);
   const emojiBtn = iconBtn('smile', t('Emoji'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
@@ -62,7 +62,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   function showLive() { live.draw(); if (!liveBtn) return; const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); }
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
   const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Choose photos'), onchange: () => picked(images, addFiles) });
-  // Android erreicht die Kamera über die Hülle (Requests.java), sonst öffnet sie der Browser selbst
+  // Android reaches the camera via the native shell (Requests.java), otherwise the browser opens it itself
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Take a photo'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
   const cameraBtn = touch.matches && iconBtn('camera', t('Take a photo'), () => { choosing = true; camera.click(); }, keep);
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
@@ -74,7 +74,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const canSend = () => editing || field.value.trim();
   function grow() {
     if (drawerKind === 'style') styleBar.refresh();
-    row.style.minHeight = `${row.offsetHeight}px`; // beim Messen darf der Verlauf darüber nicht rucken
+    row.style.minHeight = `${row.offsetHeight}px`; // the history above must not jerk while measuring
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;
     row.style.minHeight = '';
@@ -95,14 +95,14 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (drawerKind === 'emoji') touch.matches ? field.blur() : drawer.querySelector('input').focus();
   }
   let idea = '';
-  /** Ein Vorschlag ersetzt nur den vorigen, nie etwas Eigenes. */
+  /** A suggestion only replaces the previous one, never the user's own text. */
   function suggest(text) {
     const own = field.value.trim() && field.value !== idea ? `${field.value.trimEnd()} ` : '';
     field.value = own + text; idea = field.value; grow(); if (m.livesTo(conv.id)) typed(); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
   }
   const insert = emoji => { field.setRangeText(emoji, field.selectionStart, field.selectionEnd, 'end'); grow(); typed(); };
 
-  // --- Antworten und Bearbeiten ---
+  // --- Replying and editing ---
   function setContext() {
     const msg = editing ?? (replyTo && m.message(replyTo));
     context.hidden = !msg && !about; showLive();
@@ -121,10 +121,10 @@ export function createComposer({ ctx, conv, tag, on }) {
   function stopEditing() { if (!editing) return; editing = null; restore(parked); parked = null; }
   function restore(d) { field.value = d?.text ?? ''; replyTo = d?.replyTo ?? null; about = d?.about ?? null; styleBar.set(d?.style ?? null); setContext(); grow(); }
 
-  // --- Senden ---
+  // --- Sending ---
   const outgoing = () => { const text = field.value.trim(); return m.settings.emoticons ? replaceEmoticons(text) : text; };
   const otherWays = () => [!conv.notes && silentItem(() => send({ silent: true })), laterItem(later)];
-  /** Der Entwurf bleibt stehen, bis eine Zeit gewählt ist. */
+  /** The draft stays until a time is chosen. */
   function later() {
     pickTime(ctx, { own: conv.notes, plan: async (at, silent) => {
       await m.plan(conv.id, { at, silent, text: outgoing(), style, replyTo, about, thread: tag });
@@ -142,7 +142,7 @@ export function createComposer({ ctx, conv, tag, on }) {
       return;
     }
     const draft = { text: field.value, style, replyTo, about };
-    tips.hide(); restore(null); // sofort leeren, damit ein zweites Enter nichts doppelt sendet
+    tips.hide(); restore(null); // clear at once so a second Enter does not send anything twice
     if (drawerKind) toggleDrawer(drawerKind);
     try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, about: draft.about, thread: tag, silent }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
@@ -155,7 +155,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });
 
-  // --- Anhänge ---
+  // --- Attachments ---
   const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() },
     m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
     m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
@@ -166,7 +166,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, silent, ...(!i && first) })));
     on.sent();
   }
-  /** photo: eben mit der Kamera aufgenommen und noch nicht in der Galerie des Nutzers */
+  /** photo: just taken with the camera and not yet in the user's gallery */
   function addFiles(list, { photo } = {}) {
     stopEditing();
     const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
@@ -177,10 +177,10 @@ export function createComposer({ ctx, conv, tag, on }) {
       const kept = photo && settlePhoto(ctx, photo, true).catch(e => { toast(t(e.message)); return null; }), album = chosen.length > 1 ? newAlbum() : undefined;
       const prepare = async f => { const data = await encode(f), saved = quality === 'original' && await kept; return saved ? { ...data, saved } : data; };
       const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, prepare: () => prepare(f) })), text = outgoing();
-      // Getippter Text folgt den Bildern als eigene Nachricht.
+      // Typed text follows the pictures as its own message.
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const kept = { replyTo, about }; restore(kept); }
       submit(jobs, silent); others();
-    }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Kamera', e.message)); others(); });
+    }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Camera', e.message)); others(); });
     else others();
   }
   function sendFiles(list) {
@@ -190,7 +190,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   document.addEventListener('keyboardimage', fromKeyboard);
   field.addEventListener('paste', e => { const list = [...e.clipboardData.files]; if (list.length) { e.preventDefault(); addFiles(list); } });
 
-  // --- Sprachnotiz ---
+  // --- Voice note ---
   async function record() {
     if (recorder) return;
     stopAudio();
@@ -216,21 +216,21 @@ export function createComposer({ ctx, conv, tag, on }) {
     recording.classList.remove('paused'); recording.hidden = false; row.hidden = true;
     try {
       const rec = await platform.startRecording({ onLevel: v => { meter.append(h('i', { vars: { '--v': Math.round(v * 100) } })); if (meter.childElementCount > 80) meter.firstChild.remove(); } });
-      if (dead || recorder !== me) return rec.cancel(); // inzwischen verworfen oder Chat verlassen
+      if (dead || recorder !== me) return rec.cancel(); // discarded or chat left in the meantime
       me.rec = rec; done.disabled = hold.disabled = false; done.focus();
       me.timer = setInterval(() => { time.textContent = fmtDuration(rec.seconds); }, 200);
     } catch (e) { if (recorder === me) { finish(); toast(t(e.message), 5000); } }
   }
 
   restore(drafts.get(key));
-  if (!tag && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // erst muss der Chat dastehen
+  if (!tag && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
   const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest,
-    /** Die nächste Nachricht dreht sich um diesen Eintrag. */
+    /** The next message is about this entry. */
     talk(item) { stopEditing(); about = { title: item.title, topic: item.topic }; replyTo = null; setContext(); field.focus(); },
     refresh: setContext, focus: () => { if (!touch.matches) field.focus(); },
-    /** Nachricht wurde gelöscht: nicht länger darauf antworten oder sie bearbeiten. */
+    /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
       dead = true; tips.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;

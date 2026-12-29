@@ -1,4 +1,4 @@
-// Neue Gruppe: Kontakte auswählen, benennen, loslegen.
+// New group: choose contacts, name it, get going.
 import { normalize } from '../core/text.js';
 import { avatar, h, icon } from './dom.js';
 import { t, tn } from './lang.js';

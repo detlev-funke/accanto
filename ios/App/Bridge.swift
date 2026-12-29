@@ -1,20 +1,20 @@
 import UIKit
 import WebKit
 
-/// window.accantoNative.call(id, method, args) hinein, window.accantoEvent(json) hinaus. Gegenstück: src/platform/native.js
+/// window.accantoNative.call(id, method, args) in, window.accantoEvent(json) out. Counterpart: src/platform/native.js
 @MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events, Dictation.Events {
   static let name = "accanto"
-  /// Läuft vor der Seite; `qr` sagt ihr, dass die Hülle Codes scannen kann (Safari hat keinen BarcodeDetector).
+  /// Runs before the page; `qr` tells it that the native shell can scan codes (Safari has no BarcodeDetector).
   static let script = "window.accantoNative = { call: (id, method, args) => webkit.messageHandlers.\(name).postMessage([id, method, args]), qr: true };"
   private static let maxWaiting = 200, maxFlight = 4 * 1024 * 1024, stalledAfter: Int64 = 15_000
 
-  /// Antwort auf einen Aufruf; gehört zu genau einer geladenen Seite.
+  /// Reply to a call; belongs to exactly one loaded page.
   @MainActor struct Reply {
     fileprivate let bridge: Bridge, id: String, page: Int
     func ok(_ value: [String: Any]? = nil) { send(["t": "result", "id": id, "ok": true, "value": value ?? NSNull()]) }
     func fail(_ code: String, _ message: String) { send(["t": "result", "id": id, "ok": false, "error": message, "code": code]) }
     func fail(_ e: Error) { let f = e as? Fail ?? Fail("failed", "That didn’t work"); fail(f.code, f.message) }
-    /// Verpackt das Ergebnis als {key: …}.
+    /// Wraps the result as {key: …}.
     func answer<T>(_ key: String, _ r: Result<T, Fail>) { switch r { case .success(let v): ok([key: v]); case .failure(let e): fail(e) } }
     func done(_ r: Result<Void, Fail>) { switch r { case .success: ok(); case .failure(let e): fail(e) } }
     private func send(_ o: [String: Any]) { if page == bridge.page { bridge.run(o) } }
@@ -22,13 +22,13 @@ import WebKit
 
   private unowned let shell: Shell
   private var waiting: [[String: Any]] = []
-  private var page = 0 // zählt geladene Seiten: Antworten an eine frühere verfallen
+  private var page = 0 // counts loaded pages: replies to an earlier one are dropped
   private var ready = false
-  private var flight: [(size: Int, at: Int64)] = [] // übergeben, aber von der Seite noch nicht angenommen
+  private var flight: [(size: Int, at: Int64)] = [] // handed over, but not yet accepted by the page
 
   init(_ shell: Shell) { self.shell = shell }
 
-  // MARK: Ereignisse
+  // MARK: Events
 
   private func run(_ o: [String: Any]) {
     guard let web = shell.web, let json = try? JSONSerialization.data(withJSONObject: o), let text = String(data: json, encoding: .utf8) else { return }
@@ -38,7 +38,7 @@ import WebKit
       if let self, mine == self.page, !self.flight.isEmpty { self.flight.removeFirst() }
     }
   }
-  /// - Parameter keep: bis zum ready der Seite aufheben?
+  /// - Parameter keep: hold until the page is ready?
   private func emit(_ o: [String: Any], keep: Bool = false) {
     if ready { return run(o) }
     if !keep { return }
@@ -48,7 +48,7 @@ import WebKit
   func open(_ path: String) { emit(["t": "open", "path": path], keep: true) }
   func visible(_ on: Bool) { emit(["t": "visible", "on": on], keep: true) }
   func radio(_ state: String) { emit(["t": "radio", "state": state], keep: true) }
-  // Verbindungen gehören der Seite, die sie geöffnet hat: Eine neue kann mit ihnen nichts anfangen
+  // Connections belong to the page that opened them: a new one has no use for them
   func seen(_ id: String, _ rssi: Int?) { emit(["t": "seen", "id": id, "rssi": rssi ?? NSNull()]) }
   func link(_ link: Int, _ id: String?, _ out: Bool) { emit(["t": "link", "link": link, "id": id ?? NSNull(), "out": out]) }
   func data(_ link: Int, _ data: Bytes) {
@@ -62,11 +62,11 @@ import WebKit
 
   var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
 
-  /// Die Seite wird (neu) geladen.
+  /// The page is being (re)loaded.
   func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); if ready { ready = false; shell.radio.stop() } }
 
   private func ready(_ r: Reply) {
-    if ready { ready = false; shell.radio.stop() } // doppelt gerufen: von vorn
+    if ready { ready = false; shell.radio.stop() } // called twice: start over
     shell.radio.settled { state in
       if r.page != self.page { return }
       r.ok(["version": Shell.version, "sdk": ProcessInfo.processInfo.operatingSystemVersion.majorVersion, "radio": state])
@@ -78,7 +78,7 @@ import WebKit
     }
   }
 
-  // MARK: Aufrufe
+  // MARK: Calls
 
   func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
     guard message.frameInfo.isMainFrame, WebFiles.ours(message.frameInfo.securityOrigin), let call = message.body as? [String], call.count == 3 else { return }
@@ -101,13 +101,13 @@ import WebKit
     }
   }
 
-  /// Die Keychain kann warten lassen, deshalb nicht auf dem Haupt-Thread, aber der Reihe nach.
+  /// The keychain can block, so not on the main thread, but in order.
   private static let line = DispatchQueue(label: "accanto.schluessel")
   private func keys(_ r: Reply, _ work: @escaping @Sendable () throws -> [String: String]) {
     Self.line.async { let result = Result { try work() }; Task { @MainActor in switch result { case .success(let v): r.ok(v); case .failure(let e): r.fail(e) } } }
   }
 
-  private var parts: [String: Data] = [:] // Dateien, die gerade ankommen
+  private var parts: [String: Data] = [:] // files currently arriving
   private func run(_ method: String, _ a: Args, _ r: Reply) throws {
     let radio: Radio = shell.radio
     switch method {
@@ -129,7 +129,7 @@ import WebKit
     case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
     case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
-    case "gallery.part": // Bilder kommen in Stücken, sonst stünde die Seite so lange still
+    case "gallery.part": // Pictures come in pieces, otherwise the page would freeze for that long
       let job: String = try a.need("job"), all = (parts[job] ?? Data()) + (try a.data())
       if all.count > Gallery.maxRead { parts[job] = nil; throw Fail("size", "The file is too large.") }
       parts[job] = all; r.ok()
@@ -157,7 +157,7 @@ import WebKit
       guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "unknown look") }
       Look.current = look; r.ok()
     case "symbol":
-      // Eine Rückfrage zeigt iOS bei jedem Wechsel, deshalb nur, wenn sich etwas ändert
+      // iOS shows a prompt on every switch, so only when something changes
       let id: String = try a.need("id"), name = id == "pflaume" ? nil : "AppIcon-\(id)", app = UIApplication.shared
       if app.alternateIconName == name || !app.supportsAlternateIcons { return r.ok() }
       Task { do { try await app.setAlternateIconName(name); r.ok() } catch { r.fail(error) } }

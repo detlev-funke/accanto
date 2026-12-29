@@ -1,10 +1,10 @@
-// Partien aus Nachrichten: Jeder Zug nennt seinen Vorgänger. So ergibt sich auf allen Geräten dieselbe Partie, egal in welcher Reihenfolge Züge eintreffen.
+// Games made of messages: every move names its predecessor. This gives the same game on all devices, whatever order the moves arrive in.
 export const RESIGN = 'aufgeben';
-const LIMIT = 2000, TRIES = 8; // TRIES: mehr Züge auf dieselbe Stellung sind Müll und sollen nichts kosten
+const LIMIT = 2000, TRIES = 8; // TRIES: more moves on the same position are rubbish and should cost nothing
 
 /**
- * players: [beginnt, hat eingeladen]; moves: [{ id, from, prev, move, ts }].
- * Aufgeben gilt immer und lässt sich nicht zurücknehmen. Hat jemand zweimal auf dieselbe Stellung gezogen (zwei Geräte, Schummeln), gilt der Zug, auf den die Gegenseite geantwortet hat, sonst der frühere.
+ * players: [starts, sent the invite]; moves: [{ id, from, prev, move, ts }].
+ * Resigning always counts and cannot be taken back. If someone moved twice on the same position (two devices, cheating), the move the other side replied to counts, otherwise the earlier one.
  */
 export function replay(engine, id, players, moves) {
   const next = new Map();
@@ -25,7 +25,7 @@ export function replay(engine, id, players, moves) {
   return { state, last, moves: played };
 }
 
-/** Für Echtzeitspiele (engine.live): Die Züge sind Meldungen beider Seiten. Jede zählt für sich, auch wenn sie sich unterwegs kreuzen. */
+/** For real-time games (engine.live): the moves are reports from both sides. Each counts on its own, even if they cross on the way. */
 export function gather(engine, id, players, moves) {
   const played = []; let state = engine.start();
   for (const m of moves.filter(m => players.includes(m.from)).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1))) {

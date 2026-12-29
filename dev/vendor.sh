@@ -1,5 +1,5 @@
 #!/bin/sh
-# Holt die Kryptografie neu nach vendor/noble (nur bei Aktualisierungen nötig). Aufruf: sh dev/vendor.sh
+# Fetches the cryptography into vendor/noble again (only needed for updates). Usage: sh dev/vendor.sh
 set -eu
 CURVES=2.5.2 HASHES=2.5.1 CIPHERS=2.5.0
 out="$(cd "$(dirname "$0")/.." && pwd)/vendor/noble"; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT

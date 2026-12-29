@@ -1,4 +1,4 @@
-// Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
+// A contact: rename, write, block, remove. Also for people I only know from a group.
 import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
 import { seenRow, seenText } from './last-seen.js';
@@ -10,7 +10,7 @@ import { t, tn } from './lang.js';
 import { shotsRow } from './shots.js';
 import { guard, live, page, topBar } from './parts.js';
 
-/** Kennengelernt, und wann ihr zuletzt in Bluetooth-Reichweite wart */
+/** When you met, and when you were last within Bluetooth range */
 function metLines(m, id) {
   const { since, at, n } = m.meetings(id), here = m.near?.around(id);
   return [
