@@ -69,10 +69,11 @@ test('Jede Schrift, Tinte, jedes Papier und jede Dekoration ist gezeichnet, jede
   for (const f of new Set([...css.matchAll(/fonts\/gefuehl\/([a-z-]+?)(-ext|-kyrillisch)?\.woff2/g)].map(m => m[1]))) assert.match(licences, new RegExp(`gefuehl/${f}\\.woff2.*lizenzen/`));
 });
 
-test('Zwölf Gefühle mit je vier Schriften; ihre Farben sind lesbar, auch mit jeder anderen Tinte', () => {
+test('Zwölf Gefühle mit je zwei bis vier Schriften, keine doppelt; ihre Farben sind lesbar, auch mit jeder anderen Tinte', () => {
   assert.equal(MOODS.length, 13);
-  for (const { id } of MOODS.slice(1)) assert.equal(stylesOf(id).length, 4);
+  for (const { id } of MOODS.slice(1)) assert.ok(stylesOf(id).length >= 2 && stylesOf(id).length <= 4, id);
   assert.equal(new Set(STYLES.map(s => s.id)).size, STYLES.length);
+  const names = STYLES.flatMap(s => s.name ?? []); assert.equal(new Set(names).size, names.length);
   const parts = h => { const x = h.length === 4 ? [...h.slice(1)].map(c => c + c).join('') : h.slice(1); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16) / 255); };
   const light = rgb => rgb.map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((n, c, i) => n + c * [.2126, .7152, .0722][i], 0);
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => p - q); return (y + .05) / (x + .05); };

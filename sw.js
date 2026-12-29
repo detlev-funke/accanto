@@ -13,18 +13,18 @@ const FILES = [
   'icons/hell/icon.svg', 'icons/hell/manifest.webmanifest', 'icons/nacht/icon.svg', 'icons/nacht/manifest.webmanifest', 'icons/petrol/icon.svg', 'icons/petrol/manifest.webmanifest', 'icons/rose/icon.svg', 'icons/rose/manifest.webmanifest', 'icons/schwarz/icon.svg', 'icons/schwarz/manifest.webmanifest', 'icons/terrakotta/icon.svg', 'icons/terrakotta/manifest.webmanifest', 'icons/wald/icon.svg', 'icons/wald/manifest.webmanifest',
   'fonts/bricolage-700-ext.woff2', 'fonts/bricolage-700.woff2', 'fonts/herzlich-ext.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde-ext.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung-ext.woff2', 'fonts/schwung-kyrillisch.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
-  'fonts/gefuehl/abril-fatface.woff2', 'fonts/gefuehl/abril-fatface-ext.woff2', 'fonts/gefuehl/berkshire-swash.woff2', 'fonts/gefuehl/berkshire-swash-ext.woff2', 'fonts/gefuehl/bungee.woff2', 'fonts/gefuehl/bungee-ext.woff2', 'fonts/gefuehl/butcherman.woff2', 'fonts/gefuehl/butcherman-ext.woff2',
-  'fonts/gefuehl/cabin-sketch.woff2', 'fonts/gefuehl/caveat-brush.woff2', 'fonts/gefuehl/caveat-brush-ext.woff2', 'fonts/gefuehl/cherry-bomb-one.woff2', 'fonts/gefuehl/cherry-bomb-one-ext.woff2', 'fonts/gefuehl/chewy.woff2', 'fonts/gefuehl/cinzel-decorative.woff2',
-  'fonts/gefuehl/covered-by-your-grace.woff2', 'fonts/gefuehl/creepster.woff2', 'fonts/gefuehl/creepster-ext.woff2', 'fonts/gefuehl/delius-swash-caps.woff2', 'fonts/gefuehl/dm-serif-display.woff2', 'fonts/gefuehl/dm-serif-display-ext.woff2', 'fonts/gefuehl/dynapuff.woff2',
+  'fonts/gefuehl/abril-fatface.woff2', 'fonts/gefuehl/abril-fatface-ext.woff2', 'fonts/gefuehl/berkshire-swash.woff2', 'fonts/gefuehl/berkshire-swash-ext.woff2', 'fonts/gefuehl/bungee.woff2', 'fonts/gefuehl/bungee-ext.woff2',
+  'fonts/gefuehl/caveat-brush.woff2', 'fonts/gefuehl/caveat-brush-ext.woff2', 'fonts/gefuehl/cherry-bomb-one.woff2', 'fonts/gefuehl/cherry-bomb-one-ext.woff2', 'fonts/gefuehl/chewy.woff2', 'fonts/gefuehl/cinzel-decorative.woff2',
+  'fonts/gefuehl/creepster.woff2', 'fonts/gefuehl/creepster-ext.woff2', 'fonts/gefuehl/delius-swash-caps.woff2', 'fonts/gefuehl/dm-serif-display.woff2', 'fonts/gefuehl/dm-serif-display-ext.woff2', 'fonts/gefuehl/dynapuff.woff2',
   'fonts/gefuehl/dynapuff-ext.woff2', 'fonts/gefuehl/eater.woff2', 'fonts/gefuehl/eater-ext.woff2', 'fonts/gefuehl/emilys-candy.woff2', 'fonts/gefuehl/emilys-candy-ext.woff2', 'fonts/gefuehl/fleur-de-leah.woff2', 'fonts/gefuehl/fleur-de-leah-ext.woff2', 'fonts/gefuehl/gochi-hand.woff2',
-  'fonts/gefuehl/knewave.woff2', 'fonts/gefuehl/knewave-ext.woff2', 'fonts/gefuehl/la-belle-aurore.woff2', 'fonts/gefuehl/licorice.woff2', 'fonts/gefuehl/licorice-ext.woff2', 'fonts/gefuehl/life-savers.woff2', 'fonts/gefuehl/life-savers-ext.woff2', 'fonts/gefuehl/limelight.woff2',
-  'fonts/gefuehl/limelight-ext.woff2', 'fonts/gefuehl/londrina-sketch.woff2', 'fonts/gefuehl/love-light.woff2', 'fonts/gefuehl/love-light-ext.woff2', 'fonts/gefuehl/luckiest-guy.woff2', 'fonts/gefuehl/macondo-swash-caps.woff2', 'fonts/gefuehl/macondo-swash-caps-ext.woff2',
-  'fonts/gefuehl/meow-script.woff2', 'fonts/gefuehl/meow-script-ext.woff2', 'fonts/gefuehl/monoton.woff2', 'fonts/gefuehl/mountains-of-christmas.woff2', 'fonts/gefuehl/mystery-quest.woff2', 'fonts/gefuehl/mystery-quest-ext.woff2', 'fonts/gefuehl/nosifer.woff2', 'fonts/gefuehl/nosifer-ext.woff2',
-  'fonts/gefuehl/parisienne.woff2', 'fonts/gefuehl/parisienne-ext.woff2', 'fonts/gefuehl/patrick-hand.woff2', 'fonts/gefuehl/patrick-hand-ext.woff2', 'fonts/gefuehl/permanent-marker.woff2', 'fonts/gefuehl/playfair-display.woff2', 'fonts/gefuehl/playfair-display-ext.woff2',
-  'fonts/gefuehl/playfair-display-kyrillisch.woff2', 'fonts/gefuehl/princess-sofia.woff2', 'fonts/gefuehl/princess-sofia-ext.woff2', 'fonts/gefuehl/protest-revolution.woff2', 'fonts/gefuehl/protest-revolution-ext.woff2', 'fonts/gefuehl/rubik-bubbles.woff2', 'fonts/gefuehl/rubik-bubbles-ext.woff2',
-  'fonts/gefuehl/rubik-bubbles-kyrillisch.woff2', 'fonts/gefuehl/rubik-dirt.woff2', 'fonts/gefuehl/rubik-dirt-ext.woff2', 'fonts/gefuehl/rubik-dirt-kyrillisch.woff2', 'fonts/gefuehl/rubik-scribble.woff2', 'fonts/gefuehl/rubik-scribble-ext.woff2', 'fonts/gefuehl/rubik-scribble-kyrillisch.woff2',
+  'fonts/gefuehl/knewave.woff2', 'fonts/gefuehl/knewave-ext.woff2', 'fonts/gefuehl/la-belle-aurore.woff2', 'fonts/gefuehl/life-savers.woff2', 'fonts/gefuehl/life-savers-ext.woff2', 'fonts/gefuehl/limelight.woff2',
+  'fonts/gefuehl/limelight-ext.woff2', 'fonts/gefuehl/londrina-sketch.woff2', 'fonts/gefuehl/luckiest-guy.woff2', 'fonts/gefuehl/macondo-swash-caps.woff2', 'fonts/gefuehl/macondo-swash-caps-ext.woff2',
+  'fonts/gefuehl/monoton.woff2', 'fonts/gefuehl/mountains-of-christmas.woff2', 'fonts/gefuehl/nosifer.woff2', 'fonts/gefuehl/nosifer-ext.woff2',
+  'fonts/gefuehl/parisienne.woff2', 'fonts/gefuehl/parisienne-ext.woff2', 'fonts/gefuehl/permanent-marker.woff2',
+  'fonts/gefuehl/princess-sofia.woff2', 'fonts/gefuehl/princess-sofia-ext.woff2', 'fonts/gefuehl/protest-revolution.woff2', 'fonts/gefuehl/protest-revolution-ext.woff2',
+ 
   'fonts/gefuehl/rubik-wet-paint.woff2', 'fonts/gefuehl/rubik-wet-paint-ext.woff2', 'fonts/gefuehl/rubik-wet-paint-kyrillisch.woff2', 'fonts/gefuehl/sacramento.woff2', 'fonts/gefuehl/sacramento-ext.woff2', 'fonts/gefuehl/shrikhand.woff2', 'fonts/gefuehl/shrikhand-ext.woff2',
-  'fonts/gefuehl/special-elite.woff2', 'fonts/gefuehl/waiting-for-the-sunrise.woff2', 'fonts/gefuehl/zeyada.woff2',
+  'fonts/gefuehl/special-elite.woff2', 'fonts/gefuehl/waiting-for-the-sunrise.woff2',
   'src/core/album.js', 'src/core/backup.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/call.js', 'src/core/channel.js', 'src/core/find.js', 'src/core/fire.js', 'src/core/geo.js', 'src/core/interests.js', 'src/core/health.js', 'src/core/jots.js', 'src/core/match.js', 'src/core/messenger.js', 'src/core/meter.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/picture.js', 'src/core/planned.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/project.js', 'src/core/rows.js',
   'src/core/sealed.js', 'src/core/span.js', 'src/core/styles.js', 'src/core/sync.js', 'src/core/tiles.js', 'src/core/text.js', 'src/core/trace.js',
   'src/data/emoji-de.json', 'src/data/emoji-en.json', 'src/data/emoji-es.json', 'src/data/emoji-fr.json', 'src/data/emoji-it.json', 'src/data/emoji-nl.json', 'src/data/emoji-pl.json', 'src/data/emoji-pt.json', 'src/data/emoji-uk.json',
@@ -46,7 +46,7 @@ const FILES = [
 
 const base = new URL('./', self.location).href;
 const known = new Set(FILES.map(f => new URL(f, base).href));
-/** Drei Megabyte Schriften, die sich nie ändern: Eine neue Fassung übernimmt sie, statt neu zu fragen. Andere Schrift = anderer Dateiname. */
+/** Zwei Megabyte Schriften, die sich nie ändern: Eine neue Fassung übernimmt sie, statt neu zu fragen. Andere Schrift = anderer Dateiname. */
 const LASTING = `${base}fonts/gefuehl/`;
 const PREFIX = 'accanto-', READY = 'https://accanto.invalid/vollstaendig';
 const pinned = new Map(); // Fenster → Fassung

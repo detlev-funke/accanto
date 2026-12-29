@@ -13,17 +13,17 @@ const CLASSICS = [
 ];
 /** Gefühle mit ihren Schriften, die erste ist der Vorschlag. Kürzel → [Name der Schrift, was mit den Buchstaben geschieht (letters.js)]. Kürzel stehen in Nachrichten und bleiben. */
 const FEELINGS = [
-  { id: 'wut', label: 'Wütend', fonts: { wut2: ['Rubik Dirt', 'laut'], wut1: ['Protest Revolution'], wut3: ['Permanent Marker', 'zittern'], wut4: ['Bungee', 'laut'] } },
-  { id: 'nerv', label: 'Genervt', fonts: { nerv4: ['Caveat Brush', 'zittern'], nerv2: ['Covered By Your Grace'], nerv3: ['Londrina Sketch'], nerv1: ['Rubik Scribble'] } },
-  { id: 'trau', label: 'Traurig', fonts: { trau2: ['Waiting for the Sunrise', 'sinken'], trau1: ['Zeyada'], trau3: ['La Belle Aurore'], trau4: ['Rubik Wet Paint'] } },
-  { id: 'grus', label: 'Gruselig', fonts: { grus1: ['Creepster'], grus2: ['Eater'], grus3: ['Butcherman'], grus4: ['Nosifer'] } },
-  { id: 'iron', label: 'Ironisch', fonts: { iron1: ['DM Serif Display', 'kippen'], iron2: ['Patrick Hand', 'kippen'], iron3: ['Special Elite'], iron4: ['Playfair Display', 'kippen'] } },
-  { id: 'sark', label: 'Sarkastisch', fonts: { sark1: ['Abril Fatface', 'schnipsel'], sark2: ['Gochi Hand', 'spott'], sark3: ['Luckiest Guy', 'spott'], sark4: ['Cabin Sketch', 'spott'] } },
-  { id: 'albe', label: 'Albern', fonts: { albe1: ['Cherry Bomb One', 'welle'], albe2: ['Rubik Bubbles'], albe3: ['DynaPuff', 'welle'], albe4: ['Chewy', 'zittern'] } },
-  { id: 'jube', label: 'Jubelnd', fonts: { jube4: ['Knewave', 'laut'], jube1: ['Luckiest Guy', 'welle'], jube2: ['Shrikhand'], jube3: ['Monoton'] } },
-  { id: 'traeum', label: 'Verträumt', fonts: { traeum1: ['Macondo Swash Caps'], traeum2: ['Delius Swash Caps', 'welle'], traeum3: ['Life Savers'], traeum4: ['Mystery Quest'] } },
-  { id: 'zart', label: 'Zärtlich', fonts: { zart1: ['Parisienne'], zart2: ['Meow Script'], zart3: ['Licorice'], zart4: ['Sacramento'] } },
-  { id: 'blum', label: 'Blumig', fonts: { blum1: ['Fleur De Leah'], blum2: ['Emilys Candy'], blum3: ['Princess Sofia'], blum4: ['Love Light'] } },
+  { id: 'wut', label: 'Wütend', fonts: { wut4: ['Bungee', 'laut'], wut1: ['Protest Revolution'], wut3: ['Permanent Marker', 'zittern'] } },
+  { id: 'nerv', label: 'Genervt', fonts: { nerv4: ['Caveat Brush', 'zittern'], nerv3: ['Londrina Sketch'] } },
+  { id: 'trau', label: 'Traurig', fonts: { trau2: ['Waiting for the Sunrise', 'sinken'], trau3: ['La Belle Aurore'], trau4: ['Rubik Wet Paint'] } },
+  { id: 'grus', label: 'Gruselig', fonts: { grus1: ['Creepster'], grus2: ['Eater'], grus4: ['Nosifer'] } },
+  { id: 'iron', label: 'Ironisch', fonts: { iron1: ['DM Serif Display', 'kippen'], iron3: ['Special Elite'] } },
+  { id: 'sark', label: 'Sarkastisch', fonts: { sark1: ['Abril Fatface', 'schnipsel'], sark2: ['Gochi Hand', 'spott'], sark3: ['Luckiest Guy', 'spott'] } },
+  { id: 'albe', label: 'Albern', fonts: { albe1: ['Cherry Bomb One', 'welle'], albe3: ['DynaPuff', 'welle'], albe4: ['Chewy', 'zittern'] } },
+  { id: 'jube', label: 'Jubelnd', fonts: { jube4: ['Knewave', 'laut'], jube2: ['Shrikhand'], jube3: ['Monoton'] } },
+  { id: 'traeum', label: 'Verträumt', fonts: { traeum1: ['Macondo Swash Caps'], traeum2: ['Delius Swash Caps', 'welle'], traeum3: ['Life Savers'] } },
+  { id: 'zart', label: 'Zärtlich', fonts: { zart1: ['Parisienne'], zart4: ['Sacramento'] } },
+  { id: 'blum', label: 'Blumig', fonts: { blum1: ['Fleur De Leah'], blum2: ['Emilys Candy'], blum3: ['Princess Sofia'] } },
   { id: 'fest', label: 'Feierlich', fonts: { fest2: ['Limelight'], fest1: ['Mountains of Christmas'], fest3: ['Berkshire Swash'], fest4: ['Cinzel Decorative'] } },
 ];
 /** Schriftstile; ink und paper sind die Vorgaben des Stils. name statt label: Eigennamen werden nicht übersetzt. */
