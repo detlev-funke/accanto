@@ -17,6 +17,8 @@ Die OFL-Dateien mit npm-Quelle sind unverändert die lateinischen Teilschriften 
 `…-ext.woff2` und `…-kyrillisch.woff2` sind weitere Teilschriften derselben Schriften für Polnisch, Türkisch, Ukrainisch und andere, ebenso unverändert
 (Bricolage Grotesque, Great Vibes und Merienda aus Version 6.0.0, Uncial Antiqua aus 5.3.1). Share Tech Mono hat keine; dort springt die Schrift des Geräts ein.
 
+In den Postern unter `poster/` stecken Auszüge aus Bricolage Grotesque, Pacifico, Parisienne und DynaPuff, nur mit den Zeichen des jeweiligen Posters. Auch dafür gilt die OFL 1.1.
+
 ## Sütterlin
 
 `suetterlin.woff2` ist eine **geänderte Fassung** der METAFONT-Schrift `wesu` (Sütterlin-Ausgangsschrift von 1911) aus dem Paket
