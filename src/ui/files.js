@@ -90,6 +90,14 @@ export async function copyPhoto(ctx, msg) {
   try { await ctx.platform.copyImage(fileUrl(ctx, msg).then(url => blobs.get(url))); toast(t('Copied')); } catch (e) { console.warn('Copy', e.message); toast(t('Couldn’t copy that')); }
 }
 
+/** Can this file be opened here with a tap? */
+export const canOpen = (ctx, msg) => msg.type === 'file' && !msg.deleted && ctx.platform.opens(msg.file.name, msg.file.mime);
+/** Only call it directly on the tap, see platform/open.js */
+export async function openFile(ctx, msg) {
+  try { if (!await ctx.platform.openFile(fileName(msg), msg.file.mime, async () => new Uint8Array(await fileBytes(ctx, msg)), t('Loading…'))) toast(t('Your browser blocked the new tab.')); }
+  catch (e) { console.warn('Open', e.message); toast(t(e.message), 5000); }
+}
+
 /** Save a file on request (share menu or download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {

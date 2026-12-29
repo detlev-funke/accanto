@@ -76,6 +76,14 @@ public final class Handed extends ContentProvider {
     return Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[]{new ComponentName(c, MainActivity.class)});
   }
 
+  /** For the app that shows this kind of file. Never for apps: Accanto may ask Android to install its own updates, and a file from a chat must not get there. */
+  static synchronized Intent view(Context c, Item x) throws Bridge.Fail {
+    String end = x.name.substring(x.name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT), known = x.name.contains(".") ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(end) : null;
+    String mime = known != null ? known : x.mime.matches("[\\w.+-]+/[\\w.+-]+") ? x.mime : "application/octet-stream";
+    if (end.matches("apk[a-z]?|xapk|aab") || mime.contains("android.package")) throw new Bridge.Fail("args", "no apps");
+    return new Intent(Intent.ACTION_VIEW).setDataAndType(put(c, SHARE, UUID.randomUUID().toString(), x.name, x.data), mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  }
+
   private File only(Uri u) throws FileNotFoundException {
     Context c = getContext(); List<String> p = u.getPathSegments();
     if (c == null || p.size() != 3 || !p.get(0).equals(COPY) && !p.get(0).equals(SHARE) || !p.get(1).matches("[0-9a-f-]{36}") || p.get(2).contains("/") || p.get(2).startsWith(".")) throw new FileNotFoundException();

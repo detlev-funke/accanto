@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Podgląd zdjęcia',
   'Save {name}': 'Zapisz {name}',
   'Save file': 'Zapisz plik',
+  'No app on your phone can open this file. You can still save it.': 'Żadna aplikacja na twoim telefonie nie może otworzyć tego pliku. Możesz go jednak zapisać.',
+  'Your browser blocked the new tab.': 'Twoja przeglądarka zablokowała nową kartę.',
   'Save recording': 'Zapisz nagranie',
   'As text': 'Jako tekst',
   'Collapse': 'Zwiń',

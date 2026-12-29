@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Fotoweergave',
   'Save {name}': '{name} opslaan',
   'Save file': 'Bestand opslaan',
+  'No app on your phone can open this file. You can still save it.': 'Geen enkele app op je telefoon kan dit bestand openen. Je kunt het wel opslaan.',
+  'Your browser blocked the new tab.': 'Je browser heeft het nieuwe tabblad geblokkeerd.',
   'Save recording': 'Opname opslaan',
   'As text': 'Als tekst',
   'Collapse': 'Inklappen',

@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Bilžu skatītājs',
   'Save {name}': 'Saglabāt {name}',
   'Save file': 'Saglabāt failu',
+  'No app on your phone can open this file. You can still save it.': 'Neviena lietotne tavā tālrunī nevar atvērt šo failu. Saglabāt to tomēr vari.',
+  'Your browser blocked the new tab.': 'Tava pārlūkprogramma bloķēja jauno cilni.',
   'Save recording': 'Saglabāt ierakstu',
   'As text': 'Kā teksts',
   'Collapse': 'Sakļaut',

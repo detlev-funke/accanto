@@ -222,6 +222,9 @@ final class Shell {
   void share(Intent chooser) throws Bridge.Fail {
     if (!start(chooser)) throw new Bridge.Fail("failed", "Couldn’t share that");
   }
+  void view(Intent file) throws Bridge.Fail {
+    if (!start(file)) throw new Bridge.Fail("none", "No app on your phone can open this file. You can still save it.");
+  }
   void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }
   /** “Turn off” in the ongoing notification: if the page is asleep, the shell stops listening too. It starts again the next time the app is opened. */

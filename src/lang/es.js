@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Visor de fotos',
   'Save {name}': 'Guardar {name}',
   'Save file': 'Guardar archivo',
+  'No app on your phone can open this file. You can still save it.': 'Ninguna app de tu móvil puede abrir este archivo. Aun así, puedes guardarlo.',
+  'Your browser blocked the new tab.': 'Tu navegador ha bloqueado la pestaña nueva.',
   'Save recording': 'Guardar grabación',
   'As text': 'Como texto',
   'Collapse': 'Contraer',

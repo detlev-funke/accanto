@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Visor de fotos',
   'Save {name}': 'Desa {name}',
   'Save file': 'Desa el fitxer',
+  'No app on your phone can open this file. You can still save it.': 'Cap aplicació del teu telèfon pot obrir aquest fitxer. Encara el pots desar.',
+  'Your browser blocked the new tab.': 'El navegador ha bloquejat la pestanya nova.',
   'Save recording': 'Desa la gravació',
   'As text': 'Com a text',
   'Collapse': 'Replega',

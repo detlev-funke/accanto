@@ -1,3 +1,4 @@
+import QuickLook
 import UIKit
 import WebKit
 
@@ -14,6 +15,7 @@ import WebKit
   private(set) var isVisible = false
   weak var window: UIViewController?
   private weak var scanner: Scanner?
+  private var preview: Preview?
 
   private override init() {
     super.init()
@@ -80,6 +82,17 @@ import WebKit
     sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: folder) }
     window?.present(sheet, animated: true)
   }
+  /// In the system's preview, which knows PDF, Office files, pictures and more
+  func show(_ name: String, _ data: Data) throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let clean = String(name.map { "/\\:".contains($0) ? "_" : $0 }.drop { $0 == "." }.suffix(80)), target = folder.appendingPathComponent(clean.isEmpty ? "Accanto" : clean)
+    do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true); try data.write(to: target) }
+    catch { try? FileManager.default.removeItem(at: folder); throw Fail("storage", "Couldn’t save that. Is there enough space left on your device?") }
+    guard QLPreviewController.canPreview(target as NSURL), let window else { try? FileManager.default.removeItem(at: folder); throw Fail("none", "No app on your phone can open this file. You can still save it.") }
+    let look = QLPreviewController(), source = Preview(target)
+    preview = source; look.dataSource = source; look.delegate = source
+    window.present(look, animated: true)
+  }
   func share(_ text: String) { window?.present(UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true) }
 
   func scan(_ then: @escaping Answer<String?>) {
@@ -89,6 +102,15 @@ import WebKit
     window.present(s, animated: true)
   }
   func endScan() { scanner?.end(.success(nil)) }
+}
+
+/// The one file being looked at; its copy goes when the preview closes.
+@MainActor final class Preview: NSObject, @preconcurrency QLPreviewControllerDataSource, @preconcurrency QLPreviewControllerDelegate {
+  private let file: URL
+  init(_ file: URL) { self.file = file }
+  func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+  func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem { file as NSURL }
+  func previewControllerDidDismiss(_ controller: QLPreviewController) { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
 }
 
 /// What the WebView may load: our files; relays and file servers go to the network as in the browser, Safari opens links to the outside.

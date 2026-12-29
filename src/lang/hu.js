@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Képnézegető',
   'Save {name}': 'Mentés: {name}',
   'Save file': 'Fájl mentése',
+  'No app on your phone can open this file. You can still save it.': 'A telefonodon egyetlen alkalmazás sem tudja megnyitni ezt a fájlt. Menteni azért lehet.',
+  'Your browser blocked the new tab.': 'A böngésződ letiltotta az új lapot.',
   'Save recording': 'Felvétel mentése',
   'As text': 'Szövegként',
   'Collapse': 'Összecsukás',

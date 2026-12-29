@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Pamja e fotos',
   'Save {name}': 'Ruaj {name}',
   'Save file': 'Ruaj skedarin',
+  'No app on your phone can open this file. You can still save it.': 'Asnjë aplikacion në telefonin tënd nuk mund ta hapë këtë skedar. Megjithatë mund ta ruash.',
+  'Your browser blocked the new tab.': 'Shfletuesi yt e bllokoi skedën e re.',
   'Save recording': 'Ruaj regjistrimin',
   'As text': 'Si tekst',
   'Collapse': 'Palos',

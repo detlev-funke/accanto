@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Nuotraukų peržiūra',
   'Save {name}': 'Išsaugoti {name}',
   'Save file': 'Išsaugoti failą',
+  'No app on your phone can open this file. You can still save it.': 'Jokia programa tavo telefone negali atidaryti šio failo. Vis tiek gali jį išsaugoti.',
+  'Your browser blocked the new tab.': 'Tavo naršyklė užblokavo naują kortelę.',
   'Save recording': 'Išsaugoti įrašą',
   'As text': 'Kaip tekstas',
   'Collapse': 'Suskleisti',

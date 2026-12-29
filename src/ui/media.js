@@ -1,7 +1,7 @@
 // Overviews: images, links, files, audio – across all chats or for one.
 import { tokenize } from '../core/text.js';
 import { fmtDuration, fmtSize, fmtWhen, h, icon, iconBtn, toast } from './dom.js';
-import { TILE, fileName, fileUrl, imageUrl, readyUrl, saveFile } from './files.js';
+import { TILE, canOpen, fileName, fileUrl, imageUrl, openFile, readyUrl, saveFile } from './files.js';
 import { capital, date, t, tk } from './lang.js';
 import { chunked, guard, live, topBar } from './parts.js';
 import { allowLoad, mayLoad, openViewer } from './viewer.js';
@@ -112,7 +112,7 @@ const kindOf = file => t(KIND[file.mime] ?? file.name?.match(/\.([a-z0-9]{1,5})$
 function files(ctx, body, items, all) {
   const list = h('ul', { class: 'entries' }); body.append(list);
   return chunked(list, items, part => part.map(msg => h('li', { class: 'entry' }, h('span', { class: 'kind' }, kindOf(msg.file)),
-    h('div', { class: 'grow' }, h('strong', { class: 'block name' }, msg.file.name || t('Unnamed file')), h('span', { class: 'block muted small' }, [msg.file.size && `${fmtSize(msg.file.size)} · `, where(ctx, msg, all)].filter(Boolean).join(''))),
+    ((...x) => canOpen(ctx, msg) ? h('button', { type: 'button', class: 'grow name-open', title: t('Open'), onclick: guard(() => openFile(ctx, msg)) }, x) : h('div', { class: 'grow' }, x))(h('strong', { class: 'block name' }, msg.file.name || t('Unnamed file')), h('span', { class: 'block muted small' }, [msg.file.size && `${fmtSize(msg.file.size)} · `, where(ctx, msg, all)].filter(Boolean).join(''))),
     h('button', { class: 'icon-btn', 'aria-label': t('Save {name}', { name: fileName(msg) }), title: t('Save'), onclick: guard(() => saveFile(ctx, msg)) }, icon('download')), toChat(ctx, msg))));
 }
 

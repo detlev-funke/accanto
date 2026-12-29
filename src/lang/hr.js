@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Prikaz slike',
   'Save {name}': 'Spremi {name}',
   'Save file': 'Spremi datoteku',
+  'No app on your phone can open this file. You can still save it.': 'Nijedna aplikacija na tvom mobitelu ne može otvoriti ovu datoteku. Ipak je možeš spremiti.',
+  'Your browser blocked the new tab.': 'Tvoj je preglednik blokirao novu karticu.',
   'Save recording': 'Spremi snimku',
   'As text': 'Kao tekst',
   'Collapse': 'Sažmi',

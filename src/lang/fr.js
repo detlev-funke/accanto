@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Affichage de la photo',
   'Save {name}': 'Enregistrer {name}',
   'Save file': 'Enregistrer le fichier',
+  'No app on your phone can open this file. You can still save it.': 'Aucune application de ton téléphone ne peut ouvrir ce fichier. Tu peux quand même l’enregistrer.',
+  'Your browser blocked the new tab.': 'Ton navigateur a bloqué le nouvel onglet.',
   'Save recording': 'Garder l’enregistrement',
   'As text': 'En texte',
   'Collapse': 'Replier',

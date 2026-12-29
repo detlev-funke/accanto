@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Fotoğraf görünümü',
   'Save {name}': 'Kaydet: {name}',
   'Save file': 'Dosyayı kaydet',
+  'No app on your phone can open this file. You can still save it.': 'Telefonundaki hiçbir uygulama bu dosyayı açamıyor. Yine de kaydedebilirsin.',
+  'Your browser blocked the new tab.': 'Tarayıcın yeni sekmeyi engelledi.',
   'Save recording': 'Kaydı cihaza kaydet',
   'As text': 'Metin olarak',
   'Collapse': 'Daralt',

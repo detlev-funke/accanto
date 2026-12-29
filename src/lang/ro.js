@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Vizualizare poze',
   'Save {name}': 'Salvează {name}',
   'Save file': 'Salvează fișierul',
+  'No app on your phone can open this file. You can still save it.': 'Nicio aplicație de pe telefonul tău nu poate deschide acest fișier. Îl poți totuși salva.',
+  'Your browser blocked the new tab.': 'Browserul tău a blocat fila nouă.',
   'Save recording': 'Salvează înregistrarea',
   'As text': 'Ca text',
   'Collapse': 'Restrânge',

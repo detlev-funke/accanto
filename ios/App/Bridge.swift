@@ -151,6 +151,9 @@ import WebKit
         return (name: x["name"] as? String ?? "", data: data)
       }
       try shell.share(files, a.text("text")); r.ok()
+    case "open.file":
+      guard let data = parts.removeValue(forKey: try a.need("job")) else { throw Fail("args", "nothing received of this file") }
+      try shell.show(a.text("name"), data); r.ok()
     case "settings": if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }; r.ok()
     case "notify.permit": Task { let p = await Notes.permit(); r.ok(["granted": p.granted, "blocked": p.blocked]) }
     case "notify":

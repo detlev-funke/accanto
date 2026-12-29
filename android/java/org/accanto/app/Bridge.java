@@ -187,6 +187,11 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         }
         files.execute(() -> attempt(r, () -> { Intent chooser = Handed.share(shell.app, all, text); ui(r, () -> { shell.share(chooser); r.ok(null); }); })); break;
       }
+      case "open.file": {
+        ByteArrayOutputStream d = parts.remove(a.getString("job")); if (d == null) throw new Fail("args", "nothing received of this file");
+        Handed.Item x = new Handed.Item(a.optString("name"), a.optString("mime"), d.toByteArray());
+        files.execute(() -> attempt(r, () -> { Intent view = Handed.view(shell.app, x); ui(r, () -> { shell.view(view); r.ok(null); }); })); break;
+      }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
       case "reach": ui(r, () -> r.ok(Reach.state(shell.app))); break;
       case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;

@@ -1,6 +1,6 @@
 // Pictures, voice messages and files in a bubble. Nothing is loaded until it is needed.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
-import { BUBBLE, fileUrl, imageUrl, onceReachable, saveFile, trusted } from './files.js';
+import { BUBBLE, canOpen, fileUrl, imageUrl, onceReachable, openFile, saveFile, trusted } from './files.js';
 import { num, t } from './lang.js';
 
 /** Reserve space in advance so nothing jumps while loading. */
@@ -33,8 +33,12 @@ export function imageNode(msg, view) {
 export function fileNode(msg, view) {
   const { file } = msg, ext = file.name?.match(/\.(\w{1,5})$/)?.[1];
   const save = iconBtn('download', t('Save file'), async () => { save.disabled = true; await saveFile(view.ctx, msg); save.disabled = false; });
-  return h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('file')),
-    h('div', { class: 'grow' }, h('div', { class: 'file-name' }, file.name || t('File')), h('div', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · '))), save);
+  const parts = [h('span', { class: 'file-sign' }, icon('file')),
+    h('span', { class: 'grow' }, h('span', { class: 'file-name' }, file.name || t('File')), h('span', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · ')))];
+  return h('div', { class: 'file' }, canOpen(view.ctx, msg) ? h('button', { type: 'button', class: 'file-open', title: t('Open'), onclick: async e => {
+    const btn = e.currentTarget, sign = btn.firstElementChild, old = [...sign.childNodes]; btn.disabled = true; sign.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Loading…') }));
+    await openFile(view.ctx, msg); sign.replaceChildren(...old); btn.disabled = false;
+  } }, parts) : parts, save);
 }
 
 // --- Voice messages: only one plays at a time. ---

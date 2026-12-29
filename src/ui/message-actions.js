@@ -2,7 +2,7 @@
 import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
 import { canForward, canShare, forward, shareOut } from './forward.js';
-import { canCopy, copyPhoto, inGallery, saveFile } from './files.js';
+import { canCopy, canOpen, copyPhoto, inGallery, openFile, saveFile } from './files.js';
 import { num, t, tn } from './lang.js';
 import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
@@ -24,6 +24,7 @@ export function openActions(view, msg, on) {
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },
     canWrite(msg) && { icon: 'edit', label: t('As text'), run: () => write(ctx, msg) },
+    canOpen(ctx, msg) && { icon: 'file', label: t('Open'), run: () => openFile(ctx, msg) },
     msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
     view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },

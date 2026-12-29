@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Pregledovalnik slik',
   'Save {name}': 'Shrani {name}',
   'Save file': 'Shrani datoteko',
+  'No app on your phone can open this file. You can still save it.': 'Nobena aplikacija v tvojem telefonu ne more odpreti te datoteke. Lahko pa jo shraniš.',
+  'Your browser blocked the new tab.': 'Tvoj brskalnik je blokiral nov zavihek.',
   'Save recording': 'Shrani posnetek',
   'As text': 'Kot besedilo',
   'Collapse': 'Strni',

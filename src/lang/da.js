@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Billedvisning',
   'Save {name}': 'Gem {name}',
   'Save file': 'Gem fil',
+  'No app on your phone can open this file. You can still save it.': 'Ingen app på din telefon kan åbne denne fil. Du kan stadig gemme den.',
+  'Your browser blocked the new tab.': 'Din browser blokerede den nye fane.',
   'Save recording': 'Gem optagelse',
   'As text': 'Som tekst',
   'Collapse': 'Fold sammen',

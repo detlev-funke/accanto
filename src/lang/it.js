@@ -337,6 +337,8 @@ export default {
   'Photo viewer': 'Visualizzatore foto',
   'Save {name}': 'Salva {name}',
   'Save file': 'Salva file',
+  'No app on your phone can open this file. You can still save it.': 'Nessuna app sul tuo telefono può aprire questo file. Puoi comunque salvarlo.',
+  'Your browser blocked the new tab.': 'Il tuo browser ha bloccato la nuova scheda.',
   'Save recording': 'Salva registrazione',
   'As text': 'Come testo',
   'Collapse': 'Comprimi',

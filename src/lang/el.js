@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Προβολή φωτογραφιών',
   'Save {name}': 'Αποθήκευση: {name}',
   'Save file': 'Αποθήκευση αρχείου',
+  'No app on your phone can open this file. You can still save it.': 'Καμία εφαρμογή στο κινητό σου δεν μπορεί να ανοίξει αυτό το αρχείο. Μπορείς όμως να το αποθηκεύσεις.',
+  'Your browser blocked the new tab.': 'Ο περιηγητής σου απέκλεισε τη νέα καρτέλα.',
   'Save recording': 'Αποθήκευση ηχογράφησης',
   'As text': 'Ως κείμενο',
   'Collapse': 'Σύμπτυξη',

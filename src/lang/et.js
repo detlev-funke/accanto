@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Pildivaatur',
   'Save {name}': 'Salvesta {name}',
   'Save file': 'Salvesta fail',
+  'No app on your phone can open this file. You can still save it.': 'Ükski rakendus sinu telefonis ei saa seda faili avada. Salvestada saad selle siiski.',
+  'Your browser blocked the new tab.': 'Sinu brauser blokeeris uue vahekaardi.',
   'Save recording': 'Salvesta helifail',
   'As text': 'Tekstina',
   'Collapse': 'Ahenda',

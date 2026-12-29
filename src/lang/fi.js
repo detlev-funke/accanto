@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Kuvakatselu',
   'Save {name}': 'Tallenna {name}',
   'Save file': 'Tallenna tiedosto',
+  'No app on your phone can open this file. You can still save it.': 'Mikään puhelimesi sovellus ei pysty avaamaan tätä tiedostoa. Voit silti tallentaa sen.',
+  'Your browser blocked the new tab.': 'Selaimesi esti uuden välilehden.',
   'Save recording': 'Tallenna äänite',
   'As text': 'Tekstinä',
   'Collapse': 'Pienennä',

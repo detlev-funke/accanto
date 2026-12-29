@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Прагляд фота',
   'Save {name}': 'Захаваць {name}',
   'Save file': 'Захаваць файл',
+  'No app on your phone can open this file. You can still save it.': 'Ніводная праграма на тваім тэлефоне не можа адкрыць гэты файл. Захаваць яго ўсё роўна можна.',
+  'Your browser blocked the new tab.': 'Твой браўзер заблакіраваў новую ўкладку.',
   'Save recording': 'Захаваць запіс',
   'As text': 'Тэкстам',
   'Collapse': 'Згарнуць',

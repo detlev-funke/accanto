@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Преглед на слики',
   'Save {name}': 'Зачувај {name}',
   'Save file': 'Зачувај ја датотеката',
+  'No app on your phone can open this file. You can still save it.': 'Ниедна апликација на твојот телефон не може да ја отвори оваа датотека. Сепак можеш да ја зачуваш.',
+  'Your browser blocked the new tab.': 'Твојот прелистувач го блокираше новото јазиче.',
   'Save recording': 'Зачувај ја снимката',
   'As text': 'Како текст',
   'Collapse': 'Собери',

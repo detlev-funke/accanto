@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Prehliadač fotiek',
   'Save {name}': 'Uložiť {name}',
   'Save file': 'Uložiť súbor',
+  'No app on your phone can open this file. You can still save it.': 'Žiadna aplikácia v tvojom telefóne nedokáže otvoriť tento súbor. Uložiť ho však môžeš.',
+  'Your browser blocked the new tab.': 'Tvoj prehliadač zablokoval novú kartu.',
   'Save recording': 'Uložiť nahrávku',
   'As text': 'Ako text',
   'Collapse': 'Zbaliť',

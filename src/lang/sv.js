@@ -336,6 +336,8 @@ export default {
   'Photo viewer': 'Bildvisning',
   'Save {name}': 'Spara {name}',
   'Save file': 'Spara fil',
+  'No app on your phone can open this file. You can still save it.': 'Ingen app på din telefon kan öppna den här filen. Du kan ändå spara den.',
+  'Your browser blocked the new tab.': 'Din webbläsare blockerade den nya fliken.',
   'Save recording': 'Spara inspelning',
   'As text': 'Som text',
   'Collapse': 'Fäll ihop',

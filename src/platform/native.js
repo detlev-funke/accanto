@@ -92,6 +92,8 @@ export const native = bridge ? {
     const list = []; for (const f of files) list.push({ name: f.name, mime: f.type, job: await inPieces(new Uint8Array(await f.arrayBuffer())) });
     await call('share.files', { files: list, text });
   },
+  /** Shows the file: Android with another app, the iPhone in its own preview */
+  openFile: async (name, mime, bytes) => call('open.file', { name, mime, job: await inPieces(bytes) }),
   /** Android: offer these chats [{ id, name, icon: PNG as Base64 }] in the share menu, see ui/shortcuts.js */
   chats: list => call('chats', { list }),
   /** What other apps hand to Accanto, see shared.js */

@@ -45,7 +45,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
 `reach` (nur Android) sagt, was Mitteilungen im Weg steht: `{notes, battery: free|saving|limited, saver}`; `reach.free` lässt Android fragen, ob Accanto vom Akkusparen ausgenommen wird, `reach.notes` öffnet die Mitteilungseinstellungen.
-`copy.image {mime, job}` legt ein Bild, das vorher mit `gallery.part` herüberkam, in die Zwischenablage. `share.files {files: [{job, name, mime}], text}` öffnet damit das Teilen-Menü. Auf Android warten die Dateien dafür im Zwischenspeicher (`Handed`), höchstens einen Tag, in der Zwischenablage immer nur die letzte.
+`copy.image {mime, job}` legt ein Bild, das vorher mit `gallery.part` herüberkam, in die Zwischenablage. `share.files {files: [{job, name, mime}], text}` öffnet damit das Teilen-Menü. `open.file {job, name, mime}` zeigt eine Datei: Android mit der App dafür (`ACTION_VIEW`), das iPhone in seiner eigenen Vorschau (Quick Look). Auf Android warten die Dateien dafür im Zwischenspeicher (`Handed`), höchstens einen Tag, in der Zwischenablage immer nur die letzte.
 `notify` liefert `{shown}`; `game: true` zeigt die Figuren mit Gamepad statt der Sprechblase. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
 **Standort:** `place.start {rough, pace, fine}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
