@@ -23,6 +23,14 @@ export const CROWD = 5;
 const BEATS = [900, 1600, 2500], BEAT = 5000, GONE = 13_000, AGAIN = 17_000, SETTLE = 10_000, TWINS = 15;
 /** My picture to one person when I have this many: bits per second, lines of the shorter side, frames per second. With just one, the browser decides. */
 const SHARE = [[], [900_000, 480, 30], [500_000, 360, 24], [350_000, 270, 20]];
+/** What people can choose for their own picture. Lines of the shorter side, 0: up to the browser; squeeze: how hard it is compressed, '': up to the browser */
+export const LINES = [0, 360, 480, 720, 1080], SQUEEZE = { '': 0, high: .45, medium: 1, low: 2 };
+const usual = lines => 1_800_000 * (lines / 720) ** 1.65;
+/** Limits for my picture to one person: { bits, rate } (undefined: none) and scale. With several people, the choice can only make it smaller, not larger. */
+export function limits(others, { lines = 0, squeeze = '' } = {}, { width = 0, height = 0 } = {}) {
+  const [most, top, rate] = SHARE[Math.min(others, SHARE.length) - 1] ?? [], own = Math.min(width, height), want = Math.min(lines || Infinity, top ?? Infinity), shown = Math.min(own || 720, want);
+  return { bits: SQUEEZE[squeeze] ? Math.round(Math.min(usual(shown), most ?? Infinity) * SQUEEZE[squeeze]) : most, rate, scale: own > want ? own / want : 1 };
+}
 const HEX = /^[0-9a-f]{16}$/;
 const session = first => { const x = bytesToHex(randomBytes(8)); return first ? `f${x.slice(1)}` : x[0] === 'f' ? `0${x.slice(1)}` : x; };
 /** Address of a STUN or TURN server, even if typed without a prefix; null if it is not one */
@@ -160,14 +168,14 @@ class Link {
   shows({ a, v }) { if (typeof a !== 'boolean' || typeof v !== 'boolean' || (a === this.their.a && v === this.their.v)) return; this.their = { a, v }; this.phone.changed(); }
   tell(x = this.phone.shows()) { if (this.#line.readyState === 'open') try { this.#line.send(JSON.stringify(x)); } catch { /* just closed */ } }
   use(kind, track) { return this.#do(() => this.#senders[kind]?.replaceTrack(track)); }
-  /** The more people are watching, the smaller my picture goes to each: others = number of connections */
-  fit(others) {
+  /** The more people are watching, the smaller my picture goes to each: others = number of connections; wish: see limits */
+  fit(others, wish) {
     return this.#do(async () => {
       const sender = this.#senders.video, now = sender?.getParameters?.();
       if (!now?.encodings?.length) return; // not negotiated yet, once more after connecting
-      const [bits, lines, rate] = SHARE[Math.min(others, SHARE.length) - 1] ?? [], { width = 0, height = 0 } = sender.track?.getSettings?.() ?? {}, [e] = now.encodings, scale = lines ? Math.max(1, Math.min(width, height) / lines) : 1;
+      const { bits, rate, scale } = limits(others, wish, sender.track?.getSettings?.()), [e] = now.encodings;
       if (e.maxBitrate === bits && e.maxFramerate === rate && (e.scaleResolutionDownBy ?? 1) === scale) return;
-      if (bits) Object.assign(e, { maxBitrate: bits, maxFramerate: rate }); else { delete e.maxBitrate; delete e.maxFramerate; }
+      for (const [k, v] of [['maxBitrate', bits], ['maxFramerate', rate]]) if (v) e[k] = v; else delete e[k];
       e.scaleResolutionDownBy = scale; await sender.setParameters(now);
     });
   }
@@ -192,7 +200,7 @@ export class Phone {
   /** Running group calls, including ones I am not in: ID → { conv, people: person → { s, n, j, at }, ended, elapsed } */
   rooms = new Map();
   call = null; #known = new Map(); #past = new Map(); #sweep = null;
-  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, data() {}, room() {}, many: () => false, ...io }; }
+  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, data() {}, room() {}, many: () => false, wish: () => ({}), ...io }; }
   changed() { this.io.change(); }
   /** Is something running or ringing here? */
   get busy() { return !!this.call && this.call.state !== 'over'; }
@@ -330,7 +338,9 @@ export class Phone {
     if (!call.links.size && call.state !== 'call') { if (call.since || !call.out) return this.#over(call, 'end'); if (this.io.now() - call.j > (RING + PATIENCE) * 1000) return this.#over(call, 'none'); call.state = 'call'; }
     this.#fit(call); this.changed();
   }
-  #fit(call) { for (const l of call.links.values()) if (l.was) l.fit(call.links.size); }
+  #fit(call) { for (const l of call.links.values()) if (l.was) l.fit(call.links.size, this.io.wish()); }
+  /** What I chose for my picture has changed. */
+  refit() { if (this.busy) this.#fit(this.call); }
   /** Two calls in the same group, started almost at the same time: everyone moves to the one with the smaller ID. */
   #merge(id) {
     const call = this.call, a = this.#known.get(call?.id), b = this.#known.get(id), room = this.rooms.get(id);
@@ -498,7 +508,7 @@ export class Phone {
     if (!this.#mine(call)) return;
     call.state = 'on'; call.since ||= call.began || this.io.now();
     log('Call', () => `${cut(call.id)} connected`);
-    link.tell(); if (call.group) link.fit(call.links.size); this.changed();
+    link.tell(); link.fit(call.links.size, this.io.wish()); this.changed();
   }
   left(link) { if (!this.#mine(link.call) || link.call.links.get(link.id) !== link) return; if (link.call.group) this.#drop(link); else this.#over(link.call, 'end', { quiet: true }); }
   /** In a group the call stays as long as I am connected to anyone; a single connection keeps trying. */
@@ -518,7 +528,7 @@ export class Phone {
     if (kind === 'audio' && old && track) track.enabled = old.enabled;
     call.media = { ...call.media, [kind]: track }; if (old !== track) old?.stop();
     for (const l of call.links.values()) l.use(kind, track);
-    if (call.group && track) this.#fit(call);
+    if (track) this.#fit(call);
     this.#tell();
   }
   #tell() { for (const l of this.call.links.values()) l.tell(); this.changed(); }

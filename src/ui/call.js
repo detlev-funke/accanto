@@ -1,6 +1,7 @@
 // Calls: ringing screen, conversation, bar for returning, row in the history. m.phone (core/call.js) says what currently applies, here it is only shown.
-import { cameras, openCamera, openMedia, play } from '../platform/media.js';
+import { cameras, openCamera, openMedia, play, setLines } from '../platform/media.js';
 import { fmtMs, infoStrip } from './call-info.js';
+import { tuneSheet } from './call-tune.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
 import { guard } from './parts.js';
@@ -11,7 +12,7 @@ let ui = null; // { show, busy } after startCalls
 const call = (ctx, id, video) => guard(async () => {
   if (ctx.m.phone.busy) return ui.show();
   if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('The call is full.'));
-  const { problem, ...media } = await openMedia(video), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
+  const { problem, ...media } = await openMedia(video, ctx.m.settings.callLines), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
   if (now?.state === 'ring' && now.conv === id) await ctx.m.acceptCall(media); else if (open) await ctx.m.joinCall(open, media, video); else await ctx.m.startCall(id, media, video);
   if (problem) toast(t(problem), 5000);
 });
@@ -39,7 +40,7 @@ const farewell = (why, name) => ({
 
 export function startCalls(ctx) {
   const { m, platform: { native } } = ctx, name = id => called(m, id), phone = () => m.phone;
-  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null;
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null;
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
   document.body.prepend(bar);
 
@@ -61,12 +62,12 @@ export function startCalls(ctx) {
   function build() {
     const front = h('header', { class: 'call-head' }), stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Your video') });
     const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Call') });
-    const small = iconBtn('down', t('Minimize call'), () => el.close()), more = iconBtn('info', t('Connection details'), () => inform(!info), { 'aria-pressed': 'false' });
+    const small = iconBtn('down', t('Minimize call'), () => el.close()), more = iconBtn('info', t('Connection details'), () => inform(!info), { 'aria-pressed': 'false' }), tune = iconBtn('sliders', t('Video quality'), adjust);
     el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, front, me, say, keys);
-    front.append(small, h('div', { class: 'grow' }, title, line), more);
+    front.append(small, h('div', { class: 'grow' }, title, line), tune, more);
     el.addEventListener('close', () => draw());
     document.body.append(el);
-    Object.assign(el, { stage, front, me, more, titleEl: title, line, say, keys, sig: '' });
+    Object.assign(el, { stage, front, me, more, tune, titleEl: title, line, say, keys, sig: '' });
   }
   /** Show and hide latency and data rates */
   function inform(on) {
@@ -74,17 +75,21 @@ export function startCalls(ctx) {
     if (on && meter) { info = infoStrip({ meter, people: () => phone().view()?.people ?? [], stage: { screen: el, head: el.front, keys: el.keys, me: el.me, tile: () => el.stage.firstElementChild } }); el.insertBefore(info.el, el.say); } else if (info) { info.end(); info = null; }
     el.more.setAttribute('aria-pressed', String(!!info)); el.classList.toggle('informed', !!info); draw();
   }
+  function adjust() {
+    tuning = tuneSheet(m, { onclose: () => { tuning = null; }, change: async () => { const { video } = phone().view()?.media ?? {}; if (video) await setLines(video, facing, m.settings.callLines); phone().refit(); } });
+    draw();
+  }
   const key = (sign, label, run, { on, kind = '', text } = {}) => h('button', { type: 'button', class: `call-key ${kind}`, 'data-key': sign, 'aria-label': label, title: label, ...(on !== undefined && { 'aria-pressed': String(on) }), onclick: run }, h('span', { class: 'call-round' }, icon(sign)), text && h('span', { class: 'call-word' }, text));
   const accept = video => guard(async () => {
     if (phone().view()?.state !== 'ring') return;
-    const { problem, ...media } = await openMedia(video);
+    const { problem, ...media } = await openMedia(video, m.settings.callLines);
     await m.acceptCall(media);
     if (problem) toast(t(problem), 5000);
   });
   const hangup = () => { quit = true; phone().hangup(); };
-  const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing)); });
+  const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing, m.settings.callLines)); });
   /** Phones often provide only one camera at a time: first turn the old one off, then the new one on. */
-  const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next)); facing = next; } catch (e) { phone().use('video', await openCamera(facing)); throw e; } });
+  const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next, m.settings.callLines)); facing = next; } catch (e) { phone().use('video', await openCamera(facing, m.settings.callLines)); throw e; } });
   let many = 0; const count = () => cameras().then(n => { if (n !== many) { many = n; draw(); } });
 
   const status = v => {
@@ -119,7 +124,7 @@ export function startCalls(ctx) {
     const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${many}`;
     if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // after accepting, “Hang up” is where “Accept” was a moment ago
       const held = el.keys.contains(document.activeElement) && [...el.keys.children].indexOf(document.activeElement); el.keys.replaceChildren(...keysOf(v)); if (held !== false) (el.keys.children[picked ? 0 : held] ?? el.keys.lastChild).focus(); }
-    el.more.classList.toggle('unready', !v.meter); info?.draw();
+    el.more.classList.toggle('unready', !v.meter); info?.draw(); el.tune.hidden = !v.v || v.state === 'ring'; if (el.tune.hidden) tuning?.close(); else tuning?.draw(v);
     // Bar while the screen is closed
     if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
     if (!el.open) {
@@ -131,7 +136,7 @@ export function startCalls(ctx) {
   function end(v) {
     ring(null); keepOn(false); clearInterval(clock); clock = 0;
     if (!was) return;
-    info?.end(); was = ''; info = there = lens = null; listen(false);
+    info?.end(); tuning?.close(); was = ''; info = there = lens = null; listen(false);
     for (const { box } of tiles.values()) for (const x of box.querySelectorAll('video, audio')) attach(x, null);
     tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
     bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');
@@ -168,9 +173,9 @@ export function startCalls(ctx) {
     // On Android an app that is not visible gets no camera picture. Better to turn it off cleanly and on again when coming back
     const v = phone().view();
     if (!native.staysAwake || !v || !['call', 'link', 'on'].includes(v.state)) return;
-    if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing).then(track => phone().use('video', track), e => toast(t(e.message))); }
+    if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing, m.settings.callLines).then(track => phone().use('video', track), e => toast(t(e.message))); }
   });
-  addEventListener('hashchange', () => { if (el?.open && phone().view()?.state !== 'ring') el.close(); });
+  addEventListener('hashchange', () => { tuning?.close(); if (el?.open && phone().view()?.state !== 'ring') el.close(); });
   addEventListener('online', () => phone().refresh()); addEventListener('pagehide', () => phone().close());
   navigator.mediaDevices?.addEventListener?.('devicechange', () => was && count());
 }

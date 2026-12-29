@@ -1,7 +1,7 @@
 // Calls (src/core/call.js): states, simultaneous calls, several devices, losses, repeated and planted messages. Clock, path and connection are simulated here.
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { iceUrl, Phone, RING } from '../src/core/call.js';
+import { iceUrl, limits, Phone, RING } from '../src/core/call.js';
 import { fakeTrack, Net } from './phones.mjs';
 
 const media = (video = true) => ({ audio: fakeTrack('audio'), video: video ? fakeTrack('video') : null });
@@ -119,6 +119,20 @@ describe('Calls', () => {
     a.phone.mute(true); a.phone.use('video', null); await net.run(100); assert.equal(mine.video.readyState, 'ended'); assert.deepEqual([b.phone.view().people[0].a, b.phone.view().people[0].v], [false, false]);
     const cam = fakeTrack('video'); b.phone.use('video', cam); await net.run(100); assert.equal(a.phone.view().people[0].v, true); assert.equal(net.offers, n);
     const mic = fakeTrack('audio'); a.phone.use('audio', mic); assert.equal(mic.enabled, false, 'a new microphone stays muted'); a.phone.close(); assert.equal(mic.readyState, 'ended');
+  });
+
+  test('Resolution and compression of my own picture: alone as chosen, with several people never above the group limit', async () => {
+    const hd = { width: 1280, height: 720 }, full = { width: 1080, height: 1920 };
+    assert.deepEqual(limits(1, {}, hd), { bits: undefined, rate: undefined, scale: 1 }, 'automatic leaves it to the browser');
+    assert.equal(limits(1, { lines: 360 }, hd).scale, 2); assert.equal(limits(1, { lines: 1080 }, hd).scale, 1, 'never enlarged'); assert.equal(limits(1, { lines: 360 }, full).scale, 3, 'the shorter side counts');
+    const of = squeeze => limits(1, { squeeze }, hd).bits; assert.ok(of('high') < of('medium') && of('medium') < of('low')); assert.ok(limits(1, { lines: 360, squeeze: 'low' }, hd).bits < of('low'), 'a smaller picture needs less');
+    assert.deepEqual(limits(4, { lines: 1080 }, full), { bits: 350_000, rate: 20, scale: 4 }); assert.equal(limits(2, { lines: 360 }, hd).scale, 2); assert.equal(limits(2, { squeeze: 'high' }, hd).bits, 405_000);
+    const net = new Net(), a = net.device('A'), b = net.device('B'), wish = {}; a.phone.io.wish = () => wish;
+    await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(a) === 'on' && at(b) === 'on'); await net.run(100);
+    const sent = d => net.pcs.find(p => p.owner === d).kinds.find(t => t.receiver.track.kind === 'video').sender.p.encodings[0], n = net.offers; assert.equal(sent(a).maxBitrate, undefined);
+    Object.assign(wish, { lines: 360, squeeze: 'high' }); a.phone.refit(); await net.run(100); assert.equal(sent(a).scaleResolutionDownBy, 2); assert.ok(sent(a).maxBitrate > 200_000 && sent(a).maxBitrate < 300_000); assert.equal(sent(b).maxBitrate, undefined, 'only my own picture');
+    a.phone.use('video', null); a.phone.use('video', fakeTrack('video')); await net.run(100); assert.equal(sent(a).scaleResolutionDownBy, 2, 'also after switching the camera');
+    Object.assign(wish, { lines: 0, squeeze: '' }); a.phone.refit(); await net.run(100); assert.equal(sent(a).maxBitrate, undefined); assert.equal(sent(a).scaleResolutionDownBy, 1); assert.equal(net.offers, n, 'nothing renegotiated'); a.phone.close();
   });
 
   test('If someone calls again after a crash, it rings again', async () => {

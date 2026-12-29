@@ -43,6 +43,8 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 @media (orientation: landscape) { .crowd [data-count='3'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile:nth-child(n + 4) { grid-column: span 3; } }
 .crowd .call-stage { grid-column: 1; }
 
+/* Choosing my picture's quality (call-tune.js) */
+.chips.tune { flex-wrap: wrap; gap: 5px; } .chips.tune .chip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 8px; border-radius: 22px; font-size: .86rem; } .tune-now { font-variant-numeric: tabular-nums; }
 /* Connection data: small next to the picture; .over: translucent on top of it when there is no free space beside it (call-info.js). In a group, one line between pictures and buttons. */
 .call-head .unready { visibility: hidden; } .call-head [aria-pressed=true] { background: var(--key); }
 .call-info { --down: light-dark(#257de0, #338ced); --up: light-dark(#dc5a18, #e76624); position: absolute; z-index: 1; left: var(--x, 0); top: var(--y, 0); width: var(--w, 320px); padding: 6px 10px; border-radius: 14px; font-variant-numeric: tabular-nums; touch-action: none; }

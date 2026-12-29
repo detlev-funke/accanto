@@ -5,7 +5,7 @@ import { num, t } from './lang.js';
 
 const NS = 'http://www.w3.org/2000/svg', N = 30, HIGH = 26, NONE = '–';
 const svg = (tag, props = {}, ...kids) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props)) el.setAttribute(k, v); el.append(...kids); return el; };
-const fmtRate = bits => bits === null ? NONE : bits < 1e6 ? t('{n} kbit/s', { n: num(Math.round(bits / 1000)) }) : t('{n} Mbit/s', { n: num(bits / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
+export const fmtRate = bits => bits === null ? NONE : bits < 1e6 ? t('{n} kbit/s', { n: num(Math.round(bits / 1000)) }) : t('{n} Mbit/s', { n: num(bits / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 export const fmtMs = ms => ms === null ? NONE : t('{n} ms', { n: num(Math.round(ms)) });
 
 /** Name, current value, bars */

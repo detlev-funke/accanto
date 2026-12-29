@@ -7,15 +7,15 @@ const GAP = 2500, PATIENCE = 2000;
 /** What a report says about the connection */
 function digest(stats) {
   const all = [...stats.values()], pairs = all.filter(s => s.type === 'candidate-pair'), picked = all.find(s => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
-  const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), film = all.find(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.frameWidth);
+  const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), film = all.find(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.frameWidth), mine = all.find(s => s.type === 'outbound-rtp' && s.kind === 'video' && s.frameWidth);
   return { pairs, rtt: Number.isFinite(pair?.currentRoundTripTime) ? pair.currentRoundTripTime * 1000 : null, relay: !!pair && all.some(s => (s.id === pair.localCandidateId || s.id === pair.remoteCandidateId) && s.candidateType === 'relay'),
-    width: film?.frameWidth ?? 0, height: film?.frameHeight ?? 0 };
+    width: film?.frameWidth ?? 0, height: film?.frameHeight ?? 0, ...(mine && { sent: [mine.frameWidth, mine.frameHeight] }) };
 }
 
 export class Meter {
   /** The last minute: { at, rtt in ms, up and down in bit/s }; null means not measured. With several people, the sum of the rates and the highest round-trip time. */
   points = [];
-  /** Person → { rtt, relay, width, height } */
+  /** Person → { rtt, relay, width, height, sent: [width, height] of my picture } */
   people = new Map();
   /** Bytes since the start */
   total = { up: 0, down: 0 };
