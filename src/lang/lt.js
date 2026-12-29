@@ -293,6 +293,7 @@ export default {
   'Show style': 'Rodyti stilių',
   'Read plainly': 'Skaityti paprastai',
   'edited': 'redaguota',
+  'Edited': 'Redaguota',
   'Sending again': 'Siunčiama dar kartą',
   'Send again': 'Siųsti dar kartą',
   'Sending': 'Siunčiama',

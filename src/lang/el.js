@@ -293,6 +293,7 @@ export default {
   'Show style': 'Εμφάνιση στιλ',
   'Read plainly': 'Απλή ανάγνωση',
   'edited': 'επεξεργασμένο',
+  'Edited': 'Επεξεργασμένο',
   'Sending again': 'Στέλνεται ξανά',
   'Send again': 'Αποστολή ξανά',
   'Sending': 'Στέλνεται',

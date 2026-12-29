@@ -293,6 +293,7 @@ export default {
   'Show style': 'Arată stilul',
   'Read plainly': 'Citește simplu',
   'edited': 'editat',
+  'Edited': 'Editat',
   'Sending again': 'Se trimite din nou',
   'Send again': 'Trimite din nou',
   'Sending': 'Se trimite',

@@ -293,6 +293,7 @@ export default {
   'Show style': 'Прикажи со стил',
   'Read plainly': 'Прикажи без стил',
   'edited': 'уредено',
+  'Edited': 'Уредено',
   'Sending again': 'Се испраќа повторно',
   'Send again': 'Испрати повторно',
   'Sending': 'Се испраќа',

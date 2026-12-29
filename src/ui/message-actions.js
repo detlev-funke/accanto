@@ -36,7 +36,7 @@ const moment = ts => !ts ? '' : new Date(ts * 1000).toDateString() === new Date(
 /** [delivered, read] or []. Whoever reads at once only acknowledges reading; then both happened within a few seconds. */
 const timesOf = (msg, p) => { const [come, seen] = msg.gotAt?.[p] ?? []; return [come || seen, seen]; };
 
-/** Sent, delivered, read. In groups: by how many, showReached shows the times per person. */
+/** Sent, delivered, read and every edit. In groups: by how many, showReached shows the times per person. */
 export function delivery(m, msgs) {
   const msg = msgs.at(-1), rows = [], add = (sign, label, value, cls = '') => rows.push(h('div', { class: `delivery-step ${cls}` }, icon(sign), h('span', {}, h('b', {}, label), value && h('span', { class: 'block' }, value))));
   if (msg.status === 'pending') add('clock', t('Sending'), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
@@ -47,6 +47,8 @@ export function delivery(m, msgs) {
     if (peers.length > 1) add('checks', label, t('{n} of {all}', { n: num(count), all: num(peers.length) }), n > 1 ? 'read' : '');
     else if (n > 1 || times.every(Boolean) || all.some(x => x.level(peers[0]) < 2)) add('checks', label, times.every(Boolean) && moment(Math.max(...times)), n > 1 ? 'read' : '');
   }
+  const edits = msgs.length === 1 ? m.editTimes(msg.id) : [];
+  if (edits.length) add('edit', edits.length > 1 ? `${t('Edited')} (${num(edits.length)})` : t('Edited'), edits.map(ts => h('span', {}, moment(ts))), 'edits');
   return h('div', { class: 'delivery' }, rows);
 }
 

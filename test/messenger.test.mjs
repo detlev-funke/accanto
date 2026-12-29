@@ -330,6 +330,19 @@ describe('Robustness', { concurrency: true }, () => {
     await b3.setSettings({ relays: [evil.relay, s.relay] }); await got(b3, m.id); await done([a, b3], [s, evil]);
   });
 
+  test('Times of all edits: kept in any order, without the earlier texts, gone after deleting', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), m1 = await a.send(toB, { text: 'eins' }); await got(b, m1.id); assert.deepEqual(a.editTimes(m1.id), []);
+    for (const text of ['zwei', 'drei', 'vier']) await a.edit(m1.id, { text });
+    await got(b, m1.id, x => x.text === 'vier'); await until(() => b.editTimes(m1.id).length === 3, 'all times');
+    const times = a.editTimes(m1.id); assert.equal(times.length, 3); assert.deepEqual(times, [...times].sort((x, y) => x - y)); assert.deepEqual(b.editTimes(m1.id), times); assert.equal(times.at(-1), b.message(m1.id).editedAt);
+    const edits = async m => (await m.mem.getAll('ops')).filter(o => o.targets.includes(m1.id) && o.kind === 1010);
+    for (const m of [a, b]) { const kept = await edits(m); assert.equal(kept.length, 1); assert.deepEqual([kept[0].content, kept[0].was], ['vier', times.slice(0, 2)]); }
+    b.stop(); const back = await user(s, '', { store: b.mem }); await pause(300); assert.deepEqual(back.editTimes(m1.id), times, 'after a restart, nothing twice');
+    const a2 = await user(s, '', { nsec: a.me.nsec }); await got(a2, m1.id, x => x.text === 'vier'); await until(() => a2.editTimes(m1.id).length === 3, 'second device, newest first'); assert.deepEqual(a2.editTimes(m1.id), times);
+    await a.remove(m1.id, { everyone: true }); await got(back, m1.id, x => x.deleted); assert.deepEqual(back.editTimes(m1.id), []); assert.ok((await edits(back)).every(o => !o.content && !o.was?.length));
+    await s.close();
+  });
+
   test('Deleting for everyone also reaches own devices and takes waiting edits with it', async () => {
     const [s1, s2] = await servers(2), a = await user(s1, 'Anna'), b = await user(s2, 'Ben'), toB = b.me.pubkey;
     await a.join(channel.decodeInvite(channel.encodeInvite({ pubkey: toB, secret: await b.newInvite(''), relays: [s2.relay] }))); await until(() => b.contact(a.me.pubkey), 'request'); await b.acceptConversation(a.me.pubkey); await pause(150);

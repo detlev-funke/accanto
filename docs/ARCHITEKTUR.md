@@ -85,7 +85,7 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Lautlos** ist die Markierung `['silent', '1']` an Text oder Datei, im verschlüsselten Umschlag. Der Ton entsteht erst beim Empfänger, der eine solche Nachricht unter Android über einen eigenen Kanal ohne Ton meldet. Ältere Fassungen übergehen die Markierung und klingeln.
 
-**Leiste zum Reagieren** (`src/ui/quick.js`): Kurzes Antippen einer Blase zeigt die sechs Emojis und das Gefühl der Nachricht; Knöpfe, Links und Bilder in der Blase behalten ihren eigenen Klick. Wann eine Nachricht abgeschickt, angekommen und gelesen wurde, steht im Blatt nach langem Drücken (`delivery` in `message-actions.js`).
+**Leiste zum Reagieren** (`src/ui/quick.js`): Kurzes Antippen einer Blase zeigt die sechs Emojis und das Gefühl der Nachricht; Knöpfe, Links und Bilder in der Blase behalten ihren eigenen Klick. Wann eine Nachricht abgeschickt, angekommen und gelesen wurde, steht im Blatt nach langem Drücken (`delivery` in `message-actions.js`), dazu die Zeit jeder Bearbeitung (`m.editTimes(id)`, höchstens 100). Gespeichert ist nur die neueste Bearbeitung, von früheren bleibt allein der Zeitpunkt (`was`), nicht der Text.
 
 **Weiterleiten** (`src/ui/forward.js`, Auswahl im Chat `src/ui/select.js`): Markierung `['forwarded', '1']` an Text oder Datei, ohne jede Angabe, woher es kommt; Eigenes geht ohne sie raus, Fremdes auf Wunsch auch (Schalter im Blatt, jedes Mal wieder an). Dateien werden neu verschlüsselt und neu hochgeladen, damit sie das Löschen des Originals überstehen und ein Server beide nicht verknüpfen kann. Spiele, Anrufe und Standorte lassen sich nicht weiterleiten.
 

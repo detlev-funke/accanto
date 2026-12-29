@@ -294,6 +294,7 @@ export default {
   'Show style': 'Stiliyle göster',
   'Read plainly': 'Sade oku',
   'edited': 'düzenlendi',
+  'Edited': 'Düzenlendi',
   'Sending again': 'Yeniden gönderiliyor',
   'Send again': 'Yeniden gönder',
   'Sending': 'Gönderiliyor',

@@ -293,6 +293,7 @@ export default {
   'Show style': 'Näita stiili',
   'Read plainly': 'Loe tavakirjas',
   'edited': 'muudetud',
+  'Edited': 'Muudetud',
   'Sending again': 'Uuesti saatmine',
   'Send again': 'Saada uuesti',
   'Sending': 'Saatmine',

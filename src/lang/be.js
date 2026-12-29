@@ -293,6 +293,7 @@ export default {
   'Show style': 'Паказаць стыль',
   'Read plainly': 'Чытаць без стылю',
   'edited': 'зменена',
+  'Edited': 'Зменена',
   'Sending again': 'Адпраўляем яшчэ раз',
   'Send again': 'Адправіць зноў',
   'Sending': 'Адпраўляецца',

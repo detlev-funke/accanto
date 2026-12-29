@@ -294,6 +294,7 @@ export default {
   'Show style': 'Ver con estilo',
   'Read plainly': 'Ver sin estilo',
   'edited': 'editado',
+  'Edited': 'Editado',
   'Sending again': 'Se está enviando otra vez',
   'Send again': 'Volver a enviar',
   'Sending': 'Enviando',

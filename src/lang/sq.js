@@ -293,6 +293,7 @@ export default {
   'Show style': 'Trego stilin',
   'Read plainly': 'Lexo thjesht',
   'edited': 'i ndryshuar',
+  'Edited': 'I ndryshuar',
   'Sending again': 'Po dërgohet përsëri',
   'Send again': 'Dërgo përsëri',
   'Sending': 'Po dërgohet',

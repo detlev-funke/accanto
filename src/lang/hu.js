@@ -293,6 +293,7 @@ export default {
   'Show style': 'Mutatás stílussal',
   'Read plainly': 'Olvasás egyszerű betűvel',
   'edited': 'szerkesztve',
+  'Edited': 'Szerkesztve',
   'Sending again': 'Újraküldés folyamatban',
   'Send again': 'Küldés újra',
   'Sending': 'Küldés…',

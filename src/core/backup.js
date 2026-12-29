@@ -92,7 +92,7 @@ const TABLES = {
     m.links = m.kind === 'text' ? extractLinks(m.text) : [];
     return { ...m, way: wayOf(m), marks: marksOf(m, Array.isArray(marks) && marks.includes('wach')) };
   },
-  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, quiet: bool, still: bool, recall: bool }),
+  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, was: list(ts, 100), quiet: bool, still: bool, recall: bool }),
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),

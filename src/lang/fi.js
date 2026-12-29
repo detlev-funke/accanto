@@ -293,6 +293,7 @@ export default {
   'Show style': 'Näytä tyyli',
   'Read plainly': 'Lue selkeänä',
   'edited': 'muokattu',
+  'Edited': 'Muokattu',
   'Sending again': 'Lähetetään uudelleen',
   'Send again': 'Lähetä uudelleen',
   'Sending': 'Lähetetään',

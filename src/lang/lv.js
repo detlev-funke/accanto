@@ -293,6 +293,7 @@ export default {
   'Show style': 'Rādīt stilu',
   'Read plainly': 'Lasīt vienkārši',
   'edited': 'labota',
+  'Edited': 'Labota',
   'Sending again': 'Sūta vēlreiz',
   'Send again': 'Sūtīt vēlreiz',
   'Sending': 'Sūta',

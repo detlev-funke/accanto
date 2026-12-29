@@ -293,6 +293,7 @@ export default {
   'Show style': 'Prikaži stil',
   'Read plainly': 'Prikaži običan tekst',
   'edited': 'uređeno',
+  'Edited': 'Uređeno',
   'Sending again': 'Ponovno slanje',
   'Send again': 'Pošalji opet',
   'Sending': 'Slanje',

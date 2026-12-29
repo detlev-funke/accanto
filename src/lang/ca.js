@@ -293,6 +293,7 @@ export default {
   'Show style': 'Mostra l’estil',
   'Read plainly': 'Llegeix sense estil',
   'edited': 'editat',
+  'Edited': 'Editat',
   'Sending again': 'Es torna a enviar',
   'Send again': 'Torna a enviar',
   'Sending': 'S’està enviant',

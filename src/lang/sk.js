@@ -293,6 +293,7 @@ export default {
   'Show style': 'Zobraziť štýl',
   'Read plainly': 'Čítať bez štýlu',
   'edited': 'upravené',
+  'Edited': 'Upravené',
   'Sending again': 'Odosiela sa znova',
   'Send again': 'Odoslať znova',
   'Sending': 'Odosiela sa',

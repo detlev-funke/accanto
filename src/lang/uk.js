@@ -294,6 +294,7 @@ export default {
   'Show style': 'Показати стиль',
   'Read plainly': 'Читати без стилю',
   'edited': 'змінено',
+  'Edited': 'Змінено',
   'Sending again': 'Надсилається ще раз',
   'Send again': 'Надіслати ще раз',
   'Sending': 'Надсилається',

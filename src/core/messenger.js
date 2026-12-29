@@ -42,7 +42,7 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
+const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get neither ticks nor “typing”
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
 const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
@@ -1783,17 +1783,20 @@ export class Messenger extends EventTarget {
     const targets = tagValues(r.tags, 'e').filter(isHex64);
     if (!targets.length) return;
     const before = kind => this.#opsFor(targets.at(-1)).filter(o => o.kind === kind && o.from === r.pubkey && o.conv === conv);
+    let was = []; // times of earlier edits
     const recall = r.kind === DELETE && r.tags.some(t => t[0] === 'recall'); // taken back: the note disappears too
     if (r.kind === DELETE) { if (targets.every(t => this.#opsFor(t).some(o => o.kind === DELETE && o.from === r.pubkey && (o.recall || !recall)))) return; } else if (r.kind === MOVE) { if (before(MOVE).length >= MAX_MOVES || r.content.length > 3000) return; } else {
-      // Only the latest edit or reaction per person counts; do not even collect older ones.
+      // Only the latest edit or reaction per person counts; do not even collect older ones. Of older edits only the time stays.
       const newer = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1), others = before(r.kind);
-      if (others.some(o => newer(o, { id: r.id, ts: r.created_at }) > 0)) return;
+      const latest = others.find(o => newer(o, { id: r.id, ts: r.created_at }) > 0);
+      if (latest) { if (r.kind === EDIT && latest.content && !editTimes([latest]).includes(r.created_at)) await this.#keepOp(Object.assign(latest, { was: editTimes([latest], [r.created_at]).slice(0, -1) })); return; }
+      if (r.kind === EDIT) was = editTimes(others);
       for (const o of others) { this.ops.delete(o.id); this.opTargets.get(targets.at(-1)).delete(o); await this.store.delete('ops', o.id); }
     }
     const op = { id: r.id, conv, via, kind: r.kind, from: r.pubkey, ts: r.created_at, targets: r.kind === DELETE ? targets : targets.slice(-1), content: r.kind === DELETE ? '' : r.kind === REACTION ? r.content.slice(0, 64) : r.content };
     if (r.kind === MOVE) op.prev = tagValue(r.tags, 'prev');
     if (recall) op.recall = true;
-    if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r) });
+    if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), ...(was.length && { was }) });
     await this.#keepOp(op);
     if (r.kind === MOVE) this.#typer(conv, r.pubkey, false);
     if (r.kind === CALLED) this.#phone?.noted(op.targets[0], r.pubkey, r.pubkey === this.me.pubkey, parse(op.content));
@@ -1804,7 +1807,7 @@ export class Messenger extends EventTarget {
     // Deleted means deleted: the texts of earlier or late edits disappear too.
     for (const t of op.targets) {
       const own = this.#opsFor(t).filter(o => o.from === op.from);
-      if (own.some(o => o.kind === DELETE)) for (const o of own) if (o.kind === EDIT && o.content) { Object.assign(o, { content: '', tags: [] }); await this.store.put('ops', o); }
+      if (own.some(o => o.kind === DELETE)) for (const o of own) if (o.kind === EDIT && o.content) { Object.assign(o, { content: '', tags: [], was: undefined }); await this.store.put('ops', o); }
     }
     const affected = new Set(op.targets.flatMap(t => this.msgs.has(t) ? [t] : this.ops.get(t)?.targets ?? []));
     for (const id of affected) {
@@ -2061,6 +2064,12 @@ export class Messenger extends EventTarget {
     const inline = extractTags(msg.text), styleTag = styleToTag(cleanStyle(style));
     const tags = uniq([...extractTags(text), ...msg.tags.filter(t => !inline.includes(t))]); // the message keeps its thread
     await this.#sendOp(msg, EDIT, text, [['e', id], ...(styleTag ? [styleTag] : []), ...tags.map(t => ['t', t])]);
+  }
+  /** When a message was edited, oldest first. What it said before is not part of this. */
+  editTimes(id) {
+    const msg = this.message(id);
+    if (!msg?.editedAt || msg.deleted) return [];
+    return editTimes(this.#opsFor(id).filter(o => o.kind === EDIT && o.from === msg.from && o.conv === msg.conv), [msg.editedAt]);
   }
   async react(id, emoji) {
     await this.#msg(id); const msg = this.message(id);
@@ -2550,6 +2559,8 @@ function parseReply(tags) {
   const refs = tags.filter(t => t[0] === 'e' && isHex64(t[1]));
   return (refs.find(t => t[3] === 'reply') ?? refs.at(-1))?.[1] ?? null;
 }
+/** All times of these edits, the most recent MAX_EDITS, oldest first */
+const editTimes = (ops, more = []) => [...new Set([...ops.flatMap(o => [...o.was ?? [], o.ts]), ...more])].sort((a, b) => a - b).slice(-MAX_EDITS);
 const IMAGE = /^image\/(jpeg|png|webp|gif|avif)$/, AUDIO = /^audio\/[\w.+-]+$/;
 const fileType = mime => IMAGE.test(mime) ? 'image' : AUDIO.test(mime) ? 'audio' : 'file';
 function parseFile({ content, tags }) {

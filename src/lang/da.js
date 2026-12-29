@@ -293,6 +293,7 @@ export default {
   'Show style': 'Vis stil',
   'Read plainly': 'Læs i almindelig skrift',
   'edited': 'redigeret',
+  'Edited': 'Redigeret',
   'Sending again': 'Sender igen',
   'Send again': 'Send igen',
   'Sending': 'Sender',
