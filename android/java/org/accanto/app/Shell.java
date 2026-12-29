@@ -218,7 +218,7 @@ final class Shell {
   }
   void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }
-  /** “Stop” in the ongoing notification: if the page is asleep, the shell stops listening too. It starts again the next time the app is opened. */
+  /** “Turn off” in the ongoing notification: if the page is asleep, the shell stops listening too. It starts again the next time the app is opened. */
   void stopped() {
     Trail.note("App", "background operation stopped in the ongoing notification");
     Memo.stopped(app, true);

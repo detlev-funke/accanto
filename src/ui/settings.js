@@ -7,6 +7,7 @@ import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
+import { reachPart, reachState, setBackground } from './reach.js';
 import { keepName, serversPage } from './servers.js';
 
 // The browser offers installation early, usually before anyone opens the settings.
@@ -19,7 +20,7 @@ const trouble = state => ({ off: t('Bluetooth is off.'), denied: t('Accanto isn�
 /** Address → { icon, title, shown: does it exist here?, later: is that only certain shortly after the start?, now: state in one line, page: ctx → { body, off } } */
 const PARTS = {
   keys: { icon: 'key', title: () => t('Key and backup'), now: ({ m }) => m.devices ? t('On several devices') : t('Only on this device'), page: keysPage },
-  notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: ({ m: { settings: s } }) => !s.notes ? t('Off') : s.noteText ? t('On, with text') : t('On, without text'), page: notesPage },
+  notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: async ctx => !ctx.m.settings.notes ? t('Off') : await reachState(ctx) || (ctx.m.settings.noteText ? t('On, with text') : t('On, without text')), page: notesPage },
   near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ({ platform }) => !!platform.native, now: nearNow, page: nearPage },
   privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
   look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
@@ -56,12 +57,21 @@ function overview(root, ctx) {
   return () => { offs.forEach(off => off && off()); onInstallable = () => {}; window.removeEventListener('gallerychange', draw); };
 }
 
-function notesPage({ m, platform }) {
-  const toggle = settingToggle(m);
+function notesPage(ctx) {
+  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx);
+  const off = live(ctx, ['settings'], () => background?.draw?.()); // can also be turned off in Android's ongoing notification
   return { body: [h('div', { class: 'rows' },
     toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
+    background?.el,
     toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
-    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.')))] };
+    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el], off: () => { off(); reach.off(); } };
+}
+
+/** The switch falls back if it did not work. */
+function backgroundToggle(ctx) {
+  const box = h('input', { type: 'checkbox', role: 'switch', checked: ctx.m.settings.background, onchange: () => setBackground(ctx, box.checked).catch(e => { box.checked = ctx.m.settings.background; toast(t(e.message)); }) });
+  const el = h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Reachable in the background'), h('span', { class: 'block muted small' }, t('Accanto keeps running when you close it and tells you about new messages. It uses a little battery, and Android shows a permanent notice for it.'))), box);
+  return { el, draw() { box.checked = ctx.m.settings.background; } };
 }
 
 function nearNow({ m: { settings: s }, platform: { native } }) {
@@ -79,7 +89,7 @@ function nearPage(ctx) {
         if (want && !await native.radio.permit()) throw new Error(t('Accanto needs Bluetooth for this. Please turn it on and allow access.'));
         await m.setSettings({ near: want });
       }),
-      native.staysAwake && change('background', t('Reachable in the background'), t('Accanto keeps running when you close it and tells you about new messages. It uses a little battery, and Android shows a permanent notice for it.'), async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); }) || ''),
+      native.staysAwake && backgroundToggle(ctx).el || ''),
       on && trouble(state) ? h('p', { class: 'danger small' }, trouble(state)) : '');
   }
   drawNative();

@@ -33,6 +33,8 @@
   <!-- Planned messages at the right time, even after a restart, see Due.java -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Without a push service Accanto keeps its own connections; battery saving would cut them. Android asks first, see Reach.java -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <!-- New versions from GitHub, see Update.java. Android asks before every installation. With this the app is not allowed in an app store -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

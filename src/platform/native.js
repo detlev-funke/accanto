@@ -100,6 +100,8 @@ export const native = bridge ? {
   calling: on => call('call', { on }), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
   /** still: if the notification is already there, only its text changes. silent: without sound, the sender does not want to disturb */
   notify: (tag, title, text, path, still = false, silent = false) => call('notify', { tag, title, text, path, still, silent }), clear: tag => call('notify.clear', { tag }),
+  /** Android: what is in the way of messages while the app is closed, see ui/reach.js → { notes: may notify, battery: free, saving or limited, saver: battery saver is on } */
+  reach: () => call('reach'), exempt: () => call('reach.free'), noteSettings: () => call('reach.notes'), appSettings: () => call('settings'),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
   /** Only on the iPhone, whose WebView cannot read codes: a view of the shell's own. Returns the text or null if cancelled. */
   scan: bridge.qr ? async signal => {

@@ -4,12 +4,9 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Bearbeitet, wann?** Halte eine Nachricht gedrückt: Unter den Zeiten fürs Senden und Lesen steht jetzt auch, wann sie bearbeitet wurde, jedes einzelne Mal.
-- **Spiele:** Tippst du auf eine Mitteilung wie „Du bist dran“ oder auf eine Einladung, landest du direkt in der Partie statt im Chat.
-- **Noch eine Partie:** Tippt ihr beide darauf, landet ihr jetzt in derselben Partie. Bisher entstanden zwei. Dafür braucht ihr beide diese Fassung.
-- **Zurück:** Der Zurück-Knopf wandert nicht mehr durch alle Partien, die du unterwegs geöffnet hast.
-- **Startseite:** Hinweise wie „4 Partien laufen“ sind jetzt abgerundete Karten, so breit wie „Neue Leute in der Nähe“.
-- **Nachrichten im Hintergrund:** Fällt ein Server aus, sieht Accanto jetzt zuverlässig auf allen anderen nach. Vorher konnte in seltenen Fällen eine Nachricht erst später gemeldet werden.
+- **Im Hintergrund erreichbar:** Accanto meldet Nachrichten jetzt von Anfang an auch dann, wenn es geschlossen ist. Mit diesem Update wird das **einmalig bei allen eingeschaltet**, auch wenn du es vorher ausgeschaltet hattest. Es kostet etwas Akku.
+- **Ausschalten:** Das geht direkt in der Daueranzeige „Accanto ist erreichbar“ oder unter „Einstellungen“ → „Benachrichtigungen“. Danach bleibt es aus.
+- **Keine Benachrichtigungen?** Unter „Einstellungen“ → „Benachrichtigungen“ steht jetzt, was sie aufhält, etwa eine fehlende Erlaubnis oder der Energiesparmodus. Ein Tipp führt an die richtige Stelle. Vom Akkusparen nimmt Android Accanto nur aus, wenn du zustimmst; dafür hat die App eine neue Berechtigung.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

@@ -22,7 +22,7 @@ export function watchIdle({ m, platform: { native } }) {
   setInterval(async () => {
     if (trying || talk && Date.now() - looked < LOOK) return;
     looked = Date.now();
-    const why = seen() ? 'visible' : !m.settings.background ? 'background is off' : Date.now() - since < idle() ? 'something was going on just now' : unfinished(m) ? 'something is unfinished' : m.waking();
+    const why = seen() ? 'visible' : !m.me || !m.settings.background ? 'background is off' : Date.now() - since < idle() ? 'something was going on just now' : unfinished(m) ? 'something is unfinished' : m.waking();
     tell(why ? `stays awake: ${why}` : 'wants to sleep');
     if (why || Date.now() < next) return;
     trying = true; next = Date.now() + (rest = Math.min(rest * 2, MAX_REST)); // Every attempt opens connections: if it does not work, try less and less often

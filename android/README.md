@@ -43,6 +43,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
+`reach` (nur Android) sagt, was Mitteilungen im Weg steht: `{notes, battery: free|saving|limited, saver}`; `reach.free` lässt Android fragen, ob Accanto vom Akkusparen ausgenommen wird, `reach.notes` öffnet die Mitteilungseinstellungen.
 `notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
 **Standort:** `place.start {rough, pace, fine}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
@@ -113,6 +114,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
 - [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, beidseitiges Winken verbindet binnen einer Minute
+- [ ] „Benachrichtigungen“ in den Einstellungen: Mitteilungen in Android verbieten, Akkunutzung einschränken, Energiesparmodus an. Jedes Mal steht das Passende da, führt an die richtige Stelle und verschwindet danach
 - [ ] Lagerfeuer mit drei und mehr Handys: alle sehen sich, Akku nach einer Stunde vergleichen, Bild ruckelt nicht
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen

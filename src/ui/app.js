@@ -40,6 +40,7 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as profile from './profile.js';
 import * as shots from './shots.js';
+import { startReach } from './reach.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
@@ -144,7 +145,7 @@ async function start() {
       return locked.render(main, store, e);
     }
   }
-  ctx.m = new NamedMessenger({ store, defaults: local }); ctx.m.where = platform.native ? 'app' : 'web'; await ctx.m.start();
+  ctx.m = new NamedMessenger({ store, defaults: { ...local, ...(platform.native?.staysAwake && { background: true }) } }); ctx.m.where = platform.native ? 'app' : 'web'; await ctx.m.start();
   navigator.storage?.persist?.();
   ctx.m.addEventListener('change', e => {
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
@@ -175,10 +176,10 @@ async function startNative(native) {
   native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
   startNotices(ctx, native, up); startPlanned(ctx, up); startShortcuts(ctx, native);
   up.then(() => startUpdates(ctx, native)).catch(() => {});
-  // “Stop” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
+  // “Turn off” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Stop'), hide: t('Hide'), messages: t('Messages'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {
@@ -189,8 +190,7 @@ async function startNative(native) {
   m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
   if ((await up).debug) { startTrail(native.log); watchState(m); }
   await m.useRadio(native.radio);
-  if ((await up).stopped) await stopped();
-  if (m.settings.background) await native.background(true);
+  await startReach(ctx, native, (await up).stopped);
   watchIdle(ctx);
 }
 

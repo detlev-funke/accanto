@@ -5,6 +5,7 @@ import { nearbyPanel } from './nearby.js';
 import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
 import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
+import { reachRow } from './reach.js';
 import { resetSearch } from './search.js';
 import { overdueRow } from './planned.js';
 import { updateRow } from './update.js';
@@ -17,8 +18,8 @@ export function render(root, _params, ctx) {
   const notices = h('div', { class: 'home-notices' }), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – messages will go out as soon as you’re back.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Allow gallery access again')), icon('down'));
-  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx);
-  notices.append(offline, gallery, overdue.el, update?.el ?? '', news.el, plays.el);
+  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx), reach = ctx.platform.native?.staysAwake && reachRow(ctx);
+  notices.append(offline, gallery, overdue.el, reach?.el ?? '', update?.el ?? '', news.el, plays.el);
   const profile = iconBtn('user', t('My profile'), () => go('profile')); // with its own picture as soon as there is one
   const drawMe = () => { if (m.me) profile.replaceChildren(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user')); };
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browsers cannot be found
@@ -74,7 +75,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [() => update?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe)];
+  const offs = [() => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
   draw(); drawMe(); checkRelays(); checkGallery();

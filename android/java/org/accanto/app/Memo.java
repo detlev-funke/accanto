@@ -8,7 +8,7 @@ import android.content.res.Configuration;
 import android.os.Build;
 import org.json.JSONObject;
 
-/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether someone tapped “Stop” and when something planned is due. */
+/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether someone tapped “Turn off” and when something planned is due. */
 final class Memo {
   private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig";
   static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "background", "calls", "talking", "sharing", "silent"};

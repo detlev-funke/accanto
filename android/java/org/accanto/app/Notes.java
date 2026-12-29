@@ -65,6 +65,11 @@ final class Notes {
     m.notify(tag, MESSAGE, n);
     return true;
   }
+  /** Neither switched off altogether nor only the one for messages */
+  static boolean allowed(Context c) {
+    NotificationManager m = manager(c);
+    return m.areNotificationsEnabled() && m.getNotificationChannel(MESSAGES).getImportance() != NotificationManager.IMPORTANCE_NONE;
+  }
   /** Without tag: all messages; the service's ongoing notification stays. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }
 
@@ -74,7 +79,7 @@ final class Notes {
     if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Call in progress")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
     if (BackgroundService.isSharing()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "sharing", "You’re sharing your location")).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
     Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto is reachable")).setContentText(Memo.word(c, "text", "Messages arrive in the background too."))
-        .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stop"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
+        .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Turn off"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
         .setCategory(Notification.CATEGORY_SERVICE);
     if (Build.VERSION.SDK_INT < 33) {
       Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

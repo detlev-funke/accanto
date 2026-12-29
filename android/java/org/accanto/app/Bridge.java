@@ -69,7 +69,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       waiting.add(s);
     });
   }
-  /** Someone tapped “Stop” in the ongoing notification. If the page is asleep, it learns about it at the next ready. */
+  /** Someone tapped “Turn off” in the ongoing notification. If the page is asleep, it learns about it at the next ready. */
   void stopped() { emit(json("t", "background", "on", false), true); }
   void open(String path) { emit(json("t", "open", "path", path), true); }
   /** Picture from the keyboard; without data it could not be read */
@@ -171,6 +171,9 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "photo": { boolean keep = a.getBoolean("keep"); file(r, () -> json("uri", Camera.settle(shell.app, keep))); break; }
       case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
+      case "reach": ui(r, () -> r.ok(Reach.state(shell.app))); break;
+      case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;
+      case "reach.notes": ui(r, () -> { if (!shell.start(Reach.notes(shell.app))) shell.appSettings(); r.ok(null); }); break;
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent");

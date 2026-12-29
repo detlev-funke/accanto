@@ -190,7 +190,7 @@ Du willst nur umziehen? Dann reicht „Alles in eine Datei sichern“ auf dem al
 
 | | Im Browser | In der Android-App |
 |---|---|---|
-| **Neue Nachrichten** | Nur solange Accanto offen ist, als Zähler im Titel. Keine Benachrichtigungen. | Benachrichtigungen, auch im Hintergrund, wenn du „Im Hintergrund erreichbar“ einschaltest |
+| **Neue Nachrichten** | Nur solange Accanto offen ist, als Zähler im Titel. Keine Benachrichtigungen. | Benachrichtigungen, auch im Hintergrund (lässt sich ausschalten) |
 | **Anrufe** | Klingeln nur, solange Accanto offen ist | Klingeln auch im Hintergrund, mit derselben Einstellung |
 | **Bluetooth und Lagerfeuer** | Gibt es nicht: Browser können Geräte nur suchen, aber nicht selbst gefunden werden | Ja |
 | **Empfangene Bilder** | Chrome und Edge: von selbst in einen Ordner, den du einmal unter „Einstellungen“ → „Bilder“ wählst. iPhone und Firefox: einzeln über „Bild sichern“. | Von selbst in die Galerie, Album „Accanto“ |

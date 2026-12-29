@@ -190,7 +190,7 @@ Just moving to a new device? Then “Back up everything to a file” on the old 
 
 | | In the browser | In the Android app |
 |---|---|---|
-| **New messages** | Only while Accanto is open, as a counter in the title. No notifications. | Notifications, also in the background if you turn on “Reachable in the background” |
+| **New messages** | Only while Accanto is open, as a counter in the title. No notifications. | Notifications, also in the background (you can turn that off) |
 | **Calls** | Ring only while Accanto is open | Also ring in the background, with the same setting |
 | **Bluetooth and campfire** | Not available: browsers can only look for devices, they can’t be found themselves | Yes |
 | **Received photos** | Chrome and Edge: automatically into a folder you choose once under “Settings” → “Photos”. iPhone and Firefox: one by one with “Save photo”. | Automatically into the gallery, album “Accanto” |
