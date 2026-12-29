@@ -12,7 +12,8 @@ import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
 import de from '../src/lang/de.js';
 import { literals } from '../dev/lang.mjs';
 import { startServer } from '../dev/server.mjs';
-import { got, pair, until, user } from './helpers.mjs';
+import { jpeg } from './bilder.mjs';
+import { connect, got, pair, pause, until, user } from './helpers.mjs';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 /** The source with the German sentences instead of the English ones. The two are linked: a changed English sentence would no longer have a translation, and dev/lang.mjs compares numbers. */
@@ -95,6 +96,22 @@ test('No tracking: only relays, file servers and own files are reached on the ne
   const map = read('src/ui/map-tiles.js'); assert.match(text, /Die Karte kommt von OpenFreeMap/); assert.match(map, /tiles\.openfreemap\.org/); assert.match(map, /credentials: 'omit'/); assert.match(map, /referrerPolicy: 'no-referrer'/);
   assert.match(read('android/AndroidManifest.xml'), /MetricsOptOut" android:value="true"/);
   assert.deepEqual(all.filter(f => /firebase|com\.google\.android\.gms|registerForRemoteNotifications/i.test(read(f))), []); // no push service
+});
+
+test('Blocking does exactly what the page says', async () => {
+  for (const x of [/kommt nichts mehr bei dir an: keine Nachrichten, keine Dateien, keine Anrufe/, /lässt Accanto weg, was sie ab dann schreibt/, /bekommt nichts Neues mehr von dir/, /In gemeinsamen Gruppen liest sie aber weiter mit/, /nie als zugestellt angezeigt/, /Was sie schon von dir hat, behält sie/, /bleiben aus, bis du sie wieder einschaltest/]) assert.match(text, x);
+  const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'), b64 = x => Buffer.from(x).toString('base64');
+  await connect(a, c); const g = await a.createGroup([toB, c.me.pubkey], 'Runde'); await until(() => b.conversation(g), 'group'); if (!b.conversation(g).accepted) await b.acceptConversation(g);
+  await a.setPicture(jpeg(1)); await a.showPicture(toB, true); await b.showPicture(fromA, true); await until(() => b.picture(fromA) === b64(jpeg(1)), 'picture');
+  await a.shareArea(toB, true); await a.shareSeen(toB, true); const before = await b.send(fromA, { text: 'vorher' }); await got(b, before.id, x => x.got?.[fromA]);
+
+  await a.block(toB); assert.deepEqual(a.conversations().map(c => c.id).filter(id => id === toB), []); assert.ok(a.message(before.id), 'history stays'); assert.ok(!a.canCall(toB));
+  const direct = await b.send(fromA, { text: 'Hallo?' }), file = await b.sendFile(fromA, { bytes: new Uint8Array(50), mime: 'text/plain', name: 'x.txt' }), inGroup = await b.send(g, { text: 'und hier?' }), mine = await a.send(g, { text: 'an alle' }); await a.setPicture(jpeg(2));
+  await got(b, mine.id); for (const m of [direct, file, inGroup]) await got(b, m.id, x => x.status === 'sent'); await pause(1200);
+  for (const m of [direct, file, inGroup]) { assert.equal(a.message(m.id), null); assert.ok(!b.message(m.id).got?.[fromA], 'never delivered'); }
+  assert.equal(b.picture(fromA), b64(jpeg(1)), 'keeps the old one, does not get the new one'); assert.ok(b.message(before.id));
+
+  await a.unblock(toB); await got(a, direct.id); assert.equal(a.sharesArea(toB), false); assert.equal(a.sharesSeen(toB), false); await s.close();
 });
 
 test('Voice messages to text: only with on-device recognition', () => {

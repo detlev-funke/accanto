@@ -8,6 +8,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Videoanruf im kleinen Fenster:** Wechselst du während eines Videoanrufs in eine andere App, bleibt der Anruf als kleines Fenster sichtbar, und dein Bild wird weiter gesendet. Mikrofon und Auflegen gibt es direkt darin. Wischst du es weg, läuft nur der Ton weiter.
 - **Uhrzeit:** Am Desktop lag die Uhrzeit manchmal über dem Ende der Nachricht. Außerdem steht dort bei englisch eingestelltem Computer in Europa jetzt 22:48 statt 10:48 PM.
 - **Einführung im Browser:** Die letzte Seite erzählt jetzt, wie man über Bluetooth und gemeinsame Interessen neuen Leuten näherkommt.
+- **Datenschutz:** Ein eigener Abschnitt erklärt, was passiert, wenn du jemanden blockierst.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

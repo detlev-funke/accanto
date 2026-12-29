@@ -1293,6 +1293,8 @@ export class Messenger extends EventTarget {
     this.seen.add(wrap.id);
     this.#queue = this.#queue.then(async () => {
       if (this.stopped) return;
+      // Blocked just now, the route is still there for a moment: treat it as if it were gone, so that unblocking can fetch the envelope later.
+      if (!route.group && !route.invite && this.contact(this.#who(route.conv))?.status === 'blocked') return void this.seen.delete(wrap.id);
       let K, event;
       try { ({ K, event } = route.invite ? channel.openHello(wrap, this.#sk, route.invite) : { event: channel.open(wrap, route.secret) }); } catch { /* garbage or forged */ }
       if (event) await (route.invite ? this.#onHello(K, event, route.invite) : this.#apply(event, { ...route, conv: this.#who(route.conv) }));

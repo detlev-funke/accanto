@@ -112,8 +112,14 @@ function privacy({ native }, devices) {
       t('Others see exactly where you are only when you share your live location in a chat. It goes encrypted to the people in that chat until the time is up or you stop. Anyone who is just watching is shown. The map draws your way as a line for as long as you share. Accanto stores neither places nor the way.'),
       t('The map comes from OpenFreeMap via Cloudflare. They can see your IP address and roughly the area you’re looking at, but not who is where. The compass works without a map server.')),
     part(t('Who can write to you'), native
-      ? t('Only people who have an invite from you, share a group with you, or have waved at you when you waved back. Accanto doesn’t show anything else. If you block someone, nothing from them reaches you anymore, and they aren’t told.')
-      : t('Only people who have an invite from you or share a group with you. Accanto doesn’t show anything else. If you block someone, nothing from them reaches you anymore, and they aren’t told.')),
+      ? t('Only people who have an invite from you, share a group with you, or have waved at you when you waved back. Accanto doesn’t show anything else.')
+      : t('Only people who have an invite from you or share a group with you. Accanto doesn’t show anything else.')),
+    part(t('If you block someone'),
+      t('Nothing from this person reaches you anymore: no messages, no files, no calls. In groups you share, Accanto leaves out what they write from then on. The chat disappears from your list, but its history stays on your device.'),
+      t('They don’t get anything new from you either, such as receipts, pictures, your rough location or when you last had Accanto open. But in groups you share, they can still read what you write there.'),
+      native && t('Over Bluetooth, their phone no longer recognizes yours.'),
+      t('Accanto doesn’t tell them. They may still notice, because their messages to you are never shown as delivered. They keep what they already have from you.'),
+      t('You can undo this in the settings or on their contact page. After that, messages from the meantime may still arrive, as far as the servers still have them. Your location and “last seen” stay off until you turn them on again.')),
     part(t('Feedback'), t('Accanto never sends error reports on its own. When you give feedback, you see beforehand what goes along. Via Accanto only the project reads it, and it becomes a contact of yours. On GitHub it is public.')),
     part(t('Delete'),
       t('If you delete a message for everyone, it also disappears for the others as soon as their app connects again. A note stays behind unless you take the message back. Accanto asks the file server to delete the file. The encrypted envelope may still be on the relays until it expires, and a photo that’s already in a gallery stays there.'),
