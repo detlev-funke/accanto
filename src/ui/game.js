@@ -120,7 +120,7 @@ export function watchGames(m) { m.addEventListener('change', ({ detail: { type, 
 export function render(root, { id }, ctx) {
   const { m } = ctx;
   if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
-  let path = [], fleet = null, sending = false, shown = '', fell = -Infinity;
+  let path = [], fleet = null, sending = false, gone = false, shown = '', fell = -Infinity;
   const bar = h('div'), body = h('div', { class: 'game' }), table = h('div', { class: 'game-table' }, page(body));
   root.append(bar, table);
   let talk = null, leave = null, seat = ''; // Chat below or next to the board: the same view as the conversation, only with what was written in this game
@@ -140,8 +140,12 @@ export function render(root, { id }, ctx) {
   function draw(force) {
     const g = m.game(id);
     if (!g) { bar.replaceChildren(topBar(ctx, t('Game'))); return body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, t('This game isn’t here anymore.')))); }
+    if (g.id !== id) { // both wanted another round at once: the other invite counts
+      if (!gone) { gone = true; ctx.go(`game/${g.id}`, { replace: true }); }
+      return;
+    }
     sit(g.conv); if (!document.hidden) m.markSeen(id);
-    const sig = `${g.last} ${path} ${m.displayName(g.conv)}`;
+    const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs}`;
     if (!force && sig === shown) return;
     if (shown.split(' ')[0] !== g.last) { path = []; if (shown) fell = performance.now(); }
     shown = sig;
@@ -152,7 +156,7 @@ export function render(root, { id }, ctx) {
     const column = [...body.querySelectorAll('.vier button')].indexOf(document.activeElement);
     body.replaceChildren(h('div', { class: `game-state ${g.turn ? 'turn' : ''}`, role: 'status' }, h('strong', {}, state.check && !over ? t('Check! {status}', { status }) : status), reason && reason !== status && h('span', { class: 'small muted' }, reason)),
       { ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](g),
-      ...(!over ? [] : [h('button', { class: 'btn primary wide', onclick: () => m.invitePlay(g.conv, g.game).then(msg => ctx.go(`game/${msg.id}`, { replace: true }), fail) }, t('Play again'))]));
+      ...(!over ? [] : [theirs && h('p', { class: 'muted' }, t('{name} wants another game.', { name: foe })), h('button', { class: 'btn primary wide', onclick: () => m.playAgain(id).then(to => ctx.go(`game/${to}`, { replace: true }), fail) }, theirs ? t('Join in') : t('Play again'))].filter(Boolean)));
     if (column >= 0) body.querySelectorAll('.vier button')[column].focus({ preventScroll: true });
   }
   const giveUp = async () => { if (await confirmSheet({ title: t('Resign this game?'), text: t('The other person wins.'), ok: t('Resign'), danger: true })) play(RESIGN); };
@@ -219,7 +223,7 @@ export function render(root, { id }, ctx) {
     }));
   }
 
-  const onChange = ({ detail: { type, message } }) => { if ((type === 'message' && message.id === id) || ['contacts', 'moved'].includes(type)) draw(); };
+  const onChange = ({ detail: { type, message } }) => { if ((type === 'message' && (message.id === id || message.type === 'game')) || ['contacts', 'moved'].includes(type)) draw(); };
   const onShow = () => draw();
   m.addEventListener('change', onChange); document.addEventListener('visibilitychange', onShow);
   draw(); settle(m, id);

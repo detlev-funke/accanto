@@ -12,9 +12,9 @@ export const onField = () => !!current?.playing;
 
 const unplayed = g => g.engine.live && !g.over && !g.moves.length;
 /** Game to meet in: the one just arranged, otherwise a new one → id */
-export async function meet(m, conv) {
+export async function meet(m, conv, before) {
   const open = m.plays().find(g => g.conv === conv && unplayed(g) && (m.awaits(g.id) || Date.now() / 1000 - m.message(g.id).ts < FRESH));
-  return open?.id ?? (await m.invitePlay(conv, 'pong')).id;
+  return open?.id ?? (before ? m.playAgain(before) : (await m.invitePlay(conv, 'pong')).id);
 }
 
 export function render(root, { id }, ctx) {
@@ -27,8 +27,16 @@ export function render(root, { id }, ctx) {
   const keys = new Set(), name = () => m.displayName(m.game(id)?.conv).split(' ')[0];
 
   // --- In and out ---
+  /** Both wanted another round at once: the other invite counts. */
+  function moved() {
+    const to = m.game(id)?.id;
+    if (!to || to === id) return false;
+    if (!dead) { dead = true; match?.look(false); ctx.go(`game/${to}`, { replace: true }); }
+    return true;
+  }
   function enter() {
     if (document.hidden) return void match?.look(false);
+    if (moved()) return;
     match = m.openMatch(id) ?? (match?.phase === 'fertig' ? match : null); current = match;
     match?.look(true); go();
   }
@@ -39,7 +47,7 @@ export function render(root, { id }, ctx) {
     if (move) await m.playMove(id, move); else match?.quit();
     ctx.go(`chat/${g.conv}`, { replace: true });
   });
-  const again = guard(async () => { const g = m.game(id); ctx.go(`game/${await meet(m, g.conv)}`, { replace: true }); });
+  const again = guard(async () => { const g = m.game(id); ctx.go(`game/${await meet(m, g.conv, id)}`, { replace: true }); });
   const resign = async () => { if (await confirmSheet({ title: t('Resign this game?'), text: t('The other person wins.'), ok: t('Resign'), danger: true })) stop('aufgeben')(); };
   function head() {
     const g = m.game(id), title = t('Pong');
@@ -138,7 +146,7 @@ export function render(root, { id }, ctx) {
       if (what === 'beginn') { trail = []; tell(t('Here we go.')); }
       if (what === 'punkt') { trail = []; tell(t('You {mine}, {name} {theirs}', { mine: v.score[0], theirs: v.score[1], name: name() })); if (mineLast && !still.matches) navigator.vibrate?.(30); }
       go();
-    } else if ((type === 'message' && (message.id === id || message.type === 'game')) || ['contacts', 'conversations', 'field'].includes(type)) { if (type === 'message' && !match?.playing && m.game(id)?.moves.length && match?.phase !== 'fertig') { match = null; current = null; } go(); }
+    } else if ((type === 'message' && (message.id === id || message.type === 'game')) || ['contacts', 'conversations', 'field'].includes(type)) { if (moved()) return; if (type === 'message' && !match?.playing && m.game(id)?.moves.length && match?.phase !== 'fertig') { match = null; current = null; } go(); }
   }
   const onSeen = () => enter(), look = new MutationObserver(tune), scheme = matchMedia('(prefers-color-scheme: dark)');
   m.addEventListener('change', onChange); document.addEventListener('visibilitychange', onSeen); window.addEventListener('pagehide', leave); scheme.addEventListener('change', tune);

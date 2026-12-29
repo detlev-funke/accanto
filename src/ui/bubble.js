@@ -71,8 +71,8 @@ export function bubble(msg, view, { first, last, going }) {
 
 /** play: written during this game; tapping leads there */
 export function threadChips(tags, view, play) {
-  const g = play && play !== view.play && view.m.game(play);
-  return (tags.length > 0 || g) && h('div', { class: 'msg-threads' }, g && h('button', { type: 'button', class: 'msg-thread msg-play', 'aria-label': titled(view.m, g), onclick: () => view.ctx.go(`game/${play}`) }, icon('game'), t(g.engine.title)), tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Open thread {tag}', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
+  const it = play && view.m.game(play), g = it && it.id !== view.play && it;
+  return (tags.length > 0 || g) && h('div', { class: 'msg-threads' }, g && h('button', { type: 'button', class: 'msg-thread msg-play', 'aria-label': titled(view.m, g), onclick: () => view.ctx.go(`game/${g.id}`) }, icon('game'), t(g.engine.title)), tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Open thread {tag}', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
 }
 
 function content(msg, view, plain) {

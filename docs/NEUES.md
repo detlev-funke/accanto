@@ -6,6 +6,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Neu
 - **Bearbeitet, wann?** Halte eine Nachricht gedrückt: Unter den Zeiten fürs Senden und Lesen steht jetzt auch, wann sie bearbeitet wurde, jedes einzelne Mal.
 - **Spiele:** Tippst du auf eine Mitteilung wie „Du bist dran“ oder auf eine Einladung, landest du direkt in der Partie statt im Chat.
+- **Noch eine Partie:** Tippt ihr beide darauf, landet ihr jetzt in derselben Partie. Bisher entstanden zwei. Dafür braucht ihr beide diese Fassung.
 - **Startseite:** Hinweise wie „4 Partien laufen“ sind jetzt abgerundete Karten, so breit wie „Neue Leute in der Nähe“.
 - **Nachrichten im Hintergrund:** Fällt ein Server aus, sieht Accanto jetzt zuverlässig auf allen anderen nach. Vorher konnte in seltenen Fällen eine Nachricht erst später gemeldet werden.
 

@@ -87,7 +87,7 @@ export class Messenger extends EventTarget {
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
-    this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
+    this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
@@ -1073,7 +1073,7 @@ export class Messenger extends EventTarget {
     for (const { way, marks, ...m } of found) {
       const p = this.msgs.get(m.id);
       if (!p?.asleep) continue;
-      p.n--; this.msgs.set(m.id, m);
+      p.n--; this.msgs.set(m.id, m); this.#round(m);
       if (!m.gone) { if (!fresh.has(m.conv)) fresh.set(m.conv, []); fresh.get(m.conv).push(m); }
     }
     for (const [conv, list] of fresh) this.byConv.set(conv, this.#list(conv).concat(list).sort((a, b) => a.ts - b.ts));
@@ -1154,7 +1154,7 @@ export class Messenger extends EventTarget {
     const group = this.#group(id), contact = this.contact(id);
     if (id !== this.me.pubkey && !group && !contact) return null;
     // A new move brings the game to the top.
-    const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
+    const list = this.#list(id).filter(m => !m.gone && !this.#double(m)), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
       id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Group' : id === this.me.pubkey ? 'Notes to self' : this.displayName(id),
       last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length,
@@ -1246,14 +1246,14 @@ export class Messenger extends EventTarget {
 
   /** tag: only messages of this thread; play: only what was written in this game */
   async markRead(id, tag, play) {
-    const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)) && (!play || m.play === play));
+    const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)) && (!play || this.playOf(m) === play));
     for (const m of unread) await this.#see(m);
     if (unread.length) { this.#emit('conversations'); this.#receiptSoon(id); }
   }
   async #see(msg) {
     msg.unread = false;
     if (!this.settings.receipts) msg.quiet = true; // applies forever, even if the confirmation is turned on again later
-    if (msg.game) msg.seenMove = this.game(msg.id)?.moves.at(-1)?.id;
+    if (msg.game) msg.seenMove = this.#play(msg.id)?.moves.at(-1)?.id;
     await this.#save(msg);
   }
   /** Writes only what still applies: the message may have been deleted here during the wait. */
@@ -1261,7 +1261,7 @@ export class Messenger extends EventTarget {
   /** Only this one, such as a game that is currently open. */
   async markSeen(id) { const msg = this.message(id); if (msg?.unread) { await this.#see(msg); this.#emit('conversations'); this.#receiptSoon(msg.conv); } }
   /** now: only what is in memory right now */
-  async messages(id, { now } = {}) { if (!now) await this.#load(id); return this.#list(id).filter(m => !m.gone); }
+  async messages(id, { now } = {}) { if (!now) await this.#load(id); return this.#list(id).filter(m => !m.gone && !this.#double(m)); }
   /** Is anything still asleep here that messages(id) would have to load first? */
   hasOlder(id) { return [...this.ways.values()].some(p => p.conv === id && !p.gone && p.n > 0); }
   /** null also for an old one that is asleep; in an open conversation (hold, messages) all are there */
@@ -1663,12 +1663,38 @@ export class Messenger extends EventTarget {
   setPlace(fix) { this.#finder?.place(fix); }
 
   // --- Games: the invite is a message, each move a message belonging to it ---
-  async invitePlay(conv, game) {
+  /** again: id of the finished game this is another round of */
+  async invitePlay(conv, game, again) {
     if (!Object.hasOwn(GAMES, game) || !this.isContact(conv)) throw new Error('You can play with your contacts');
-    return this.#post(conv, { kind: GAME, content: JSON.stringify({ game }), tags: [] });
+    return this.#post(conv, { kind: GAME, content: JSON.stringify({ game }), tags: again ? [['again', again]] : [] });
   }
-  /** { id, game, engine, conv, players: [starts, sent the invite], me: 0|1, state, moves, last, turn: is it my turn?, over }; null if the game does not exist here. */
-  game(id) {
+  // Another round: if both press at the same moment, there are two invites to the same round. Both devices then pick the same one, the other disappears.
+  #round(m) { if (m.game && m.again) { if (!this.rounds.has(m.again)) this.rounds.set(m.again, new Set()); this.rounds.get(m.again).add(m.id); } }
+  /** The one that counts: the one with more moves, otherwise the smaller id. */
+  #chosen(again, conv, game) {
+    const moves = x => this.#play(x.id)?.moves.length ?? 0;
+    return [...(this.rounds.get(again) ?? [])].map(id => this.message(id)).filter(x => x?.game === game && x.conv === conv).reduce((a, b) => a && (moves(a) - moves(b) || (a.id < b.id ? 1 : -1)) > 0 ? a : b, null);
+  }
+  #double(m) { return !!m.game && !!m.again && this.#chosen(m.again, m.conv, m.game)?.id !== m.id; }
+  /** Id of the game a message was written in, even if that was the one that disappeared */
+  playOf(m) { return m.play && (this.game(m.play)?.id ?? m.play); }
+  /** The round after this one that is still open, or null; last: the most recent finished one, which the next round follows. */
+  #after(id) {
+    let last = this.game(id);
+    for (let x; last && (x = this.#chosen(last.id, last.conv, last.game));) { last = this.#play(x.id); if (!last.over) return { open: last, last }; }
+    return { open: null, last };
+  }
+  nextRound(id) { return this.#after(id).open; }
+  /** Another round: joins the one the other person has already started → id */
+  async playAgain(id) {
+    const { open, last } = this.#after(id);
+    if (!last) throw new Error('You can play with your contacts');
+    const msg = open ?? await this.invitePlay(last.conv, last.game, last.id);
+    return this.game(msg.id)?.id ?? msg.id;
+  }
+  /** { id, game, engine, conv, players: [starts, sent the invite], me: 0|1, state, moves, last, turn: is it my turn?, over }; null if the game does not exist here. Of a double round always the one that counts. */
+  game(id) { const x = this.message(id); return this.#play(x?.game && x.again ? this.#chosen(x.again, x.conv, x.game)?.id : id); }
+  #play(id) {
     const msg = this.message(id), engine = Object.hasOwn(GAMES, msg?.game ?? '') ? GAMES[msg.game] : null;
     if (!engine || msg.deleted) return null;
     const ops = this.#opsFor(id).filter(o => o.kind === MOVE && o.conv === msg.conv);
@@ -1682,13 +1708,13 @@ export class Messenger extends EventTarget {
   /** All games with contacts: first those where it is my turn, then the running ones, then the finished ones, the most recent first in each. */
   plays() {
     const rank = g => g.over ? 2 : g.turn ? 0 : 1, at = g => g.moves.at(-1)?.ts ?? this.message(g.id).ts;
-    return [...this.msgs.values()].filter(x => x.game && this.isContact(x.conv)).map(x => this.game(x.id)).filter(Boolean).sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
+    return [...this.msgs.values()].filter(x => x.game && this.isContact(x.conv)).filter(x => !this.#double(x)).map(x => this.#play(x.id)).filter(Boolean).sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
   }
   async playMove(id, move) {
-    const g = this.game(id), msg = this.message(id);
+    const g = this.game(id), msg = this.message(g?.id);
     if (g && !this.isContact(g.conv)) throw new Error('Accept the request first, then you can play');
     if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move))) throw new Error('You can’t make that move right now');
-    await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
+    await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', g.id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
   }
   // Real time (match.js): ephemeral like “typing”, only the result is sent as a move.
@@ -1722,7 +1748,7 @@ export class Messenger extends EventTarget {
   }
   #onArena(conv, mine, content) {
     if (content.length > 400) return;
-    const x = parse(content), g = typeof x.g === 'string' && this.msgs.get(x.g)?.conv === conv ? this.game(x.g) : null;
+    const x = parse(content), g = typeof x.g === 'string' && this.msgs.get(x.g)?.conv === conv ? this.#play(x.g) : null;
     if (!g?.engine.live) return;
     const { id } = g;
     if (!mine && !g.over) {
@@ -1735,7 +1761,7 @@ export class Messenger extends EventTarget {
   }
   /** Whether a game is waiting for me follows from its last move alone, not from when that arrived here. */
   #turn(msg) {
-    const g = this.game(msg.id), last = g?.moves.at(-1);
+    const g = this.#play(msg.id), last = g?.moves.at(-1);
     if (!last) return;
     if (g.over && this.#match?.id === g.id && !['fertig', 'zu'].includes(this.#match.phase)) this.#closeMatch(); // called off or resigned
     msg.active = Math.min(last.ts, nostr.now() + 60);
@@ -1751,10 +1777,11 @@ export class Messenger extends EventTarget {
     if (this.msgs.has(r.id)) return void await this.#addWay(r.id, via);
     const game = r.kind === GAME ? printable(parse(r.content).game).slice(0, 20) : undefined;
     if (game === '') return;
+    const again = game && isHex64(tagValue(r.tags, 'again')) ? tagValue(r.tags, 'again') : undefined;
     const until = r.kind === FIND ? cleanUntil(Number(parse(r.content).until), r.created_at, nostr.now()) : undefined;
     const text = r.kind === TEXT ? r.content : '', file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
-      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', game, until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
+      id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', game, ...(again && { again }), until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)), ...((r.kind === TEXT || file) && isHex64(tagValue(r.tags, 'play')) && { play: tagValue(r.tags, 'play') }),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
@@ -2006,7 +2033,7 @@ export class Messenger extends EventTarget {
     return true;
   }
   #insert(msg) {
-    this.msgs.set(msg.id, msg);
+    this.msgs.set(msg.id, msg); this.#round(msg);
     const list = this.#list(msg.conv); let i = list.length;
     while (i && list[i - 1].ts > msg.ts) i--;
     list.splice(i, 0, msg);

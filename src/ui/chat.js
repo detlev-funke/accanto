@@ -38,7 +38,7 @@ let previous = null; // the chat just left, for “Back to chat” without a dup
 
 /** play: only what was written in this game, embedded in its screen (game.js) */
 export function render(root, { id, tag, msgId, play: match }, ctx) {
-  const { m } = ctx, belongs = x => (!tag || inThread(x.tags, tag)) && (!match || x.play === match);
+  const { m } = ctx, belongs = x => (!tag || inThread(x.tags, tag)) && (!match || m.playOf(x) === match);
   let conv = m.conversation(id);
   if (!conv) {
     const to = m.movedTo(id);
