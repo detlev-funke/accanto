@@ -25,6 +25,13 @@ export function replay(engine, id, players, moves) {
   return { state, last, moves: played };
 }
 
+/** Every position of a game played in turns, from the start to now. Resigning does not change the board and is no position of its own. */
+export function positions(engine, moves) {
+  const all = [engine.start()];
+  for (const { player, move } of moves) if (move !== RESIGN) all.push(engine.play(all.at(-1), player, move));
+  return all;
+}
+
 /** For real-time games (engine.live): the moves are reports from both sides. Each counts on its own, even if they cross on the way. */
 export function gather(engine, id, players, moves) {
   const played = []; let state = engine.start();

@@ -1,11 +1,11 @@
 // Games: card in the chat, selection and game screen. Rules in src/games, the messenger sends the moves.
 import { GAMES } from '../games/index.js';
-import { RESIGN } from '../core/play.js';
+import { RESIGN, positions } from '../core/play.js';
 import { bytesToHex, randomBytes } from '../core/bytes.js';
 import { COLUMNS, ROWS } from '../games/vier.js';
 import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
-import { capital, t, tk, tn } from './lang.js';
+import { capital, date, t, tk, tn } from './lang.js';
 import { fitKeyboard, live, page, section, topBar } from './parts.js';
 import { gameArt } from './game-art.js';
 import * as chat from './chat.js';
@@ -121,8 +121,23 @@ export function render(root, { id }, ctx) {
   const { m } = ctx;
   if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
   let path = [], fleet = null, sending = false, gone = false, shown = '', fell = -Infinity;
+  let step = null, all = { last: '', list: [] }; // Looking back: how many moves have been played on the board shown, null: all of them
   const bar = h('div'), body = h('div', { class: 'game' }), table = h('div', { class: 'game-table' }, page(body));
   root.append(bar, table);
+  const status = h('div', { class: 'game-state', role: 'status' }), field = h('div'), foot = h('div', { class: 'stack' });
+  const range = h('input', { type: 'range', step: '1', 'aria-label': t('Browse the moves'), oninput: () => look(Number(range.value)) });
+  const earlier = iconBtn('back', t('Previous move'), () => look(Number(range.value) - 1)), later = iconBtn('next', t('Next move'), () => look(Number(range.value) + 1));
+  const latest = iconBtn('end', t('Back to the current position'), () => { look(Number(range.max)); point(); unpoint(); });
+  const rewind = h('div', { class: 'rewind' }, icon('clock'), earlier, range, later, latest); // stays in place while being dragged
+  function look(to) {
+    fell = to === Number(step ?? range.max) + 1 ? performance.now() : -Infinity;
+    step = to >= Number(range.max) ? null : Math.max(to, Number(range.min)); path = []; draw(true);
+  }
+  // Merely pressing the slider or the button for the current position makes the last move of the position shown stand out, until shortly after letting go
+  let pointing;
+  const point = () => { clearTimeout(pointing); field.classList.add('point'); }, unpoint = () => { clearTimeout(pointing); pointing = setTimeout(() => field.classList.remove('point'), 700); };
+  for (const el of [range, latest]) el.addEventListener('pointerdown', () => { point(); for (const type of ['pointerup', 'pointercancel']) addEventListener(type, unpoint, { once: true }); });
+  range.addEventListener('keydown', e => { if (e.key !== 'Tab') { point(); unpoint(); } });
   let talk = null, leave = null, seat = ''; // Chat below or next to the board: the same view as the conversation, only with what was written in this game
   function sit(conv) {
     if (seat === conv) return;
@@ -132,7 +147,7 @@ export function render(root, { id }, ctx) {
   const unfit = fitKeyboard(root);
 
   async function play(move) {
-    if (sending) return;
+    if (sending || step !== null) return;
     sending = true; path = [];
     try { await m.playMove(id, move); } catch (e) { fail(e); } finally { sending = false; draw(true); }
   }
@@ -145,18 +160,29 @@ export function render(root, { id }, ctx) {
       return;
     }
     sit(g.conv); if (!document.hidden) m.markSeen(id);
-    const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs}`;
+    const moves = g.moves.filter(x => x.move !== RESIGN), first = Math.min(g.game === 'ships' ? 2 : 0, moves.length); // with ships only once both fleets are in place
+    if (step >= moves.length) step = null;
+    const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs} ${step}`;
     if (!force && sig === shown) return;
-    if (shown.split(' ')[0] !== g.last) { path = []; if (shown) fell = performance.now(); }
+    if (shown.split(' ')[0] !== g.last) { path = []; if (shown && step === null) fell = performance.now(); }
     shown = sig;
     const { over, state } = g, title = t(g.engine.title), foe = m.displayName(g.players[1 - g.me]);
     bar.replaceChildren(h('header', { class: 'bar' }, iconBtn('back', t('Back'), ctx.back), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title), h('div', { class: 'small muted ellipsis' }, t('with {name}', { name: foe }))),
       iconBtn('more', t('More'), () => menuSheet([{ icon: 'reply', label: t('Go to chat'), run: () => ctx.go(`chat/${g.conv}`) }, !over && { icon: 'close', label: t('Resign'), danger: true, run: giveUp }], { title }))));
-    const status = gameStatus(m, g), reason = over && capital(t(over.reason));
+    const now = gameStatus(m, g), reason = over && capital(t(over.reason));
     const column = [...body.querySelectorAll('.vier button')].indexOf(document.activeElement);
-    body.replaceChildren(h('div', { class: `game-state ${g.turn ? 'turn' : ''}`, role: 'status' }, h('strong', {}, state.check && !over ? t('Check! {status}', { status }) : status), reason && reason !== status && h('span', { class: 'small muted' }, reason)),
-      { ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](g),
-      ...(!over ? [] : [theirs && h('p', { class: 'muted' }, t('{name} wants another game.', { name: foe })), h('button', { class: 'btn primary wide', onclick: () => m.playAgain(id).then(to => ctx.go(`game/${to}`, { replace: true }), fail) }, theirs ? t('Join in') : t('Play again'))].filter(Boolean)));
+    if (step !== null && all.last !== g.last) all = { last: g.last, list: positions(g.engine, g.moves) };
+    const past = step !== null, move = past && moves[step - 1], view = past ? { ...g, moves: moves.slice(0, step), turn: false, state: { ...all.list[step], ...(g.game === 'ships' && { fleets: state.fleets }) } } : g;
+    status.classList.toggle('turn', g.turn && !past);
+    status.replaceChildren(...past ? [h('strong', {}, step > first ? t('Move {n} of {all}', { n: step - first, all: moves.length - first }) : t('Start of the game')),
+      step > first && h('span', { class: 'small muted' }, `${move.player === g.me ? t('You') : foe} · ${date(move.ts, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)].filter(Boolean)
+      : [h('strong', {}, state.check && !over ? t('Check! {status}', { status: now }) : now), reason && reason !== now && h('span', { class: 'small muted' }, reason)].filter(Boolean));
+    field.replaceChildren({ ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](view));
+    rewind.hidden = moves.length === first; range.min = first; range.max = moves.length; range.value = step ?? moves.length;
+    range.setAttribute('aria-valuetext', past ? status.firstChild.textContent : now); earlier.disabled = step === first; later.disabled = !past; latest.classList.toggle('idle', !past);
+    foot.replaceChildren(...(over ? [theirs && h('p', { class: 'muted' }, t('{name} wants another game.', { name: foe })), h('button', { class: 'btn primary wide', onclick: () => m.playAgain(id).then(to => ctx.go(`game/${to}`, { replace: true }), fail) }, theirs ? t('Join in') : t('Play again'))].filter(Boolean) : []));
+    foot.hidden = !foot.firstChild;
+    if (status.parentNode !== body) body.replaceChildren(status, ...(g.game === 'ships' ? [rewind, field] : [field, rewind]), foot); // two seas are too tall for having it below
     if (column >= 0) body.querySelectorAll('.vier button')[column].focus({ preventScroll: true });
   }
   const giveUp = async () => { if (await confirmSheet({ title: t('Resign this game?'), text: t('The other person wins.'), ok: t('Resign'), danger: true })) play(RESIGN); };
@@ -198,7 +224,7 @@ export function render(root, { id }, ctx) {
     }));
   }
 
-  function ships({ state, turn, me, players }) {
+  function ships({ state, turn, me, players, moves }) {
     if (state.phase === 'flotte' && !state.hash[me]) {
       fleet ??= randomFleet();
       return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('These are your ships. The other person only sees them once the game is over.')), sea({ ships: fleet }),
@@ -207,16 +233,17 @@ export function render(root, { id }, ctx) {
     }
     const mine = mySecret(m, { state, me }), incoming = state.shots[1 - me], pending = incoming.at(-1)?.result === null, reply = turn && pending && mine && answer(state, me, mine.fleet, mine.salt);
     const canFire = turn && state.phase === 'schuss' && mine && !reply?.end;
+    const shooter = moves.findLast(x => /^(schuss|wasser|treffer|versenkt) /.test(x.move))?.player;
     const cell = incoming.at(-1)?.cell.toUpperCase(), said = reply && { wasser: t('Shot at {cell}: miss.', { cell }), treffer: t('Shot at {cell}: hit.', { cell }), versenkt: t('Shot at {cell}: a ship went down.', { cell }) }[reply.reply];
     return h('div', { class: 'stack' }, said && h('p', { class: 'small' }, said),
       turn && !mine && state.phase !== 'vorbei' && h('p', { class: 'danger' }, t('Your fleet can’t be read. All you can do is resign.')),
-      h('h2', {}, t('{name}’s waters', { name: m.displayName(players[1 - me]) })), sea({ shots: state.shots[me], ships: state.fleets[1 - me], fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
-      h('h2', {}, t('Your fleet')), sea({ shots: incoming, ships: mine?.fleet, small: true }));
+      h('h2', {}, t('{name}’s waters', { name: m.displayName(players[1 - me]) })), sea({ shots: state.shots[me], ships: state.fleets[1 - me], newest: shooter === me, fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
+      h('h2', {}, t('Your fleet')), sea({ shots: incoming, ships: mine?.fleet, newest: shooter === 1 - me, small: true }));
   }
   /** A sea with 10×10 squares. The user's own ships show hits at once, even before the answer has gone out. */
-  function sea({ shots = [], ships: list, fire, small }) {
+  function sea({ shots = [], ships: list, fire, small, newest }) {
     const at = new Map(shots.map(s => [s.cell, s])), sunk = new Set(shots.flatMap(s => s.sunk ?? [])), ship = new Set(list?.flat());
-    return h('div', { class: `sea ${small ? 'small-sea' : ''} ${fire ? 'open' : ''}`, role: 'group', 'aria-label': small ? t('Your fleet') : t('Sea|Board') }, [...Array(100).keys()].map(i => {
+    return h('div', { class: `sea ${small ? 'small-sea' : ''} ${fire ? 'open' : ''} ${newest ? 'newest' : ''}`, role: 'group', 'aria-label': small ? t('Your fleet') : t('Sea|Board') }, [...Array(100).keys()].map(i => {
       const cell = 'abcdefghij'[i % 10] + (Math.floor(i / 10) + 1), shot = at.get(cell), result = shot && (shot.result ?? (list ? ship.has(cell) ? 'treffer' : 'wasser' : 'offen'));
       const kind = sunk.has(cell) ? 'versenkt' : result ?? '', name = [cell.toUpperCase(), kind && t(SHOT[kind]), ship.has(cell) && t('Ship')].filter(Boolean).join(', ');
       return h(fire && !shot ? 'button' : 'span', { class: `${kind} ${ship.has(cell) ? 'ship' : ''} ${shot && shot === shots.at(-1) ? 'last' : ''}`, 'aria-label': name, ...(fire && !shot ? { type: 'button', onclick: () => fire(cell) } : { role: 'img' }) });

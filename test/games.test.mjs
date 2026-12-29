@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { GAMES } from '../src/games/index.js';
 import { fromFen, index } from '../src/games/chess.js';
 import * as sea from '../src/games/ships.js';
+import { RESIGN, positions, replay } from '../src/core/play.js';
 
 const { ttt, vier, dame, chess, ships } = GAMES; // Pong is in real time, see pong.test.mjs
 const random = (seed = 7) => () => (seed = seed * 48271 % 2147483647) / 2147483647;
@@ -268,4 +269,19 @@ test('Battleship: cheating is exposed at the reveal', () => {
   // The committed fleet was never valid (ships touch): player 0 poses as the winner
   const text = sea.encodeFleet(fleetA).replace('a9h2', 'a8h2');
   const fake = { ...shown, hash: [createHash('sha256').update(`${salts[0]}|${text}`).digest('hex'), shown.hash[1]] }, bad = ships.play(fake, 0, `zeig ${salts[0]} ${text}`); assert.deepEqual(bad.over, { winner: 1, reason: 'Cheated: invalid fleet' }); assert.equal(bad.fleets[0], null);
+});
+
+test('Looking back: every position from the start to now, resigning is none of its own', () => {
+  const rnd = random(5);
+  for (const game of [ttt, vier, dame, chess]) {
+    const list = [], shown = [game.start()];
+    while (!shown.at(-1).over && list.length < 40) {
+      const s = shown.at(-1), legal = game.moves(s, s.turn), move = legal[Math.floor(rnd() * legal.length)];
+      list.push({ id: `m${list.length}`, from: `p${s.turn}`, prev: list.at(-1)?.id ?? 'start', move, ts: list.length }); shown.push(game.play(s, s.turn, move));
+    }
+    const played = replay(game, 'start', ['p0', 'p1'], list);
+    assert.deepEqual(positions(game, played.moves), shown); assert.deepEqual(shown.at(-1), played.state);
+  }
+  const given = replay(ttt, 'start', ['p0', 'p1'], [{ id: 'a', from: 'p0', prev: 'start', move: '4', ts: 1 }, { id: 'b', from: 'p0', prev: 'a', move: RESIGN, ts: 2 }]);
+  assert.equal(given.moves.length, 2); assert.equal(positions(ttt, given.moves).length, 2);
 });

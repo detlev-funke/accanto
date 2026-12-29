@@ -4,6 +4,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
+- **Partie zurückdrehen:** Unter jedem Spielbrett gibt es jetzt einen Schieber. Damit gehst du die Partie Zug für Zug vor und zurück, auch nach dem Ende. Drückst du den Schieber oder den Knopf für den aktuellen Stand nur an, leuchtet der letzte Zug auf. An der Partie selbst ändert das nichts, und nur du siehst es. Bei Pong gibt es keinen.
 - **Im Hintergrund erreichbar:** Accanto meldet Nachrichten jetzt von Anfang an auch dann, wenn es geschlossen ist. Mit diesem Update wird das **einmalig bei allen eingeschaltet**, auch wenn du es vorher ausgeschaltet hattest. Es kostet etwas Akku.
 - **Ausschalten:** Das geht direkt in der Daueranzeige „Accanto ist erreichbar“ oder unter „Einstellungen“ → „Benachrichtigungen“. Danach bleibt es aus.
 - **Ausblenden:** Stört dich nur die Anzeige, tipp dort auf „Ausblenden“ und schalte sie in den Android-Einstellungen ab. Accanto läuft trotzdem weiter und meldet Nachrichten sofort.

@@ -9,6 +9,8 @@
 .game-state { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--surface); text-align: center; } .game-state strong { font-size: 1.1rem; }
 .game-state.turn { background: var(--brand-soft); color: var(--brand); } .game-state.turn .muted { color: inherit; }
 
+.rewind { display: flex; align-items: center; gap: 4px; } .rewind > .icon { flex: none; color: var(--muted); } .rewind input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--brand); touch-action: pan-y; } .rewind :is(button:disabled, .idle) { opacity: .35; }
+
 .board { --light: #ecdfe3; --dark: #a2738f; display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; overflow: hidden; border-radius: 10px; }
 .board button { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: var(--dark); touch-action: manipulation; }
 .board .light { background: var(--light); }
@@ -47,6 +49,14 @@
 .sea > :is(.wasser, .treffer, .versenkt, .offen)::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: light-dark(#5b7c98, #7fa3c0); }
 .sea > .treffer::after, .sea > .versenkt::after { width: 62%; height: 62%; background: #d8432f; } .sea > .versenkt { background: light-dark(#4b2030, #6e2b3d); } .sea > .offen::after { background: none; border: 2px solid var(--muted); }
 .sea > .last { box-shadow: 0 0 0 2px var(--thread); z-index: 1; }
+
+/* Slider pressed: the last move stands out in gold, everything else steps back. */
+.point:has(.last) :is(.piece, .vier .coin, .ttt svg), .point:has(.newest .last) .sea > * { opacity: .28; }
+.point :is(.last .piece, .last .coin, .ttt .last svg), .point .newest > .last { opacity: 1 !important; }
+.point .board .last { box-shadow: inset 0 0 0 99px rgb(243 189 88 / .8), inset 0 0 0 4px #7a4600; }
+.point .ttt .last { background: light-dark(#fbe3b4, #5a431c); box-shadow: inset 0 0 0 4px #f3bd58; }
+.point .vier .last::after { content: ''; inset: 0; border: 6px solid #f3bd58; box-shadow: 0 0 0 2px #7a4600, inset 0 0 0 2px #7a4600; }
+.point .newest > .last { box-shadow: 0 0 0 4px #f3bd58, 0 0 0 6px #7a4600; }
 
 /* Pictures of the games (src/ui/game-art.js) and cards of the overview */
 .game-art { position: relative; display: block; flex: none; overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--brand-soft) 80%, var(--surface)); }
