@@ -137,6 +137,7 @@ const CHAPTERS = [
       t('File servers require a signature for uploads. Accanto uses a different key for each file. It doesn’t show which files come from the same person.'),
       t('Three file servers are set by default. The file ends up on the first one that accepts it.'),
       t('Status photos are at most 1920 pixels long and carry no metadata. Each one is uploaded once, and only contacts you show your photos to get its location and key. If you only know each other via Bluetooth, the file comes straight from your device.'),
+      t('Once a status photo expires or you hide it, your contacts’ app deletes its location and key. The encrypted file stays on the server until you remove the photo.'),
       t('Your profile photo is at most 16 kilobytes and fits in the envelope. If you stop showing your photos to someone, their app deletes the profile photo, locations and keys. Whatever that person saved themselves before stays with them.')),
   ]],
   ['geraete', 'sliders', () => t('Multiple devices'), () => t('If you like, your devices stay in sync and help each other out with older messages.'), () => [

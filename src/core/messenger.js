@@ -13,7 +13,7 @@ import { Near } from './near.js';
 import { arrange, cleanHealth } from './health.js';
 import * as jots from './jots.js';
 import * as nostr from './nostr.js';
-import { caption, cleanShots, MAX_SHOT, MAX_SHOTS, openPicture, openShot } from './picture.js';
+import { cleanShots, isShown, MAX_SHOT, MAX_SHOTS, openPicture, openShot, shotInfo, slimShots } from './picture.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
 import { Planned } from './planned.js';
 import { Sync } from './sync.js';
@@ -111,6 +111,7 @@ export class Messenger extends EventTarget {
       this.#connect(); this.#syncHome();
       if (this.rows.favorites.size) this.#share(8000); // falls die App vor dem Verschicken zuging
       for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
+      if ([...this.rows.pics.values()].some(r => r.status?.list.some(s => s.until))) this.#later(() => this.#endShots().catch(e => console.warn('Statusbilder', e.message)), 50); // was ablief, während die App zu war
     }
     return this;
   }
@@ -432,7 +433,7 @@ export class Messenger extends EventTarget {
     await this.store.put(table, row);
     if (table === 'favorites') { if (before !== this.#seen()) this.#fire?.update(); this.#share(8000); return this.#emit('favorites'); }
     if (table === 'likes') { await this.#lovesAfter(row, loves); return this.#emit('contacts'); }
-    if (table === 'pics') { if (row.id === this.me?.pubkey + SHOTS) await this.#tidyShots(); return this.#emit('pics', { id: row.id.slice(0, 64) }); }
+    if (table === 'pics') { if (row.id === this.me?.pubkey + SHOTS) await this.#tidyShots(); this.#watchShots(); return this.#emit('pics', { id: row.id.slice(0, 64) }); }
     if (JOTS.includes(table)) return this.#emit(table);
     if (table === 'self') { if (row.id === DEVICES && row.on === false && this.devices) await this.#alone(); this.#applySelf(); this.#emit('settings'); this.#emit('account'); return; }
     if (known && !alive(row) && table !== 'invites') await this.#forget();
@@ -844,7 +845,7 @@ export class Messenger extends EventTarget {
   /** Für neue Kontakte, wenn sie mein Bild von selbst bekommen sollen */
   #welcome(id, old) { return this.settings.showPic && id !== PROJECT.pubkey && !old?.show && !['contact', 'blocked'].includes(old?.status) && { show: 'yes' }; }
   #picHint(conv) { const show = this.contact(conv)?.show; return show !== 'yes' && { pic: show !== 'no' && this.#hasPics }; } // wer es sehen darf, bekommt es gleich selbst
-  get #hasPics() { return !!this.#pic(this.me.pubkey) || this.shots(this.me.pubkey).length > 0; }
+  get #hasPics() { return !!this.#pic(this.me.pubkey) || this.#shownShots.length > 0; }
   /** Schickt den Stand, wenn er sich geändert hat; again: auch noch einmal. */
   async #tellPics(conv, again = false) { await this.#tellPic(conv, again); await this.#tellShots(conv, again); }
   async #tellPic(conv, again = false) {
@@ -896,30 +897,41 @@ export class Messenger extends EventTarget {
   // --- Statusbilder: dieselbe Freigabe wie das Profilbild ---
   // Tabelle pics unter Kennung + SHOTS: status { list, at }, bei mir selbst meine, beim Kontakt seine, jeweils die ganze Liste (cleanShots); seen: welche ich angesehen habe, das wissen nur meine Geräte.
   // Am Kontakt statusTold wie picTold. Die Dateien liegen verschlüsselt auf einem Datei-Server, sobald sie jemand von dort braucht, für Bekanntschaften über Funk nur hier (blobs, shot).
-  /** Statusbilder einer Person, die ältesten zuerst; fresh: noch nicht angesehen, waiting: noch nicht auf einem Server */
+  /** Statusbilder einer Person in ihrer Reihenfolge; fresh: noch nicht angesehen, waiting: noch nicht auf einem Server. Bei mir stehen auch die, die sonst niemand sieht: hidden, over (Zeit abgelaufen). */
   shots(id) {
-    const own = id === this.me?.pubkey, { status, seen = [] } = this.rows.pics.get(id + SHOTS) ?? {};
-    return (own || this.isContact(id)) && status?.list.map(s => ({ ...s, id: s.x, fresh: !own && !seen.includes(short(s.x)), waiting: own && !s.url && this.#shotsTravel() })) || [];
+    const own = id === this.me?.pubkey, { status, seen = [] } = this.rows.pics.get(id + SHOTS) ?? {}, now = nostr.now();
+    return (own || this.isContact(id)) && status?.list.filter(s => own || isShown(s, now)).map(s => ({ ...s, id: s.x, ...(own && !isShown(s, now) && (s.off ? { hidden: true } : { over: true })), fresh: !own && !seen.includes(short(s.x)), waiting: own && !s.url && this.#shotsTravel() })) || [];
   }
   get #myShots() { return this.rows.pics.get(this.me.pubkey + SHOTS)?.status?.list ?? []; }
+  get #shownShots() { const now = nostr.now(); return this.#myShots.filter(s => isShown(s, now)); }
   async #setShots(change) {
-    const id = this.me.pubkey + SHOTS, list = change(this.#myShots);
+    const id = this.me.pubkey + SHOTS, list = slimShots(change(this.#myShots));
     if (!cleanShots(list)) throw new Error('Accanto can’t use this picture.');
     await this.#change('pics', id, { status: { list, at: Math.max(nostr.now(), (this.rows.pics.get(id)?.status?.at ?? 0) + 1) } });
     for (const { id: conv } of this.contacts()) await this.#tellPics(conv);
   }
-  /** Fertig verkleinertes Bild, dazu eine winzige Vorschau (Base64) */
-  async addShot({ bytes, w, h, thumb = '', text = '' }) {
-    if (!openShot(bytes)) throw new Error('Accanto can’t use this picture.');
+  /** Fertig verkleinertes Bild, dazu eine winzige Vorschau (Base64) und die Angaben (shotInfo) */
+  async addShot({ bytes, w, h, thumb = '', ...info }) {
     if (this.#myShots.length >= MAX_SHOTS) throw new Error('You already have 15 status photos. Remove one first.');
+    return this.#putShot(bytes, (list, file) => [...list, { ...file, w, h, ts: nostr.now(), ...shotInfo(info), thumb }]);
+  }
+  /** Ein anderes Bild am selben Platz, Titel und alles andere bleiben. Für die Kontakte ist es ein neues. */
+  async replaceShot(x, { bytes, w, h, thumb = '' }) {
+    if (!this.#myShots.some(s => s.x === x)) throw new Error('This photo no longer exists.');
+    let url = ''; const id = await this.#putShot(bytes, (list, file) => list.map(s => s.x === x ? (url = s.url, { ...s, ...file, w, h, ts: nostr.now(), thumb }) : s));
+    this.#removeFile(x, url ? [url] : []); return id;
+  }
+  async #putShot(bytes, change) {
+    if (!openShot(bytes)) throw new Error('Accanto can’t use this picture.');
     const { me } = this, { data, key, nonce } = await blossom.encryptFile(bytes), x = await blossom.sha256Hex(data);
     await this.store.put('blobs', { id: x, data });
     if (this.me !== me) throw new Error('Abgemeldet');
     this.blobs.push({ id: x, ts: nostr.now(), size: data.length, shot: true, wait: true }); await this.#setKv('blobs', this.blobs);
-    try { await this.#setShots(list => [...list, { x, url: '', key, nonce, w, h, ts: nostr.now(), text: caption(text), thumb }]); } catch (e) { await this.#dropBlob(x); throw e; }
+    try { await this.#setShots(list => change(list, { x, url: '', key, nonce })); } catch (e) { await this.#dropBlob(x); throw e; }
     this.#uploadLate(); return x;
   }
-  captionShot(x, text) { return this.#setShots(list => list.map(s => s.x === x ? { ...s, text: caption(text) } : s)); }
+  /** info: was sich an den Angaben ändert (shotInfo) */
+  changeShot(x, info) { return this.#setShots(list => list.map(s => { if (s.x !== x) return s; const { text, title, until, style, off, ...file } = s; return { ...file, ...shotInfo({ text, title, until, style, off, ...info }) }; })); }
   /** In dieser Reihenfolge sehen es auch die Kontakte; to: neuer Platz ab 0 */
   moveShot(x, to) { return this.#setShots(list => { const shot = list.find(s => s.x === x), rest = list.filter(s => s.x !== x); return shot ? rest.toSpliced(to, 0, shot) : list; }); }
   async removeShot(x) {
@@ -943,14 +955,14 @@ export class Messenger extends EventTarget {
   #shotsTravel() { return this.devices || this.contacts().some(c => c.show === 'yes' && !c._funk && c.id !== PROJECT.pubkey); }
   async #tellShots(conv, again = false) {
     if (!this.#takesPics(conv)) return;
-    const c = this.contact(conv), near = this.nearOnly(conv), mine = c.show === 'yes' ? this.#myShots : [], list = near ? mine.map(s => ({ ...s, url: '' })) : mine.filter(s => s.url);
+    const c = this.contact(conv), near = this.nearOnly(conv), mine = c.show === 'yes' ? this.#shownShots : [], list = near ? mine.map(s => ({ ...s, url: '' })) : mine.filter(s => s.url);
     if (!near && list.length < mine.length) this.#uploadLate(); // danach geht der Rest hinaus
     const state = list.length ? short(bytesToHex(sha256(utf8ToBytes(JSON.stringify(list))))) : '', last = c.statusTold || { state: '', at: 0 }, at = Math.max(nostr.now(), last.at + 1);
     if (state === last.state && !(again && state)) return;
     await this.#change('contacts', conv, { statusTold: { state, at } }); await this.#tell(conv, SHOT, { list }, at);
   }
   async #onShots({ content, created_at }, conv) {
-    const at = Math.min(created_at, nostr.now() + 60), list = cleanShots(parse(content).list), id = conv + SHOTS, { status, seen } = this.rows.pics.get(id) ?? {};
+    const at = Math.min(created_at, nostr.now() + 60), list = cleanShots(parse(content).list)?.filter(s => isShown(s, nostr.now())), id = conv + SHOTS, { status, seen } = this.rows.pics.get(id) ?? {};
     if (!list || !this.isContact(conv) || conv === PROJECT.pubkey || at <= (status?.at ?? 0)) return;
     await this.#change('pics', id, { status: { list: list.map(s => ({ ...s, ts: Math.min(s.ts, at) })), at } }, { ts: at });
     const still = seen?.filter(s => list.some(({ x }) => short(x) === s)) ?? [];
@@ -960,6 +972,24 @@ export class Messenger extends EventTarget {
   async #shotUp(x, url) {
     if (this.#myShots.some(s => s.x === x)) return this.#setShots(list => list.map(s => s.x === x ? { ...s, url } : s));
     this.#removeFile(x, [url]); // inzwischen entfernt
+  }
+  #shotTimer = null;
+  /** Läuft die Zeit eines Statusbilds ab, verschwindet es überall: beim Kontakt samt Schlüssel, meins aus der Liste für die anderen. */
+  #watchShots() {
+    clearTimeout(this.#shotTimer); this.#timers.delete(this.#shotTimer);
+    const now = nostr.now(), mine = this.me?.pubkey + SHOTS, ends = [...this.rows.pics.values()].flatMap(r => r.status?.list.filter(s => s.until && (s.until > now || r.id !== mine)).map(s => s.until) ?? []);
+    if (ends.length) this.#shotTimer = this.#later(() => this.#endShots().catch(e => console.warn('Statusbilder', e.message)), Math.min(Math.max(1, Math.min(...ends) - now) * 1000 + 50, 2 ** 31 - 1));
+  }
+  async #endShots() {
+    const now = nostr.now(), mine = this.me.pubkey + SHOTS;
+    for (const { id, status, seen = [], at } of [...this.rows.pics.values()]) {
+      const list = id !== mine && status?.list.filter(s => isShown(s, now));
+      if (!list || list.length === status.list.length) continue;
+      await this.#change('pics', id, { status: { list, at: status.at } }, { ts: at.status + 1 }); // nur knapp jünger, die nächste Liste muss gewinnen
+      await this.#change('pics', id, { seen: seen.filter(s => list.some(({ x }) => short(x) === s)) });
+    }
+    for (const { id } of this.contacts()) await this.#tellPics(id);
+    this.#watchShots(); this.#emit('pics', { id: this.me.pubkey });
   }
   /** Verschlüsselt hier liegen bleibt nur, was noch auf einen Server soll oder jemand über Funk holen könnte. */
   async #tidyShots() {

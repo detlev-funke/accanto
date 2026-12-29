@@ -48,7 +48,7 @@ test('Zahlen auf der Technikseite stimmen mit dem Code überein', () => {
 
 test('Profil- und Statusbilder: gezeigt nur nach Freigabe, Grenzen stimmen, nichts davon geht in die Galerie', () => {
   const messenger = read('src/core/messenger.js'), ui = ['src/ui/faces.js', 'src/ui/shots.js'].map(read).join();
-  assert.match(text, /sehen nur Kontakte, denen du sie zeigst\. Andere Kontakte erfahren höchstens, dass es welche gibt/); assert.equal(DEFAULTS.showPic, false); assert.match(messenger, /c\.show === 'yes' \? this\.#myShots : \[\]/); assert.match(messenger, /yes && mine && \{ pic: mine\.data \}/);
+  assert.match(text, /sehen nur Kontakte, denen du sie zeigst\. Andere Kontakte erfahren höchstens, dass es welche gibt/); assert.equal(DEFAULTS.showPic, false); assert.match(messenger, /c\.show === 'yes' \? this\.#shownShots : \[\]/); assert.match(tech, /löscht die App deiner Kontakte Fundort und Schlüssel/); assert.match(messenger, /yes && mine && \{ pic: mine\.data \}/);
   assert.match(tech, /höchstens 1920 Pixel lang/); assert.equal(SHOT_SIDE, 1920); assert.match(tech, /höchstens 16 Kilobyte/); assert.equal(MAX_PIC, 16 * 1024); // Verhalten: test/bild.test.mjs, test/status.test.mjs
   assert.doesNotMatch(ui, /keepImage|saveFile|gallery|fileUrl/);
 });

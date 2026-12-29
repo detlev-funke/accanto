@@ -1,6 +1,7 @@
 // Profilbilder: überall am Kürzel, die eigenen und je Kontakt ausgesuchten, dazu das Tauschen (messenger.js, „Profilbilder“).
 import { openPicture } from '../core/picture.js';
 import { PROJECT } from '../core/project.js';
+import { cropFace } from './crop.js';
 import { avatar, h, icon, iconBtn, menuSheet, sheet, showFaces, toast, useFaces } from './dom.js';
 import { t } from './lang.js';
 import { guard, live } from './parts.js';
@@ -28,39 +29,10 @@ export function bigAvatar(ctx, id, name, options) {
   return url ? h('button', { type: 'button', class: 'face-open', 'aria-label': t('View {name}’s picture', { name }), onclick: () => sheet(h('img', { class: 'face-big', src: urlOf(m, id), alt: t('Photo from {name}', { name }) }), { title: name }) }, face) : face;
 }
 
-// --- Aussuchen und zuschneiden ---
-const VIEW = 560, ZOOM = 4; // Kantenlänge der Vorschau in Bildpunkten
-async function crop(platform, file, save) {
-  const image = await platform.openFace(file), short = Math.min(image.width, image.height), at = { zoom: 1, x: image.width / 2, y: image.height / 2 };
-  const canvas = h('canvas', { class: 'crop', width: VIEW, height: VIEW, tabindex: '0', role: 'img', 'aria-label': t('Crop area. Move it with the arrow keys.') }), pen = canvas.getContext('2d'), fingers = new Map();
-  const zoom = h('input', { type: 'range', min: '1', max: String(ZOOM), step: '0.01', value: '1', 'aria-label': t('Zoom in'), oninput: () => { at.zoom = Number(zoom.value); draw(); } });
-  const side = () => short / at.zoom;
-  const draw = () => {
-    const s = side(); at.x = Math.min(image.width - s / 2, Math.max(s / 2, at.x)); at.y = Math.min(image.height - s / 2, Math.max(s / 2, at.y));
-    pen.fillStyle = '#fff'; pen.fillRect(0, 0, VIEW, VIEW); pen.drawImage(image, at.x - s / 2, at.y - s / 2, s, s, 0, 0, VIEW, VIEW);
-  };
-  const setZoom = z => { at.zoom = Math.min(ZOOM, Math.max(1, z)); zoom.value = String(at.zoom); draw(); };
-  const span = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-  const release = e => { fingers.delete(e.pointerId); };
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
-  canvas.addEventListener('pointermove', e => {
-    const old = fingers.get(e.pointerId);
-    if (!old) return;
-    const before = fingers.size === 2 && span(), scale = side() / canvas.clientWidth / fingers.size;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); at.x -= (e.clientX - old.x) * scale; at.y -= (e.clientY - old.y) * scale;
-    if (before) setZoom(at.zoom * span() / before); else draw();
-  });
-  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(at.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
-  canvas.addEventListener('keydown', e => { const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? []; if (x === undefined) return; e.preventDefault(); at.x += x * side() / 20; at.y += y * side() / 20; draw(); });
-  draw();
-  const s = sheet(h('div', { class: 'stack' }, h('div', { class: 'crop-frame' }, canvas), h('label', { class: 'crop-zoom' }, icon('search'), zoom),
-    h('button', { class: 'btn primary wide', onclick: guard(async () => { const size = side(); await save(await platform.encodeFace(image, at.x - size / 2, at.y - size / 2, size)); s.close(); }) }, t('Use this')),
-    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title: t('Choose the crop'), onclose: () => { image.width = image.height = 0; } });
-}
+// --- Aussuchen ---
 /** Zeile, über die man ein Bild aussucht, wechselt oder entfernt */
 function pickRow({ platform }, { face, label, hint, has, title, remove, save }) {
-  const start = () => pickImage(file => crop(platform, file, async bytes => { await save(bytes); toast(t('Picture saved')); }));
+  const start = () => pickImage(file => cropFace(platform, file, async bytes => { await save(bytes); toast(t('Picture saved')); }));
   return h('button', { type: 'button', class: 'row', onclick: () => has ? menuSheet([{ icon: 'image', label: t('Choose another picture'), run: start }, { icon: 'trash', label: remove, danger: true, run: guard(() => save(null)) }], { title }) : start() },
     face, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), icon(has ? 'edit' : 'plus'));
 }

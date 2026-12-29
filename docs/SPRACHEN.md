@@ -27,4 +27,4 @@ Accanto spricht dreißig Sprachen. Die Quelle ist Englisch: Der englische Satz s
 - Accanto hat kein Konto. Es heißt überall „Schlüssel“, nie „Konto“; nur „Kein Konto nötig“ stimmt.
 - Zum Kennenlernen winkt man sich zu. Nichts davon soll nach Partnersuche klingen.
 - Personen neutral ansprechen und beschreiben, wo die Sprache es hergibt.
-- „Accanto“, „Nostr“, „Relay“, „Bluetooth“ und Adressen bleiben, wie sie sind.
+- „Accanto“, „Nostr“, „Bluetooth“ und Adressen bleiben, wie sie sind. „Relay“ steht in der Form, die in der Sprache üblich ist (реле, relé), überall gleich.

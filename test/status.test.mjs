@@ -6,7 +6,8 @@ import { pack, unpack } from '../src/core/backup.js';
 import { toBase64 } from '../src/core/bytes.js';
 import { Messenger } from '../src/core/messenger.js';
 import * as nostr from '../src/core/nostr.js';
-import { cleanShots, MAX_CAPTION, MAX_SHOT, MAX_THUMB, openShot, THUMB_SIZE } from '../src/core/picture.js';
+import { cleanShots, MAX_CAPTION, MAX_SHOT, MAX_THUMB, MAX_TITLE, shotInfo, openShot, THUMB_SIZE } from '../src/core/picture.js';
+import { DECOS } from '../src/core/styles.js';
 import { jpeg, svg, webp } from './bilder.mjs';
 import { connect, found, inject, link, pair, pause, secretOf, until, user } from './helpers.mjs';
 import { MemoryStore } from './memory-store.mjs';
@@ -20,9 +21,9 @@ const friends = async () => { const s = await startServer({ port: 0 }), [a, b, b
 describe('Statusbilder', { concurrency: 4 }, () => {
   test('Die Liste ist streng geprüft', () => {
     const good = entry(1, { url: 'https://a.example/x', text: 'Am See', thumb: toBase64(jpeg(0, { w: 32, h: 18, size: 300 })) }); assert.deepEqual(cleanShots([good]), [good]); assert.deepEqual(cleanShots([]), []);
-    for (const bad of [{ x: 'zz' }, { url: 'http://a.example/x' }, { url: 'javascript:alert(1)' }, { url: null }, { url: `https://a.example/${'x'.repeat(300)}` }, { key: 'a' }, { nonce: 'b'.repeat(23) }, { w: 5000 }, { h: 0 }, { ts: 'x' }, { text: 'x'.repeat(MAX_CAPTION + 1) }, { text: 5 }, { thumb: toBase64(svg) }, { thumb: toBase64(jpeg(0, { size: MAX_THUMB + 5 })) }, { thumb: undefined }]) assert.equal(cleanShots([{ ...good, ...bad }]), null, JSON.stringify(bad));
+    for (const bad of [{ x: 'zz' }, { url: 'http://a.example/x' }, { url: 'javascript:alert(1)' }, { url: null }, { url: `https://a.example/${'x'.repeat(300)}` }, { key: 'a' }, { nonce: 'b'.repeat(23) }, { w: 5000 }, { h: 0 }, { ts: 'x' }, { text: 'x'.repeat(MAX_CAPTION + 1) }, { text: 5 }, { thumb: toBase64(svg) }, { thumb: toBase64(jpeg(0, { size: MAX_THUMB + 5 })) }, { thumb: undefined }, { title: 5 }, { title: 'x'.repeat(MAX_TITLE + 1) }, { until: -1 }, { until: 'x' }, { until: 1.5 }]) assert.equal(cleanShots([{ ...good, ...bad }]), null, JSON.stringify(bad));
     for (const bad of [null, {}, 'x', [null], [good, good], Array.from({ length: 16 }, (_, i) => entry(0, { x: i.toString(16).repeat(64) }))]) assert.equal(cleanShots(bad), null);
-    assert.equal(cleanShots([{ ...good, text: 'a\u202Eb\nc' }])[0].text, 'abc');
+    assert.equal(cleanShots([{ ...good, text: 'a\u202Eb\r\n\n\n\nc' }])[0].text, 'ab\n\nc'); assert.deepEqual(cleanShots([{ ...good, title: 'Ab\nend', until: 5, style: { id: 'mittelerde', size: 900, böse: 1 }, off: 'x', fremd: 1 }])[0], { ...good, title: 'Abend', until: 5, style: { id: 'mittelerde', size: 160, ink: 'sepia', paper: 'pergament' } }); assert.deepEqual(shotInfo({ style: { id: 'gibtsnicht' }, title: ' ', until: 0, off: false }), { text: '' });
     assert.ok(openShot(jpeg(0, { w: 1920, h: 1920 }))); assert.ok(openShot(webp({ w: 1000, h: 90 }))); for (const x of [svg, jpeg(0, { w: 1921 }), jpeg(0, { size: MAX_SHOT + 1 }), undefined]) assert.equal(openShot(x), null);
   });
 
@@ -39,14 +40,14 @@ describe('Statusbilder', { concurrency: 4 }, () => {
   test('Ansehen merkt sich nur mein Gerät; Untertitel ändern, entfernen, zurücknehmen', async () => {
     const { s, a, b, ben, anna, end } = await friends(); await a.addShot(shot(1)); await a.addShot(shot(2)); await sees(b, anna, 'Bild 1', 'Bild 2'); const [one, two] = b.shots(anna); await b.setDevices(false); await until(() => !b.leftovers.length, 'Ablage geräumt'); await pause(300); const n = s.events.size;
     await b.seeShot(anna, one.x); assert.deepEqual(b.shots(anna).map(x => x.fresh), [false, true]); await pause(200); assert.equal(s.events.size, n, 'niemand erfährt es');
-    await a.captionShot(one.x, '  Am\nSee  '); await sees(b, anna, 'AmSee', 'Bild 2'); assert.equal(b.shots(anna)[0].fresh, false, 'ein neuer Untertitel ist kein neues Bild'); assert.equal(s.blobs.size, 2);
+    await a.changeShot(one.x, { text: '  Am\nSee  ' }); await sees(b, anna, 'Am\nSee', 'Bild 2'); assert.equal(b.shots(anna)[0].fresh, false, 'ein neuer Untertitel ist kein neues Bild'); assert.equal(s.blobs.size, 2);
     await a.removeShot(one.x); await sees(b, anna, 'Bild 2'); await until(() => s.blobs.size === 1, 'Datei gelöscht'); assert.ok(b.shots(anna)[0].fresh); await until(() => b.rows.pics.get(`${anna}:status`).seen.length === 0, 'nichts Altes gemerkt'); await assert.rejects(b.fetchShot(anna, one.x), /no longer/);
     await a.showPicture(ben, false); await sees(b, anna); assert.ok(!JSON.stringify([...b.rows.pics.values()]).includes(two.key), 'auch der Schlüssel ist weg'); await a.addShot(shot(3)); await pause(300); assert.deepEqual(b.shots(anna), []); await a.showPicture(ben, true); await sees(b, anna, 'Bild 2', 'Bild 3'); await end();
   });
 
   test('Höchstens 15, höchstens so groß; mit den längsten Angaben passt die Liste in eine Nachricht', async () => {
     const { s, a, b, anna, end } = await friends(); for (const bytes of [svg, jpeg(0, { w: 4000 }), jpeg(0, { size: MAX_SHOT + 1 })]) await assert.rejects(a.addShot(shot(0, { bytes }))); await assert.rejects(a.addShot(shot(0, { thumb: toBase64(svg) }))); assert.equal(a.blobs.length, 0);
-    const text = '"\u4e2d'.repeat(60), thumb = toBase64(jpeg(0, { w: 60, h: 40, size: THUMB_SIZE })); for (let i = 0; i < 15; i++) await a.addShot(shot(i, { text, thumb })); await sees(b, anna, ...Array(15).fill(text)); await assert.rejects(a.addShot(shot(16)), /15 status photos/); assert.equal(a.shots(a.me.pubkey).length, 15); const most = Math.max(...[...s.events.values()].map(e => JSON.stringify(e).length)); assert.ok(most < 65_000, `${most} Zeichen`); await end();
+    const text = '"\u4e2d'.repeat(150), title = '"\u4e2d'.repeat(30), style = { id: 'ringlesbar', size: 150, ink: 'gruen', paper: 'schulheft', deco: DECOS.slice(0, 5).map(d => d.id) }, thumb = toBase64(jpeg(0, { w: 60, h: 40, size: THUMB_SIZE })); for (let i = 0; i < 15; i++) await a.addShot(shot(i, { text, title, until: nostr.now() + 9e5, style, thumb })); await sees(b, anna, ...Array(15).fill(text)); await assert.rejects(a.addShot(shot(16)), /15 status photos/); assert.equal(a.shots(a.me.pubkey).length, 15); const most = Math.max(...[...s.events.values()].map(e => JSON.stringify(e).length)); assert.ok(most < 65_000, `${most} Zeichen`); await end();
   });
 
   test('Datei-Server weg: Das Bild steht schon bei mir, die anderen erfahren es nach dem Hochladen', async () => {
@@ -74,6 +75,20 @@ describe('Statusbilder', { concurrency: 4 }, () => {
     const { a, b, anna, end } = await friends(); for (const n of [1, 2, 3]) await a.addShot(shot(n)); await sees(b, anna, 'Bild 1', 'Bild 2', 'Bild 3'); const [one, two, three] = b.shots(anna).map(s => s.x); await b.seeShot(anna, one);
     await a.moveShot(one, 2); await sees(b, anna, 'Bild 2', 'Bild 3', 'Bild 1'); assert.deepEqual(b.shots(anna).map(s => s.fresh), [true, true, false]); await a.moveShot(three, 0); await sees(b, anna, 'Bild 3', 'Bild 2', 'Bild 1');
     await a.moveShot('f'.repeat(64), 0); await a.moveShot(two, 1); await pause(100); assert.deepEqual(a.shots(a.me.pubkey).map(s => s.text), ['Bild 3', 'Bild 2', 'Bild 1']); await end();
+  });
+
+  test('Ausblenden, Ablaufen, wieder zeigen, austauschen: Kontakte sehen nur, was gilt, und behalten keinen Schlüssel', async () => {
+    const { s, a, b, anna, end } = await friends(), has = key => JSON.stringify([...b.rows.pics.values()]).includes(key); await a.addShot(shot(1, { title: 'See' })); await a.addShot(shot(2)); await sees(b, anna, 'Bild 1', 'Bild 2'); assert.equal(b.shots(anna)[0].title, 'See');
+    const [one, two] = b.shots(anna); await a.changeShot(one.x, { off: true }); await sees(b, anna, 'Bild 2'); assert.ok(!has(one.key)); assert.deepEqual(a.shots(a.me.pubkey).map(x => !!x.hidden), [true, false]); assert.equal(s.blobs.size, 2, 'die Datei bleibt, damit es zurückkommen kann');
+    await a.changeShot(one.x, { off: false }); await sees(b, anna, 'Bild 1', 'Bild 2'); assert.equal(b.shots(anna)[0].title, 'See'); await b.seeShot(anna, two.x);
+    await a.changeShot(two.x, { until: nostr.now() + 2 }); await until(() => b.shots(anna)[1]?.until, 'befristet'); await sees(b, anna, 'Bild 1'); await until(() => !has(two.key), 'Schlüssel weg'); assert.deepEqual(a.shots(a.me.pubkey).map(x => !!x.over), [false, true]); await pause(300);
+    await a.changeShot(two.x, { until: 0 }); await sees(b, anna, 'Bild 1', 'Bild 2'); assert.ok(a.shots(a.me.pubkey).every(x => !x.over));
+    const fresh = await a.replaceShot(one.x, shot(7)); await until(() => b.shots(anna)[0]?.x === fresh, 'ausgetauscht'); assert.deepEqual([b.shots(anna)[0].title, b.shots(anna)[0].fresh], ['See', true]); assert.deepEqual((await b.fetchShot(anna, fresh)).bytes, shot(7).bytes); await until(() => s.blobs.size === 2, 'alte Datei gelöscht'); await assert.rejects(a.replaceShot(one.x, shot(8)), /no longer/); await end();
+  });
+
+  test('Abgelaufen, während die App des Kontakts zu war; meine eigene war auch zu', async () => {
+    const { a, b, anna, end } = await friends(); await a.addShot(shot(1, { until: nostr.now() + 2 })); await sees(b, anna, 'Bild 1'); const [{ key }] = b.shots(anna); b.stop(); await pause(2300);
+    const c = await new Messenger({ store: b.mem, defaults: b.defaults }).start(); assert.deepEqual(c.shots(anna), []); await until(() => !JSON.stringify([...c.rows.pics.values()]).includes(key), 'aufgeräumt'); c.stop(); await end();
   });
 
   test('Sicherung: Liste und Angesehenes kommen mit', async () => {

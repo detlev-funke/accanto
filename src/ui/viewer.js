@@ -9,11 +9,11 @@ const allowed = new Set(); // Bilder von Fremden, die der Nutzer selbst angetipp
 export const mayLoad = (ctx, msg) => trusted(ctx, msg) || allowed.has(msg.id);
 export const allowLoad = msg => allowed.add(msg.id);
 
-/** own: Bilder, die keine Nachrichten sind (shots.js): { load(x) → url, preview(x), title(x), when(x), note(x), shown(x), closed() } */
+/** own: Bilder, die keine Nachrichten sind (shots.js): { load(x) → url, preview(x), title(x), when(x), note(x), words(x) → Element | null, shown(x), closed() } */
 export function openViewer(ctx, messages, index = 0, own) {
   const { m } = ctx, slides = new Map();
   let zoom = { s: 1, x: 0, y: 0 }, busy = false;
-  const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('p', { class: 'viewer-note', 'aria-live': 'polite' });
+  const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('div', { class: 'viewer-note', 'aria-live': 'polite' });
   const prev = iconBtn('back', t('Previous photo'), () => step(-1)), next = iconBtn('back', t('Next photo'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
   // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
@@ -61,7 +61,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
     title.textContent = own ? own.title(msg) : msg.mine ? t('You') : m.displayName(msg.from);
     when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} of {max}', { n: index + 1, max: messages.length })}` : ''}`;
-    if (own) { note.textContent = own.note(msg) ?? ''; note.hidden = !note.textContent; own.shown(msg); }
+    if (own) { const words = own.words(msg); note.replaceChildren(...words ? [words] : []); note.hidden = !words; own.shown(msg); }
     showSave(); prev.hidden = index === 0; next.hidden = index === messages.length - 1;
   }
   function move(x, y) { track.style.setProperty('transform', `translate(${x}px, ${y}px)`); }

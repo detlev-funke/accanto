@@ -50,10 +50,10 @@ export async function isMoving(file) {
 // --- Profilbild ---
 const FACE = 256, WORK = 1600;
 /** Datei → Zeichenfläche zum Zuschneiden, handlich verkleinert */
-export async function openFace(file) {
+export async function openFace(file, side = WORK) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error('Accanto can’t use this picture.');
-  const scale = Math.min(1, WORK / Math.max(bitmap.width, bitmap.height)), canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) }), c = canvas.getContext('2d');
+  const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height)), canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) }), c = canvas.getContext('2d');
   c.imageSmoothingQuality = 'high'; c.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
   return canvas;
 }
@@ -69,25 +69,21 @@ export async function encodeFace(source, x, y, size) {
   throw new Error('Accanto can’t use this picture.');
 }
 
-/** Statusbild: höchstens SHOT_SIDE Punkte lang, dazu eine winzige Vorschau. Neu gezeichnet, also ohne Metadaten. */
-export async function encodeShot(file) {
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) throw new Error('Accanto can’t use this picture.');
+/** Statusbild aus einem Ausschnitt: höchstens SHOT_SIDE Punkte lang, dazu eine winzige Vorschau. Neu gezeichnet, also ohne Metadaten. */
+export async function encodeShot(source, x, y, width, height) {
   const draw = async (side, qualities, max) => {
-    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height)), w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-    for (const quality of qualities) { const blob = await toJpeg(bitmap, w, h, quality); if (blob?.size <= max) return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h }; }
+    const scale = Math.min(1, side / Math.max(width, height)), w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+    for (const quality of qualities) { const blob = await toJpeg(source, w, h, quality, [x, y, width, height]); if (blob?.size <= max) return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h }; }
     return null;
   };
-  try {
-    const shot = await draw(SHOT_SIDE, [.82, .7, .5], MAX_SHOT);
-    if (!shot) throw new Error('Accanto can’t use this picture.');
-    const tiny = await draw(48, [.6, .4, .2], THUMB_SIZE) ?? await draw(24, [.4, .2], THUMB_SIZE);
-    return { ...shot, thumb: tiny ? toBase64(tiny.bytes) : '' };
-  } finally { bitmap.close(); }
+  const shot = await draw(SHOT_SIDE, [.82, .7, .5], MAX_SHOT);
+  if (!shot) throw new Error('Accanto can’t use this picture.');
+  const tiny = await draw(48, [.6, .4, .2], THUMB_SIZE) ?? await draw(24, [.4, .2], THUMB_SIZE);
+  return { ...shot, thumb: tiny ? toBase64(tiny.bytes) : '' };
 }
 
 /** Liefert null, wenn die Zeichenfläche die Grenzen des Browsers sprengt. */
-async function toJpeg(bitmap, w, h, quality) {
+async function toJpeg(bitmap, w, h, quality, from = [0, 0, bitmap.width, bitmap.height]) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   try {
@@ -95,7 +91,7 @@ async function toJpeg(bitmap, w, h, quality) {
     c.fillStyle = '#fff';
     c.fillRect(0, 0, w, h);
     c.imageSmoothingQuality = 'high';
-    c.drawImage(bitmap, 0, 0, w, h);
+    c.drawImage(bitmap, ...from, 0, 0, w, h);
     // iOS meldet eine zu große Fläche nicht, sie bleibt einfach leer.
     if (c.getImageData(0, 0, 1, 1).data[3] !== 255) return null;
     return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));

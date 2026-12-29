@@ -5,7 +5,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 
 ## Neu
 - **Dreißig Sprachen:** Accanto startet in der Sprache deines Geräts. Eine andere wählst du auf der ersten Seite der Einführung oder ganz oben in den Einstellungen.
-- **Statusbilder ordnen:** Deine Statusbilder haben eine eigene Seite. Zieh sie in die Reihenfolge, in der deine Kontakte sie sehen sollen.
+- **Statusbilder ordnen und gestalten:** Deine Statusbilder haben eine eigene Seite, jetzt mit Platz für 15 Bilder bis 1920 Pixel. Wähl den Ausschnitt, gib Titel, Beschreibung und Schriftstil dazu und zieh sie in die Reihenfolge, in der deine Kontakte sie sehen sollen. Du bestimmst, ob ein Bild nach einem Tag oder einer Woche verschwindet, und kannst es ausblenden, austauschen oder als Profilbild nehmen.
+- **Kontaktseite:** Statusbilder stehen dort als Vorschaureihe, Schreiben, Anrufen und Spielen als Symbole in einer Zeile.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.
