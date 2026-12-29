@@ -1,21 +1,16 @@
 // Was man mit einer Nachricht tun kann: Blatt mit Aktionen, dazu die Gesten (lang drücken, wischen).
-import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
+import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
-import { emojiPanel } from './emoji-picker.js';
 import { canForward, forward } from './forward.js';
 import { inGallery, saveFile } from './files.js';
-import { t, tn } from './lang.js';
+import { num, t, tn } from './lang.js';
+import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
-
-const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
 export function openActions(view, msg, on) {
-  const { m, ctx } = view, mine = msg.reactions[m.me.pubkey];
-  const react = emoji => { menu.close(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(t(e.message))); };
-  const head = !msg.deleted && h('div', { class: 'quick' },
-    QUICK.map(e => h('button', { type: 'button', 'aria-label': t('React with {emoji}', { emoji: e }), 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
-    h('button', { type: 'button', class: 'quick-more', 'aria-label': t('Choose another emoji'), onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
+  const { m, ctx } = view;
+  const head = !msg.deleted && [quickRow(m, msg, () => menu.close()), delivery(m, [msg])];
   const text = msg.type === 'text' && !msg.deleted;
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
@@ -35,14 +30,31 @@ export function openActions(view, msg, on) {
   menu.el.setAttribute('aria-label', t('Message'));
 }
 
-function showReached(m, msg) {
-  const { peers, level } = reached(msg, m);
-  sheet(h('div', { class: 'rows' }, peers.toSorted((a, b) => level(b) - level(a)).map(p => h('div', { class: 'row' }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p)),
-    h('span', { class: 'muted small' }, [t('Not delivered yet'), t('Delivered'), t('Read')][level(p)])))), { title: t('Read by') });
+/** Wann war das? Vor heute steht der Tag dabei; ohne Angabe (ältere Nachrichten) nichts. */
+const moment = ts => !ts ? '' : new Date(ts * 1000).toDateString() === new Date().toDateString() ? fmtTime(ts) : `${fmtDay(ts)}, ${fmtTime(ts)}`;
+
+/** [angekommen, gelesen] oder []. Wer sofort liest, quittiert nur das Lesen; dann war beides innerhalb weniger Sekunden. */
+const timesOf = (msg, p) => { const [come, seen] = msg.gotAt?.[p] ?? []; return [come || seen, seen]; };
+
+/** Abgeschickt, angekommen, gelesen. In Gruppen: von wie vielen, die Zeiten je Person zeigt showReached. */
+export function delivery(m, msgs) {
+  const msg = msgs.at(-1), rows = [], add = (sign, label, value, cls = '') => rows.push(h('div', { class: `delivery-step ${cls}` }, icon(sign), h('span', {}, h('b', {}, label), value && h('span', { class: 'block' }, value))));
+  if (msg.status === 'pending') add('clock', t('Sending'), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
+  if (msg.mine && msg.conv !== m.me.pubkey) for (const [n, label] of [[1, t('Delivered')], [2, t('Read')]]) {
+    const all = msgs.map(x => reached(x, m)), { peers } = all[0], count = peers.filter(p => all.every(x => x.level(p) >= n)).length;
+    if (!count) continue;
+    const times = msgs.map(x => timesOf(x, peers[0])[n - 1]);
+    if (peers.length > 1) add('checks', label, t('{n} of {all}', { n: num(count), all: num(peers.length) }), n > 1 ? 'read' : '');
+    else if (n > 1 || times.every(Boolean) || all.some(x => x.level(peers[0]) < 2)) add('checks', label, times.every(Boolean) && moment(Math.max(...times)), n > 1 ? 'read' : '');
+  }
+  return h('div', { class: 'delivery' }, rows);
 }
 
-function pickReaction(react) {
-  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('React') });
+function showReached(m, msg) {
+  const { peers, level } = reached(msg, m);
+  sheet(h('div', { class: 'rows' }, peers.toSorted((a, b) => level(b) - level(a)).map(p => { const [come, seen] = timesOf(msg, p), line = (label, ts) => h('span', { class: 'block' }, label, ts ? ` ${moment(ts)}` : '');
+    return h('div', { class: 'row' }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p)),
+      h('span', { class: 'muted small reached-when' }, !level(p) ? t('Not delivered yet') : [(level(p) < 2 || come) && line(t('Delivered'), come), level(p) > 1 && line(t('Read'), seen)])); })), { title: t('Read by') });
 }
 
 /** list: eine Nachricht oder mehrere; done: danach, nicht beim Abbrechen */

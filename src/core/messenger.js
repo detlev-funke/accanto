@@ -29,6 +29,9 @@ import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, inThread, isTag, normalize, printable, tagTree, words } from './text.js';
 
 const { WRAP, LIVE } = channel, VAULT = 30078;
+const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
+/** [angekommen, gelesen]: je die früheste bekannte Zeit */
+const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
 const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
 export const DEFAULTS = {
@@ -1322,7 +1325,7 @@ export class Messenger extends EventTarget {
   }
 
   // --- Quittungen: „angekommen“ und „gelesen“, gebündelt. Dieselben sagen auch meinen anderen Geräten, was gelesen ist. ---
-  // msg.got: { Konto: 1 angekommen | 2 gelesen } für eigene Nachrichten; msg.told: was ich (auf irgendeinem Gerät) schon quittiert habe.
+  // msg.got: { Konto: 1 angekommen | 2 gelesen } für eigene Nachrichten; msg.gotAt: { Konto: [wann angekommen, wann gelesen] }, 0 = unbekannt; msg.told: was ich (auf irgendeinem Gerät) schon quittiert habe.
   // msg.quiet: still gelesen, das erfährt die Gegenseite nie; msg.noted: „gelesen“ steht in meinen Notizen. seenMove/notedMove: dasselbe für den letzten Zug einer Partie.
   /** Anfragen, Fremde und große Gruppen erfahren nichts. */
   #small(conv) { const g = this.#group(conv); return g ? this.#joined(g) && g.members.length <= SMALL : this.isContact(conv); }
@@ -1384,7 +1387,7 @@ export class Messenger extends EventTarget {
     if (missing.length && !this.ops.has(op.id)) { this.ops.set(op.id, op); this.#indexOp(op); await this.store.put('ops', op); }
     if (changed) this.#emit('conversations');
   }
-  #receipt(msg, { from, content, quiet, still }) {
+  #receipt(msg, { from, content, quiet, still, ts }) {
     const level = Number(content);
     if (from === this.me.pubkey) {
       if (msg.mine || ((quiet ? msg.noted : (msg.told ?? 0) >= level) && !(level === 2 && msg.unread))) return false;
@@ -1393,7 +1396,11 @@ export class Messenger extends EventTarget {
       if (level === 2) { msg.unread = false; if (msg.game) this.#turn(msg); } // die Einladung zu lesen heißt nicht, den neuesten Zug gesehen zu haben
       return true;
     }
-    if (!msg.mine || (msg.got?.[from] ?? 0) >= level) return false;
+    if (!msg.mine) return false;
+    // Wann, sagt die Uhr der anderen Seite; nie vor dem Abschicken und nie in der Zukunft. Die früheste Angabe gilt.
+    const noted = reachedAt(msg.gotAt?.[from], level === 1 ? [clampTs(ts, msg.ts), 0] : [0, clampTs(ts, msg.ts)]), fresh = String(noted) !== String(msg.gotAt?.[from]);
+    if (fresh) msg.gotAt = { ...msg.gotAt, [from]: noted };
+    if ((msg.got?.[from] ?? 0) >= level) return fresh;
     msg.got = { ...msg.got, [from]: level };
     if (!this.#group(msg.conv) && msg.status) msg.status = 'sent'; // angekommen ist angekommen
     return true;
@@ -1938,12 +1945,13 @@ export class Messenger extends EventTarget {
     const known = this.msgs.has(row.id) && await this.#msg(row.id);
     if (known) {
       if (known.gone) return false;
-      const before = JSON.stringify([known.unread, known.got, known.told, known.noted, known.quiet]);
+      const before = JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]);
       if (row.quiet) known.quiet = true; // drüben still gelesen: Sonst verriete es dieses Gerät
       if (!row.unread) known.unread = false;
       for (const [p, level] of Object.entries(row.got ?? {})) if ((known.got?.[p] ?? 0) < level) known.got = { ...known.got, [p]: level };
+      for (const [p, at] of Object.entries(row.gotAt ?? {})) known.gotAt = { ...known.gotAt, [p]: reachedAt(known.gotAt?.[p], at) };
       known.told = Math.max(known.told ?? 0, row.told ?? 0) || undefined; known.noted ||= row.noted;
-      if (JSON.stringify([known.unread, known.got, known.told, known.noted, known.quiet]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); }
+      if (JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); }
       return false;
     }
     const { way, marks, ...msg } = row;

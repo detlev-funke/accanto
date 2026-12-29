@@ -36,6 +36,15 @@ describe('Häkchen', { concurrency: 4 }, () => {
     await pause(2300); assert.equal(b.message(m.id).got, undefined); assert.equal(inside(s, secretOf(a, toB)).filter(e => e.pubkey === fromA).length, 0); await a.acceptConversation(toB); await got(b, m.id, x => x.got?.[fromA] === 2); await done(s, a, b);
   });
 
+  test('Wann angekommen, wann gelesen: beides bleibt, auch auf dem Zweitgerät; erfundene Zeiten werden zurechtgerückt', async () => {
+    const s = await server(), [a, b, toB, fromA] = await pair(s), m = await a.send(toB, { text: 'wann?' }); await got(a, m.id, x => x.gotAt?.[toB]?.[0]); const [came, seen] = a.message(m.id).gotAt[toB]; assert.ok(came >= m.ts); assert.equal(seen, 0);
+    await pause(1100); await b.markRead(fromA); await got(a, m.id, x => x.gotAt[toB][1]); const both = a.message(m.id).gotAt[toB]; assert.equal(both[0], came); assert.ok(both[1] > came);
+    const a2 = await user(s, '', { nsec: a.me.nsec }); await got(a2, m.id, x => x.gotAt?.[toB]?.every(Boolean)); assert.deepEqual(a2.message(m.id).gotAt[toB], both); const again = await user(s, '', { store: a.mem }); assert.deepEqual((await again.recall(m.id)).gotAt[toB], both); again.stop();
+    const n = await a.send(toB, { text: 'zwei' }), K = secretOf(a, toB); await got(a, n.id, x => x.got?.[toB] === 1);
+    for (const at of [n.ts - 5000, n.ts + 80_000]) await inject(s, b, K, { kind: 1015, content: '2', created_at: at, tags: [['p', fromA], ['e', n.id]] }); await got(a, n.id, x => x.got[toB] === 2); await pause(150);
+    const when = a.message(n.id).gotAt[toB][1]; assert.ok(when >= n.ts && when <= Date.now() / 1000 + 1, String(when)); await done(s, a, a2, b);
+  });
+
   test('Gruppe: je Person', async () => {
     const s = await server(), [a, b, toB] = await pair(s), c = await user(s, 'Cem'); await connect(a, c); const toC = c.me.pubkey, g = await a.createGroup([toB, toC], 'G'); await until(() => b.conversation(g) && c.conversation(g), 'Gruppe');
     const m = await a.send(g, { text: 'wer liest?' }); await got(b, m.id); await b.markRead(g); await got(a, m.id, x => x.got?.[toB] === 2 && x.got?.[toC] === 1); await done(s, a, b, c);

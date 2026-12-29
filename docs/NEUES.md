@@ -8,6 +8,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Statusbilder ordnen und gestalten:** Deine Statusbilder haben eine eigene Seite, jetzt mit Platz für 15 Bilder bis 1920 Pixel. Wähl den Ausschnitt, gib Titel, Beschreibung und Schriftstil dazu und zieh sie in die Reihenfolge, in der deine Kontakte sie sehen sollen. Du bestimmst, ob ein Bild nach einem Tag oder einer Woche verschwindet, und kannst es ausblenden, austauschen oder als Profilbild nehmen.
 - **Bilder in XD:** Eine neue Stufe zwischen HD und voller Auflösung, bis 2880 Pixel.
 - **Weiterleiten und Mehrfachauswahl:** Halt eine Nachricht gedrückt und leite sie weiter, auch mehrere auf einmal und an mehrere Chats, auf Wunsch ohne den Hinweis „Weitergeleitet“. Ausgewählte Nachrichten kannst du auch zusammen kopieren oder löschen.
+- **Schnell reagieren:** Tipp eine Nachricht kurz an, und die Emojis erscheinen direkt daran.
+- **Abgeschickt, angekommen, gelesen:** Halt eine Nachricht gedrückt, dann siehst du die Zeiten dazu, in Gruppen für jede Person. Für ältere Nachrichten sind sie nicht bekannt.
 - **Alles als To-do merken:** Auch Bilder, Sprachnachrichten, Dateien, Spiele und Anrufe lassen sich gedrückt halten und auf die To-do-Liste setzen. Von dort kommst du zurück zur Nachricht.
 - **Kontaktseite:** Statusbilder stehen dort als Vorschaureihe, Schreiben, Anrufen und Spielen als Symbole in einer Zeile.
 

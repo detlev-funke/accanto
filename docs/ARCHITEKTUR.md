@@ -84,6 +84,8 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Lautlos** ist die Markierung `['silent', '1']` an Text oder Datei, im verschlüsselten Umschlag. Der Ton entsteht erst beim Empfänger, der eine solche Nachricht unter Android über einen eigenen Kanal ohne Ton meldet. Ältere Fassungen übergehen die Markierung und klingeln.
 
+**Leiste zum Reagieren** (`src/ui/quick.js`): Kurzes Antippen einer Blase zeigt die sechs Emojis und das Gefühl der Nachricht; Knöpfe, Links und Bilder in der Blase behalten ihren eigenen Klick. Wann eine Nachricht abgeschickt, angekommen und gelesen wurde, steht im Blatt nach langem Drücken (`delivery` in `message-actions.js`).
+
 **Weiterleiten** (`src/ui/forward.js`, Auswahl im Chat `src/ui/select.js`): Markierung `['forwarded', '1']` an Text oder Datei, ohne jede Angabe, woher es kommt; Eigenes geht ohne sie raus, Fremdes auf Wunsch auch (Schalter im Blatt, jedes Mal wieder an). Dateien werden neu verschlüsselt und neu hochgeladen, damit sie das Löschen des Originals überstehen und ein Server beide nicht verknüpfen kann. Spiele, Anrufe und Standorte lassen sich nicht weiterleiten.
 
 **Tagebuchvorlagen** (`src/ui/diary-forms.js`): `form` ist die Kennung, `cuts` die Länge jeder Antwort, `text` alle Antworten hintereinander. So finden Suche, Sicherung und ältere Fassungen den Text ohne die Vorlage; passt `cuts` nicht mehr zum Text, ist es ein freier Eintrag.
@@ -214,7 +216,7 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 `m.displayName(pubkey)`; `m.theirName(pubkey)`; `m.conversations()` (neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`; `m.groupCreator(id)`;
 `m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
 `m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
-`m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`;
+`m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`; `msg.gotAt` → `{pubkey: [wann angekommen, wann gelesen]}` nach der Uhr der Gegenseite, 0 = unbekannt;
 `m.invitePlay(conv, spiel)`, `m.plays()` (alle Partien: ich bin dran, laufende, beendete), `m.game(msgId)` → `{engine, state, players, me, turn, over, moves}`, `m.playMove(msgId, zug)` (`'aufgeben'` geht immer), `m.markSeen(msgId)`;
 `m.useRadio(funkgerät)`, `m.settings.near`, `conversation.near`, `m.searchNearby(an)`, `m.nearby()` → `[{link, name, code, mine, theirs}]`, `m.confirmNearby(link)`;
 `m.fire()` → `{on, until, people: [{id, contact, name, heat /*0…1 oder null*/, areas, languages, topics: [{id, text, both}], heart}]}`, `m.feedFire()`, `m.giveHeart(id, an)`, `m.hideSpark(id)`, `m.lookAtSpark(id | null)`;

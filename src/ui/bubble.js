@@ -55,7 +55,7 @@ export function bubble(msg, view, { first, last }) {
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // das Zeichen neben der Uhrzeit braucht Platz
-  if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style);
+  if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
   const ring = styled && !plain && msg.style.paper === 'ring';
   if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css

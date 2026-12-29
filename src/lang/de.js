@@ -461,7 +461,7 @@ export default {
   'Turns :) into an emoji as you write.': 'Macht aus :) beim Schreiben ein Emoji.',
   'Privacy|Settings': 'Privatsphäre',
   'Read receipts': 'Lesebestätigungen',
-  'You both see when a message has been read. If you turn this off, you won’t see it from others either. Applies to all your devices.': 'Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.',
+  'You both see when a message has been read. If you turn this off, you won’t see it from others either. Applies to all your devices.': 'Ihr seht gegenseitig, ob und wann eine Nachricht gelesen wurde. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.',
   '“Typing”': '„Tippt gerade“',
   'You both see when the other is typing. This isn’t stored anywhere.': 'Ihr seht gegenseitig, wenn jemand schreibt. Das wird nirgends gespeichert.',
   'Photo quality when sending': 'Bildqualität beim Senden',

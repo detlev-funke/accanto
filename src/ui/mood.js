@@ -13,14 +13,15 @@ export function moodWord(style) {
   const name = moodName(style);
   return name ? h('em', { class: 'mood-word' }, `${t('{mood}:', { mood: name })} `) : null;
 }
-/** Mit der Maus zeigt sich das Gefühl beim Darüberfahren, sonst beim Antippen. */
-export function moodTip(box, style) {
+/** Mit der Maus zeigt sich das Gefühl beim Darüberfahren, sonst beim Antippen; tap false: das übernimmt im Chat die Leiste (quick.js). */
+export function moodTip(box, style, { tap = true } = {}) {
   const name = moodName(style);
   if (!name) return;
   let tip = null, timer = 0;
   const away = () => { clearTimeout(timer); tip?.remove(); tip = null; };
   const text = box.querySelector(':scope > .msg-text');
   text.title = name;
+  if (!tap) return;
   text.addEventListener('click', e => {
     if (e.target.closest('a, button')) return;
     if (tip) return away();

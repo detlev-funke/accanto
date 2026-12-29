@@ -6,7 +6,7 @@ import { BUBBLE, imageUrl, inGallery, onceReachable, saveFiles, trusted } from '
 import { t, tn } from './lang.js';
 import { thumbnails } from './media.js';
 import { forward } from './forward.js';
-import { askRemove } from './message-actions.js';
+import { askRemove, delivery } from './message-actions.js';
 import { dropUpload, retryUpload } from './uploads.js';
 import { allowLoad } from './viewer.js';
 
@@ -89,7 +89,7 @@ export function openAlbumActions(view, run) {
   const { ctx, m } = view, live = run.filter(x => !x.deleted), open = live.filter(x => !inGallery(ctx, x)), tiles = thumbnails(ctx);
   if (!live.length) return askRemove(m, run);
   const row = (name, label, act, danger) => h('button', { type: 'button', class: `row ${danger ? 'danger' : ''}`, onclick: () => { s.close(); act(); } }, icon(name), h('span', { class: 'grow' }, label));
-  const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('Tap a photo to reply, react or delete just that one.')),
+  const s = sheet(h('div', { class: 'stack' }, delivery(m, live), h('p', { class: 'muted small' }, t('Tap a photo to reply, react or delete just that one.')),
     h('div', { class: 'grid album-pick' }, live.map(x => tiles.tile(x, () => { s.close(); view.actions(m.message(x.id) ?? x); }))),
     h('div', {}, row('forward', t('Forward'), () => forward(ctx, live)), row('check', t('Select'), () => view.select(live)), open.length > 0 && row('download', open.length < live.length ? t('Save the rest') : t('Save all'), () => saveFiles(ctx, open)), row('trash', t('Delete all'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
 }
