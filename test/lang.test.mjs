@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { check, collect, literals } from '../dev/lang.mjs';
 import { CATALOG, LANGUAGES, toInterest } from '../src/core/interests.js';
-import { LANGS, deviceLang, loadLang, num, t, tn, tnx, tx } from '../src/ui/lang.js';
+import { LANGS, deviceLang, loadLang, num, regional, t, tn, tnx, tx } from '../src/ui/lang.js';
 import { catalog, interestName, languageName, storedInterest } from '../src/ui/names.js';
 
 const found = collect();
@@ -56,6 +56,17 @@ test('German: insertion, plurals, error texts', async () => {
   assert.equal(t('No such entry here'), 'No such entry here');
   assert.equal(num(1200), '1.200');
   assert.equal(languageName('de'), 'Deutsch');
+});
+
+test('An English computer in Europe shows the time as is usual there', () => {
+  const before = process.env.TZ, clock = (id, tags) => new Intl.DateTimeFormat(regional(id, tags), { timeStyle: 'short' }).format(new Date(2026, 11, 29, 22, 48));
+  try {
+    process.env.TZ = 'Europe/Berlin';
+    for (const [id, tags] of [['de', ['en-US', 'en']], ['en', ['en-US']], ['en', ['en']], ['de', ['en-US', 'de-DE']], ['de', ['de-DE']], ['fr', ['en-US']]]) assert.equal(clock(id, tags), '22:48', `${id} ${tags}`);
+    assert.equal(regional('de', ['de-AT']), 'de-AT'); assert.match(clock('en', ['en-AU']), /10:48/, 'another region was chosen on purpose');
+    process.env.TZ = 'America/New_York';
+    assert.match(clock('en', ['en-US']), /10:48.PM/); assert.equal(regional('de', ['en-US']), 'de-US');
+  } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
 });
 
 test('Interests: same id in every language, translations are never stored', async () => {

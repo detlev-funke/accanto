@@ -47,17 +47,14 @@ const symbol = native => h('div', { class: 'intro-symbol' }, s('svg', { viewBox:
 /** What others ask for, crossed out; next to it the figure with its key. */
 const noAccount = () => h('div', { class: 'intro-free', 'aria-hidden': 'true' }, h('div', { class: 'intro-crossed' }, [t('Phone number'), t('Email address'), t('Password')].map(x => h('span', { class: 'chip' }, x))),
   svg(person(128, 214, 'brand', 1), at(186, 92, s('g', { class: 'key' }, s('circle', { r: 21, class: 'key-line' }), path('M21 0h58M62 0v17M78 0v13', 'key-line')))));
-const invitation = () => svg(person(54, 214, 'brand', 1), person(266, 214, 'gold', -1),
-  at(160, 92, box(-58, -58, 116, 116, 18, 'paper'), ...[[-42, -42], [14, -42], [-42, 14]].flatMap(([x, y]) => [box(x, y, 28, 28, 7, 'ring'), box(x + 9, y + 9, 10, 10, 2, 'brand')]),
-    path('M18 18h8v8h-8zM34 18h8M18 38h8M34 30h8v12h-8M-8-38v12M0-20h-8M-4-4h12M-40 0h10M-20 0h4M24 0h16M-4 12v14M4 38h-8', 'dots')));
 const closed = () => svg(phone(72, 114), at(72, 98, s('g', { transform: 'translate(-24 -26) scale(2)' }, path('M7 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', 'line strong'))),
   at(72, 146, ...words([-16, 0, 32])), path('M118 104h76', 'way'), s('g', { class: 'letter' }, envelope(146, 104)),
   ...[62, 102, 142].flatMap(y => [box(206, y, 92, 34, 9, 'rack'), s('circle', { cx: 222, cy: y + 17, r: 3.5, class: 'gold' })]), envelope(262, 79), envelope(262, 119), envelope(262, 159));
 
 // --- Pages ---
-/** Bluetooth only exists in the app, so at this point the browser talks about invites instead. */
+/** Bluetooth only exists in the app. The browser therefore has one page about it that says so. */
 export function introPages(native) {
-  const fire = native && burningHero(s('svg', { viewBox: '0 0 320 220', class: 'intro-svg' }, person(46, 206, 'brand', 1), person(274, 206, 'gold', -1)));
+  const fire = burningHero(s('svg', { viewBox: '0 0 320 220', class: 'intro-svg' }, person(46, 206, 'brand', 1), person(274, 206, 'gold', -1)));
   const page = (picture, title, text, ...more) => { const head = h('h2', { tabIndex: -1 }, title); return { title: head, el: h('div', { class: 'intro-page' }, h('div', { class: 'intro-picture' }, picture), h('div', { class: 'intro-text' }, head, h('p', {}, text), more)) }; };
   return {
     pages: [
@@ -69,9 +66,9 @@ export function introPages(native) {
       ...native ? [
         page(fire.el, t('Who’s near you?'), t('Light a campfire or check the list on the home screen. Wave at someone who likes similar things. You only learn each other’s names once you’ve both waved.')),
         page(bluetooth(), t('Just the two of you at first'), t('After waving, you chat over Bluetooth. If you want to stay in touch, exchange your Nostr contacts with one tap and reach each other from anywhere.')),
-      ] : [page(invitation(), t('You do the inviting'), t('Send someone your invite link or show the QR code. Strangers can’t write to you.'))],
+      ] : [page(fire.el, t('Get closer to new people'), t('Add what interests you. The Android app then uses Bluetooth to find people nearby who like similar things. If you both wave, you can start chatting right away.'))],
     ],
-    destroy: () => fire?.destroy(),
+    destroy: () => fire.destroy(),
   };
 }
 

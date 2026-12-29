@@ -59,8 +59,9 @@
 .meta-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; } .meta-btn.failed { color: var(--danger); text-decoration: none; }
 .meta:has(.meta-btn) { flex-wrap: wrap; }
 .bubble.tail .meta:not(:has(.meta-btn, span)) { position: absolute; right: 12px; bottom: 7px; margin: 0; }
-.bubble.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { content: ''; display: inline-block; width: 42px; height: 1px; }
-.bubble.own.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 60px; } .bubble.hushed.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 62px; } .bubble.own.hushed.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { width: 80px; }
+/* Room for the time in the last line: the same text, invisible, because “10:48 PM” is longer than “22:48”. Plus a gap and the signs next to it */
+.bubble.tail { --signs: 0px; } .bubble.own.tail { --signs: 18px; } .bubble.hushed.tail { --signs: 20px; } .bubble.own.hushed.tail { --signs: 38px; }
+.bubble.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { content: attr(data-time) / ''; visibility: hidden; display: inline-block; height: 1px; padding-inline-start: calc(10px + var(--signs)); overflow: hidden; font: 400 .74rem/1 var(--body); letter-spacing: normal; word-spacing: normal; text-transform: none; text-indent: 0; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 0; }
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
 /* More button: on hover with the mouse, on focus with the keyboard, by long press on a phone */

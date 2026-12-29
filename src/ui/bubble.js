@@ -53,8 +53,8 @@ export function bubble(msg, view, { first, last, going }) {
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));
-  // The time sits in the last line of text when the text ends the bubble.
-  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
+  // The time sits in the last line of text when the text ends the bubble; data-time keeps the room for it free (chat.css).
+  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }

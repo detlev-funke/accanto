@@ -13,9 +13,9 @@
 /* Pictures: the two figures from the logo */
 .intro-picture { display: grid; align-items: center; min-height: min(290px, 38vh); } .intro-svg { display: block; width: 100%; max-height: 38vh; min-height: 170px; overflow: visible; }
 .intro-svg .brand { fill: var(--brand); } .intro-svg .gold { fill: #f3bd58; } .intro-svg .paper { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; } .intro-svg .mine { fill: var(--own); }
-.intro-svg :is(.line, .arm, .words, .wave, .way, .dots, .ring) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.intro-svg :is(.line, .arm, .words, .wave, .way) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .intro-svg .line { stroke: var(--muted); stroke-width: 2; } .intro-svg .line.strong { stroke: var(--brand); } .intro-svg .arm { stroke-width: 11; transform-origin: 18px -28px; animation: intro-wave 2.6s ease-in-out infinite; }
-.intro-svg .arm.brand { stroke: var(--brand); } .intro-svg .arm.gold { stroke: #f3bd58; } .intro-svg .words { stroke: var(--muted); stroke-width: 5; opacity: .5; } .intro-svg .ring { stroke: var(--brand); stroke-width: 4.5; } .intro-svg .dots { stroke: var(--ink); stroke-width: 6; }
+.intro-svg .arm.brand { stroke: var(--brand); } .intro-svg .arm.gold { stroke: #f3bd58; } .intro-svg .words { stroke: var(--muted); stroke-width: 5; opacity: .5; }
 .intro-svg .wave { stroke: var(--brand); stroke-width: 3; animation: intro-pulse 2.4s ease-in-out infinite; } .intro-svg .way { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 1 9; }
 .intro-svg .phone { fill: var(--brand); } .intro-svg .rack { fill: var(--brand-soft); } .intro-svg .letter { animation: intro-post 3.6s ease-in-out infinite; }
 @keyframes intro-wave { 0%, 45%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 38% { transform: rotate(-9deg); } }

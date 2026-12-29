@@ -73,8 +73,11 @@ export async function loadLang(id = chosenLang() ?? deviceLang()) {
     .map(key => ({ key, re: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)')}$`, 's') }));
   if (globalThis.document) Object.assign(document.documentElement, { lang: id, dir: RTL.test(id) ? 'rtl' : 'ltr' });
 }
-function regional(id) {
-  const tags = globalThis.navigator?.languages ?? [], same = tags.find(t => parts(t).language === parts(id).language && parts(t).script === parts(id).script);
+/** Many people in Europe have their computer in English. The browser then says “en-US” but does not tell how they set the clock: nobody there expects “10:48 PM” or the month before the day. */
+const moved = tag => { try { return parts(tag).land === 'US' && Intl.DateTimeFormat().resolvedOptions().timeZone.startsWith('Europe/'); } catch { return false; } };
+export function regional(id, tags = globalThis.navigator?.languages ?? []) {
+  const same = tags.find(t => parts(t).language === parts(id).language && parts(t).script === parts(id).script);
+  if (moved(same ?? tags[0] ?? '')) return id === SOURCE ? 'en-GB' : id;
   const land = tags[0] && parts(tags[0]).land;
   try { return same ?? (land && !/-[A-Z]{2}$/.test(id) ? new Intl.Locale(id, { region: land }).toString() : id); } catch { return id; }
 }
@@ -118,7 +121,7 @@ export const date = (ts, opts) => intl('DateTimeFormat', opts).format(ts * 1000)
 /** Both days included; what they share appears only once: “21–27 Dec” */
 export const dateRange = (from, to, opts) => intl('DateTimeFormat', opts).formatRange(from * 1000, to * 1000);
 /** 1 Monday … 7 Sunday, as is usual on the device */
-export const firstDay = () => { try { const l = new Intl.Locale(globalThis.navigator?.language ?? region); return (l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1; } catch { return 1; } };
+export const firstDay = () => { try { const own = globalThis.navigator?.language, l = new Intl.Locale(own && !moved(own) ? own : region); return (l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1; } catch { return 1; } };
 /** “a, b and c” */
 export const list = items => intl('ListFormat').format(items);
 export const compare = (a, b) => intl('Collator').compare(a, b);
