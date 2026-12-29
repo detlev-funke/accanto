@@ -37,6 +37,7 @@ import { tellSymbol } from './symbol.js';
 import * as media from './media.js';
 import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
+import * as profile from './profile.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
@@ -71,7 +72,8 @@ const ROUTES = [
   [/^diary(?:\/(\w+))?$/, diary, ['id']],
   [/^health(?:\/(\w+))?$/, health, ['id']],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
-  [/^settings$/, settings, []],
+  [/^settings(?:\/(\w+))?$/, settings, ['part']],
+  [/^profile$/, profile, []],
   [/^about$/, about, []],
   [/^news$/, news, []],
   [/^feedback$/, feedback, []],

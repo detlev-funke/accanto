@@ -48,7 +48,7 @@ a.notice { text-decoration: none; }
 
 /* Startbildschirm */
 #list { position: relative; }
-.home-bar .wordmark { font-size: 1.55rem; } .home-bar h1 { font-size: 1em; letter-spacing: -.03em; }
+.home-bar { gap: 0; } .home-bar .icon-btn .avatar { width: 32px; height: 32px; font-size: .8rem; } .home-bar .wordmark { font-size: 1.55rem; } .home-bar h1 { font-size: 1em; letter-spacing: -.03em; }
 /* Zwei Reihen Kacheln: oben drei große für uns, darunter vier Übersichten */
 .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 4px 12px 12px; }
 .shelf a { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 64px; padding: 8px 4px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--ink); text-decoration: none; }
@@ -162,7 +162,7 @@ a.notice { text-decoration: none; }
 .near-card { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--brand-soft); text-align: center; } .near-code { font: 700 2.2rem/1.1 var(--display); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
-@media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } }
+@media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } .home-bar .wordmark { font-size: 1.3rem; } .home-bar .title { padding: 0 4px; } .home-bar .icon-btn { width: 42px; } }
 .muted-bell { color: var(--muted); display: inline-flex; } .muted-bell .icon { width: 16px; height: 16px; } .badge.quiet { background: var(--line); color: var(--ink); }
 
 /* Für mich: To-dos und Tagebuch */

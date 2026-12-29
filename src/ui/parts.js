@@ -20,6 +20,12 @@ export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('bac
 export const page = (...children) => h('div', { class: 'scroll' }, h('div', { class: 'page' }, children));
 export const section = (title, ...children) => h('section', {}, title && h('h2', {}, title), children);
 
+/** Schalter für eine Einstellung: toggle(key, Titel, Erklärung, danach?) */
+export const settingToggle = m => (key, label, hint, also) => {
+  const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: () => m.setSettings({ [key]: box.checked }).then(() => also?.(box.checked)).catch(e => toast(t(e.message))) });
+  return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box);
+};
+
 /** „Ben tippt …“; leer, wenn gerade niemand schreibt. */
 export function typingText(m, conv) {
   const who = conv.typing.map(p => m.displayName(p).split(' ')[0]);

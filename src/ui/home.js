@@ -19,10 +19,12 @@ export function render(root, _params, ctx) {
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Galerie wieder freigeben')), icon('down'));
   const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx);
   notices.append(offline, gallery, overdue.el, update?.el ?? '', news.el, plays.el);
+  const profile = iconBtn('user', t('Mein Profil'), () => go('profile')); // mit eigenem Bild, sobald es eins gibt
+  const drawMe = () => { if (m.me) profile.replaceChildren(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user')); };
   const nearby = ctx.platform.native && nearbyPanel(ctx); // Browser können nicht gefunden werden
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
-      iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('settings', t('Einstellungen'), () => go('settings'))),
+      iconBtn('search', t('Suchen'), () => { resetSearch(); go('search'); }), iconBtn('info', t('Über Accanto'), () => go('about')), iconBtn('settings', t('Einstellungen'), () => go('settings')), profile),
     h('div', { class: 'scroll' },
       h('nav', { class: 'shelf', 'aria-label': t('Übersichten') }, tile('favorites', t('Interessen'), 'star'), tile('todos', t('Für mich'), 'diary'), games.el, tile('tags', t('Tags'), 'hash'),
         tile('media/image', t('Bilder'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Dateien'), 'file'), tile('media/audio', t('Audio'), 'mic')),
@@ -72,9 +74,9 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [() => update?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays)];
+  const offs = [() => update?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // „Heute“ und „Gestern“ wandern
-  draw(); checkRelays(); checkGallery();
+  draw(); drawMe(); checkRelays(); checkGallery();
   return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

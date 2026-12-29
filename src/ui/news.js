@@ -21,7 +21,7 @@ const NEWS = [
     ['image', tk('Bilder ohne Ruckeln'), tk('Große Fotos halten Chat und Vollbildansicht nicht mehr auf.')],
   ] },
   { id: 2, title: tk('Farben, Tags und Wegspur'), items: [
-    ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Darstellung“.'), 'settings'],
+    ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Aussehen und Sprache“.'), 'settings'],
     ['find', tk('Wegspur beim Live-Standort'), tk('Auf der Karte siehst du jetzt auch, welchen Weg ihr genommen habt, solange ihr teilt.')],
     ['calendar', tk('Verlauf nach Monaten'), tk('Im Menü eines Chats siehst du, wann ihr wie viel geschrieben habt. Ein Tipp springt dorthin.')],
     ['hash', tk('Tags mit Unterthemen'), tk('#politik/china ordnet sich unter #politik ein. Die Kachel „Tags“ zeigt alle auf einen Blick.'), 'tags'],

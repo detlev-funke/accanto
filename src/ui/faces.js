@@ -87,7 +87,7 @@ export function myFace(ctx) {
 // --- Kontaktseite ---
 /** Mein eigenes Bild für die Person oder Gruppe, gleich beim „Name bei dir“ */
 export const faceForRow = (ctx, id, name) => { const { m } = ctx, { own } = m.pictures(id); return pickRow(ctx, { face: icon('image'), label: t('Bild bei dir'), hint: own ? t('Selbst ausgesucht. Siehst nur du.') : t('Such dir selbst eins für {name} aus. Siehst nur du.', { name }), has: own, title: t('Bild bei dir'), remove: t('Bild entfernen'), save: bytes => m.setPictureFor(id, bytes) }); };
-const ask = (m, id, name) => guard(async () => { await m.askPicture(id); toast(m.picture(m.me.pubkey) || m.shots(m.me.pubkey).length ? t('{name} bekommt deine Anfrage', { name }) : t('{name} bekommt deine Anfrage. Ein eigenes Bild legst du in den Einstellungen fest.', { name }), 4500); });
+const ask = (m, id, name) => guard(async () => { await m.askPicture(id); toast(m.picture(m.me.pubkey) || m.shots(m.me.pubkey).length ? t('{name} bekommt deine Anfrage', { name }) : t('{name} bekommt deine Anfrage. Ein eigenes Bild legst du in deinem Profil fest.', { name }), 4500); });
 /** Tauschen und freigeben */
 export function faceRows(ctx, id, name) {
   if (id === PROJECT.pubkey) return [];

@@ -8,7 +8,7 @@ const WHY = { net: tk('GitHub ist gerade nicht erreichbar. Versuch es später no
 const why = e => WHY[e.code] ? t(WHY[e.code]) : t(e.message);
 const state = { found: null, busy: false }; // found: neuere Version
 const watchers = new Set(), changed = () => watchers.forEach(fn => fn());
-const watch = fn => { watchers.add(fn); return () => watchers.delete(fn); };
+export const watchUpdates = fn => { watchers.add(fn); return () => watchers.delete(fn); };
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 const write = patch => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch })); } catch { /* voll */ } };
 const code = version => Number(/\.(\d+)$/.exec(version ?? '')?.[1] ?? 0);
@@ -41,11 +41,12 @@ export function updateRow({ platform: { native } }) {
     iconBtn('close', t('Schließen'), () => { write({ hidden: state.found }); draw(); }));
   function draw() { el.hidden = !state.found || read().hidden === state.found; if (!el.hidden) name.textContent = t('Accanto {version} ist da', { version: state.found }); }
   draw();
-  return { el, off: watch(draw) };
+  return { el, off: watchUpdates(draw) };
 }
 
-/** Für die Einstellungen. shown(ja oder nein): Testfassungen bekommen keine Updates */
-export function updateButton({ platform: { native } }, shown) {
+export const updateState = native => state.found ? t('Accanto {version} ist da', { version: state.found }) : t('Version {version}', { version: native.version });
+/** Für die Einstellungen */
+export function updateButton({ platform: { native } }) {
   const label = h('span', { class: 'block' }), hint = h('span', { class: 'block muted small', role: 'status' });
   let fresh = false;
   const el = h('button', { class: 'row', onclick: async () => {
@@ -53,13 +54,12 @@ export function updateButton({ platform: { native } }, shown) {
     try { await check(native); fresh = !state.found; draw(); if (state.found) open(native); } catch (e) { toast(why(e), 5000); }
   } }, icon('download'), h('span', { class: 'grow' }, label, hint));
   function draw() {
-    shown(!!native.updates);
     el.disabled = state.busy;
     label.textContent = state.found ? t('Accanto {version} ist da', { version: state.found }) : t('Jetzt nachsehen');
     hint.textContent = state.busy ? t('Wird nachgesehen …') : state.found ? t('Ansehen und installieren') : fresh ? t('Du hast die neueste Version.') : t('Version {version}', { version: native.version });
   }
   draw();
-  return { el, off: watch(draw) };
+  return { el, off: watchUpdates(draw) };
 }
 
 function open(native) {
