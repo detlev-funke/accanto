@@ -60,6 +60,7 @@ suite('Vorhaltezeit und Abgleich', { concurrency: true }, () => {
     const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s); let last; for (let i = 0; i < 260; i++) last = await a.send(toB, { text: `Nachricht ${i} ${nostr.now()} ${Array.from({ length: 6 }, Math.random).join('')}` });
     await got(b, last.id); await until(() => !a.outbox.size, 'delivered', 20_000); const a2 = await user(s, '', { nsec: a.me.nsec }); await until(async () => (await texts(a2, toB)).length === 260, 'second device', 20_000); await until(() => !a2.sync.view().waiting && !a2.sync.busy, 'done', 20_000);
     await until(() => !a.outbox.size && !a2.outbox.size, 'quiet'); await pause(500); forget(s); const files = s.blobs.size; let most = files; const eye = setInterval(() => { most = Math.max(most, s.blobs.size); }, 5);
+    a.sync.dice = () => 0; a2.sync.dice = () => .99; // otherwise both may happen to draw the same wait and both answer, which is harmless but not what is tested here
     const a3 = await user(s, '', { nsec: a.me.nsec }); await done(a3, 25_000); clearInterval(eye); assert.equal((await texts(a3, toB)).length, 260); assert.ok(most > files, 'went via the file server'); await until(() => s.blobs.size === files, 'cleaned up');
     await pause(500); assert.equal([a, a2].filter(m => what(m)[0] === 'gegeben' && m.sync.view().lines[0].n === 260).length, 1, 'only one has answered'); await s.close();
   });

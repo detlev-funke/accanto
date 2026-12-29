@@ -20,6 +20,7 @@ const further = (mine, theirs) => (mine & 1) > (theirs & 1) || (mine >> 1) > (th
 
 export class Sync {
   #state = null; #lines = []; #asks = new Map(); #parts = new Set(); #busy = 0; #running = null; #met = 0; #closed = false;
+  dice = Math.random; // how long to wait before answering, fixed in tests
   /**
    * host: { store, now(), later(fn, ms), get(k), set(k, v), on(): “Multiple devices” on?, ready(): servers synced?, ask(x), give(x), upload(bytes) → file, download(file) → bytes, remove(file),
    * wants(row): does this row belong on my other devices?, take(table, row): file it → true if new, changed(what, detail) }
@@ -101,7 +102,7 @@ export class Sync {
       if (this.#closed || !this.host.on()) return;
       if (a.done || this.host.now() - a.ts > GIVE_UP) continue;
       // Two devices that are awake should not both answer: wait briefly, or longer if this one has a gap itself
-      await new Promise(r => this.host.later(r, 200 + Math.random() * 1500 + (this.#state.gap ? 4000 : 0)));
+      await new Promise(r => this.host.later(r, 200 + this.dice() * 1500 + (this.#state.gap ? 4000 : 0)));
       const other = a.taken > this.host.now() - TAKEN;
       if (this.#closed || a.done) continue;
       if (other) { this.host.later(() => this.#serve(), (a.taken + TAKEN - this.host.now() + 5) * 1000); continue; }
