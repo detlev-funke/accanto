@@ -74,7 +74,9 @@ public final class Ears {
   }
   private boolean enoughKept() { return keepers.size() >= Math.min(keep, ears.size()); }
   private final Map<Ear, Long> since = new java.util.HashMap<>();
-  private void settle() { work(e -> { boolean was, live; synchronized (this) { was = e.isParked(); live = e.live; e.parked = keep > 0 && enoughKept() && !keepers.contains(e) && !wanted.contains(e); } if (was != e.parked) e.turned(live); }); }
+  private void settle() { settle(false); }
+  /** lost: one dropped out, so each of the others looks, even if a replacement was up before its turn came */
+  private void settle(boolean lost) { work(e -> { boolean was, live; synchronized (this) { was = e.isParked(); live = e.live; e.parked = keep > 0 && enoughKept() && !keepers.contains(e) && !wanted.contains(e); } if (was != e.parked) e.turned(live); else if (lost) e.look(); }); }
   private void count(Ear e) { Long at = since.remove(e); if (at != null) habit(e)[1] += Math.max(0, now() - at); if (e.live && !e.isParked()) since.put(e, now()); }
   private static long[] habit(Ear e) { synchronized (HABITS) { return HABITS.computeIfAbsent(e.name(), k -> new long[2]); } }
   synchronized void nudged(Ear e) { habit(e)[0]++; }
@@ -101,7 +103,7 @@ public final class Ears {
       if (keep > 0 && !closed) {
         if (live && !enoughKept()) { wanted.remove(ear); keepers.add(ear); settle(); }
         else if (live && wanted.remove(ear)) { List<Ear> order = best(); order.retainAll(keepers); keepers.remove(order.get(order.size() - 1)); keepers.add(ear); settle(); } // the busiest one goes
-        else if (!live && (keepers.remove(ear) | wanted.remove(ear))) settle();
+        else if (!live && (keepers.remove(ear) | wanted.remove(ear))) settle(true);
       }
       if (told) return;
       for (Ear e : ears) if (!e.settled) return;
