@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Квалитет за сите слики',
   'Up to 1024 pixels, very small': 'До 1024 пиксели, многу мала',
   'Up to 1920 pixels, a good balance': 'До 1920 пиксели, добра средина',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'До 2880 пиксели, многу детали',
   'Full size': 'Полна големина',
   'Every pixel, compressed': 'Сите пиксели, компресирани',

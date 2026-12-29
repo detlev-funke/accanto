@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Kvalita všech fotek',
   'Up to 1024 pixels, very small': 'Do 1024 pixelů, velmi malé',
   'Up to 1920 pixels, a good balance': 'Do 1920 pixelů, zlatá střední cesta',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Do 2880 pixelů, spousta detailů',
   'Full size': 'Plná velikost',
   'Every pixel, compressed': 'Všechny pixely, s kompresí',

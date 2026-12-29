@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Ποιότητα για όλες τις φωτογραφίες',
   'Up to 1024 pixels, very small': 'Έως 1024 pixel, πολύ μικρή',
   'Up to 1920 pixels, a good balance': 'Έως 1920 pixel, καλή ισορροπία',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Έως 2880 pixel, πολλή λεπτομέρεια',
   'Full size': 'Πλήρες μέγεθος',
   'Every pixel, compressed': 'Όλα τα pixel, συμπιεσμένα',

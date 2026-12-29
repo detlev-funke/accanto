@@ -7,7 +7,7 @@ test('Ein Bild, das sich nicht mehr lesen lässt, meldet sich verständlich', as
   globalThis.createImageBitmap = () => Promise.reject(new DOMException('', 'InvalidStateError')); t.after(() => { delete globalThis.createImageBitmap; });
   const clear = { message: 'Couldn’t read the file. Please choose it again.', unreadable: true };
   await assert.rejects(readFile(lost), clear);
-  for (const stufe of ['sd', 'hd', 'hdplus', 'full', 'original']) await assert.rejects(encodeImage(lost, stufe), clear);
+  for (const stufe of ['sd', 'hd', 'xd', 'full', 'original']) await assert.rejects(encodeImage(lost, stufe), clear);
   await assert.rejects(isMoving({ ...lost, type: 'image/png' }), clear);
   const odd = new File(['kein Bild'], 'a.heic', { type: 'image/heic' }); // lesbar, nur nicht umzuwandeln
   await assert.rejects(encodeImage(odd, 'sd'), e => !e.unreadable && /convert this format/.test(e.message));

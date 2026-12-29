@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Kvalitet for alle bilder',
   'Up to 1024 pixels, very small': 'Opptil 1024 piksler, veldig lite',
   'Up to 1920 pixels, a good balance': 'Opptil 1920 piksler, en god mellomting',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Opptil 2880 piksler, mange detaljer',
   'Full size': 'Full størrelse',
   'Every pixel, compressed': 'Alle piksler, komprimert',

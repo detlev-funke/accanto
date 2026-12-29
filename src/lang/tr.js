@@ -267,7 +267,7 @@ export default {
   'Quality for all photos': 'Tüm fotoğrafların kalitesi',
   'Up to 1024 pixels, very small': 'En fazla 1024 piksel, çok küçük',
   'Up to 1920 pixels, a good balance': 'En fazla 1920 piksel, tam kararında',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'En fazla 2880 piksel, bol ayrıntı',
   'Full size': 'Tam çözünürlük',
   'Every pixel, compressed': 'Tüm pikseller, sıkıştırılmış',

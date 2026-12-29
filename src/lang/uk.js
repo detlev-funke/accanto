@@ -267,7 +267,7 @@ export default {
   'Quality for all photos': 'Якість для всіх фото',
   'Up to 1024 pixels, very small': 'До 1024 пікселів, дуже маленьке',
   'Up to 1920 pixels, a good balance': 'До 1920 пікселів, золота середина',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'До 2880 пікселів, багато деталей',
   'Full size': 'Повний розмір',
   'Every pixel, compressed': 'Усі пікселі, зі стисненням',

@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Calitatea tuturor pozelor',
   'Up to 1024 pixels, very small': 'Până la 1024 de pixeli, foarte mică',
   'Up to 1920 pixels, a good balance': 'Până la 1920 de pixeli, un compromis bun',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Până la 2880 de pixeli, multe detalii',
   'Full size': 'Dimensiune completă',
   'Every pixel, compressed': 'Toți pixelii, comprimată',

@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Kaikkien kuvien laatu',
   'Up to 1024 pixels, very small': 'Enintään 1024 pikseliä, todella pieni',
   'Up to 1920 pixels, a good balance': 'Enintään 1920 pikseliä, hyvä keskitie',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Enintään 2880 pikseliä, paljon yksityiskohtia',
   'Full size': 'Täysi koko',
   'Every pixel, compressed': 'Kaikki pikselit, pakattuna',

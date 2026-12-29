@@ -108,7 +108,7 @@ const TABLES = {
 };
 const KV = {
   account: obj({ sk: secret, since: ts }, { devices: bool }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'hdplus', 'full', 'original'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };
 /**
  * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; auch geraet und abgleich, denn wo eine Sicherung eingespielt wird, ist ein neues Gerät; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),

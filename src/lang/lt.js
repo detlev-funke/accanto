@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Visų nuotraukų kokybė',
   'Up to 1024 pixels, very small': 'Iki 1024 pikselių, labai maža',
   'Up to 1920 pixels, a good balance': 'Iki 1920 pikselių, geras vidurys',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Iki 2880 pikselių, daug detalių',
   'Full size': 'Visas dydis',
   'Every pixel, compressed': 'Visi pikseliai, suglaudinta',

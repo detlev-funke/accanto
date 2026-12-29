@@ -246,7 +246,7 @@ Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: '
 
 ```js
 // image.js  – fünf Stufen
-QUALITIES = [{id:'sd',label:'SD'}, {id:'hd',label:'HD'}, {id:'hdplus',label:'HD+'}, {id:'full',label:'Volle Auflösung'}, {id:'original',label:'Original'}]
+QUALITIES = [{id:'sd',label:'SD'}, {id:'hd',label:'HD'}, {id:'xd',label:'XD'}, {id:'full',label:'Volle Auflösung'}, {id:'original',label:'Original'}]
 encodeImage(file, qualityId) → {bytes, mime, name, w, h}   // original: Bytes unverändert
 // recorder.js
 startRecording({onLevel}) → {stop() → {bytes, mime, duration, waveform}, cancel()}

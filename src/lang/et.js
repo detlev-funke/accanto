@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Kõigi piltide kvaliteet',
   'Up to 1024 pixels, very small': 'Kuni 1024 pikslit, väga väike',
   'Up to 1920 pixels, a good balance': 'Kuni 1920 pikslit, hea kesktee',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Kuni 2880 pikslit, palju detaile',
   'Full size': 'Täissuurus',
   'Every pixel, compressed': 'Kõik pikslid, tihendatud',

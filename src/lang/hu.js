@@ -266,7 +266,7 @@ export default {
   'Quality for all photos': 'Minden kép minősége',
   'Up to 1024 pixels, very small': 'Legfeljebb 1024 képpont, nagyon kicsi',
   'Up to 1920 pixels, a good balance': 'Legfeljebb 1920 képpont, jó középút',
-  'HD+': 'HD+',
+  'XD': 'XD',
   'Up to 2880 pixels, lots of detail': 'Legfeljebb 2880 képpont, sok részlet',
   'Full size': 'Teljes méret',
   'Every pixel, compressed': 'Minden képpont, tömörítve',
