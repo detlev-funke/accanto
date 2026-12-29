@@ -23,13 +23,13 @@ export const CROWD = 5;
 const BEATS = [900, 1600, 2500], BEAT = 5000, GONE = 13_000, AGAIN = 17_000, SETTLE = 10_000, TWINS = 15;
 /** My picture to one person when I have this many: bits per second, lines of the shorter side, frames per second. With just one, the browser decides. */
 const SHARE = [[], [900_000, 480, 30], [500_000, 360, 24], [350_000, 270, 20]];
-/** What people can choose for their own picture. Lines of the shorter side, 0: up to the browser; squeeze: how hard it is compressed, '': up to the browser */
-export const LINES = [0, 360, 480, 720, 1080], SQUEEZE = { '': 0, high: .45, medium: 1, low: 2 };
+/** What people can choose for their own picture. Lines of the shorter side, 0: up to the browser, 2160: as much as the camera has; squeeze: how hard it is compressed, '': up to the browser */
+export const LINES = [0, 360, 480, 720, 1080, 2160], SQUEEZE = { '': 0, high: .45, medium: 1, low: 2 };
 const usual = lines => 1_800_000 * (lines / 720) ** 1.65;
-/** Limits for my picture to one person: { bits, rate } (undefined: none) and scale. With several people, the choice can only make it smaller, not larger. */
+/** Limits for my picture to one person: { bits, rate } (undefined: none) and scale. With several people, the choice can only make it smaller, not larger. Above 720 lines browsers would by themselves send too little for it, hence a limit of its own. */
 export function limits(others, { lines = 0, squeeze = '' } = {}, { width = 0, height = 0 } = {}) {
   const [most, top, rate] = SHARE[Math.min(others, SHARE.length) - 1] ?? [], own = Math.min(width, height), want = Math.min(lines || Infinity, top ?? Infinity), shown = Math.min(own || 720, want);
-  return { bits: SQUEEZE[squeeze] ? Math.round(Math.min(usual(shown), most ?? Infinity) * SQUEEZE[squeeze]) : most, rate, scale: own > want ? own / want : 1 };
+  return { bits: SQUEEZE[squeeze] ? Math.round(Math.min(usual(shown), most ?? Infinity) * SQUEEZE[squeeze]) : most ?? (lines > 720 ? Math.round(usual(shown)) : undefined), rate, scale: own > want ? own / want : 1 };
 }
 const HEX = /^[0-9a-f]{16}$/;
 const session = first => { const x = bytesToHex(randomBytes(8)); return first ? `f${x.slice(1)}` : x[0] === 'f' ? `0${x.slice(1)}` : x; };

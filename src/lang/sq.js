@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Rezolucioni',
   'Compression': 'Ngjeshja',
   'Automatic': 'Automatike',
+  'Maximum': 'Maksimale',
   'Strong|Compression': 'E fortë',
   'Medium|Compression': 'Mesatare',
   'Low|Compression': 'E ulët',

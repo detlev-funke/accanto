@@ -6,13 +6,15 @@ import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } fro
 import { t, tk } from './lang.js';
 import { guard } from './parts.js';
 
+/** Lines for the camera. In a group nobody gets the full picture, taking it would only make the phone hot. */
+const lines = (m, conv) => Math.min(m.settings.callLines, m.groupCreator(conv) ? 1080 : Infinity);
 let ui = null; // { show, busy } after startCalls
 
 /** Start a call. If something is already going on with this person, go back to it. */
 const call = (ctx, id, video) => guard(async () => {
   if (ctx.m.phone.busy) return ui.show();
   if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('The call is full.'));
-  const { problem, ...media } = await openMedia(video, ctx.m.settings.callLines), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
+  const { problem, ...media } = await openMedia(video, lines(ctx.m, id)), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
   if (now?.state === 'ring' && now.conv === id) await ctx.m.acceptCall(media); else if (open) await ctx.m.joinCall(open, media, video); else await ctx.m.startCall(id, media, video);
   if (problem) toast(t(problem), 5000);
 });
@@ -76,20 +78,20 @@ export function startCalls(ctx) {
     el.more.setAttribute('aria-pressed', String(!!info)); el.classList.toggle('informed', !!info); draw();
   }
   function adjust() {
-    tuning = tuneSheet(m, { onclose: () => { tuning = null; }, change: async () => { const { video } = phone().view()?.media ?? {}; if (video) await setLines(video, facing, m.settings.callLines); phone().refit(); } });
+    tuning = tuneSheet(m, { onclose: () => { tuning = null; }, change: async () => { const { video } = phone().view()?.media ?? {}; if (video) await setLines(video, facing, lines(m, was)); phone().refit(); } });
     draw();
   }
   const key = (sign, label, run, { on, kind = '', text } = {}) => h('button', { type: 'button', class: `call-key ${kind}`, 'data-key': sign, 'aria-label': label, title: label, ...(on !== undefined && { 'aria-pressed': String(on) }), onclick: run }, h('span', { class: 'call-round' }, icon(sign)), text && h('span', { class: 'call-word' }, text));
   const accept = video => guard(async () => {
     if (phone().view()?.state !== 'ring') return;
-    const { problem, ...media } = await openMedia(video, m.settings.callLines);
+    const { problem, ...media } = await openMedia(video, lines(m, phone().view().conv));
     await m.acceptCall(media);
     if (problem) toast(t(problem), 5000);
   });
   const hangup = () => { quit = true; phone().hangup(); };
-  const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing, m.settings.callLines)); });
+  const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing, lines(m, was))); });
   /** Phones often provide only one camera at a time: first turn the old one off, then the new one on. */
-  const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next, m.settings.callLines)); facing = next; } catch (e) { phone().use('video', await openCamera(facing, m.settings.callLines)); throw e; } });
+  const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next, lines(m, was))); facing = next; } catch (e) { phone().use('video', await openCamera(facing, lines(m, was))); throw e; } });
   let many = 0; const count = () => cameras().then(n => { if (n !== many) { many = n; draw(); } });
 
   const status = v => {
@@ -181,7 +183,7 @@ export function startCalls(ctx) {
     // On Android an app that is not visible gets no camera picture. Better to turn it off cleanly and on again when coming back. The small window counts as visible
     const v = phone().view(), on = open || small;
     if (!native.staysAwake || !v || !['call', 'link', 'on'].includes(v.state)) return;
-    if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing, m.settings.callLines).then(track => phone().use('video', track), e => toast(t(e.message))); }
+    if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing, lines(m, was)).then(track => phone().use('video', track), e => toast(t(e.message))); }
   };
   native?.on('visible', e => { open = e.on; seen(); });
   native?.on('small', e => {

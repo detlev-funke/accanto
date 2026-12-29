@@ -1776,6 +1776,7 @@ export default {
   'Resolution': 'Çözünürlük',
   'Compression': 'Sıkıştırma',
   'Automatic': 'Otomatik',
+  'Maximum': 'En yüksek',
   'Strong|Compression': 'Güçlü',
   'Medium|Compression': 'Orta',
   'Low|Compression': 'Hafif',

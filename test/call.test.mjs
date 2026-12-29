@@ -124,7 +124,7 @@ describe('Calls', () => {
   test('Resolution and compression of my own picture: alone as chosen, with several people never above the group limit', async () => {
     const hd = { width: 1280, height: 720 }, full = { width: 1080, height: 1920 };
     assert.deepEqual(limits(1, {}, hd), { bits: undefined, rate: undefined, scale: 1 }, 'automatic leaves it to the browser');
-    assert.equal(limits(1, { lines: 360 }, hd).scale, 2); assert.equal(limits(1, { lines: 1080 }, hd).scale, 1, 'never enlarged'); assert.equal(limits(1, { lines: 360 }, full).scale, 3, 'the shorter side counts');
+    assert.equal(limits(1, { lines: 360 }, hd).scale, 2); assert.equal(limits(1, { lines: 1080 }, hd).scale, 1, 'never enlarged'); const most = limits(1, { lines: 2160 }, { width: 3840, height: 2160 }); assert.equal(most.scale, 1); assert.ok(most.bits > 9e6 && most.bits < 13e6, 'enough for the full picture'); assert.equal(limits(1, { lines: 2160 }, hd).bits, 1_800_000, 'a small camera needs less'); assert.equal(limits(3, { lines: 2160 }, hd).scale, 2); assert.equal(limits(1, { lines: 360 }, full).scale, 3, 'the shorter side counts');
     const of = squeeze => limits(1, { squeeze }, hd).bits; assert.ok(of('high') < of('medium') && of('medium') < of('low')); assert.ok(limits(1, { lines: 360, squeeze: 'low' }, hd).bits < of('low'), 'a smaller picture needs less');
     assert.deepEqual(limits(4, { lines: 1080 }, full), { bits: 350_000, rate: 20, scale: 4 }); assert.equal(limits(2, { lines: 360 }, hd).scale, 2); assert.equal(limits(2, { squeeze: 'high' }, hd).bits, 405_000);
     const net = new Net(), a = net.device('A'), b = net.device('B'), wish = {}; a.phone.io.wish = () => wish;

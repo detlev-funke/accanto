@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Rezoluție',
   'Compression': 'Compresie',
   'Automatic': 'Automat',
+  'Maximum': 'Maximă',
   'Strong|Compression': 'Puternică',
   'Medium|Compression': 'Medie',
   'Low|Compression': 'Slabă',

@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Ločljivost',
   'Compression': 'Stiskanje',
   'Automatic': 'Samodejno',
+  'Maximum': 'Največja',
   'Strong|Compression': 'Močno',
   'Medium|Compression': 'Srednje',
   'Low|Compression': 'Šibko',

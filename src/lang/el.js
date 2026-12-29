@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Ανάλυση',
   'Compression': 'Συμπίεση',
   'Automatic': 'Αυτόματα',
+  'Maximum': 'Μέγιστη',
   'Strong|Compression': 'Ισχυρή',
   'Medium|Compression': 'Μέτρια',
   'Low|Compression': 'Χαμηλή',

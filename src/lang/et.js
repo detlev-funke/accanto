@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Eraldusvõime',
   'Compression': 'Tihendamine',
   'Automatic': 'Automaatne',
+  'Maximum': 'Suurim',
   'Strong|Compression': 'Tugev',
   'Medium|Compression': 'Keskmine',
   'Low|Compression': 'Nõrk',

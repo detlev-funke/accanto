@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Felbontás',
   'Compression': 'Tömörítés',
   'Automatic': 'Automatikus',
+  'Maximum': 'Maximális',
   'Strong|Compression': 'Erős',
   'Medium|Compression': 'Közepes',
   'Low|Compression': 'Enyhe',

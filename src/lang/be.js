@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Раздзяляльнасць',
   'Compression': 'Сцісканне',
   'Automatic': 'Аўтаматычна',
+  'Maximum': 'Максімум',
   'Strong|Compression': 'Моцнае',
   'Medium|Compression': 'Сярэдняе',
   'Low|Compression': 'Слабое',

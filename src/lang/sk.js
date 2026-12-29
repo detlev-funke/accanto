@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Rozlíšenie',
   'Compression': 'Kompresia',
   'Automatic': 'Automaticky',
+  'Maximum': 'Maximum',
   'Strong|Compression': 'Silná',
   'Medium|Compression': 'Stredná',
   'Low|Compression': 'Slabá',

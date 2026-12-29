@@ -14,7 +14,7 @@ export function tuneSheet(m, { change, onclose }) {
     const chips = options.map(([value, label]) => h('button', { type: 'button', class: 'chip', onclick: () => m.setSettings({ [key]: value }).then(() => { mark(); return change(); }).then(() => draw(last)).catch(e => toast(t(e.message))) }, label));
     const mark = () => chips.forEach((c, i) => c.setAttribute('aria-pressed', String(options[i][0] === m.settings[key])));
     mark();
-    return h('div', { class: 'stack' }, h('h3', {}, title), h('div', { class: 'chips tune', role: 'group', 'aria-label': title }, chips));
+    return h('div', { class: 'stack' }, h('h3', {}, title), h('div', { class: `chips tune ${options.length > 4 ? 'grid' : ''}`, role: 'group', 'aria-label': title }, chips));
   };
   function draw(v) {
     if (!v) return;
@@ -26,7 +26,7 @@ export function tuneSheet(m, { change, onclose }) {
     crowd.hidden = others < 2;
   }
   const s = sheet(h('div', { class: 'stack' },
-    row(t('Resolution'), 'callLines', LINES.map(n => [n, n ? `${n}p` : t('Automatic')])), row(t('Compression'), 'callSqueeze', Object.keys(SQUEEZE).map(id => [id, STRENGTH[id]()])), data,
+    row(t('Resolution'), 'callLines', LINES.map(n => [n, !n ? t('Automatic') : n > 1080 ? t('Maximum') : `${n}p`])), row(t('Compression'), 'callSqueeze', Object.keys(SQUEEZE).map(id => [id, STRENGTH[id]()])), data,
     now, h('p', { class: 'muted small' }, t('This applies to the video you send. On a weak connection, Accanto may send less.')), crowd), { title: t('Video quality'), onclose });
   return { close: s.close, draw };
 }

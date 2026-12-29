@@ -4,7 +4,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Bildqualität im Videoanruf:** Über den neuen Knopf oben im Anruf stellst du ein, wie groß (360p bis 1080p) und wie stark komprimiert dein Bild gesendet wird. Dabei steht, wie viele Daten es höchstens braucht. Accanto merkt sich deine Wahl für den nächsten Anruf.
+- **Bildqualität im Videoanruf:** Über den neuen Knopf oben im Anruf stellst du ein, wie groß (von 360p bis zur vollen Auflösung deiner Kamera) und wie stark komprimiert dein Bild gesendet wird. Dabei steht, wie viele Daten es höchstens braucht. Accanto merkt sich deine Wahl für den nächsten Anruf.
 - **Videoanruf im kleinen Fenster:** Wechselst du während eines Videoanrufs in eine andere App, bleibt der Anruf als kleines Fenster sichtbar, und dein Bild wird weiter gesendet. Mikrofon und Auflegen gibt es direkt darin. Wischst du es weg, läuft nur der Ton weiter.
 
 ## Gut zu wissen

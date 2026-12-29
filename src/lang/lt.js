@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Raiška',
   'Compression': 'Glaudinimas',
   'Automatic': 'Automatiškai',
+  'Maximum': 'Didžiausia',
   'Strong|Compression': 'Stiprus',
   'Medium|Compression': 'Vidutinis',
   'Low|Compression': 'Silpnas',

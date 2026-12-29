@@ -1776,6 +1776,7 @@ export default {
   'Resolution': 'Resolutie',
   'Compression': 'Compressie',
   'Automatic': 'Automatisch',
+  'Maximum': 'Maximaal',
   'Strong|Compression': 'Sterk',
   'Medium|Compression': 'Gemiddeld',
   'Low|Compression': 'Licht',

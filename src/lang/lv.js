@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Izšķirtspēja',
   'Compression': 'Saspiešana',
   'Automatic': 'Automātiski',
+  'Maximum': 'Lielākā',
   'Strong|Compression': 'Spēcīga',
   'Medium|Compression': 'Vidēja',
   'Low|Compression': 'Vāja',

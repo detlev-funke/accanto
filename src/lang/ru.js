@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Разрешение',
   'Compression': 'Сжатие',
   'Automatic': 'Автоматически',
+  'Maximum': 'Максимум',
   'Strong|Compression': 'Сильное',
   'Medium|Compression': 'Среднее',
   'Low|Compression': 'Слабое',

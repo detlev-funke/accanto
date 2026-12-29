@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Razlučivost',
   'Compression': 'Kompresija',
   'Automatic': 'Automatski',
+  'Maximum': 'Najveća',
   'Strong|Compression': 'Jaka',
   'Medium|Compression': 'Srednja',
   'Low|Compression': 'Slaba',

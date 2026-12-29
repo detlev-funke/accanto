@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Resolució',
   'Compression': 'Compressió',
   'Automatic': 'Automàtica',
+  'Maximum': 'Màxima',
   'Strong|Compression': 'Forta',
   'Medium|Compression': 'Mitjana',
   'Low|Compression': 'Baixa',

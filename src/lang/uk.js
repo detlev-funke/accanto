@@ -1776,6 +1776,7 @@ export default {
   'Resolution': 'Роздільна здатність',
   'Compression': 'Стиснення',
   'Automatic': 'Автоматично',
+  'Maximum': 'Максимум',
   'Strong|Compression': 'Сильне',
   'Medium|Compression': 'Середнє',
   'Low|Compression': 'Слабке',

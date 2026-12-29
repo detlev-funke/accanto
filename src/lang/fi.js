@@ -1774,6 +1774,7 @@ export default {
   'Resolution': 'Tarkkuus',
   'Compression': 'Pakkaus',
   'Automatic': 'Automaattinen',
+  'Maximum': 'Suurin',
   'Strong|Compression': 'Voimakas',
   'Medium|Compression': 'Keskitaso',
   'Low|Compression': 'Kevyt',
