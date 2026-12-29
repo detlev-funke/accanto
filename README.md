@@ -1,253 +1,253 @@
-<p align="center"><img src="icons/icon.svg" width="104" alt="Symbol von Accanto: zwei Gestalten Schulter an Schulter"></p>
+<p align="center"><img src="icons/icon.svg" width="104" alt="Accanto icon: two figures shoulder to shoulder"></p>
 
 <h1 align="center">Accanto</h1>
 
-<p align="center"><b>Deutsch</b> · <a href="docs/README.en.md">English</a></p>
+<p align="center"><a href="docs/README.de.md">Deutsch</a> · <b>English</b></p>
 
-<p align="center">Ein privater Chat für die Menschen, die dir nahe sind. Ohne Telefonnummer, ohne E-Mail-Adresse, kein Konto nötig.</p>
+<p align="center">A private chat for the people close to you. No phone number, no email address, no account needed.</p>
 
 <p align="center">
-  <a href="https://detlev-funke.github.io/accanto/"><b>▶ Im Browser öffnen</b></a>
+  <a href="https://detlev-funke.github.io/accanto/"><b>▶ Open in your browser</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk"><b>⬇ Android-App laden</b></a> (APK, ab Android 10)
+  <a href="https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk"><b>⬇ Get the Android app</b></a> (APK, Android 10 or later)
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/rechner-dunkel.webp">
-    <img src="docs/bilder/rechner-hell.webp" width="860" alt="Accanto im breiten Fenster am Rechner: links die Liste der Chats, rechts der Gruppenchat „Hüttenwochenende“ mit Bildern, Hashtags und einer bunt gestalteten Nachricht">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/en/rechner-dunkel.webp">
+    <img src="docs/bilder/en/rechner-hell.webp" width="860" alt="Accanto in a wide window on a computer: the list of chats on the left, the group chat “Cabin weekend” on the right with photos, hashtags and a colourfully styled message">
   </picture>
 </p>
 
-„Accanto“ ist Italienisch für „nebenan“ oder „neben dir“. Du gibst dir einen Namen, lädst jemanden ein und schreibst los. Accanto läuft im Browser und als Android-App, in dreißig Sprachen.
+“Accanto” is Italian for “next door” or “beside you”. You pick a name, invite someone and start writing. Accanto runs in the browser and as an Android app, in thirty languages.
 
 > [!NOTE]
-> Accanto ist noch jung. Verschlüsselung und Protokoll hat bisher niemand Unabhängiges geprüft. Was das heißt, steht unter [Privatsphäre](#privatsphäre).
+> Accanto is still young. Nobody independent has reviewed its encryption and protocol yet. What that means is explained under [Privacy](#privacy).
 
-**Inhalt:** [Loslegen](#loslegen) · [Was du damit machen kannst](#was-du-damit-machen-kannst) · [Im Browser und am Rechner](#im-browser-und-am-rechner) · [Android-App](#android-app) · [Privatsphäre](#privatsphäre) · [Mitreden](#mitreden) · [Für Entwickler](#für-entwickler) · [Lizenz](#lizenz)
+**Contents:** [Getting started](#getting-started) · [What you can do with it](#what-you-can-do-with-it) · [In the browser and on your computer](#in-the-browser-and-on-your-computer) · [Android app](#android-app) · [Privacy](#privacy) · [Have your say](#have-your-say) · [For developers](#for-developers) · [Licence](#licence)
 
-## Loslegen
+## Getting started
 
-1. **Öffnen:** [im Browser](https://detlev-funke.github.io/accanto/) oder in der [Android-App](https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk). Gib deinen Namen ein und tippe auf „Loslegen“.
-2. **Einladen:** Tippe auf **+** und dann auf „Einladen oder hinzufügen“. Lass den QR-Code scannen oder schick den Link.
-3. **Bestätigen:** Wer deine Einladung annimmt, erscheint bei dir als Anfrage. Nimm sie an, dann könnt ihr euch schreiben.
-4. **Sichern:** Leg unter „Einstellungen“ → „Schlüssel und Sicherung“ eine Sicherung an. Ohne sie oder deinen notierten geheimen Schlüssel ist alles weg, wenn das Gerät verloren geht.
+1. **Open it:** [in the browser](https://detlev-funke.github.io/accanto/) or in the [Android app](https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk). Enter your name and tap “Get started”.
+2. **Invite:** Tap **+**, then “Invite or add someone”. Let them scan the QR code or send them the link.
+3. **Confirm:** When someone accepts your invitation, they show up as a request. Accept it, and you can write to each other.
+4. **Back up:** Create a backup under “Settings” → “Key and backup”. Without it or a written-down secret key, everything is gone if you lose the device.
 
-## Was du damit machen kannst
+## What you can do with it
 
-### Schreiben, wie dir zumute ist
+### Write the way you feel
 
-Wähle zu einer Nachricht ein Gefühl, dann eine Schrift und, wenn du magst, Ränder und Muster: Konfetti, Blumenranken, Blitze und mehr. Zu den Klassikern gehören Mittelerde, Sütterlin und eine glühende Ringschrift. Wer es schlicht mag, stellt „Alles in klarer Schrift“ ein.
+Pick a mood for a message, then a font and, if you like, borders and patterns: confetti, flower vines, lightning and more. The classics include Middle-earth, the old German handwriting Sütterlin and a glowing ring script. If you prefer it plain, turn on “Plain text everywhere”.
 
 <p align="center">
-  <img src="docs/bilder/schriften.webp" width="31%" alt="Chat, in dem jede Nachricht eine andere Schrift hat: jubelnd mit Konfetti, Mittelerde auf Pergament, wütend mit Blitzen, verträumt mit Wolken, zärtlich mit Herzen">
-  <img src="docs/bilder/gefuehl.webp" width="31%" alt="Auswahl „Gefühl“: Klassiker, Fröhlich, Jubelnd, Albern, Zärtlich, Verträumt, Blumig, Feierlich, Ironisch, jeweils mit einer Vorschau der eigenen Nachricht">
-  <img src="docs/bilder/thread.webp" width="31%" alt="Thread zum Hashtag „essen“ in der Gruppe Hüttenwochenende, darüber das Unterthema „grillen“">
+  <img src="docs/bilder/en/schriften.webp" width="31%" alt="Chat in which every message has a different font: overjoyed with confetti, Middle-earth on parchment, angry with lightning, dreamy with clouds, tender with hearts">
+  <img src="docs/bilder/en/gefuehl.webp" width="31%" alt="The “Mood” picker: Classics, Cheerful, Overjoyed, Silly, Tender, Dreamy, Flowery, Festive, Ironic, each with a preview of your own message">
+  <img src="docs/bilder/en/thread.webp" width="31%" alt="Thread for the hashtag “food” in the group Cabin weekend, with the subtopic “grill” above it">
 </p>
 
-**Hashtags werden zu Threads.** Schreib `#essen` in eine Nachricht, und alles dazu steht auch für sich. Unterthemen gehen mit Schrägstrich: `#essen/grillen`. Die Kachel „Tags“ zeigt alle auf einen Blick.
+**Hashtags become threads.** Write `#food` in a message, and everything about it also gets a place of its own. Subtopics use a slash: `#food/grill`. The “Tags” tile shows them all at a glance.
 
-### Bilder, Sprachnachrichten, Statusbilder
+### Photos, voice messages, status photos
 
-Verschick Bilder in fünf Qualitätsstufen, dazu GIFs, Sprachnachrichten und Dateien. Aus einer Sprachnachricht wird auf Wunsch Text, wenn dein Gerät das selbst kann. Mit Statusbildern zeigst du, was dich gerade bewegt, für einen Tag, eine Woche oder ohne Ende. Sehen können sie die Kontakte, denen du auch dein Profilbild zeigst.
+Send photos in five quality levels, plus GIFs, voice messages and files. A voice message can be turned into text if your device can do that itself. Status photos show what’s on your mind, for a day, a week or with no end. The contacts who can see your profile photo can see them too.
 
 <p align="center">
-  <img src="docs/bilder/bilder.webp" width="31%" alt="Chat mit einem Bild von einer Katze am Fenster und einer Sprachnachricht">
-  <img src="docs/bilder/statusbild.webp" width="31%" alt="Statusbild im Vollbild: Abend am See, darunter Titel und Beschreibung in verträumter Schrift">
-  <img src="docs/bilder/anruf.webp" width="31%" alt="Videoanruf: groß die andere Person, oben rechts klein das eigene Bild, unten Mikrofon, Kamera und Auflegen">
+  <img src="docs/bilder/en/bilder.webp" width="31%" alt="Chat with a picture of a cat at the window and a voice message">
+  <img src="docs/bilder/en/statusbild.webp" width="31%" alt="Status photo in full screen: evening at the lake, with a title and description in a dreamy font below">
+  <img src="docs/bilder/en/anruf.webp" width="31%" alt="Video call: the other person large, your own picture small at the top right, microphone, camera and hang up at the bottom">
 </p>
 
-### Anrufen, finden, spielen
+### Call, find, play
 
-- **Sprach- und Videoanrufe** gehen direkt von Gerät zu Gerät, in Gruppen mit bis zu fünf Personen.
-- **Live-Standort:** Teile für eine begrenzte Zeit, wo du bist, auf der Karte oder im Kompass. Einzelnen Kontakten kannst du auch dauerhaft deine ungefähre Gegend zeigen, dann steht dort etwa „500 km entfernt“.
-- **Spiele zu zweit:** Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe.
+- **Voice and video calls** go directly from device to device, in groups of up to five people.
+- **Live location:** Share where you are for a limited time, on the map or in the compass. You can also show individual contacts your rough area permanently, so they see something like “500 km away”.
+- **Games for two:** Pong, Chess, Checkers, Four in a Row, Battleship and Tic-Tac-Toe.
 
 <p align="center">
-  <img src="docs/bilder/standort.webp" width="31%" alt="Live-Standort: Karte mit drei Personen und ihren Wegen, darunter Entfernung und Richtung">
-  <img src="docs/bilder/schach.webp" width="31%" alt="Schachpartie im Chat, darüber „Du bist dran“">
-  <img src="docs/bilder/einladung.webp" width="31%" alt="Seite „Einladen und hinzufügen“ mit QR-Code, Link und der Liste offener Einladungen">
+  <img src="docs/bilder/en/standort.webp" width="31%" alt="Live location: map with three people and their paths, with distance and direction below">
+  <img src="docs/bilder/en/schach.webp" width="31%" alt="Chess game in the chat, with “Your turn” above it">
+  <img src="docs/bilder/en/einladung.webp" width="31%" alt="The “Invite and add” page with QR code, link and the list of open invitations">
 </p>
 
-**Einladen per QR-Code oder Link:** Fremde können dir nicht schreiben. Jede Einladung lässt sich einzeln zurückziehen.
+**Invite by QR code or link:** Strangers can’t write to you. You can withdraw each invitation individually.
 
-### Nur für dich
+### Just for you
 
-Unter „Für mich“ liegen To-dos, Tagebuch, Notizen und ein Gesundheitstagebuch. Aus jeder Nachricht kann ein To-do werden. Das Tagebuch stellt dir auf Wunsch Fragen, statt dich vor eine leere Seite zu setzen. Und das Symbol der App gibt es in zwölf Farben.
+“For me” holds to-dos, a diary, notes and a health diary. Any message can become a to-do. If you like, the diary asks you questions instead of leaving you with a blank page. And the app icon comes in twelve colours.
 
 <p align="center">
-  <img src="docs/bilder/tagebuch.webp" width="31%" alt="Tagebuch mit einem Eintrag zu drei guten Dingen und einem in geschwungener Schrift auf Pergament">
-  <img src="docs/bilder/todos.webp" width="31%" alt="Liste mit To-dos, eines davon stammt aus dem Gruppenchat">
-  <img src="docs/bilder/farben.webp" width="31%" alt="Einstellungen „Aussehen“: Hell oder dunkel und zwölf Farben für das Symbol">
+  <img src="docs/bilder/en/tagebuch.webp" width="31%" alt="Diary with an entry about three good things and one in flowing handwriting on parchment">
+  <img src="docs/bilder/en/todos.webp" width="31%" alt="List of to-dos, one of which comes from the group chat">
+  <img src="docs/bilder/en/farben.webp" width="31%" alt="The “Look” settings: light or dark and twelve colours for the icon">
 </p>
 
 <details>
-<summary><b>Und sonst noch</b></summary>
+<summary><b>And there’s more</b></summary>
 
-- Antworten, bearbeiten, weiterleiten, für alle löschen oder ohne Spur im Chat zurücknehmen
-- Reaktionen, Emojis und Emoticons, die sich beim Schreiben umwandeln
-- Nachrichten planen oder lautlos schicken: Sendeknopf gedrückt halten
-- „Live mittippen“: Dein Kontakt sieht schon beim Schreiben, was du tippst, wenn du es einschaltest
-- Suche nach Wortteilen und Zeiträumen, Übersichten für Bilder, Links, Dateien und Audio
-- Listen, wofür du brennst: Tätigkeiten, Orte, Bücher. Nur deine Kontakte sehen sie
-- Lesebestätigungen und „Zuletzt gesehen“, beides nur gegenseitig
-- Bei Anrufen auf Wunsch Latenz, Datenraten und Datenmenge
-- Dreißig Sprachen: Albanisch, Belarussisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Italienisch, Katalanisch, Kroatisch, Lettisch, Litauisch, Mazedonisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch. Accanto startet in der Sprache des Geräts.
+- Reply, edit, forward, delete for everyone, or take a message back without leaving a trace in the chat
+- Reactions, emojis, and emoticons that convert as you type
+- Schedule messages or send them silently: hold the send button
+- “Live typing”: if you turn it on, your contact sees what you’re writing while you write it
+- Search by parts of words and time ranges, overviews of photos, links, files and audio
+- Lists of the things you love: activities, places, books. Only your contacts see them
+- Read receipts and “Last seen”, both only if mutual
+- Latency, data rates and data used during calls, if you want to see them
+- Thirty languages: Albanian, Belarusian, Bulgarian, Catalan, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Macedonian, Norwegian, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Turkish, Ukrainian. Accanto starts in your device’s language.
 
 </details>
 
-## Im Browser und am Rechner
+## In the browser and on your computer
 
-**Am Rechner läuft Accanto im Browser. Ein eigenes Programm zum Herunterladen gibt es dafür nicht**, du brauchst auch keins: Die Web-Version lässt sich wie eine App installieren und hat dann ein eigenes Fenster und ein eigenes Symbol. Auch für das iPhone gibt es noch keine App zum Herunterladen, dort nimmst du ebenfalls die Web-Version.
+**On a computer, Accanto runs in the browser. There is no separate program to download**, and you don’t need one: the web version can be installed like an app and then has its own window and its own icon. There is no app to download for the iPhone yet either, so use the web version there too.
 
-<p align="center"><img src="docs/bilder/zwei-geraete.webp" width="860" alt="Derselbe Gruppenchat am Rechner und auf dem Handy, angemeldet mit demselben geheimen Schlüssel"></p>
+<p align="center"><img src="docs/bilder/en/zwei-geraete.webp" width="860" alt="The same group chat on a computer and on a phone, signed in with the same secret key"></p>
 
-### 1. Öffnen
+### 1. Open it
 
-Geh auf **<https://detlev-funke.github.io/accanto/>**. Mehr ist nicht nötig, um loszulegen. Im breiten Fenster steht die Chatliste neben dem Chat, im schmalen siehst du eins nach dem anderen.
+Go to **<https://detlev-funke.github.io/accanto/>**. That’s all you need to get started. In a wide window the list of chats sits next to the chat; in a narrow one you see one at a time.
 
-Accanto läuft je Browser nur in einem Fenster. Ist es schon offen, sagt dir das zweite Bescheid.
+Accanto runs in only one window per browser. If it’s already open, the second window tells you so.
 
-### 2. Als App installieren (wenn du magst)
+### 2. Install it as an app (if you like)
 
-| Wo | So geht es |
+| Where | How |
 |---|---|
-| **Chrome** am Rechner | Menü ⋮ → „Streamen, speichern und teilen“ → „Seite als App installieren…“ |
-| **Edge** am Rechner | Menü … → „Weitere Tools“ → „Apps“ → Website als App installieren |
-| **Safari** am Mac, ab macOS Sonoma | „Ablage“ → „Zum Dock hinzufügen“ |
-| **Firefox** am Rechner | Unter Windows ab Version 143: auf das Web-App-Symbol in der Adressleiste klicken, Accanto kommt dann in die Taskleiste. Sonst nimm ein Lesezeichen oder einen der anderen Browser. |
-| **Chrome** auf Android | Menü ⋮ → „Installieren und Verknüpfung erstellen“ → „Installieren“. Mehr kann dort die [Android-App](#android-app). |
-| **Firefox** auf Android | Menü ⋮ → „Installieren“ oder „Zum Startbildschirm hinzufügen“ |
-| **Safari** auf dem iPhone | „Teilen“ (eventuell erst das Menü neben der Adresse öffnen) → „Zum Home-Bildschirm“, in neueren Versionen „Zu Home-Bildschirm hinzufügen“ → „Als Web-App öffnen“ einschalten → „Hinzufügen“ |
+| **Chrome** on a computer | Menu ⋮ → “Cast, save, and share” → “Install page as app…” |
+| **Edge** on a computer | Menu … → “More tools” → “Apps” → “Install this site as an app” |
+| **Safari** on a Mac, macOS Sonoma or later | “File” → “Add to Dock” |
+| **Firefox** on a computer | On Windows from version 143: click the web app icon in the address bar, and Accanto goes to the taskbar. Otherwise use a bookmark or one of the other browsers. |
+| **Chrome** on Android | Menu ⋮ → “Install and create shortcut” → “Install”. The [Android app](#android-app) can do more there. |
+| **Firefox** on Android | Menu ⋮ → “Add app to Home screen” or “Install” |
+| **Safari** on iPhone | “Share” (you may have to open the menu next to the address first) → “Add to Home Screen” → turn on “Open as Web App” → “Add” |
 
-Die Namen der Menüpunkte ändern sich je nach Version ein wenig. In Accanto selbst findest du die Installation unter „Einstellungen“ → „App installieren“, solange du im Browser bist.
+Menu names vary a little between versions. In Accanto itself, you’ll find the installation under “Settings” → “Install the app” as long as you’re in the browser.
 
 > [!TIP]
-> **Auf dem iPhone zuerst installieren, dann anfangen.** Safari löscht Daten von Webseiten, die du länger nicht besuchst. Die installierte App fängt außerdem leer an. Hast du schon in Safari angefangen, melde dich in der installierten App mit deinem geheimen Schlüssel an und schalte vorher in Safari „Auf mehreren Geräten nutzen“ ein.
+> **On iPhone, install first, then start.** Safari deletes data from websites you haven’t visited for a while. The installed app also starts out empty. If you’ve already started in Safari, turn on “Use on multiple devices” there first, then sign in to the installed app with your secret key.
 
-### 3. Auf Handy und Rechner dasselbe Accanto
+### 3. The same Accanto on phone and computer
 
-Ein Accanto-Schlüssel reicht für alle deine Geräte. **Ab Werk ist das ausgeschaltet**, dann bleiben Kontakte, Gruppen und Notizen nur auf dem einen Gerät. So schaltest du es ein:
+One Accanto key is enough for all your devices. **This is off by default**, so contacts, groups and notes stay on the one device. Here’s how to turn it on:
 
-**Auf dem Gerät, das du schon nutzt:**
+**On the device you already use:**
 
-1. Öffne „Einstellungen“ → „Schlüssel und Sicherung“.
-2. Schalte unter „Mehrere Geräte“ den Schalter **„Auf mehreren Geräten nutzen“** ein.
-3. Tippe auf „Weiteres Gerät anmelden“, dann auf „Geheimen Schlüssel zeigen“ und bestätige. Er beginnt mit `nsec1`.
+1. Open “Settings” → “Key and backup”.
+2. Under “Multiple devices”, turn on **“Use on multiple devices”**.
+3. Tap “Sign in another device”, then “Show secret key”, and confirm. It starts with `nsec1`.
 
-**Auf dem neuen Gerät:**
+**On the new device:**
 
-4. Öffne Accanto und tippe auf **„Ich habe schon einen Accanto-Schlüssel“**. Kommt zuerst die Einführung, tippe auf „Überspringen“.
-5. Gib den geheimen Schlüssel ein und tippe auf „Anmelden“. Der Rest kommt von selbst.
+4. Open Accanto and tap **“I already have an Accanto key”**. If the introduction comes first, tap “Skip”.
+5. Enter the secret key and tap “Sign in”. The rest happens by itself.
 
-Lass das erste Gerät dabei offen, damit es Älteres nachreichen kann.
+Keep the first device open while you do this, so it can pass on older messages.
 
-<p align="center"><img src="docs/bilder/mehrere-geraete.webp" width="300" alt="Einstellungen „Schlüssel und Sicherung“ mit dem eingeschalteten Schalter „Auf mehreren Geräten nutzen“ und „Weiteres Gerät anmelden“"></p>
+<p align="center"><img src="docs/bilder/en/mehrere-geraete.webp" width="300" alt="The “Key and backup” settings with “Use on multiple devices” turned on and “Sign in another device”"></p>
 
-**Behandle den Schlüssel wie einen Hausschlüssel:** Wer ihn hat, kann alles lesen und in deinem Namen schreiben. Am besten liegt er in einem Passwortmanager. Schick ihn niemandem.
+**Treat the key like your front door key:** whoever has it can read everything and write in your name. A password manager is the best place for it. Don’t send it to anyone.
 
-**Was sich abgleicht**
+**What syncs**
 
-- Kontakte, Gruppen, deine Listen, To-dos, Tagebuch und Notizen, verschlüsselt über deine Server
-- die Chats: was noch auf den Servern liegt, sofort, Älteres reicht ein anderes deiner Geräte nach, sobald dort Accanto läuft
-- was gelesen ist: einmal gelesen gilt auf allen Geräten
+- contacts, groups, your lists, to-dos, diary and notes, encrypted via your servers
+- chats: whatever is still on the servers arrives right away, and another of your devices passes on older messages as soon as Accanto is running there
+- what you’ve read: read once counts on all devices
 
-**Was nicht mitkommt**
+**What doesn’t come along**
 
-- Bilder und Dateien selbst. Das neue Gerät bekommt nur den Verweis und lädt sie, solange sie noch auf dem Datei-Server liegen.
-- geplante Nachrichten, sie warten auf dem Gerät, auf dem du sie geschrieben hast
-- Sprache, Hell oder dunkel und die Farbe des Symbols, das stellst du je Gerät ein
+- photos and files themselves. The new device only gets the reference and loads them as long as they’re still on the file server.
+- scheduled messages, which wait on the device you wrote them on
+- language, light or dark, and the icon colour, which you set on each device
 
-Schaltest du es wieder aus, löscht Accanto die Ablage von den Servern. Jedes Gerät behält seinen Stand und macht für sich weiter.
+If you turn it off again, Accanto deletes the stored copy from the servers. Each device keeps what it has and carries on by itself.
 
-Du willst nur umziehen? Dann reicht „Alles in eine Datei sichern“ auf dem alten und „Aus Sicherung wiederherstellen“ auf dem neuen Gerät.
+Just moving to a new device? Then “Back up everything to a file” on the old one and “Restore from a backup” on the new one is enough.
 
-### 4. Was im Browser anders ist
+### 4. What’s different in the browser
 
-| | Im Browser | In der Android-App |
+| | In the browser | In the Android app |
 |---|---|---|
-| **Neue Nachrichten** | Nur solange Accanto offen ist, als Zähler im Titel. Keine Benachrichtigungen. | Benachrichtigungen, auch im Hintergrund, wenn du „Im Hintergrund erreichbar“ einschaltest |
-| **Anrufe** | Klingeln nur, solange Accanto offen ist | Klingeln auch im Hintergrund, mit derselben Einstellung |
-| **Bluetooth und Lagerfeuer** | Gibt es nicht: Browser können Geräte nur suchen, aber nicht selbst gefunden werden | Ja |
-| **Empfangene Bilder** | Chrome und Edge: von selbst in einen Ordner, den du einmal unter „Einstellungen“ → „Bilder“ wählst. iPhone und Firefox: einzeln über „Bild sichern“. | Von selbst in die Galerie, Album „Accanto“ |
-| **Neue Fassung** | Lädt sich beim Öffnen von selbst und gilt ab dem nächsten Öffnen | Hinweis auf dem Startbildschirm, zwei Tipps zum Installieren |
+| **New messages** | Only while Accanto is open, as a counter in the title. No notifications. | Notifications, also in the background if you turn on “Reachable in the background” |
+| **Calls** | Ring only while Accanto is open | Also ring in the background, with the same setting |
+| **Bluetooth and campfire** | Not available: browsers can only look for devices, they can’t be found themselves | Yes |
+| **Received photos** | Chrome and Edge: automatically into a folder you choose once under “Settings” → “Photos”. iPhone and Firefox: one by one with “Save photo”. | Automatically into the gallery, album “Accanto” |
+| **New version** | Loads by itself when you open Accanto and applies the next time you open it | A note on the home screen of the app, two taps to install |
 
-Alles andere geht auch im Browser: Schriften, Threads, Bilder, Sprachnachrichten, Anrufe, Live-Standort, Spiele, To-dos und Tagebuch.
+Everything else works in the browser too: fonts, threads, photos, voice messages, calls, live location, games, to-dos and diary.
 
-## Android-App
+## Android app
 
-**[accanto.apk herunterladen](https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk)**, die Datei öffnen, fertig. Es geht ab Android 10. Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Neue Fassungen lädst du später in der App.
+**[Download accanto.apk](https://github.com/detlev-funke/accanto/releases/latest/download/accanto.apk)**, open the file, done. It works on Android 10 and later. Android asks once whether you want to allow apps from this source. You get later versions from within the app.
 
-Nur hier gibt es:
+Only available here:
 
-- **Chatten über Bluetooth**, auch ganz ohne Internet, wenn ihr nah beieinander seid
-- **Menschen in der Nähe finden:** Mach dich für eine Weile sichtbar. Dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am **Lagerfeuer**. Ihr seht nur grobe Bereiche wie Musik oder Sport und lernt euch erst kennen, wenn beide winken. Erst wenn beide es antippen, tauscht ihr eure Nostr-Kontakte und erreicht euch auch über das Internet. Wer mag, zeigt seine genauen Themen schon vorher.
-- **Benachrichtigungen und Klingeln** im Hintergrund
-- **Bilder** direkt in der Galerie
+- **Chat over Bluetooth**, even without any internet, when you’re close to each other
+- **Find people nearby:** Make yourself visible for a while. Others who do the same then appear without a name in the list or as sparks at the **campfire**. You only see broad areas such as music or sports, and only get to know each other if you both wave. Only when you both tap to do so do you exchange your Nostr contacts and can also reach each other over the internet. If you like, you can show your exact topics beforehand.
+- **Notifications and ringing** in the background
+- **Photos** straight into the gallery
 
-## Privatsphäre
+## Privacy
 
-**Was Accanto tut**
+**What Accanto does**
 
-- Lesen können deine Nachrichten nur du und die Menschen, denen du schreibst. Text, Bilder, Aufnahmen und Dateien gehen verschlüsselt auf die Reise.
-- Dein geheimer Schlüssel und dein Name stehen auf keinem Server lesbar. Jedes Kontaktpaar und jede Gruppe hat eine eigene geheime Adresse.
-- Als Briefkästen dienen öffentliche Server des offenen Netzes [Nostr](https://nostr.com). Welche, bestimmst du selbst.
-- Keine Werbung, keine Auswertung, keine Fehlerberichte von allein.
+- Only you and the people you write to can read your messages. Text, photos, recordings and files are encrypted before they’re sent.
+- Your secret key and your name aren’t readable on any server. Each pair of contacts and each group has its own secret address.
+- Public servers of the open network [Nostr](https://nostr.com) act as mailboxes. You decide which ones.
+- No ads, no analytics, no automatic error reports.
 
-**Wo die Grenzen sind**
+**Where the limits are**
 
-- **Früher Stand, ungeprüft:** Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft. Vertrau Accanto nichts an, wovon deine Sicherheit abhängt.
-- **Kein Zurück ohne Schlüssel:** Ohne Sicherung oder notierten geheimen Schlüssel ist bei Verlust alles weg. Niemand kann ihn ersetzen. Und ohne „Mehrere Geräte“ bringt nur eine Sicherung deine Kontakte zurück, der Schlüssel allein genügt dann nicht.
-- **Nicht mit anderen Nostr-Apps:** Accanto spricht nur mit Accanto.
-- **Server sehen etwas:** deine IP-Adresse, wann du verbunden bist und wie groß etwas ist. Bei Anrufen sehen auch deine Gesprächspartner deine IP-Adresse.
-- **Server heben nicht ewig auf:** Nach zwei Wochen sollen sie Nachrichten löschen, das ist einstellbar. Wer länger offline war, kann etwas verpassen, wenn kein anderes Gerät es nachreicht.
-- **Löschen ist eine Bitte:** Accanto hält sich an Löschen, Zurücknehmen und Bearbeiten für alle. Eine veränderte App könnte Nachrichten trotzdem behalten.
-- **Anrufe brauchen meist WLAN:** Mindestens eine Person sollte darin sein. Zwischen zwei Handys im Mobilfunk klappt es meist nur mit einem eigenen TURN-Server (Einstellungen). In Gruppen geht dein Bild mehrfach hinaus, an jede Person einzeln.
-- **Die Karte** kommt von OpenFreeMap. Der Kartenserver sieht deine IP-Adresse und ungefähr die Gegend, die du ansiehst, aber nicht, wer wo ist.
+- **Early days, not reviewed:** Nobody independent has reviewed the encryption and protocol yet. Don’t trust Accanto with anything your safety depends on.
+- **No way back without the key:** Without a backup or a written-down secret key, everything is gone if you lose the device. Nobody can replace the key. And without “Multiple devices”, only a backup brings back your contacts; the key alone isn’t enough then.
+- **Not with other Nostr apps:** Accanto only talks to Accanto.
+- **Servers do see something:** your IP address, when you’re connected and how big things are. During calls, the people you’re talking to also see your IP address.
+- **Servers don’t keep things forever:** They’re asked to delete messages after two weeks, which you can change. If you’re offline for longer, you may miss something unless another device passes it on.
+- **Deleting is a request:** Accanto honours deleting, taking back and editing for everyone. A modified app could keep messages anyway.
+- **Calls usually need Wi-Fi:** At least one person should be on it. Between two phones on mobile data, calls usually only work with your own TURN server (Settings). In groups, your video goes out several times, to each person separately.
+- **The map** comes from OpenFreeMap. The map server sees your IP address and roughly the area you’re looking at, but not who is where.
 
-Ausführlich steht das in der App unter „Über Accanto“ → „Datenschutz“ und „Technikdetails“.
+You’ll find the details in the app under “About Accanto” → “Privacy” and “Technical details”.
 
-## Mitreden
+## Have your say
 
-Fehler und Wünsche: in der App unter „Über Accanto“ → „Rückmeldung geben“, oder direkt als [Issue](https://github.com/detlev-funke/accanto/issues/new/choose). In der App geht es auch ohne GitHub-Konto, verschlüsselt an das Projekt; so meldest du bitte auch Sicherheitslücken. Wünsche anderer kannst du mit 👍 unterstützen.
+Bugs and wishes: in the app under “About Accanto” → “Give feedback”, or directly as an [issue](https://github.com/detlev-funke/accanto/issues/new/choose). In the app it works without a GitHub account and goes to the project encrypted; please use it to report security issues too. You can support other people’s wishes with a 👍.
 
-Beim Übersetzen helfen: [docs/SPRACHEN.md](docs/SPRACHEN.md).
+Help with translations: [docs/SPRACHEN.md](docs/SPRACHEN.md) (in German).
 
-## Für Entwickler
+## For developers
 
-Kein npm-Paket, kein Build-Schritt: Die Dateien im Repo sind die App.
+No npm package, no build step: the files in the repo are the app. The linked documents are in German.
 
-### Starten und testen
+### Run and test
 
 ```sh
-npm run dev   # http://localhost:8787 – mit eigenem Test-Relay und Test-Datei-Server, Daten nur im RAM
+npm run dev   # http://localhost:8787 – with its own test relay and test file server, data only in RAM
 npm test
 ```
 
-### Selbst hosten
+### Host it yourself
 
-Leg die Dateien auf irgendeinen statischen **HTTPS**-Webspace, auch in einen Unterordner. Mikrofon, Kamera, Installation und Galerie-Ordner funktionieren im Browser nur über HTTPS.
+Put the files on any static **HTTPS** web space, a subfolder works too. In the browser, microphone, camera, installation and the photo folder only work over HTTPS.
 
-Mit GitHub Pages: Settings → Pages → „Deploy from a branch“, Branch wählen, Ordner `/ (root)`. Jeder Push auf den Branch aktualisiert die App.
+With GitHub Pages: Settings → Pages → “Deploy from a branch”, choose the branch, folder `/ (root)`. Every push to the branch updates the app.
 
-### Wo was steht
+### What’s where
 
 | | |
 |---|---|
-| [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Aufbau, Protokoll und die Gründe dahinter. `src/core` kennt weder DOM noch Browser, die Brücke zu den Hüllen steckt in `src/platform/native.js`. |
-| [android/README.md](android/README.md) | Android-Hülle in reinem Java ohne Fremdpakete. Sie zeigt dieselben Dateien und bringt Bluetooth, Galerie und Benachrichtigungen dazu. Bauen, Funkformat und Prüfliste für echte Handys. |
-| [ios/README.md](ios/README.md) | Dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft. |
-| [docs/SPRACHEN.md](docs/SPRACHEN.md) | Übersetzungen ergänzen und prüfen |
-| `dev/bilder.mjs` | Macht die Bilder auf dieser Seite neu, aus der echten App mit erfundenen Leuten: `node dev/bilder.mjs`, mit `--en` für die [englische Seite](docs/README.en.md) (braucht Playwright mit Chromium) |
+| [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Structure, protocol and the reasons behind them. `src/core` knows neither DOM nor browser, and the bridge to the native shells is in `src/platform/native.js`. |
+| [android/README.md](android/README.md) | Android shell in plain Java without third-party packages. It shows the same files and adds Bluetooth, gallery and notifications. Building, radio format and a checklist for real phones. |
+| [ios/README.md](ios/README.md) | The same shell for iPhone in Swift, so far only tested in the simulator. |
+| [docs/SPRACHEN.md](docs/SPRACHEN.md) | Adding and checking translations |
+| `dev/bilder.mjs` | Recreates the pictures on this page from the real app with invented people: `node dev/bilder.mjs --en`, or without `--en` for the [German page](docs/README.de.md) (needs Playwright with Chromium) |
 
-## Lizenz
+## Licence
 
-Copyright (C) 2026 The Accanto Authors. Accanto ist freie Software unter der [GNU General Public License, Version 3](LICENSE) (GPL-3.0-only), ohne jede Gewährleistung.
-Wer eine veränderte Fassung weitergibt, muss auch deren Quelltext unter dieser Lizenz weitergeben. Fremde Bestandteile behalten ihre eigenen Lizenzen.
+Copyright (C) 2026 The Accanto Authors. Accanto is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only), without any warranty.
+If you pass on a modified version, you must also pass on its source code under this licence. Third-party parts keep their own licences.
 
-### Fremde Bestandteile (eingecheckt)
+### Third-party parts (checked in)
 
-`vendor/noble` – auditierte Kryptografie von Paul Miller, MIT (`dev/vendor.sh` holt sie neu) · Schriften: [fonts/LIZENZEN.md](fonts/LIZENZEN.md) ·
-Emoji-Namen: Unicode CLDR über emojibase-data, MIT.
+`vendor/noble` – audited cryptography by Paul Miller, MIT (`dev/vendor.sh` fetches it again) · Fonts: [fonts/LIZENZEN.md](fonts/LIZENZEN.md) ·
+Emoji names: Unicode CLDR via emojibase-data, MIT.
 
-Karte im Bild zum Live-Standort: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.
+Map in the live location picture: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.
