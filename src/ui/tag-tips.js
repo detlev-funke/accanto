@@ -1,9 +1,9 @@
 // Suggest hashtags while “#…” is being typed in the input field. The selection is a bar above the field.
 import { cleanTag, extractTags, normalize } from '../core/text.js';
-import { h, icon } from './dom.js';
+import { h, icon, iconBtn } from './dom.js';
 import { t, tn } from './lang.js';
 
-const MOST = 12;
+const MOST = 12, LATEST = 8;
 /** Is the cursor at the end of a hashtag that has been started? → { from, to, word } */
 export function tagAt(text, caret) {
   const m = /(?:^|[\s(])#((?:[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_/-]*)?)$/u.exec(text.slice(0, caret));
@@ -58,4 +58,23 @@ export function createTagTips({ field, load, own, changed }) {
   const watch = () => { if (document.activeElement === field || !list.hidden) draw(); };
   document.addEventListener('selectionchange', watch); field.addEventListener('blur', hide);
   return { el: [list, said], draw, key, hide, destroy: () => document.removeEventListener('selectionchange', watch) };
+}
+
+/** The # button: a list of the hashtags used last, to tap into the message. load(): the latest first; insert(text): at the cursor */
+export function createTagMenu({ field, load, own, insert }) {
+  const list = h('div', { class: 'tag-menu', role: 'menu', 'aria-label': t('Hashtags to choose from'), hidden: true });
+  const button = iconBtn('hash', t('Add a tag'), () => { if (list.hidden) open(); else close(); }, { 'aria-haspopup': 'menu', 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } }); // the keyboard stays
+  function close() { list.hidden = true; button.setAttribute('aria-expanded', 'false'); }
+  function put(text) { close(); field.focus(); insert(`${/(^|[\s(])$/.test(field.value.slice(0, field.selectionStart)) ? '' : ' '}${text}`); }
+  const item = (label, run) => h('button', { type: 'button', role: 'menuitem', class: 'row', onpointerdown: e => e.preventDefault(), onclick: run }, icon('hash'), h('span', { class: 'grow ellipsis' }, label));
+  async function open() {
+    const there = [...extractTags(field.value), own], tags = (await load().catch(() => [])).filter(x => !there.includes(x)).slice(0, LATEST);
+    if (!tags.length) return put('#');
+    list.replaceChildren(...tags.map(x => item(x, () => put(`#${x}${/^\s/.test(field.value.slice(field.selectionEnd)) ? '' : ' '}`))), item(t('New tag'), () => put('#')));
+    list.lastChild.classList.add('new'); list.lastChild.firstChild.replaceWith(icon('plus'));
+    list.hidden = false; button.setAttribute('aria-expanded', 'true');
+  }
+  const outside = e => { if (!list.hidden && !list.contains(e.target) && !button.contains(e.target)) close(); }, onKey = e => { if (!list.hidden && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); button.focus(); } };
+  document.addEventListener('pointerdown', outside); document.addEventListener('keydown', onKey, true);
+  return { el: list, button, close, destroy() { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', onKey, true); } };
 }

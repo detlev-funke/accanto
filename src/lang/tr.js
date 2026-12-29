@@ -1019,6 +1019,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Yedek aldın mı? Bu geri alınamaz.',
   'Everything is backed up, sign out': 'Her şey yedekte, çıkış yap',
   'Hashtags to choose from': 'Seçilebilecek hashtagler',
+  'Add a tag': 'Etiket ekle',
+  'New tag': 'Yeni etiket',
   'Only you can see this.': 'Yalnızca sen görürsün.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} sunucuda hâlâ bir şey var. Yanıt verir vermez Accanto onu siler.', other: '{n} sunucuda hâlâ bir şey var. Yanıt verir vermez Accanto onu siler.' },
   '{n} hashtags to choose from': { one: 'Seçilebilecek {n} hashtag', other: 'Seçilebilecek {n} hashtag' },

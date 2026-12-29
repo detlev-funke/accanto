@@ -2,6 +2,8 @@
 //   'flotte <hash> <geheim>'     both commit without showing anything
 //   'schuss <feld>'              only the very first shot
 //   '<antwort> <feld>'           wasser | treffer | versenkt for the other's last shot, plus the player's own
+//   '<antwort>'                  the answer alone, sent at once by the other app so that nobody has to wait for the next shot. No move of its own:
+//                                it still belongs in front of the next shot, and only that counts
 //   'ende <salt> <flotte>'       instead of an answer when the last ship falls: the loser reveals
 //   'zeig <salt> <flotte>'       the winner reveals. Only now is the result final.
 // What is revealed is checked against the commitment and all answers. Whoever lied loses.
@@ -130,6 +132,11 @@ export default {
   start: () => ({ turn: 0, over: null, phase: 'flotte', shots: [[], []], hash: [null, null], geheim: [null, null], fleets: [null, null] }),
   /** Possible target squares, the answer still goes in front */
   moves: (state, player) => state.phase !== 'schuss' || player !== state.turn ? [] : CELLS.filter(c => !state.shots[player].some(s => s.cell === c)),
+  /** The answer sent ahead for the open shot → { cell, result, sunk }, or null if it cannot be true */
+  tell({ phase, turn, shots }, move) {
+    const open = shots[1 - turn];
+    return phase === 'schuss' && open.length && ['wasser', 'treffer', 'versenkt'].includes(move) ? reported(open, move)?.all.at(-1) ?? null : null;
+  },
   play(state, player, move) {
     if (state.over || player !== state.turn || typeof move !== 'string' || move.length > 2100) return null;
     const { phase, shots } = state, other = 1 - player, theirs = shots[other], next = { ...state, turn: other };

@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Has fet una còpia de seguretat? Això no es pot desfer.',
   'Everything is backed up, sign out': 'Tot desat, tanca la sessió',
   'Hashtags to choose from': 'Hashtags per triar',
+  'Add a tag': 'Afegeix una etiqueta',
+  'New tag': 'Etiqueta nova',
   'Only you can see this.': 'Només ho veus tu.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Encara queda alguna cosa en {n} servidor. Accanto ho esborrarà quan respongui.', other: 'Encara queda alguna cosa en {n} servidors. Accanto ho esborrarà quan responguin.' },
   '{n} hashtags to choose from': { one: '{n} hashtag per triar', other: '{n} hashtags per triar' },

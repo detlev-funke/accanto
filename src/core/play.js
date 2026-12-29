@@ -5,6 +5,7 @@ const LIMIT = 2000, TRIES = 8; // TRIES: more moves on the same position are rub
 /**
  * players: [starts, sent the invite]; moves: [{ id, from, prev, move, ts }].
  * Resigning always counts and cannot be taken back. If someone moved twice on the same position (two devices, cheating), the move the other side replied to counts, otherwise the earlier one.
+ * told: what the side to move has already reported about the last move without moving yet (engine.tell), otherwise null.
  */
 export function replay(engine, id, players, moves) {
   const next = new Map();
@@ -22,7 +23,9 @@ export function replay(engine, id, players, moves) {
     state = best.after; last = best.m.id;
     played.push({ id: last, player: best.player, move: best.m.move, ts: best.m.ts });
   }
-  return { state, last, moves: played };
+  let told = null;
+  if (engine.tell && !state.over) for (const m of (next.get(last) ?? []).filter(m => players[state.turn] === m.from).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1)).slice(0, TRIES)) told ??= engine.tell(state, m.move);
+  return { state, last, moves: played, told };
 }
 
 /** Every position of a game played in turns, from the start to now. Resigning does not change the board and is no position of its own. */

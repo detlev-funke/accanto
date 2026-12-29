@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Oletko tehnyt varmuuskopion? Tätä ei voi perua.',
   'Everything is backed up, sign out': 'Kaikki on varmuuskopioitu, kirjaudu ulos',
   'Hashtags to choose from': 'Aihetunnisteita valittavaksi',
+  'Add a tag': 'Lisää tunniste',
+  'New tag': 'Uusi tunniste',
   'Only you can see this.': 'Vain sinä näet tämän.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} palvelimella on vielä jotain. Accanto poistaa sen heti, kun palvelin vastaa.', other: '{n} palvelimella on vielä jotain. Accanto poistaa sen heti, kun ne vastaavat.' },
   '{n} hashtags to choose from': { one: '{n} aihetunniste valittavaksi', other: '{n} aihetunnistetta valittavaksi' },

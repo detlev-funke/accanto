@@ -1019,6 +1019,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Masz już kopię zapasową? Tego nie da się cofnąć.',
   'Everything is backed up, sign out': 'Wszystko zapisane, wyloguj',
   'Hashtags to choose from': 'Hashtagi do wyboru',
+  'Add a tag': 'Dodaj tag',
+  'New tag': 'Nowy tag',
   'Only you can see this.': 'Widzisz to tylko ty.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Na {n} serwerze jeszcze coś leży. Accanto usunie to, gdy tylko odpowie.', few: 'Na {n} serwerach jeszcze coś leży. Accanto usunie to, gdy tylko odpowiedzą.', many: 'Na {n} serwerach jeszcze coś leży. Accanto usunie to, gdy tylko odpowiedzą.', other: 'Na {n} serwera jeszcze coś leży. Accanto usunie to, gdy tylko odpowie.' },
   '{n} hashtags to choose from': { one: '{n} hashtag do wyboru', few: '{n} hashtagi do wyboru', many: '{n} hashtagów do wyboru', other: '{n} hashtagu do wyboru' },

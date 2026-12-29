@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Imaš li sigurnosnu kopiju? Ovo se ne može poništiti.',
   'Everything is backed up, sign out': 'Kopija svega je spremljena, odjavi me',
   'Hashtags to choose from': 'Hashtagovi za odabir',
+  'Add a tag': 'Dodaj tag',
+  'New tag': 'Novi tag',
   'Only you can see this.': 'Ovo vidiš samo ti.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Na {n} serveru još nešto postoji. Accanto to briše čim odgovori.', few: 'Na {n} servera još nešto postoji. Accanto to briše čim odgovore.', other: 'Na {n} servera još nešto postoji. Accanto to briše čim odgovore.' },
   '{n} hashtags to choose from': { one: '{n} hashtag za odabir', few: '{n} hashtaga za odabir', other: '{n} hashtagova za odabir' },

@@ -13,7 +13,7 @@ import { t, tn } from './lang.js';
 import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
 import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
-import { createTagTips } from './tag-tips.js';
+import { createTagMenu, createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
@@ -45,6 +45,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   // --- Structure ---
   const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
   const tips = createTagTips({ field, load: () => m.usedTags(conv.id), own: tag, changed: () => { grow(); typed(); } });
+  const tagMenu = createTagMenu({ field, load: () => m.usedTags(conv.id, true), own: tag, insert: text => { insert(text); tips.draw(); } });
   /** What is written here only goes along if I let this person read live. */
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
   const live = createLiveNote(ctx, conv.id);
@@ -68,7 +69,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, liveBtn), sendBtn);
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, tagMenu.button, liveBtn), tagMenu.el, sendBtn);
   const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
@@ -235,7 +236,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; tips.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; tips.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo, about };
       d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
     },

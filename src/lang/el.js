@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Έχεις φτιάξει αντίγραφο ασφαλείας; Αυτό δεν αναιρείται.',
   'Everything is backed up, sign out': 'Υπάρχει αντίγραφο όλων, αποσύνδεση',
   'Hashtags to choose from': 'Hashtag για επιλογή',
+  'Add a tag': 'Προσθήκη ετικέτας',
+  'New tag': 'Νέα ετικέτα',
   'Only you can see this.': 'Το βλέπεις μόνο εσύ.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Σε {n} διακομιστή υπάρχει ακόμα κάτι. Το Accanto θα το διαγράψει μόλις απαντήσει.', other: 'Σε {n} διακομιστές υπάρχει ακόμα κάτι. Το Accanto θα το διαγράψει μόλις απαντήσουν.' },
   '{n} hashtags to choose from': { one: '{n} hashtag για επιλογή', other: '{n} hashtag για επιλογή' },

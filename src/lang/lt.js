@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Ar turi atsarginę kopiją? To nebus galima atšaukti.',
   'Everything is backed up, sign out': 'Viskas išsaugota, atsijungti',
   'Hashtags to choose from': 'Siūlomos grotažymės',
+  'Add a tag': 'Pridėti žymą',
+  'New tag': 'Nauja žyma',
   'Only you can see this.': 'Tai matai tik tu.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} serveryje dar kažkas liko. Accanto tai ištrins, kai tik jis atsakys.', few: '{n} serveriuose dar kažkas liko. Accanto tai ištrins, kai tik jie atsakys.', other: '{n} serverių dar kažką turi. Accanto tai ištrins, kai tik jie atsakys.' },
   '{n} hashtags to choose from': { one: '{n} siūloma grotažymė', few: '{n} siūlomos grotažymės', other: '{n} siūlomų grotažymių' },

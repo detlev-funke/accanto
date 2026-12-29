@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Kas oled varukoopia teinud? Seda ei saa tagasi võtta.',
   'Everything is backed up, sign out': 'Kõik on varundatud, logi välja',
   'Hashtags to choose from': 'Valik silte',
+  'Add a tag': 'Lisa silt',
+  'New tag': 'Uus silt',
   'Only you can see this.': 'Seda näed ainult sina.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} serveris on veel midagi. Accanto kustutab selle kohe, kui server vastab.', other: '{n} serveris on veel midagi. Accanto kustutab selle kohe, kui serverid vastavad.' },
   '{n} hashtags to choose from': { one: 'Valikus {n} silt', other: 'Valikus {n} silti' },

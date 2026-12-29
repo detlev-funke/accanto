@@ -17,6 +17,7 @@ export function startNotices(ctx, native, up) {
     native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent, game).catch(() => {});
   };
   // Deleted or taken back: the text should no longer be in the notification either.
+  const rung = new Map(); // game → the move already reported
   const shownText = new Map(); // Conversation → message whose text is shown there
   const takeBack = ({ id, conv: at, mine }, conv) => {
     if (mine || looking()) return;
@@ -31,6 +32,8 @@ export function startNotices(ctx, native, up) {
     log('Notice', () => `for ${cut(msg.id)}${conv.muted ? ', muted' : ''}`);
     const game = msg.type === 'game' ? msg.id : msg.play, g = game && m.game(game);
     if (g && msg.type === 'game' && g.id !== msg.id) return; // both wanted another round at once: the other invite counts
+    const last = g && msg.type === 'game' && !isNew && g.moves.at(-1)?.id; // what is added to the same move later is no news
+    if (last) { if (rung.get(g.id) === last) return; rung.set(g.id, last); }
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
     // A move, an invite or something written in a game leads right into it
     shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined, conv.onlyGames);

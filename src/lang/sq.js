@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Ke bërë kopje rezervë? Kjo nuk mund të zhbëhet.',
   'Everything is backed up, sign out': 'Gjithçka është ruajtur, dil',
   'Hashtags to choose from': 'Hashtagë për të zgjedhur',
+  'Add a tag': 'Shto një etiketë',
+  'New tag': 'Etiketë e re',
   'Only you can see this.': 'Këtë mund ta shohësh vetëm ti.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Në {n} server ka ende diçka. Accanto e fshin sapo ai të përgjigjet.', other: 'Në {n} serverë ka ende diçka. Accanto e fshin sapo ata të përgjigjen.' },
   '{n} hashtags to choose from': { one: '{n} hashtag për të zgjedhur', other: '{n} hashtagë për të zgjedhur' },

@@ -105,11 +105,11 @@ export function gameCard(msg, { m, ctx }) {
 // --- Battleship: what the app takes care of by itself ---
 const mySecret = (m, g) => { try { const { fleet, salt } = JSON.parse(m.openForMe(g.state.geheim[g.me])); return { fleet: decodeFleet(fleet), salt }; } catch { return null; } };
 const busy = new Set();
-/** Reveal games played to the end: there is nothing to decide in doing so. */
+/** Say at once whether a shot hit, and reveal games played to the end: there is nothing to decide in doing so. */
 async function settle(m, id) {
   const g = m.game(id);
   if (g?.game !== 'ships' || !m.isContact(g.conv) || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
-  const mine = mySecret(m, g), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : answer(g.state, g.me, mine.fleet, mine.salt)?.end);
+  const mine = mySecret(m, g), said = x => x?.end ?? (g.told ? null : x?.reply), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : said(answer(g.state, g.me, mine.fleet, mine.salt)));
   if (!move) return;
   busy.add(id);
   try { await m.playMove(id, move); } catch (e) { console.warn('Reveal', e); } finally { busy.delete(id); }
@@ -163,7 +163,7 @@ export function render(root, { id }, ctx) {
     sit(g.conv); if (!document.hidden) m.markSeen(id);
     const moves = g.moves.filter(x => x.move !== RESIGN), first = Math.min(g.game === 'ships' ? 2 : 0, moves.length); // with ships only once both fleets are in place
     if (step >= moves.length) step = null;
-    const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs} ${step}`;
+    const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs} ${step} ${g.told?.result}`;
     if (!force && sig === shown) return;
     if (shown.split(' ')[0] !== g.last) { path = []; if (shown && step === null) fell = performance.now(); }
     shown = sig;
@@ -178,7 +178,7 @@ export function render(root, { id }, ctx) {
     top.classList.toggle('turn', g.turn && !past); top.classList.toggle('over', !!over); again.hidden = !over; again.textContent = theirs ? t('Join in') : t('Play again');
     status.replaceChildren(...past ? [h('strong', {}, step > first ? t('Move {n} of {all}', { n: step - first, all: moves.length - first }) : t('Start of the game')),
       step > first && h('span', { class: 'small muted' }, `${move.player === g.me ? t('You') : foe} · ${date(move.ts, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)].filter(Boolean)
-      : [h('strong', {}, state.check && !over ? t('Check! {status}', { status: now }) : now), (theirs || (reason && reason !== now)) && h('span', { class: 'small muted' }, theirs ? t('{name} wants another game.', { name: foe }) : reason)].filter(Boolean));
+      : [h('strong', {}, state.check && !over ? t('Check! {status}', { status: now }) : now), (theirs || (reason && reason !== now)) && h('span', { class: 'small muted' }, theirs ? t('{name} wants another game.', { name: foe }) : reason), g.game === 'ships' && !g.turn && shotLine(g.told)].filter(Boolean));
     field.replaceChildren({ ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](view));
     rewind.hidden = moves.length === first; range.min = first; range.max = moves.length; range.value = step ?? moves.length;
     range.setAttribute('aria-valuetext', past ? status.firstChild.textContent : now); earlier.disabled = step === first; later.disabled = !past; latest.classList.toggle('idle', !past);
@@ -224,7 +224,9 @@ export function render(root, { id }, ctx) {
     }));
   }
 
-  function ships({ state, turn, me, players, moves }) {
+  const shotLine = shot => shot && h('span', { class: `shot-said ${shot.result}` }, { wasser: t('Shot at {cell}: miss.', { cell: shot.cell.toUpperCase() }), treffer: t('Shot at {cell}: hit.', { cell: shot.cell.toUpperCase() }), versenkt: t('Shot at {cell}: a ship went down.', { cell: shot.cell.toUpperCase() }) }[shot.result]);
+  let struck; // the user's last answered shot, to make the next one stand out as it arrives
+  function ships({ state, turn, me, players, moves, told }) {
     if (state.phase === 'flotte' && !state.hash[me]) {
       fleet ??= randomFleet();
       return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('These are your ships. The other person only sees them once the game is over.')), sea({ ships: fleet }),
@@ -234,19 +236,20 @@ export function render(root, { id }, ctx) {
     const mine = mySecret(m, { state, me }), incoming = state.shots[1 - me], pending = incoming.at(-1)?.result === null, reply = turn && pending && mine && answer(state, me, mine.fleet, mine.salt);
     const canFire = turn && state.phase === 'schuss' && mine && !reply?.end;
     const shooter = moves.findLast(x => /^(schuss|wasser|treffer|versenkt) /.test(x.move))?.player;
-    const cell = incoming.at(-1)?.cell.toUpperCase(), said = reply && { wasser: t('Shot at {cell}: miss.', { cell }), treffer: t('Shot at {cell}: hit.', { cell }), versenkt: t('Shot at {cell}: a ship went down.', { cell }) }[reply.reply];
-    return h('div', { class: 'stack' }, said && h('p', { class: 'small' }, said),
+    const own = !turn && told ? [...state.shots[me].slice(0, -1), told] : state.shots[me], known = own.findLast(x => x.result)?.cell, fresh = step === null && struck !== undefined && known !== struck && known;
+    if (step === null) struck = known ?? null;
+    return h('div', { class: 'stack' }, reply && h('p', { class: 'small' }, shotLine({ cell: incoming.at(-1).cell, result: reply.reply })),
       turn && !mine && state.phase !== 'vorbei' && h('p', { class: 'danger' }, t('Your fleet can’t be read. All you can do is resign.')),
-      h('h2', {}, t('{name}’s waters', { name: m.displayName(players[1 - me]) })), sea({ shots: state.shots[me], ships: state.fleets[1 - me], newest: shooter === me, fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
+      h('h2', {}, t('{name}’s waters', { name: m.displayName(players[1 - me]) })), sea({ shots: own, ships: state.fleets[1 - me], newest: shooter === me, fresh, fire: canFire && (cell => play(!incoming.length ? `schuss ${cell}` : `${reply.reply} ${cell}`)) }),
       h('h2', {}, t('Your fleet')), sea({ shots: incoming, ships: mine?.fleet, newest: shooter === 1 - me, small: true }));
   }
   /** A sea with 10×10 squares. The user's own ships show hits at once, even before the answer has gone out. */
-  function sea({ shots = [], ships: list, fire, small, newest }) {
+  function sea({ shots = [], ships: list, fire, small, newest, fresh }) {
     const at = new Map(shots.map(s => [s.cell, s])), sunk = new Set(shots.flatMap(s => s.sunk ?? [])), ship = new Set(list?.flat());
     return h('div', { class: `sea ${small ? 'small-sea' : ''} ${fire ? 'open' : ''} ${newest ? 'newest' : ''}`, role: 'group', 'aria-label': small ? t('Your fleet') : t('Sea|Board') }, [...Array(100).keys()].map(i => {
       const cell = 'abcdefghij'[i % 10] + (Math.floor(i / 10) + 1), shot = at.get(cell), result = shot && (shot.result ?? (list ? ship.has(cell) ? 'treffer' : 'wasser' : 'offen'));
       const kind = sunk.has(cell) ? 'versenkt' : result ?? '', name = [cell.toUpperCase(), kind && t(SHOT[kind]), ship.has(cell) && t('Ship')].filter(Boolean).join(', ');
-      return h(fire && !shot ? 'button' : 'span', { class: `${kind} ${ship.has(cell) ? 'ship' : ''} ${shot && shot === shots.at(-1) ? 'last' : ''}`, 'aria-label': name, ...(fire && !shot ? { type: 'button', onclick: () => fire(cell) } : { role: 'img' }) });
+      return h(fire && !shot ? 'button' : 'span', { class: `${kind} ${ship.has(cell) ? 'ship' : ''} ${shot && shot === shots.at(-1) ? 'last' : ''} ${cell === fresh ? 'struck' : ''}`, 'aria-label': name, ...(fire && !shot ? { type: 'button', onclick: () => fire(cell) } : { role: 'img' }) });
     }));
   }
 

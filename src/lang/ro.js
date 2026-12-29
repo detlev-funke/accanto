@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Ai făcut o copie de rezervă? Acțiunea nu poate fi anulată.',
   'Everything is backed up, sign out': 'Totul e salvat, deconectează-mă',
   'Hashtags to choose from': 'Hashtaguri de ales',
+  'Add a tag': 'Adaugă o etichetă',
+  'New tag': 'Etichetă nouă',
   'Only you can see this.': 'Doar tu vezi asta.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Mai e ceva pe {n} server. Accanto șterge imediat ce acesta răspunde.', few: 'Mai e ceva pe {n} servere. Accanto șterge imediat ce acestea răspund.', other: 'Mai e ceva pe {n} de servere. Accanto șterge imediat ce acestea răspund.' },
   '{n} hashtags to choose from': { one: '{n} hashtag de ales', few: '{n} hashtaguri de ales', other: '{n} de hashtaguri de ales' },

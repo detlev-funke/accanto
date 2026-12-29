@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Vai tev ir rezerves kopija? To nevarēs atsaukt.',
   'Everything is backed up, sign out': 'Viss saglabāts, izrakstīties',
   'Hashtags to choose from': 'Tēmturi, no kā izvēlēties',
+  'Add a tag': 'Pievienot birku',
+  'New tag': 'Jauna birka',
   'Only you can see this.': 'To redzi tikai tu.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { zero: '{n} serveros vēl kaut kas ir palicis. Accanto to izdzēsīs, tiklīdz tie atbildēs.', one: '{n} serverī vēl kaut kas ir palicis. Accanto to izdzēsīs, tiklīdz tas atbildēs.', other: '{n} serveros vēl kaut kas ir palicis. Accanto to izdzēsīs, tiklīdz tie atbildēs.' },
   '{n} hashtags to choose from': { zero: '{n} tēmturu, no kā izvēlēties', one: '{n} tēmturis, no kā izvēlēties', other: '{n} tēmturi, no kā izvēlēties' },

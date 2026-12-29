@@ -285,3 +285,12 @@ test('Looking back: every position from the start to now, resigning is none of i
   const given = replay(ttt, 'start', ['p0', 'p1'], [{ id: 'a', from: 'p0', prev: 'start', move: '4', ts: 1 }, { id: 'b', from: 'p0', prev: 'a', move: RESIGN, ts: 2 }]);
   assert.equal(given.moves.length, 2); assert.equal(positions(ttt, given.moves).length, 2);
 });
+
+test('Battleship: the answer sent ahead is known at once, but changes nothing about the game', () => {
+  const secret = 'Z2VoZWlt', ids = ['x', 'y'], log = []; let last = 'g', n = 0;
+  const add = (from, move, prev = last) => { const m = { id: `m${++n}`, from: ids[from], prev, move, ts: 100 + n }; log.push(m); return m; }, go = (from, move) => { last = add(from, move).id; }, now = () => replay(ships, 'g', ids, log);
+  [fleetA, fleetA].forEach((f, p) => go(p, `flotte ${sea.commit(f, salts[p])} ${secret}`)); assert.equal(now().told, null);
+  go(0, 'schuss a7'); assert.equal(now().told, null); add(0, 'treffer'); assert.equal(now().told, null, 'only the one who was shot at'); add(1, 'daneben'); add(1, 'versenkt'); assert.equal(now().told, null, 'sunk with one hit is impossible');
+  add(1, 'treffer'); add(1, 'wasser'); assert.deepEqual(now().told, { cell: 'a7', result: 'treffer' }); assert.deepEqual([now().moves.length, now().state.turn, now().last], [3, 1, last]);
+  go(1, 'treffer j10'); assert.equal(now().told, null); assert.equal(now().moves.length, 4); go(0, 'wasser b7'); add(1, 'versenkt'); assert.deepEqual(now().told, { cell: 'b7', result: 'versenkt', sunk: ['a7', 'b7'] });
+});

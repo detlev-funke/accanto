@@ -303,7 +303,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   }
   const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: the tile, not one of its pictures
   attachGestures(timeline, { open: byId((msg, all) => select.active ? null : all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
-  const quick = attachQuickBar(view, timeline, scroller, () => !!composer && !select.active);
+  const quick = attachQuickBar(view, timeline, scroller, () => !!composer && !select.active, msg => composer?.edit(msg));
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
   const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };
   root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);

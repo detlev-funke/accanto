@@ -49,6 +49,7 @@
 .sea.open button:hover { background: color-mix(in srgb, var(--water) 70%, var(--brand)); } .sea .ship { background: light-dark(#7c8796, #8d99aa); }
 .sea > :is(.wasser, .treffer, .versenkt, .offen)::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: light-dark(#5b7c98, #7fa3c0); }
 .sea > .treffer::after, .sea > .versenkt::after { width: 62%; height: 62%; background: #d8432f; } .sea > .versenkt { background: light-dark(#4b2030, #6e2b3d); } .sea > .offen::after { background: none; border: 2px solid var(--muted); }
+.sea > .struck::after { animation: struck .7s cubic-bezier(.2, 1.6, .4, 1); } @keyframes struck { from { transform: scale(2.6); opacity: 0; } } .shot-said:is(.treffer, .versenkt) { font-weight: 700; color: light-dark(#b3301f, #ff9482); }
 .sea > .last { box-shadow: 0 0 0 2px var(--thread); z-index: 1; }
 
 /* Slider pressed: the last move stands out in gold, everything else steps back. */

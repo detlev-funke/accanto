@@ -1724,7 +1724,7 @@ export class Messenger extends EventTarget {
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(g?.id);
     if (g && !this.isContact(g.conv)) throw new Error('Accept the request first, then you can play');
-    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move))) throw new Error('You can’t make that move right now');
+    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move) || (g.turn && !g.told && g.engine.tell?.(g.state, move)))) throw new Error('You can’t make that move right now');
     await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', g.id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
   }
@@ -2560,12 +2560,12 @@ export class Messenger extends EventTarget {
   }
 
   async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted && m.type !== 'love'); }
-  /** Hashtags to suggest: first those of this conversation, then those from others; frequent use counts, but fades with the days. */
-  async usedTags(conv) {
+  /** Hashtags to suggest: first those of this conversation, then those from others; frequent use counts, but fades with the days. latest: simply the ones written last. */
+  async usedTags(conv, latest = false) {
     const rank = list => {
       const tags = new Map(), now = nostr.now();
       for (const m of list) if (!m.gone && !m.deleted) for (const tag of m.tags ?? []) { const e = tags.get(tag) ?? { n: 0, ts: 0 }; e.n++; e.ts = Math.max(e.ts, m.ts); tags.set(tag, e); }
-      const weight = ({ n, ts }) => n / (1 + Math.max(0, now - ts) / DAY);
+      const weight = ({ n, ts }) => latest ? ts : n / (1 + Math.max(0, now - ts) / DAY);
       return [...tags].sort((a, b) => weight(b[1]) - weight(a[1]) || (a[0] < b[0] ? -1 : 1)).map(([tag]) => tag);
     };
     return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);

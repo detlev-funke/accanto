@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Резервная копия сделана? Отменить это будет нельзя.',
   'Everything is backed up, sign out': 'Всё сохранено, выйти',
   'Hashtags to choose from': 'Хештеги на выбор',
+  'Add a tag': 'Добавить тег',
+  'New tag': 'Новый тег',
   'Only you can see this.': 'Это видишь только ты.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'На {n} сервере ещё что-то осталось. Accanto удалит это, как только он ответит.', few: 'На {n} серверах ещё что-то осталось. Accanto удалит это, как только они ответят.', many: 'На {n} серверах ещё что-то осталось. Accanto удалит это, как только они ответят.', other: 'На {n} сервера ещё что-то осталось. Accanto удалит это, как только они ответят.' },
   '{n} hashtags to choose from': { one: '{n} хештег на выбор', few: '{n} хештега на выбор', many: '{n} хештегов на выбор', other: '{n} хештега на выбор' },

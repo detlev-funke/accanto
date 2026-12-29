@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Készítettél biztonsági mentést? Ezt nem lehet visszavonni.',
   'Everything is backed up, sign out': 'Minden el van mentve, kijelentkezés',
   'Hashtags to choose from': 'Választható hashtagek',
+  'Add a tag': 'Címke hozzáadása',
+  'New tag': 'Új címke',
   'Only you can see this.': 'Ezt csak te látod.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} szerveren még van valami. Az Accanto törli, amint válaszol.', other: '{n} szerveren még van valami. Az Accanto törli, amint válaszolnak.' },
   '{n} hashtags to choose from': { one: '{n} választható hashtag', other: '{n} választható hashtag' },

@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Har du taget en backup? Det her kan ikke fortrydes.',
   'Everything is backed up, sign out': 'Alt er sikret, log ud',
   'Hashtags to choose from': 'Hashtags at vælge imellem',
+  'Add a tag': 'Tilføj tag',
+  'New tag': 'Nyt tag',
   'Only you can see this.': 'Kun du kan se det.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Der ligger stadig noget på {n} server. Accanto sletter det, så snart den svarer.', other: 'Der ligger stadig noget på {n} servere. Accanto sletter det, så snart de svarer.' },
   '{n} hashtags to choose from': { one: '{n} hashtag at vælge', other: '{n} hashtags at vælge imellem' },

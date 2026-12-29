@@ -29,4 +29,13 @@ describe('Notifications', () => {
     if (b.game(id).turn) { await b.playMove(id, '1'); await until(() => a.game(id).turn, 'their turn again'); }
     await a.playMove(id, '8'); await next(`game/${id}`, 'move next to an unread message', false);
   });
+
+  test('Battleship: the answer sent ahead arrives, and nobody is notified twice', async () => {
+    const [a, b, toB, fromA] = await pair(server), told = [], ships = await import('../src/games/ships.js'), salt = 'a'.repeat(32), fleet = [ships.randomFleet(), ships.randomFleet()];
+    startNotices({ m: b }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path) => { told.push(path); } }, Promise.resolve());
+    const { id } = await b.invitePlay(fromA, 'ships'), turn = m => until(() => m.game(id)?.turn, 'turn'); // a was invited and starts
+    await turn(a); await a.playMove(id, `flotte ${ships.commit(fleet[0], salt)} AAAA`); await turn(b); await b.playMove(id, `flotte ${ships.commit(fleet[1], salt)} AAAA`); await turn(a); await until(() => told.length === 1, 'fleet'); told.length = 0;
+    await a.playMove(id, `schuss ${fleet[1][0][0]}`); await until(() => told.length === 1, 'shot'); await b.playMove(id, 'treffer'); await assert.rejects(b.playMove(id, 'treffer'), 'once is enough');
+    await until(() => a.game(id).told?.result === 'treffer', 'hit known at once'); assert.equal(a.game(id).turn, false); assert.equal(b.game(id).turn, true); assert.equal(a.conversation(toB).unread, 0); assert.equal(told.length, 1); await b.playMove(id, 'treffer a1'); await turn(a); assert.equal(a.game(id).told, null);
+  });
 });

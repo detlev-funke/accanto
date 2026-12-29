@@ -1017,6 +1017,8 @@ export default {
   'Have you made a backup? This can’t be undone.': 'Máš zálohu? Tohle nejde vrátit.',
   'Everything is backed up, sign out': 'Vše je zálohované, odhlásit',
   'Hashtags to choose from': 'Hashtagy na výběr',
+  'Add a tag': 'Přidat štítek',
+  'New tag': 'Nový štítek',
   'Only you can see this.': 'Vidíš to jen ty.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Na {n} serveru ještě něco leží. Accanto to smaže, jakmile odpoví.', few: 'Na {n} serverech ještě něco leží. Accanto to smaže, jakmile odpoví.', other: 'Na {n} serverech ještě něco leží. Accanto to smaže, jakmile odpoví.' },
   '{n} hashtags to choose from': { one: '{n} hashtag na výběr', few: '{n} hashtagy na výběr', other: '{n} hashtagů na výběr' },
