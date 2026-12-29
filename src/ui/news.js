@@ -9,6 +9,7 @@ const NEWS = [
   { id: 6, title: tk('Thirty languages'), items: [
     ['globe', tk('Accanto in your language'), tk('Accanto now speaks thirty languages and starts in the one your device uses. You can pick another at the top of the settings.'), 'settings'],
     ['image', tk('Arrange status photos'), tk('Your status photos now have their own page. Crop and arrange them, add a title and a description, and choose how long they stay visible.'), 'status'],
+    ['forward', tk('Forward messages'), tk('Press and hold a message, then “Forward” or “Select”. You can send several at once, and to several chats.')],
   ] },
   { id: 5, title: tk('Write with feeling'), items: [
     ['style', tk('New fonts by mood'), tk('In a message’s style area, first pick a mood, then a font to go with it. There are 35 new ones, from cheerful to creepy.')],

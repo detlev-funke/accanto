@@ -25,6 +25,7 @@ export function summary(msg) {
   return h('span', {}, sign && icon(sign), sign ? msg.type === 'file' && msg.file.name || t(label) : msg.text.slice(0, 300));
 }
 
+export const forwardedNote = () => h('p', { class: 'msg-forwarded' }, icon('forward'), t('Forwarded'));
 /** Was als To-do auf die Liste kommt: der Text, bei einer Sprachnachricht der erkannte, sonst der Name. */
 export function todoText(msg, m) {
   return (msg.type === 'text' ? msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
@@ -47,6 +48,7 @@ export function bubble(msg, view, { first, last }) {
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
     threadChips(threads, view),
+    msg.forwarded && !msg.deleted && forwardedNote(),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));

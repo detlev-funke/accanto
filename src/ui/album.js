@@ -1,10 +1,11 @@
 // Zusammen verschickte Bilder als eine Kachel. Jedes Bild bleibt eine eigene Nachricht mit eigenen Aktionen, Reaktionen und eigenem Zustellstatus.
 import { sameAlbum } from '../core/album.js';
-import { loveNote, meta, quote, reached, threadChips } from './bubble.js';
+import { forwardedNote, loveNote, meta, quote, reached, threadChips } from './bubble.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
 import { BUBBLE, imageUrl, inGallery, onceReachable, saveFiles, trusted } from './files.js';
 import { t, tn } from './lang.js';
 import { thumbnails } from './media.js';
+import { forward } from './forward.js';
 import { askRemove } from './message-actions.js';
 import { dropUpload, retryUpload } from './uploads.js';
 import { allowLoad } from './viewer.js';
@@ -40,6 +41,7 @@ export function albumBubble(run, ups, view, { first, last }) {
   const box = h('div', { class: `bubble ${mine ? 'own' : 'other'} type-image type-album ${failed.length ? 'upload-failed' : ''}` },
     view.group && !mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(head.from), onclick: () => view.ctx.go(`contact/${head.from}`) }, name),
     threadChips(tags, view),
+    live.some(x => x.forwarded) && forwardedNote(),
     answers && quote(m.message(answers.replyTo), answers, view),
     talks && loveNote(talks, view),
     cells.length > 0 && h('div', { class: 'album', 'data-n': shown.length }, cells),
@@ -89,5 +91,5 @@ export function openAlbumActions(view, run) {
   const row = (name, label, act, danger) => h('button', { type: 'button', class: `row ${danger ? 'danger' : ''}`, onclick: () => { s.close(); act(); } }, icon(name), h('span', { class: 'grow' }, label));
   const s = sheet(h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('Tap a photo to reply, react or delete just that one.')),
     h('div', { class: 'grid album-pick' }, live.map(x => tiles.tile(x, () => { s.close(); view.actions(m.message(x.id) ?? x); }))),
-    h('div', {}, open.length > 0 && row('download', open.length < live.length ? t('Save the rest') : t('Save all'), () => saveFiles(ctx, open)), row('trash', t('Delete all'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
+    h('div', {}, row('forward', t('Forward'), () => forward(ctx, live)), row('check', t('Select'), () => view.select(live)), open.length > 0 && row('download', open.length < live.length ? t('Save the rest') : t('Save all'), () => saveFiles(ctx, open)), row('trash', t('Delete all'), () => askRemove(m, run), true))), { title: count(live.length), onclose: tiles.stop });
 }

@@ -2,8 +2,9 @@
 import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
 import { emojiPanel } from './emoji-picker.js';
+import { canForward, forward } from './forward.js';
 import { inGallery, saveFile } from './files.js';
-import { t } from './lang.js';
+import { t, tn } from './lang.js';
 import { canWrite, write } from './said.js';
 
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -18,6 +19,7 @@ export function openActions(view, msg, on) {
   const text = msg.type === 'text' && !msg.deleted;
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
+    canForward(msg) && { icon: 'forward', label: t('Forward'), run: () => forward(ctx, [msg]) },
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
@@ -27,6 +29,7 @@ export function openActions(view, msg, on) {
     msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
     view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },
+    { icon: 'check', label: t('Select'), run: () => view.select([msg]) },
     { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },
   ], { head });
   menu.el.setAttribute('aria-label', t('Message'));
@@ -42,21 +45,22 @@ function pickReaction(react) {
   const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('React') });
 }
 
-/** list: eine Nachricht oder die Bilder einer Kachel */
-export function askRemove(m, list) {
+/** list: eine Nachricht oder mehrere; done: danach, nicht beim Abbrechen */
+export function askRemove(m, list, done) {
   const msgs = [list].flat();
   const remove = (everyone, trace = true) => async () => {
     s.close();
     try { for (const x of msgs) if (!everyone || !trace || !x.deleted) await m.remove(x.id, { everyone, trace }); } catch (e) { toast(t(e.message)); }
+    done?.();
   };
-  const { mine } = msgs[0], all = mine && msgs.some(x => !x.deleted);
+  const mine = msgs.every(x => x.mine), all = mine && msgs.some(x => !x.deleted);
   const s = sheet(h('div', { class: 'stack' },
     h('p', { class: 'muted' }, all ? t('Taking it back removes it for everyone and leaves nothing behind in the chat. If you delete it, everyone sees “Message deleted”. Of course, anyone who already read or copied it still has that.')
       : mine ? t('Taking it back also removes the “Message deleted” note for everyone.') : msgs.length > 1 ? t('They only disappear from this device. Everyone else can still see them.') : t('It only disappears from this device. Everyone else can still see it.')),
     mine && h('button', { class: 'btn wide danger', onclick: remove(true, false) }, t('Take back')),
     all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Delete for everyone')),
     h('button', { class: `btn wide ${mine ? '' : 'danger'}`, onclick: remove(false) }, t('Delete just for me')),
-    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title: msgs.length > 1 ? t('Delete all photos?') : t('Delete message?') });
+    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title: msgs.length < 2 ? t('Delete message?') : done ? tn(msgs.length, 'Delete {n} message?', 'Delete {n} messages?') : t('Delete all photos?') });
 }
 
 const SWIPE = 56, HOLD = 450;
@@ -76,7 +80,7 @@ export function attachGestures(root, { open, reply }) {
   root.addEventListener('pointerdown', e => {
     held = false; end();
     const el = row(e);
-    if (!el || e.pointerType === 'mouse' || e.target.closest('input')) return;
+    if (!el || root.closest('.selecting') || e.pointerType === 'mouse' || e.target.closest('input')) return;
     press = { el, item: itemOf(e, el), id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, timer: setTimeout(() => openHeld(el, press.item), HOLD) };
   });
   root.addEventListener('pointermove', e => {

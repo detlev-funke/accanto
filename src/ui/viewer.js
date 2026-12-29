@@ -1,6 +1,7 @@
 // Bilder im Vollbild: wischen, zoomen, sichern. Liegt als Dialog über der App; „Zurück“ schließt ihn.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
 import { BUBBLE, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
+import { canForward, forward } from './forward.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
@@ -18,10 +19,11 @@ export function openViewer(ctx, messages, index = 0, own) {
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
   // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
   const save = h('button', { class: 'icon-btn', 'aria-label': t('Save to gallery'), title: t('Save to gallery'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
-  const showSave = () => { const msg = messages[index]; save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
+  const send = iconBtn('forward', t('Forward'), () => forward(ctx, [messages[index]], conv => conv && (location.hash === `#/chat/${conv}` ? el.close() : ctx.go(`chat/${conv}`, { replace: true }))));
+  const showSave = () => { const msg = messages[index]; send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Photo viewer') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Close'), () => el.close()), h('div', { class: 'title' }, title, when),
-      save),
+      send, save),
     prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Show in chat'))));
 
   const picture = (msg, src, less) => {

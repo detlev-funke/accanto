@@ -23,6 +23,7 @@ import { interestName } from './names.js';
 import { loveNews, startCard, startSig } from './chat-start.js';
 import { starters } from './starters.js';
 import { stopWriting } from './said.js';
+import { createSelect } from './select.js';
 import { fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
@@ -75,6 +76,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     albumOf: msg => { const i = all.findIndex(x => x.id === msg.id); if (i < 0) return [msg]; let from = i; while (sameAlbum(all[from - 1], all[from])) from--; return all.slice(from, albumEnd(all, from)); },
     viewAlbum: msg => { const images = view.albumOf(msg).filter(x => !x.deleted); openViewer(ctx, images, images.findIndex(x => x.id === msg.id)); },
     albumActions: run => openAlbumActions(view, run),
+    select(list) { search.active && search.close(); select.start(list.map(x => x.id)); },
     togglePlain(msg) { plain.has(msg.id) ? plain.delete(msg.id) : plain.add(msg.id); touch(msg.id); paint(); },
     viewImage(msg) {
       const images = everything.filter(x => x.type === 'image' && !x.deleted && (trusted(ctx, x) || view.loaded.has(x.id)));
@@ -123,6 +125,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     }
     if (stick) settle();
     else if (nodes.has(ref = keyOf(ref))) scroller.scrollTop += nodes.get(ref).el.getBoundingClientRect().top - refTop;
+    if (select.active) select.mark();
     showDown();
   }
   function tile(key, run, ups, ends) {
@@ -208,6 +211,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   // --- Kopf und Threads ---
   let headSig;
   function showHead(force) {
+    if (select.active) return;
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
     const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)} ${m.canCall(id)}`;
@@ -243,6 +247,8 @@ export function render(root, { id, tag, msgId }, ctx) {
     threads.replaceChildren(...tagChips(tree, view.openTag, tag ? '' : '#')); // im Thread nur seine Unterthemen
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
+
+  const select = createSelect({ ctx, id, root, head, foot, timeline, albumOf: view.albumOf, closed: () => showHead(true) });
 
   // --- Fuß: Eingabe, Anfrage oder blockiert ---
   let footKind;
@@ -292,7 +298,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
   const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder
-  attachGestures(timeline, { open: byId((msg, all) => all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
+  attachGestures(timeline, { open: byId((msg, all) => select.active ? null : all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
   const undrag = e => { if (!root.contains(e.relatedTarget)) root.classList.remove('dropping'); };
   root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);
@@ -311,7 +317,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   return () => {
     // Bilder, die noch auf Netz warten, halten die Ansicht am Leben, aber nicht den Verlauf
     dead = true; all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
-    composer?.destroy(); plans.destroy(); stopAudio(); offUploads();
+    composer?.destroy(); select.destroy(); plans.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
     seen.disconnect(); sight.disconnect(); sizes.disconnect(); tint(root, '');

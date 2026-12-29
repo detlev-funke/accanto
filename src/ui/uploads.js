@@ -13,12 +13,12 @@ export const onUploads = fn => { listeners.add(fn); return () => listeners.delet
 export const uploading = () => entries.size > 0;
 export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
 
-/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → Daten für sendFile bzw. send }
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: fertige Adresse statt preview, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → Daten für sendFile bzw. send }
  * album: Bilder mit demselben Merkmal zeigt der Chat in einer Kachel (album.js); node ist dann nur das einzelne Bild darin. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
     const entry = { ...job, conv, key: `up-${crypto.randomUUID()}` };
-    entry.url = job.preview && URL.createObjectURL(job.preview);
+    entry.url = job.preview && URL.createObjectURL(job.preview); entry.src = entry.url || job.src;
     entry.node = entry.album ? cell(entry) : node(ctx, entry);
     entries.add(entry);
     run(ctx, entry);
@@ -55,7 +55,7 @@ function drop(entry) {
 }
 
 function cell(entry) {
-  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Uploading'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), img = h('img', { alt: '', src: entry.url });
+  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Uploading'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), img = entry.src ? h('img', { alt: '', src: entry.src }) : icon('image');
   img.onerror = () => img.replaceWith(icon('image'));
   const el = h('div', { class: 'album-picture' }, img, bar);
   entry.show = ({ progress = 0, error }) => {
@@ -69,7 +69,7 @@ function cell(entry) {
 function node(ctx, entry) {
   const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Uploading'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), note = h('div', { class: 'upload-note' });
   const parts = {
-    image: () => { const box = imageBox(h('div', { class: 'image' }), entry.w, entry.h), img = h('img', { alt: '', src: entry.url }); img.onload = () => imageBox(box, img.naturalWidth, img.naturalHeight); img.onerror = () => img.replaceWith(icon('image')); box.append(img); return box; },
+    image: () => { const box = imageBox(h('div', { class: 'image' }), entry.w, entry.h), img = entry.src ? h('img', { alt: '', src: entry.src }) : icon('image'); img.onload = () => imageBox(box, img.naturalWidth, img.naturalHeight); img.onerror = () => img.replaceWith(icon('image')); box.append(img); return box; },
     audio: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('mic')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, t('Voice message')), h('div', { class: 'file-info' }, fmtDuration(entry.duration)))),
     file: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('file')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, entry.label), h('div', { class: 'file-info' }, fmtSize(entry.size)))),
     text: () => h('div', { class: 'msg-text' }, entry.label),

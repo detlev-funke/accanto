@@ -225,3 +225,13 @@
 .play-strip.plan-strip > svg:first-child { width: 20px; height: 20px; }
 .planned { align-items: flex-start; } .planned-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; } .planned .small .icon { width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; }
 .to-diary { margin-top: 10px; } .meta > .icon { width: 14px; height: 14px; }
+
+/* Weitergeleitet, und mehrere Nachrichten auswählen */
+.msg-forwarded { display: flex; align-items: center; gap: 4px; margin: 0 0 2px; font-size: .8rem; opacity: .75; } .msg-forwarded .icon { width: 15px; height: 15px; } .type-image > .msg-forwarded { margin: 4px 8px 5px; }
+.selecting .msg { cursor: pointer; padding-left: 44px; } .selecting .msg-line, .selecting .reactions, .selecting .msg-line * { pointer-events: none; } .selecting .album-cell { pointer-events: auto; } .selecting .msg-more { display: none; }
+.selecting .msg.picked::before { content: ''; position: absolute; inset: -1px -8px; border-radius: 12px; background: var(--brand-soft); pointer-events: none; z-index: -1; } .selecting .msg { isolation: isolate; }
+.select-tick { position: absolute; left: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.select-tick .tick, .forward .tick { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--muted); color: transparent; } .select-tick .icon, .forward .tick .icon { width: 17px; height: 17px; stroke-width: 3; }
+.selecting .album-cell.picked { outline: 4px solid var(--brand); outline-offset: -4px; } .selecting .album-cell.picked .album-picture { scale: .88; }
+.forward .toggle { padding-inline: 0; }
+.forward-list { max-height: 46dvh; overflow-y: auto; margin-inline: -20px; padding-inline: 20px; }

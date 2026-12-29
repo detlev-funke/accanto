@@ -49,6 +49,11 @@ describe('To-dos', () => {
     for (const [kind, mime, name] of [['image', 'image/jpeg', 'zettel.jpg'], ['audio', 'audio/webm', 'ton.webm'], ['file', 'application/pdf', 'Rechnung.pdf']]) { const msg = await a.sendFile(toB, { bytes: new Uint8Array(50).fill(7), mime, name, kind }); ids.push(msg.id); await a.addTodo({ text: name, from: { conv: toB, id: msg.id } }); }
     const c = await again(s, a); assert.deepEqual(await Promise.all(c.todos().toReversed().map(async x => (await c.recall(x.from.id)).type)), ['image', 'audio', 'file']); assert.equal(await c.recall('f'.repeat(64)), null); c.stop(); await s.close();
   });
+  test('Weitergeleitet: Text und Bild tragen die Markierung, aber nichts über das Original', async () => {
+    const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), text = await a.send(toB, { text: 'Weitersagen #kino', forwarded: true }), plain = await a.send(toB, { text: 'eigenes' });
+    const pic = await a.sendFile(toB, { bytes: new Uint8Array(50).fill(7), mime: 'image/jpeg', name: 'a.jpg', forwarded: true }); await until(() => b.message(pic.id) && b.message(text.id) && b.message(plain.id), 'da');
+    assert.deepEqual([text, pic, plain].map(x => b.message(x.id).forwarded), [true, true, undefined]); assert.deepEqual(b.message(text.id).tags, ['kino']); await s.close();
+  });
   test('Aus einer Nachricht: mit Verweis, nur einmal, und Löschen der Nachricht lässt das To-do stehen', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), msg = await a.send(toB, { text: 'Bring bitte Salat mit' }), from = { conv: toB, id: msg.id };
     const id = await a.addTodo({ text: msg.text, from }); assert.equal(await a.addTodo({ text: msg.text, from }), id); assert.deepEqual(a.todos()[0].from, from);
