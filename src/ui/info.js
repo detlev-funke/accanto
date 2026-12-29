@@ -34,7 +34,7 @@ export function render(root, { id }, ctx) {
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'))),
         m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Play together'))),
         !notes && conv.accepted && muteRow(ctx, id, draw),
-        conv.group && conv.accepted && faceForRow(ctx, id, conv.name), conv.group && conv.accepted && colorRow(ctx, id, draw),
+        conv.group && conv.accepted && faceForRow(ctx, id, conv.name), (conv.group ? conv.accepted : m.isContact(id)) && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('Search this chat'))),
         h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),

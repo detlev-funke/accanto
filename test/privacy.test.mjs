@@ -23,6 +23,7 @@ const all = ['src/', 'android/java/', 'ios/'].flatMap(dir => readdirSync(new URL
 test('Zahlen auf der Datenschutzseite stimmen mit dem Code überein', () => {
   const messenger = read('src/core/messenger.js');
   assert.match(text, /alle 15 Minuten wechselt/); assert.match(read('src/core/near.js'), /\bROTATE = 15 \* 60_000\b/);
+  assert.match(text, /nach 30 Tagen ohne neue Angabe/); assert.match(messenger, /\bSEEN_OLD = 30 \* DAY\b/); assert.match(messenger, /at = on \? this\.lastOpen \?\? 0 : 0/);
   assert.match(text, /nach sieben Tagen ohne neue Angabe/); assert.match(messenger, /\bAREA_OLD = 7 \* DAY\b/);
   assert.match(text, /höchstens sieben Tage verschlüsselt/); assert.match(messenger, /\bNEAR_DAYS = 7 \* DAY\b/); assert.match(messenger, /\bBLOB_DAYS = 3 \* DAY\b/);
   assert.match(text, /liegen dort nur, wenn du „Mehrere Geräte“ einschaltest/); assert.match(messenger, /await this\.#enter\(nostr\.generateKey\(\), false\)/); assert.match(messenger, /if \(!this\.devices \|\| this\.#private\(table, row\)\) return;/); // dazu test/geraete.test.mjs
@@ -63,7 +64,7 @@ test('Vorhaltezeit und Abgleich stehen auf beiden Seiten gleich', () => {
   assert.equal(DEFAULTS.keep, 14); assert.deepEqual(KEEPS, [7, 14, 30, 90, 0]);
   const event = signEvent({ kind: 14, tags: [], content: 'x', created_at: now() }, generateKey()), due = days => { const wrap = seal(event, generateKey(), days), tag = wrap.tags.find(x => x[0] === 'expiration'); return tag && (tag[1] - wrap.created_at) / 86400; };
   assert.equal(due(14), 16); assert.equal(due(0), undefined);
-  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
+  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
   says(/Dein grober Ort läuft schon nach höchstens einer Woche ab/, [messenger, /kind === AREA \? Math\.min\(keep \|\| 7, 7\)/]);
   says(/etwa einen Tag vor dem Ablauf, spätestens nach 29 Tagen, und insgesamt bis zu 90 Tage/, [messenger, /\(Math\.min\(this\.settings\.keep \|\| 30, 30\) - 1\) \* DAY/], [messenger, /\bHELD_MAX = 90 \* DAY\b/]);
   says(/nach sechs Tagen, knapp unter der kürzesten Frist/); assert.equal(AWAY, 6 * 86400); says(/ersten sechs Byte ihrer Kennungen/, [sync, /\bSHORT = 6, ENTRY = SHORT \+ 1\b/]);

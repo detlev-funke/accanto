@@ -245,3 +245,5 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 .delivery { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0 4px 12px; font-size: .82rem; line-height: 1.3; color: var(--muted); } .delivery-step { display: flex; gap: 6px; align-items: flex-start; } .delivery-step b { font-weight: 600; color: var(--ink); } .delivery-step .icon { width: 17px; height: 17px; flex: none; }
 .delivery-step.read .icon { color: var(--link); stroke-width: 2.6; }
 .reached-when { text-align: right; flex: none; max-width: 60%; }
+/* Zuletzt gesehen, im Kopf */
+.seen-badge { display: flex; align-items: center; gap: 5px; min-width: 0; } .seen-badge .icon { width: 14px; height: 14px; flex: none; }

@@ -151,10 +151,11 @@ async function start() {
   started = !!ctx.m.me;
   window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
   startTints(ctx.m); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
-  const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); };
+  const present = () => { ctx.m.present().catch(e => console.warn('Zuletzt gesehen', e.message)); };
+  const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); present(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
-  ctx.m.calm = document.hidden; updateBadge(); route();
+  ctx.m.calm = document.hidden; if (!document.hidden) present(); updateBadge(); route();
   if (!ctx.platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); watchState(ctx.m); }
   if (ctx.platform.native) return startNative(ctx.platform.native);
   startPlanned(ctx);

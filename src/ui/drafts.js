@@ -27,11 +27,6 @@ export async function toggleLive({ m }, id) {
   if (!m.settings.typing) await m.setSettings({ typing: true });
   await m.setLive(id, true);
 }
-/** Zeile auf der Kontaktseite */
-export function liveRow({ m }, id, name) {
-  const off = !m.settings.typing, box = h('input', { type: 'checkbox', role: 'switch', checked: m.livesTo(id), disabled: off, onchange: guard(async () => { await m.setLive(id, box.checked); }) });
-  return h('label', { class: 'row toggle' }, icon('live'), h('span', { class: 'grow' }, t('Live typing'), h('span', { class: 'block muted small' }, off ? t('“Typing” has to be on in the settings for this.') : t('{name} sees what you type as you write, including what you delete again.', { name }))), box);
-}
 /** Über dem Eingabefeld, damit man es beim Tippen nicht vergisst */
 export function createLiveNote({ m }, id) {
   const text = h('span', { class: 'grow ellipsis' }), el = h('div', { class: 'live-note small', hidden: true }, icon('live'), text, h('button', { type: 'button', class: 'btn plain', onclick: guard(() => m.setLive(id, false)) }, t('Turn off')));

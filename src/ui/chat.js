@@ -2,6 +2,7 @@
 import { inThread, tagTree } from '../core/text.js';
 import { albumEnd, albumBubble, openAlbumActions } from './album.js';
 import { farText } from './area.js';
+import { seenBadge, seenText } from './last-seen.js';
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
@@ -215,7 +216,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (select.active) return;
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), far = conv.group ? '' : farText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${far} ${m.color(id)} ${m.canCall(id)}`;
+    const busy = typingText(m, conv), seen = conv.group ? '' : seenText(m, id), far = conv.group ? '' : farText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${seen} ${far} ${m.color(id)} ${m.canCall(id)}`;
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (tag) return head.replaceChildren(iconBtn('back', t('Back to chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
@@ -223,7 +224,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : seen ? seenBadge(m, id) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([

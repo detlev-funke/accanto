@@ -1,15 +1,13 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
 import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
+import { seenRow, seenText } from './last-seen.js';
 import { confirmSheet, fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { bigAvatar, faceForRow, faceRows } from './faces.js';
 import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { t, tn } from './lang.js';
-import { liveRow } from './drafts.js';
-import { muteRow } from './notices.js';
 import { shotsRow } from './shots.js';
-import { colorRow } from './tint.js';
 import { guard, live, page, topBar } from './parts.js';
 
 /** Kennengelernt, und wann ihr zuletzt in Bluetooth-Reichweite wart */
@@ -37,6 +35,7 @@ export function render(root, { pubkey }, ctx) {
         profile && profile !== name && h('p', { class: 'muted small' }, t('Goes by “{name}”', { name: profile })),
         status === 'blocked' ? h('p', { class: 'danger small' }, t('Blocked – their messages won’t reach you')) : !status && h('p', { class: 'muted small' }, t('Not in your contacts')),
         status === 'contact' && metLines(m, pubkey).map(line => h('p', { class: 'muted small' }, line)),
+        seenText(m, pubkey) && h('p', { class: 'muted small' }, seenText(m, pubkey)),
         farText(m, pubkey) && h('p', { class: 'muted small' }, farText(m, pubkey)),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Bluetooth only, on this device only. You can exchange Nostr contacts in the chat.'))),
       (status === 'contact' || status === 'request') && h('div', { class: 'quick' },
@@ -48,10 +47,7 @@ export function render(root, { pubkey }, ctx) {
         h('span', {}, t('Your name for them')), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },
         status === 'contact' && [faceForRow(ctx, pubkey, name), faceRows(ctx, pubkey, name)],
-        status === 'contact' && muteRow(ctx, pubkey, draw),
-        status === 'contact' && liveRow(ctx, pubkey, name),
-        status === 'contact' && colorRow(ctx, pubkey, draw),
-        status === 'contact' && !m.nearOnly(pubkey) && areaRows(ctx, pubkey, name),
+        status === 'contact' && !m.nearOnly(pubkey) && [seenRow(ctx, pubkey, name), areaRows(ctx, pubkey, name)],
         !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} will get your request', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Ask again'), h('span', { class: 'block muted small' }, t('Your request is on its way'))] : t('Send contact request')))),
         status === 'blocked'
           ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, t('Unblock'), h('span', { class: 'block muted small' }, t('Messages sent in the meantime may show up too'))))

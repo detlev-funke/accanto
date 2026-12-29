@@ -33,7 +33,7 @@ const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
 /** [angekommen, gelesen]: je die früheste bekannte Zeit */
 const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Nur innerhalb verschlüsselter Umschläge; ab 1010 Accanto-eigen.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036; // CALL: Einladung zum Anruf, SIGNAL: flüchtig, CALLED: was aus ihm wurde
 export const DEFAULTS = {
   // Diese Relays nehmen Umschläge und die verschlüsselte Ablage an und diese Server verschlüsselte Dateien (viele große lehnen sie ab).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -45,7 +45,7 @@ const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Funk // SMALL: Größere Gruppen bekommen weder Häkchen noch „tippt gerade“
 export const KEEPS = [7, 14, 30, 90, 0]; // Tage, die Server Umschläge aufheben sollen; 0 ohne Grenze
-const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // Grundlagen, auf die auch jemand nach langer Pause noch angewiesen ist; was nachgeschickt wird, falls es bis zum Ablauf niemand abgeholt hat
+const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // Grundlagen, auf die auch jemand nach langer Pause noch angewiesen ist; was nachgeschickt wird, falls es bis zum Ablauf niemand abgeholt hat
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS (Notizbuch und Bilder) in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
 const NOT_NEAR = 'Not nearby';
@@ -59,7 +59,7 @@ const tagValue = (tags, name) => tags.find(t => t[0] === name)?.[1];
 const short = x => x.slice(0, 12);
 const cleanName = s => printable(s).slice(0, 60);
 // Lange Dateinamen vorn kürzen, damit die Endung erhalten bleibt.
-const AREA_AGAIN = DAY * 5 / 6, AREA_OLD = 7 * DAY; // groben Ort auch unverändert auffrischen; so lange gilt er
+const AREA_AGAIN = DAY * 5 / 6, AREA_OLD = 7 * DAY, SEEN_EVERY = 300, SEEN_OLD = 30 * DAY; // groben Ort auch unverändert auffrischen; so lange gilt er
 const PAGE = 24_000, MAX_PAGES = 200; // Die Liste reist in Seiten: Byte je Seite, sie muss mit allen Hüllen in eine Nachricht passen
 const pageId = (pubkey, n) => n ? bytesToHex(sha256(utf8ToBytes(`${pubkey}:${n}`))) : pubkey;
 const shown = ({ title, why, topic }) => ({ title, why, topic });
@@ -102,7 +102,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
-    this.area = (await this.#kv('area')) ?? null; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
+    this.area = (await this.#kv('area')) ?? null; this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -127,7 +127,7 @@ export class Messenger extends EventTarget {
     this.me = { pubkey: nostr.getPublicKey(sk), nsec: nostr.nsecEncode(sk), name: '' };
   }
   /** So lange sollen Server einen Umschlag aufheben, in Tagen. 0: ohne Grenze */
-  #daysOf(kind) { const { keep } = this.settings; return kind === AREA ? Math.min(keep || 7, 7) : keep && LASTING.includes(kind) ? Math.max(keep, LASTING_DAYS) : keep; }
+  #daysOf(kind, content) { const { keep } = this.settings; if (kind === SEEN && content) return Math.min(keep || 7, 7); return kind === AREA ? Math.min(keep || 7, 7) : keep && LASTING.includes(kind) ? Math.max(keep, LASTING_DAYS) : keep; }
   async #enter(sk, devices) { const account = { sk, since: nostr.now(), devices }; this.#setAccount(account); await this.#setKv('account', account); }
 
   /** Alles außer Bildern und Dateien, mit dem Kennwort verschlüsselt → Bytes. Siehe backup.js */
@@ -424,7 +424,7 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const loves = table === 'likes' && this.#lovesBefore(row);
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
-    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region)) row = { ...row, _area: undefined, _region: undefined }; // nach dem Wiederverbinden beginnt das Teilen nicht von selbst
+    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined }; // nach dem Wiederverbinden beginnt das Teilen nicht von selbst
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // Erst trennen, dann Feuerschlüssel und Funkkennung wechseln: Über die alte Verbindung erführe die Person die neue Kennung.
@@ -1005,14 +1005,14 @@ export class Messenger extends EventTarget {
     this.stopFind(pubkey); // solange die anderen mich noch hören
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
-    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, seen: null, color: '', live: false, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null }, { dead });
+    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, seen: null, color: '', live: false, lastSeen: false, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
     await this.#cutLikes(pubkey, 0); await this.#cutPics(pubkey);
   }
   async block(pubkey) {
     this.stopFind(pubkey);
     const status = this.contact(pubkey)?.status;
-    if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null });
+    if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null, lastSeen: false });
     await this.#closeInvites(pubkey);
   }
   /** Danach kommt auch an, was die Person inzwischen geschrieben hat, soweit es noch auf den Servern liegt. */
@@ -1316,6 +1316,7 @@ export class Messenger extends EventTarget {
     if (mine) return; // den Rest gleicht die Ablage ab
     if (kind === SWAP && !group) return this.#onSwap(event, conv);
     if (kind === AREA && !group) return this.#onArea(event, conv);
+    if (kind === SEEN && !group) return this.#onSeen(event, conv);
     if (kind === LIKES && !group) return this.#onLikes(event, conv);
     if (kind === PIC && !group) return this.#onPic(event, conv);
     if (kind === SHOT && !group) return this.#onShots(event, conv);
@@ -1606,9 +1607,10 @@ export class Messenger extends EventTarget {
     await this.#keep('contacts', { ...row, _area: { lat, lon, at: now } });
     await this.#postArea(pubkey, JSON.stringify({ lat, lon }));
   }
-  async #postArea(conv, content) {
-    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === AREA) await this.#drop(id); // überholt
-    await this.#dispatch(conv, { kind: AREA, content, created_at: this.#introTime() });
+  #postArea(conv, content) { return this.#postLatest(conv, AREA, content); }
+  async #postLatest(conv, kind, content) {
+    for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === kind) await this.#drop(id); // überholt
+    await this.#dispatch(conv, { kind, content, created_at: this.#introTime() });
   }
   async #onArea({ content, created_at }, conv) {
     const row = this.contact(conv), at = Math.min(created_at, nostr.now() + 60), x = parse(content);
@@ -1620,6 +1622,43 @@ export class Messenger extends EventTarget {
   distanceTo(pubkey) {
     const theirs = this.isContact(pubkey) && this.#regionOf(this.contact(pubkey)), mine = this.area?.at > nostr.now() - DAY && this.wantsArea() ? this.area : null;
     return theirs ? { at: theirs.at, distance: mine ? distance(mine, theirs) : null } : null;
+  }
+
+  // --- Zuletzt gesehen: je Kontakt einschaltbar (lastSeen, für alle meine Geräte) und nur gegenseitig ---
+  // Kind 1036: {} = eingeschaltet, { at } = da war ich zuletzt da, leer = vergiss es. Die Zeit geht erst raus, wenn auch die Gegenseite eingeschaltet hat.
+  // _seen, nur hier: { stamp: Stand ihrer letzten Nachricht, on: Sie hat eingeschaltet, ts: Da war sie zuletzt da, told: was ich zuletzt geschickt habe, 0 = nur „eingeschaltet“ }
+  sharesSeen(pubkey) { return this.isContact(pubkey) && !!this.contact(pubkey).lastSeen; }
+  /** Die Person hat es für mich eingeschaltet. */
+  offersSeen(pubkey) { return this.isContact(pubkey) && !!this.contact(pubkey)._seen?.on; }
+  /** Wann die Person zuletzt da war, oder 0 */
+  lastSeen(pubkey) { const ts = this.sharesSeen(pubkey) && this.offersSeen(pubkey) && this.contact(pubkey)._seen.ts; return ts > nostr.now() - SEEN_OLD ? ts : 0; }
+  async shareSeen(pubkey, on) {
+    if (!this.isContact(pubkey) || this.nearOnly(pubkey)) throw new Error('This only works once you’ve exchanged Nostr contacts');
+    if (on === this.sharesSeen(pubkey)) return;
+    await this.#change('contacts', pubkey, { lastSeen: on });
+    if (on) { await this.#setKv('zuletzt', this.lastOpen = nostr.now()); return this.#sendSeen(pubkey, true); }
+    const row = this.contact(pubkey); if (row._seen) await this.#keep('contacts', { ...row, _seen: { ...row._seen, ts: 0 } });
+    await this.#postSeen(pubkey, '');
+  }
+  /** Beim Öffnen und beim Verlassen der App */
+  async present() {
+    const to = this.me ? this.contacts().filter(c => c.lastSeen) : [];
+    if (!to.length) return;
+    await this.#setKv('zuletzt', this.lastOpen = nostr.now());
+    for (const { id } of to) await this.#sendSeen(id);
+  }
+  async #sendSeen(pubkey, must) {
+    const row = this.contact(pubkey), { on, told } = row?._seen ?? {}, at = on ? this.lastOpen ?? 0 : 0;
+    if (!this.sharesSeen(pubkey) || this.nearOnly(pubkey) || (!must && (on ? !at || Math.abs(at - (told ?? 0)) < SEEN_EVERY : told !== undefined))) return;
+    await this.#keep('contacts', { ...row, _seen: { ...row._seen, told: at } });
+    await this.#postSeen(pubkey, JSON.stringify(at ? { at } : {}));
+  }
+  #postSeen(conv, content) { return this.#postLatest(conv, SEEN, content); }
+  async #onSeen({ content, created_at }, conv) {
+    const row = this.contact(conv), old = row?._seen, stamp = Math.min(created_at, nostr.now() + 60), on = content !== '', { at } = parse(content);
+    if (row?.status !== 'contact' || stamp <= (old?.stamp ?? 0)) return;
+    await this.#keep('contacts', { ...row, _seen: { ...old, stamp, on, ts: on && row.lastSeen && Number.isSafeInteger(at) && at > 0 ? Math.min(at, nostr.now()) : 0 } });
+    if (on && !old?.on) await this.#sendSeen(conv, true); // eben erst eingeschaltet, kennt meine Zeit noch nicht
   }
   setPlace(fix) { this.#finder?.place(fix); }
 
@@ -1827,7 +1866,7 @@ export class Messenger extends EventTarget {
     if (!target || (hello && (entry.event.created_at < nostr.now() - FORMER || this.contact(entry.conv)?.keys?.some(k => k.id === hello.key && k.seen)))) return this.#drop(entry.id);
     this.#delivering.add(entry.id);
     const legs = hello ? [{ id: hello.key, relays: hello.relays }] : target.legs, all = hello ? [entry.conv] : uniq([...target.peers, this.me.pubkey]), done = new Set(entry.done);
-    const has = (pubkey, leg) => done.has(`${pubkey} ${leg.id}`), open = legs.filter(leg => !all.every(p => has(p, leg))), days = this.#daysOf(entry.event.kind);
+    const has = (pubkey, leg) => done.has(`${pubkey} ${leg.id}`), open = legs.filter(leg => !all.every(p => has(p, leg))), days = this.#daysOf(entry.event.kind, entry.event.content);
     try {
       await Promise.all(open.map(async leg => {
         const wrap = hello ? channel.sealHello(entry.event, hexToBytes(hello.guest), { pubkey: entry.conv, secret: hello.secret }, days && LASTING_DAYS) : channel.seal(entry.event, leg.K, days), jobs = new Map();
