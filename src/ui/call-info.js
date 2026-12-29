@@ -1,4 +1,4 @@
-// Im Anruf: Latenz, Datenraten der letzten Minute als kleine Balken und die Datenmenge. Steht nach Möglichkeit neben dem Bild statt darauf. Gemessen wird in core/meter.js.
+// During a call: latency, data rates of the last minute as small bars, and the amount of data. Placed beside the picture rather than on it where possible. Measured in core/meter.js.
 import { bins, ceiling } from '../core/meter.js';
 import { fmtSize, h } from './dom.js';
 import { num, t } from './lang.js';
@@ -8,7 +8,7 @@ const svg = (tag, props = {}, ...kids) => { const el = document.createElementNS(
 const fmtRate = bits => bits === null ? NONE : bits < 1e6 ? t('{n} kbit/s', { n: num(Math.round(bits / 1000)) }) : t('{n} Mbit/s', { n: num(bits / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 export const fmtMs = ms => ms === null ? NONE : t('{n} ms', { n: num(Math.round(ms)) });
 
-/** Name, jetziger Wert, Balken */
+/** Name, current value, bars */
 function cell(key, sign, name, format) {
   const now = h('b', { class: 'info-now' }), canvas = svg('svg', { class: `info-bars ${key}`, role: 'img', viewBox: `0 0 ${N * 4 - 1} ${HIGH}`, preserveAspectRatio: 'none' });
   return { key, canvas, el: h('div', { class: 'info-cell' }, h('span', { class: 'info-name' }, sign, name), now, canvas),
@@ -20,17 +20,17 @@ function cell(key, sign, name, format) {
     } };
 }
 
-/** Freie Flächen neben einem Hindernis */
+/** Free areas beside an obstacle */
 const cut = (a, b) => b.left >= a.right || b.right <= a.left || b.top >= a.bottom || b.bottom <= a.top ? [a]
   : [{ ...a, top: b.bottom }, { ...a, bottom: b.top }, { ...a, right: b.left }, { ...a, left: b.right }].filter(r => r.right > r.left && r.bottom > r.top);
-/** Wo das Bild wirklich liegt: Passt sein Format nicht zum Schirm, bleiben Ränder frei. */
+/** Where the picture really is: if its aspect ratio does not match the screen, margins stay free. */
 function picture(video) {
   const r = video.getBoundingClientRect(), { videoWidth: w, videoHeight: hi } = video;
   if (!video.classList.contains('whole') || !w || !hi) return r;
   const k = Math.min(r.width / w, r.height / hi), x = (r.width - w * k) / 2, y = (r.height - hi * k) / 2;
   return { left: r.left + x, right: r.right - x, top: r.top + y, bottom: r.bottom - y };
 }
-const ROW = { w: 280, h: 90 }, COLUMN = { w: 118, h: 216 }; // so viel Platz braucht es nebeneinander und untereinander
+const ROW = { w: 280, h: 90 }, COLUMN = { w: 118, h: 216 }; // how much space it needs side by side and stacked
 
 /** people() → [{ id, name, v }]; stage: { screen, head, keys, me, tile() } */
 export function infoStrip({ meter, people, stage }) {
@@ -39,17 +39,17 @@ export function infoStrip({ meter, people, stage }) {
   const el = h('section', { class: 'call-info', 'aria-label': t('Connection details') }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
   function draw() {
     const last = meter.points.at(-1) ?? { rtt: null, up: null, down: null }, [rtt, down, up] = cells.map(c => bins(meter.points, c.key, meter.keep, N)), top = list => Math.max(0, ...list.filter(x => x !== null));
-    const rate = ceiling(top([...down, ...up]), 100_000); // beide Richtungen im selben Maßstab
+    const rate = ceiling(top([...down, ...up]), 100_000); // both directions at the same scale
     cells[0].draw(rtt, ceiling(top(rtt), 50), at, last.rtt); cells[1].draw(down, rate, at, last.down); cells[2].draw(up, rate, at, last.up);
     const { total } = meter, all = people().flatMap(x => meter.people.get(x.id) ?? []);
     sum.replaceChildren(...at === null ? [t('Data used'), ' ', h('b', {}, fmtSize(total.up + total.down)), h('span', { class: 'ways' }, ` · ↓ ${fmtSize(total.down)} ↑ ${fmtSize(total.up)}`), all.length > 0 && h('span', {}, ` · ${all.some(q => q.relay) ? t('via TURN server') : t('direct connection')}`)].filter(Boolean)
       : [t('{n} s ago', { n: (N - 1 - at) * meter.keep / N / 1000 })]);
     place();
   }
-  /** Neben, über oder unter das Bild; nur wenn dort nichts frei ist, durchscheinend darauf */
+  /** Beside, above or below the picture; only if nothing is free there, translucent on top of it */
   function place() {
     const { screen, head, keys, me, tile } = stage;
-    if (screen.classList.contains('crowd')) { el.classList.remove('over', 'tall'); return; } // in der Gruppe eine eigene Zeile zwischen Bildern und Knöpfen
+    if (screen.classList.contains('crowd')) { el.classList.remove('over', 'tall'); return; } // in a group, a row of its own between pictures and buttons
     const all = screen.getBoundingClientRect(), k = keys.getBoundingClientRect(), side = k.top < all.height / 3 && k.left > all.width / 2, box = tile(), seen = box?.classList.contains('seen');
     const area = { left: 8, right: side ? k.left : all.width - 8, top: head.getBoundingClientRect().bottom, bottom: side ? all.height - 8 : k.top + 12 };
     const rects = list => list.filter(x => x && !x.hidden).map(x => x.getBoundingClientRect()), own = rects([me]), taken = !box ? [] : seen ? [picture(box.querySelector('video'))] : rects([box.querySelector('.avatar'), box.querySelector('.call-quiet')]);
@@ -61,7 +61,7 @@ export function infoStrip({ meter, people, stage }) {
     el.style.setProperty('--w', `${Math.round(wide)}px`); el.style.setProperty('--x', `${Math.round((spot.left + spot.right - wide) / 2)}px`);
     el.style.setProperty('--y', `${Math.round(over ? spot.bottom - el.offsetHeight : (spot.top + spot.bottom - el.offsetHeight) / 2)}px`);
   }
-  // Mit Finger oder Zeiger zurückschauen
+  // Look back with finger or pointer
   el.addEventListener('pointermove', e => { const bars = cells.find(c => c.el.contains(e.target))?.canvas.getBoundingClientRect(); at = bars ? Math.max(0, Math.min(N - 1, Math.floor((e.clientX - bars.left) / bars.width * N))) : null; draw(); });
   for (const type of ['pointerleave', 'pointercancel', 'pointerup']) el.addEventListener(type, e => { if (type !== 'pointerup' || e.pointerType !== 'mouse') { at = null; draw(); } });
   const sizes = new ResizeObserver(place); sizes.observe(stage.screen); sizes.observe(stage.keys);

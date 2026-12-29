@@ -1,12 +1,12 @@
-// Lagerfeuer: Wer in Bluetooth-Reichweite auch am Feuer sitzt, erscheint als Funke. Näher heißt wärmer, mehr Gemeinsames heißt heller.
-// Wer kein Bild möchte, hat dasselbe als Liste auf dem Startbildschirm (nearby.js). Dazu das Blatt „Ihr habt euch gefunden“.
+// Campfire: anyone within Bluetooth range who is also sitting by the fire appears as a spark. Closer means warmer, more in common means brighter.
+// Anyone who does not want a picture has the same as a list on the start screen (nearby.js). Also the “You found each other” sheet.
 import { AREAS } from '../core/interests.js';
 import { avatar, h, icon, iconBtn, sheet, toast } from './dom.js';
 import { capital, list, num, t, tn, tx } from './lang.js';
 import { interestName, languageName } from './names.js';
 import { every, guard, live, page, plural, topBar } from './parts.js';
 
-const FRAME = 30; // Mindestabstand zweier Bilder in Millisekunden
+const FRAME = 30; // Minimum interval between two frames in milliseconds
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const now = () => Date.now() / 1000;
 export const burning = fire => fire.on && fire.until > now();
@@ -25,7 +25,7 @@ export function sign(name) {
   return svg;
 }
 
-// --- Was man über einen Funken sagen kann ---
+// --- What can be said about a spark ---
 const shared = n => n ? plural(n, 'area in common', 'areas in common') : t('Nothing in common found yet');
 export const speaks = ids => { const names = (ids ?? []).map(languageName).filter(Boolean); return names.length ? t('you both speak {languages}', { languages: list(names) }) : ''; };
 const near = heat => heat == null || heat < .25 ? 0 : heat < .7 ? 1 : 2;
@@ -35,14 +35,14 @@ const warmth = heat => heat == null ? t('Barely there') : heat < .25 ? t('Cool')
 const describe = p => p.contact ? friendAt(p)
   : [sparkAt(p.heat), p.areas.length ? shared(p.areas.length) : t('nothing in common'), p.topics.length > 0 && t('loves {topics}', { topics: topicNames(p.topics, 5, ', ') }), speaks(p.languages), p.heart && t('you waved')].filter(Boolean).join(', ');
 const crowd = n => n ? tn(n, 'One person at your fire', '{n} people at your fire') : t('No one here yet');
-/** Funke als Flämmchen: Größe und Helligkeit folgen der Zahl gemeinsamer Bereiche. */
+/** Spark as a small flame: size and brightness follow the number of shared areas. */
 const flameSize = warm => Math.round(Math.min(46, warm ? 21 + 8 * Math.sqrt(warm) : 19));
 const look = p => ({ class: `spark-flame ${p.warm ? '' : 'faint'}`, vars: { '--size': `${flameSize(p.warm)}px`, '--glow': String(Math.min(1, .4 + p.warm * .1)) } });
 const flame = p => h('span', look({ warm: p.areas.length }), p.areas.length > 0 && h('span', {}, String(p.areas.length)));
 
-// --- Auch für die Liste auf dem Startbildschirm (nearby.js) ---
+// --- Also for the list on the start screen (nearby.js) ---
 export const areaNames = ids => list(ids.map(id => t(AREAS.find(a => a.id === id).text)));
-/** Offen gezeigte Kategorien, höchstens max davon */
+/** Categories shown openly, at most max of them */
 export const topicNames = (items, max, between = ' · ') => [...items.slice(0, max).map(interestName), items.length > max && `+${num(items.length - max)}`].filter(Boolean).join(between);
 export const distance = heat => heat == null ? t('Nearby') : [t('Farther away'), t('Nearby'), t('Very close')][near(heat)];
 export const trouble = native => ({ off: t('Bluetooth is off. Turn it on, or no one can find you.'), denied: t('Accanto can’t use Bluetooth right now. Allow it in your phone’s settings.') })[native.radio.state];
@@ -50,21 +50,21 @@ export function timeLeft(fire) {
   const minutes = Math.max(1, Math.ceil((fire.until - now()) / 60)), hours = Math.floor(minutes / 60);
   return list([hours && plural(hours, 'hour', 'hours'), minutes % 60 && plural(minutes % 60, 'minute', 'minutes')].filter(Boolean));
 }
-/** Sichtbar werden. false, wenn Bluetooth nicht darf. */
+/** Become visible. false if Bluetooth is not allowed. */
 export async function light({ m, platform: { native } }) {
   if (!await native.radio.permit()) { toast(t('Accanto needs Bluetooth for this. Please turn it on and allow access.'), 5000); return false; }
   await m.lightFire();
   return true;
 }
 const TIMES = [15, 60, 120, 240, 480];
-const brief = minutes => num(minutes < 60 ? minutes : minutes / 60, { style: 'unit', unit: minutes < 60 ? 'minute' : 'hour' }); // „15 Min.“, „2 Std.“
-/** Ein Tipp auf die Dauer macht sichtbar. */
+const brief = minutes => num(minutes < 60 ? minutes : minutes / 60, { style: 'unit', unit: minutes < 60 ? 'minute' : 'hour' }); // “15 min”, “2 hr”
+/** Tapping the duration makes the user visible. */
 export function timeChips(ctx, label, done) {
   const chips = TIMES.map(minutes => h('button', { class: 'chip', onclick: guard(async () => { await ctx.m.setSettings({ fireMinutes: minutes }); if (await light(ctx)) done(); }) }, brief(minutes)));
   return h('div', { class: 'time-chips' }, h('p', { class: 'small muted' }, label), h('div', { role: 'group', 'aria-label': label }, chips));
 }
 
-// --- Bildschirm ---
+// --- Screen ---
 export function render(root, _params, ctx) {
   const { m, platform: { native } } = ctx;
   let mode = '', view = null;
@@ -86,7 +86,7 @@ export function render(root, _params, ctx) {
 
 const point = (sign, title, text) => h('li', {}, sign, h('span', {}, h('strong', { class: 'block' }, title), h('span', { class: 'muted small' }, text)));
 
-/** Nachtbild mit brennendem Feuer für die Einführung. Es bewegt sich nur, solange man es sieht. */
+/** Night picture with a burning fire for the introduction. It only moves while it is in view. */
 export function burningHero(...extra) {
   const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero lit', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood, extra);
   let paint = null, frame = 0, last = 0, inView = false;
@@ -103,7 +103,7 @@ export function burningHero(...extra) {
   return { el, destroy() { cancelAnimationFrame(frame); size.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', wake); } };
 }
 
-/** Nachtbild mit kaltem Holz, für alles, was noch nicht brennt. */
+/** Night picture with cold wood, for everything that is not burning yet. */
 function hero() {
   const sky = h('canvas'), wood = h('canvas', { class: 'fire-canvas' }), el = h('div', { class: 'fire-hero', 'aria-hidden': 'true' }, sky, h('span', { class: 'fire-light' }), wood);
   const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => { if (width) { paintNight(sky, width, height, .52); createFire(wood, .8, .3).draw(0, 0); } });
@@ -159,7 +159,7 @@ function lit(root, ctx, draw) {
 
   let fire = m.fire(), paint = null, size = null, rest = [], frame = 0, last = 0, flare = 1, level = 1;
 
-  /** Neue Größe: Bild und Plätze neu berechnen, ohne Wandern. */
+  /** New size: recalculate picture and places, without drifting. */
   const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => {
     if (!width || !height) return;
     const scale = Math.max(.72, Math.min(1.5, width / 360, height / 430));
@@ -215,7 +215,7 @@ function lit(root, ctx, draw) {
     if (status.textContent !== text) status.textContent = text;
     alone.hidden = n > 0;
     left.textContent = t('Burning for another {time}', { time: timeLeft(fire) });
-    level = .68 + .32 * Math.min(1, (fire.until - now()) / fire.burn); // brennt langsam herunter
+    level = .68 + .32 * Math.min(1, (fire.until - now()) / fire.burn); // burns down slowly
     const why = trouble(native);
     problem.hidden = !why; if (why && problem.textContent !== why) problem.textContent = why;
     settle(); wake();
@@ -228,7 +228,7 @@ function lit(root, ctx, draw) {
   }
 
   const put = (n, x, y) => { n.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; };
-  /** Ein Bild. Nur bei sichtbarer Seite; wer wenig Bewegung möchte, bekommt ein Standbild. */
+  /** One frame. Only while the page is visible; anyone who prefers reduced motion gets a still picture. */
   function tick(time) {
     frame = 0;
     if (!paint) return;
@@ -252,23 +252,23 @@ function lit(root, ctx, draw) {
   return { update, destroy() { cancelAnimationFrame(frame); watch.disconnect(); document.removeEventListener('visibilitychange', onShow); calm.removeEventListener('change', wake); openSpark?.close(); } };
 }
 
-// --- Plätze am Feuer ---
+// --- Places by the fire ---
 function hash(text) { let n = 2166136261; for (const c of String(text)) n = Math.imul(n ^ c.codePointAt(0), 16777619); n = Math.imul(n ^ n >>> 15, 2246822507); return (n ^ n >>> 13) >>> 0; }
 const footprint = p => p.contact ? { w: 80, h: 70 } : { w: Math.max(48, flameSize(p.areas.length) + 12), h: Math.max(48, flameSize(p.areas.length) + 14) };
 
-/** Jede id hat ihren festen Winkel, die Wärme bestimmt den Abstand. Ist der Platz besetzt, gilt der nächste freie. Ohne Platz fehlt der Eintrag. */
+/** Each id has its fixed angle, warmth determines the distance. If the place is taken, the next free one is used. Without a place the entry is missing. */
 function seats(people, size, gap = 5) {
   const { width, height, scale } = size;
   const cx = width / 2, half = Math.min(cx, height * .72), cy = height * FIRE_Y, fire = { x: cx, y: cy - 10 * scale, w: 104 * scale, h: 180 * scale }, spots = new Map();
-  const taken = [fire, { x: cx, y: cy + 24 * scale, w: 160 * scale, h: 60 * scale }]; // Flamme mit „Du“, dazu die Scheite
-  if (people.length > 12) taken.push({ x: width - 84, y: height - 32, w: 160, h: 48 }); // Knopf für alle ohne Platz
+  const taken = [fire, { x: cx, y: cy + 24 * scale, w: 160 * scale, h: 60 * scale }]; // flame with “You”, plus the logs
+  if (people.length > 12) taken.push({ x: width - 84, y: height - 32, w: 160, h: 48 }); // button for everyone without a place
   const free = (x, y, { w, h }) => Math.abs(x - cx) + w / 2 <= half - 6 && y - h / 2 >= 8 && y + h / 2 <= height - 8
     && taken.every(t => Math.abs(t.x - x) >= (t.w + w) / 2 + gap || Math.abs(t.y - y) >= (t.h + h) / 2 + gap);
   for (const p of people) {
     const box = footprint(p), angle = hash(p.id) / 2 ** 32 * 2 * Math.PI, dx = Math.cos(angle), dy = Math.sin(angle);
     const reach = (hw, hh) => Math.min(hw / Math.abs(dx || 1e-6), hh / Math.abs(dy || 1e-6));
     const near = reach((fire.w + box.w) / 2 + 6, (fire.h + box.h) / 2 + 8), far = Math.max(near, reach(half - box.w / 2 - 8, (dy < 0 ? fire.y : height - fire.y) - box.h / 2 - 10));
-    const cold = p.heat == null ? 1 : 1 - Math.round(Math.min(1, Math.max(0, p.heat)) * 20) / 20; // kleines Zittern des Signals bewegt niemanden
+    const cold = p.heat == null ? 1 : 1 - Math.round(Math.min(1, Math.max(0, p.heat)) * 20) / 20; // slight jitter in the signal moves nobody
     const r = near + (far - near) * cold, x0 = cx + dx * r, y0 = fire.y + dy * r;
     search: for (let d = 0; d < Math.max(width, height); d += 7) for (let i = 0, n = Math.max(1, Math.round(d * .9)); i < n; i++) {
       const a = angle + i / n * 2 * Math.PI, x = x0 + Math.cos(a) * d, y = y0 + Math.sin(a) * d;
@@ -278,15 +278,15 @@ function seats(people, size, gap = 5) {
       break search;
     }
   }
-  return spots.size < people.length && gap ? seats(people, size, 0) : spots; // notfalls enger zusammenrücken
+  return spots.size < people.length && gap ? seats(people, size, 0) : spots; // move closer together if need be
 }
 
-/** Jemand hat gewunken, sich danach aber nicht zu erkennen gegeben. */
+/** Someone waved but did not reveal who they are afterwards. */
 export const watchHearts = m => m.addEventListener('change', ({ detail: { type } }) => { if (type === 'refused') toast(t('That didn’t work: the other person waved back but didn’t become a contact. They may now know your name and your categories.'), 9000); });
 
-// --- Ein Funke ---
+// --- A spark ---
 let openSpark = null;
-/** plain: aus der Liste geöffnet, also ohne Feuer */
+/** plain: opened from the list, so without a fire */
 export function sparkSheet(ctx, id, plain) {
   const { m } = ctx, box = h('div', { class: 'stack' }), find = () => { const fire = m.fire(); return burning(fire) ? fire.people.find(p => p.id === id) : null; };
   const figure = warm => plain ? h('span', { class: 'avatar plain' }, icon('user')) : h('span', look({ warm }));
@@ -328,7 +328,7 @@ export function sparkSheet(ctx, id, plain) {
   draw();
 }
 
-/** Beide haben sich zugewunken: festliches Blatt mit den gemeinsamen Themen. */
+/** Both waved at each other: festive sheet with the topics in common. */
 export function celebrate(ctx, { conv, warm = [], cold = [], on }) {
   openSpark?.close();
   const name = ctx.m.displayName(conv), tags = items => h('div', { class: 'tags' }, items.map(x => h('span', { class: 'chip' }, h('span', { class: 'ellipsis' }, interestName(x)))));
@@ -342,8 +342,8 @@ export function celebrate(ctx, { conv, warm = [], cold = [], on }) {
   return s;
 }
 
-// --- Gemalt: Nacht, Holz und Flammen ---
-const FIRE_Y = .56; // Höhe der Glut im Bild
+// --- Painted: night, wood and flames ---
+const FIRE_Y = .56; // height of the embers in the picture
 function random(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }; }
 function prepare(canvas, width, height, limit = 2) {
   const scale = Math.min(devicePixelRatio || 1, limit), c = canvas.getContext('2d');
@@ -352,7 +352,7 @@ function prepare(canvas, width, height, limit = 2) {
   return c;
 }
 
-/** Himmel, Sterne, Waldrand und Lichtung; horizon = Höhe des Waldrands (0 bis 1). */
+/** Sky, stars, forest edge and clearing; horizon = height of the forest edge (0 to 1). */
 function paintNight(canvas, width, height, horizon) {
   const c = prepare(canvas, width, height), rnd = random(7), line = height * horizon;
   const fill = (stops, y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; };
@@ -376,7 +376,7 @@ function paintNight(canvas, width, height, horizon) {
   }
 }
 
-/** Kachelbares Rauschen: daraus entstehen die Zungen der Flamme. */
+/** Tileable noise: the tongues of the flame are made from it. */
 const NOISE = 128, noise = (() => {
   const rnd = random(23), out = new Float32Array(NOISE * NOISE);
   for (const [cells, share] of [[8, .55], [16, .3], [32, .15]]) {
@@ -388,18 +388,18 @@ const NOISE = 128, noise = (() => {
   }
   return out;
 })();
-const smooth = (x, y) => { // zwischen den Punkten gemittelt, damit nichts springt
+const smooth = (x, y) => { // interpolated between the points so nothing jumps
   const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, m = NOISE - 1, a = (y0 & m) * NOISE, b = (y0 + 1 & m) * NOISE;
   return (noise[a + (x0 & m)] * (1 - fx) + noise[a + (x0 + 1 & m)] * fx) * (1 - fy) + (noise[b + (x0 & m)] * (1 - fx) + noise[b + (x0 + 1 & m)] * fx) * fy;
 };
-/** Farben der Flamme von außen nach innen: Pflaume, Rot, Orange, Gold, fast weiß. */
+/** Colours of the flame from outside to inside: plum, red, orange, gold, almost white. */
 const COLORS = (() => {
   const stops = [[0, 122, 46, 99, 0], [.1, 150, 42, 84, 90], [.24, 206, 62, 52, 200], [.42, 238, 112, 44, 240], [.66, 243, 178, 78, 252], [.86, 255, 222, 140, 255], [1, 255, 246, 214, 255]], out = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) { const t = i / 255, k = Math.max(1, stops.findIndex(s => s[0] >= t)), a = stops[k - 1], b = stops[k], f = (t - a[0]) / (b[0] - a[0]); for (let j = 0; j < 4; j++) out[i * 4 + j] = a[j + 1] + (b[j + 1] - a[j + 1]) * f; }
   return out;
 })();
 
-const WIDE = 220, HIGH = 330, BASE = 268; // Fläche und Höhe der Glut in Bildpunkten bei Größe 1
+const WIDE = 220, HIGH = 330, BASE = 268; // area and height of the embers in pixels at size 1
 function createFire(canvas, scale, lit = 1) {
   const c = prepare(canvas, WIDE * scale, HIGH * scale), dots = [];
   c.scale(scale, scale);
@@ -407,7 +407,7 @@ function createFire(canvas, scale, lit = 1) {
   const [back, front, glow] = [0, 1, 2].map(() => document.createElement('canvas')), layer = cv => { const l = prepare(cv, WIDE * scale, HIGH * scale); l.scale(scale, scale); return l; };
   const lb = layer(back), lf = layer(front), lg = layer(glow);
   bed(lb, lg, lit);
-  // x1, y1, x2, y2, Dicke, Krümmung, Lage des Asts
+  // x1, y1, x2, y2, thickness, curvature, position of the knot
   [[lb, [47, 24, 172, -18, 11, -4, .3]], [lb, [171, 30, 50, -13, 10, 3, .62]], [lf, [34, 40, 136, 13, 13, 3, .55]], [lf, [189, 42, 90, 19, 12, -3, .36]]].forEach(([l, spec], i) => log(l, lg, spec, 3.7 + i * 11.3, lit));
   const stamp = cv => c.drawImage(cv, 0, 0, WIDE, HIGH);
 
@@ -436,7 +436,7 @@ function createFire(canvas, scale, lit = 1) {
   const spawn = lift => dots.push({ x: WIDE / 2 + (Math.random() - .5) * 46, y: BASE - 20 - Math.random() * 50, vx: (Math.random() - .5) * 14, vy: -(34 + Math.random() * 46) * lift, age: 0, life: 1.4 + Math.random() * 1.9, r: .7 + Math.random() * 1.2 });
   let before = 0;
   return {
-    /** power 0: kaltes Holz mit etwas Restglut */
+    /** power 0: cold wood with a few remaining embers */
     draw(t, power) {
       const dt = Math.min(.1, Math.max(0, t - before)); before = t;
       c.clearRect(0, 0, WIDE, HIGH);
@@ -462,11 +462,11 @@ function createFire(canvas, scale, lit = 1) {
 
 const ramp = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
-/** Wie smooth, aber körniger und mit mehr Kontrast */
+/** Like smooth, but grainier and with more contrast */
 const grit = (x, y) => Math.max(0, Math.min(1, (smooth(x * 6, y * 6) - .5) * 1.7 + .5));
-const ridge = (x, y) => Math.abs(grit(x, y) * 2 - 1); // nahe 0 entlang feiner Linien: Risse
+const ridge = (x, y) => Math.abs(grit(x, y) * 2 - 1); // close to 0 along fine lines: cracks
 
-/** Malt einen Ausschnitt Punkt für Punkt: shape füllt Höhe und Stoff, danach fällt Feuerlicht darauf. glow bekommt die glimmenden Risse. */
+/** Paints a section pixel by pixel: shape fills in height and material, then firelight falls on it. glow gets the glowing cracks. */
 function carve(c, glow, [x0, y0, x1, y1], lit, shape) {
   const k = c.getTransform().a, w = Math.ceil((x1 - x0) * k), h = Math.ceil((y1 - y0) * k), tile = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
   const a = tile(), b = tile(), ca = a.getContext('2d'), cb = b.getContext('2d'), ia = ca.createImageData(w, h), ib = cb.createImageData(w, h), high = new Float32Array(w * h), dots = new Array(w * h);
@@ -481,12 +481,12 @@ function carve(c, glow, [x0, y0, x1, y1], lit, shape) {
     if (d.hot > 0) { ib.data[p] = 255; ib.data[p + 1] = 60 + 105 * d.hot * d.hot; ib.data[p + 2] = 22 + 30 * d.hot * d.hot; ib.data[p + 3] = 255 * Math.min(1, d.hot) * d.alpha; }
   }
   ca.putImageData(ia, 0, 0); cb.putImageData(ib, 0, 0);
-  // Was vorne liegt, verdeckt auch die Glut dahinter
+  // What is in front also covers the embers behind it
   glow.globalCompositeOperation = 'destination-out'; glow.drawImage(a, x0, y0, w / k, h / k); glow.globalCompositeOperation = 'source-over';
   c.drawImage(a, x0, y0, w / k, h / k); glow.drawImage(b, x0, y0, w / k, h / k);
 }
 
-/** Asche und Kohlestücke unter den Scheiten */
+/** Ash and pieces of charcoal under the logs */
 function bed(c, glow, lit) {
   const cx = WIDE / 2, cy = BASE + 22, rx = 74, ry = 17;
   carve(c, glow, [cx - rx, cy - ry, cx + rx, cy + ry], lit, (x, y) => {
@@ -498,15 +498,15 @@ function bed(c, glow, lit) {
   });
 }
 
-/** Ein rohes Scheit von (x1, y1) nach (x2, y2), Höhen ab der Glut: krumm, mit rissiger Rinde, Ast, abgeplatzten Stellen und verkohlter Mitte. Das erste Ende ist abgesägt, das andere gebrochen. */
+/** A rough log from (x1, y1) to (x2, y2), heights measured from the embers: crooked, with cracked bark, a knot, chipped spots and a charred middle. The first end is sawn off, the other broken. */
 function log(c, glow, [x1, y1, x2, y2, r, bend, knot], seed, lit) {
-  const len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len, side = dx < 0 ? -1 : 1, ax = -dy * side, ay = dx * side, m = r * 1.9; // (ax, ay) zeigt quer zum Scheit nach unten
+  const len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / len, dy = (y2 - y1) / len, side = dx < 0 ? -1 : 1, ax = -dy * side, ay = dx * side, m = r * 1.9; // (ax, ay) points downwards across the log
   const top = BASE + Math.min(y1, y2) - m, bottom = BASE + Math.max(y1, y2) + m;
   carve(c, glow, [Math.min(x1, x2) - m, top, Math.max(x1, x2) + m, bottom], lit, (x, y) => {
     const px = x - x1, py = y - y1 - BASE, u = px * dx + py * dy, at = Math.max(0, Math.min(1, u / len));
     const stub = Math.exp(-(((u - knot * len) / (r * .42)) ** 2)), w = px * ax + py * ay - bend * Math.sin(at * Math.PI) - (grit(u * .06 + seed, 1) - .5) * 4;
     const R = r * (1.05 - .16 * at + (grit(u * .11 + seed, 5) - .5) * .34 + (grit(u * .5 + seed, w > 0 ? 9 : 14) - .5) * .12 + (w < 0 ? stub * .36 : 0)), v = w / R;
-    // Sägefläche
+    // sawn face
     const turn = Math.atan2(v, u / (R * .5)), rim = Math.hypot(u / (R * .5), v) / (1 + (grit(turn * 1.7 + seed + 9, 2) - .5) * .16);
     if (rim < 1) {
       const heart = Math.hypot(u / (R * .5) - .12, v + .14) * R, ring = .5 + .5 * Math.sin(heart * 2.1 + grit(turn * 1.2 + 4, heart * .2 + seed) * 5), split = ramp(.1, 0, ridge(turn * 1.25 + seed * 2, heart * .06)) * ramp(.12, .45, rim), saw = grit(u * .8 + v * 5, v * R * 1.9 + seed), skin = ramp(.8, .9, rim);

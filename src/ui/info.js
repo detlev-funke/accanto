@@ -1,4 +1,4 @@
-// Chat-Info: Name, Mitglieder, Übersichten, Threads, Löschen.
+// Chat info: name, members, overviews, threads, delete.
 import { tagTree } from '../core/text.js';
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { bigAvatar, faceForRow } from './faces.js';
@@ -22,7 +22,7 @@ export function render(root, { id }, ctx) {
     const [messages, ...counts] = await Promise.all([m.messages(id), ...['image', 'link', 'file', 'audio'].map(type => m.media({ conv: id, type }))]);
     if (mine !== token) return;
     const [images, links, files, audio] = [counts[0].length, counts[1].reduce((n, x) => n + x.links.length, 0), counts[2].length, counts[3].length];
-    const threads = tagTree(messages.filter(x => !x.deleted)).sort((a, b) => b.ts - a.ts); // zuletzt benutzte zuerst
+    const threads = tagTree(messages.filter(x => !x.deleted)).sort((a, b) => b.ts - a.ts); // most recently used first
     const notes = conv.peers[0] === m.me.pubkey;
     const link = (href, name, label, count) => h('a', { class: 'row', href }, icon(name), h('span', { class: 'grow ellipsis' }, label), h('span', { class: 'muted' }, num(count)));
 

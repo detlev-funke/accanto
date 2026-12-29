@@ -1,12 +1,12 @@
-// Ausschnitt wählen: verschieben, zoomen, für Statusbilder auch das Format. Gezeichnet wird auf eine kleine Vorschau, zugeschnitten erst danach (platform/image.js).
+// Choose a crop: move, zoom, for status pictures also the aspect ratio. Drawing uses a small preview, the actual cropping comes afterwards (platform/image.js).
 import { h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
-const VIEW = 560, ZOOM = 4; // längste Kante der Vorschau in Bildpunkten
+const VIEW = 560, ZOOM = 4; // longest edge of the preview in pixels
 const FORMATS = [[0, ''], [1, '1:1'], [4 / 5, '4:5'], [3 / 4, '3:4'], [9 / 16, '9:16'], [4 / 3, '4:3'], [16 / 9, '16:9']];
 
-/** done(Bild, x, y, w, h) bekommt den Ausschnitt in Punkten des Bildes, danach schließt sich das Blatt. free: mit Wahl des Formats, sonst ein Quadrat für ein rundes Bild. */
+/** done(picture, x, y, w, h) gets the crop in pixels of the picture, then the sheet closes. free: with a choice of aspect ratio, otherwise a square for a round picture. */
 export async function crop(platform, file, done, { free = false, side } = {}) {
   const image = await platform.openFace(file, side), whole = image.width / image.height, at = { zoom: 1, x: image.width / 2, y: image.height / 2, ratio: free ? whole : 1 };
   const canvas = h('canvas', { class: 'crop', tabindex: '0', role: 'img', 'aria-label': t('Crop area. Move it with the arrow keys.') }), frame = h('div', { class: `crop-frame ${free ? 'free' : ''}` }, canvas), pen = canvas.getContext('2d'), fingers = new Map();
@@ -43,5 +43,5 @@ export async function crop(platform, file, done, { free = false, side } = {}) {
     h('button', { class: 'btn primary wide', onclick: guard(async () => { const [w, hi] = size(); await done(image, at.x - w / 2, at.y - hi / 2, w, hi); s.close(); }) }, t('Use this')),
     h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title: t('Choose the crop'), onclose: () => { image.width = image.height = 0; } });
 }
-/** Quadrat für ein Profilbild; save(Bytes) */
+/** Square for a profile picture; save(bytes) */
 export const cropFace = (platform, file, save) => crop(platform, file, async (image, x, y, w) => save(await platform.encodeFace(image, x, y, w)));

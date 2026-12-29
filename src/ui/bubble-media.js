@@ -1,9 +1,9 @@
-// Bilder, Sprachnachrichten und Dateien in einer Blase. Geladen wird erst, wenn es nötig ist.
+// Pictures, voice messages and files in a bubble. Nothing is loaded until it is needed.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
 import { BUBBLE, fileUrl, imageUrl, onceReachable, saveFile, trusted } from './files.js';
 import { num, t } from './lang.js';
 
-/** Platz vorab reservieren, damit beim Laden nichts springt. */
+/** Reserve space in advance so nothing jumps while loading. */
 export function imageBox(el, w, h) {
   const ratio = w && h ? Math.min(3, Math.max(0.5, w / h)) : 1;
   el.style.setProperty('--ar', ratio);
@@ -37,7 +37,7 @@ export function fileNode(msg, view) {
     h('div', { class: 'grow' }, h('div', { class: 'file-name' }, file.name || t('File')), h('div', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · '))), save);
 }
 
-// --- Sprachnachrichten: Es spielt immer nur eine. ---
+// --- Voice messages: only one plays at a time. ---
 const player = new Audio();
 let active = null; // {id, node, tick, reset}
 let rate = 1;
@@ -45,7 +45,7 @@ const RATES = [1, 1.5, 2], speedLabel = () => `${num(rate)}×`;
 for (const type of ['timeupdate', 'play', 'pause']) player.addEventListener(type, () => active?.tick());
 player.addEventListener('ended', () => { const a = active; active = null; a?.reset(); });
 export const playing = () => !player.paused;
-/** Hält alles an, mit id nur diese Nachricht (z. B. weil sie gelöscht wurde). */
+/** Stops everything, with id only this message (e.g. because it was deleted). */
 export function stopAudio(id) {
   if (id && active?.id !== id) return;
   player.pause(); active?.reset(); active = null;
@@ -75,7 +75,7 @@ export function audioNode(msg, view) {
     button.replaceChildren(icon(playing ? 'pause' : 'play'));
     button.title = playing ? t('Pause') : t('Play'); button.setAttribute('aria-label', button.title);
   };
-  // timeupdate kommt nur viermal pro Sekunde; dazwischen läuft die Wellenform mit jedem Bild weiter.
+  // timeupdate comes only four times a second; in between, the waveform advances with every frame.
   const tick = () => {
     cancelAnimationFrame(frame);
     if (!mine()) return;
@@ -99,7 +99,7 @@ export function audioNode(msg, view) {
       if (start) player.currentTime = start;
       await player.play();
     } catch (e) {
-      if (e.name === 'AbortError') return; // eine andere wurde angetippt
+      if (e.name === 'AbortError') return; // another one was tapped
       if (mine()) active = null;
       reset();
       toast(e.name === 'NotSupportedError' ? t('Your browser can’t play this recording') : t(e.message));

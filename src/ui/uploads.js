@@ -1,5 +1,5 @@
-// Warteschlange für Dateien. Bis die Nachricht existiert, steht eine vorläufige Blase im Chat; die Bytes liegen nur im Arbeitsspeicher.
-// Die Schlange läuft weiter, auch wenn man den Chat verlässt.
+// Queue for files. Until the message exists, a provisional bubble is shown in the chat; the bytes are only in memory.
+// The queue keeps running even if the chat is left.
 import { fmtDuration, fmtSize, h, icon } from './dom.js';
 import { imageBox } from './bubble-media.js';
 import { primeFile } from './files.js';
@@ -13,8 +13,8 @@ export const onUploads = fn => { listeners.add(fn); return () => listeners.delet
 export const uploading = () => entries.size > 0;
 export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
 
-/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: fertige Adresse statt preview, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → Daten für sendFile bzw. send }
- * album: Bilder mit demselben Merkmal zeigt der Chat in einer Kachel (album.js); node ist dann nur das einzelne Bild darin. */
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: finished address instead of preview, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → data for sendFile or send }
+ * album: the chat shows images with the same marker in one tile (album.js); node is then only the single image in it. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
     const entry = { ...job, conv, key: `up-${crypto.randomUUID()}` };
@@ -35,7 +35,7 @@ function run(ctx, entry) {
     try {
       const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, silent: entry.silent, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
-      // Die echte Nachricht meldet sich, bevor sendFile fertig ist: Bild sofort übernehmen, statt es wieder herunterzuladen.
+      // The real message appears before sendFile is done: take over the image at once instead of downloading it again.
       prime = ({ detail: { type, isNew, message: msg } }) => {
         if (type !== 'message' || !isNew || !msg.mine || msg.conv !== entry.conv || msg.file?.size !== data.bytes.length || !entries.has(entry)) return;
         if (msg.type !== 'file') primeFile(msg.id, new Blob([data.bytes], { type: msg.file.mime }));
@@ -62,7 +62,7 @@ function cell(entry) {
     bar.hidden = !!error; bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     el.querySelector('.album-state')?.remove();
     if (error) el.append(h('span', { class: 'album-state failed' }, icon('warn')));
-    if (entry.error !== error) { entry.error = error; changed(); } // Grund und Knöpfe stehen unter der Kachel
+    if (entry.error !== error) { entry.error = error; changed(); } // Reason and buttons are below the tile
   };
   return el;
 }

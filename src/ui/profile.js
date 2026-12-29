@@ -1,4 +1,4 @@
-// Mein Profil: Name, Bilder, wer sie sieht, und wofür ich brenne.
+// My profile: name, pictures, who sees them, and what I am passionate about.
 import { h, icon, toast } from './dom.js';
 import { myFace } from './faces.js';
 import { t } from './lang.js';

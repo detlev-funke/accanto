@@ -1,4 +1,4 @@
-// Gesprächseinstiege für den leeren Chat, solange noch keine Liste da ist (sonst chat-start.js): Etwas Gemeinsames antippen, schon steht ein erster Satz im Eingabefeld. Noch einmal tippen: ein anderer Satz.
+// Conversation starters for the empty chat while there is no list yet (otherwise chat-start.js): tap something in common, and a first sentence is in the input field. Tap again: another sentence.
 import { normalize } from '../core/text.js';
 import { h } from './dom.js';
 import { t, tk } from './lang.js';

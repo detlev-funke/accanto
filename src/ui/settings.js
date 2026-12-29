@@ -1,4 +1,4 @@
-// Einstellungen: eine kurze Übersicht mit dem Stand jedes Bereichs, dahinter je eine Seite. Name und Bilder stehen im Profil (profile.js), alles über Accanto in about.js.
+// Settings: a short overview with the state of each section, behind it one page each. Name and pictures are in the profile (profile.js), everything about Accanto in about.js.
 import { h, icon, toast } from './dom.js';
 import { appFits, chooseApp } from './in-app.js';
 import { keysPage } from './keys.js';
@@ -9,14 +9,14 @@ import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
 import { keepName, serversPage } from './servers.js';
 
-// Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
+// The browser offers installation early, usually before anyone opens the settings.
 let installPrompt = null, onInstallable = () => {};
 globalThis.addEventListener?.('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; onInstallable(); });
 globalThis.addEventListener?.('appinstalled', () => { installPrompt = null; onInstallable(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
 const trouble = state => ({ off: t('Bluetooth is off.'), denied: t('Accanto isn’t allowed to use Bluetooth.'), unsupported: t('This device doesn’t have the kind of Bluetooth Accanto needs.') })[state];
 
-/** Adresse → { icon, title, shown: gibt es das hier?, later: steht das erst kurz nach dem Start fest?, now: Stand in einer Zeile, page: ctx → { body, off } } */
+/** Address → { icon, title, shown: does it exist here?, later: is that only certain shortly after the start?, now: state in one line, page: ctx → { body, off } } */
 const PARTS = {
   keys: { icon: 'key', title: () => t('Key and backup'), now: ({ m }) => m.devices ? t('On several devices') : t('Only on this device'), page: keysPage },
   notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: ({ m: { settings: s } }) => !s.notes ? t('Off') : s.noteText ? t('On, with text') : t('On, without text'), page: notesPage },

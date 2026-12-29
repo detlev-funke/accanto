@@ -1,4 +1,4 @@
-// Aus einer anderen App geteilt: aussuchen, wer es bekommt. Abgeschickt wird erst im Chat.
+// Shared from another app: choose who gets it. It is only sent from within the chat.
 import { forget, shared } from '../platform/shared.js';
 import { handOver } from './composer.js';
 import { fmtSize, h, icon } from './dom.js';
@@ -7,10 +7,10 @@ import { t, tn } from './lang.js';
 import { page, topBar } from './parts.js';
 import { chatOf } from './shortcuts.js';
 
-/** Aus dem Menü des App-Symbols: gleich in den Chat */
+/** From the app icon's menu: straight to the chat */
 export function renderTo(_root, { to }, ctx) { const conv = chatOf(ctx.m, to); queueMicrotask(() => ctx.go(conv ? `chat/${conv}` : '', { replace: true })); }
 
-/** to: im Teilen-Menü schon ausgesucht */
+/** to: already chosen in the share menu */
 export function render(root, { id, to }, ctx) {
   const { m, go } = ctx, urls = [], body = h('div', {}, h('p', { class: 'muted', role: 'status' }, t('Loading…'))); let gone = false;
   root.append(topBar(ctx, t('Share with')), page(body));
@@ -30,6 +30,6 @@ export function render(root, { id, to }, ctx) {
     body.replaceChildren(what(found), search || '', list, none);
   }
   shared(id).then(found => { const conv = to && chatOf(m, to); if (!gone) found ? conv ? pick(conv, found) : choose(found) : nothing(t('Nothing is waiting here any more. Share it from the other app again.')); },
-    e => { console.warn('Teilen', e.message); forget(id).catch(() => {}); if (!gone) nothing(t(e.message)); });
+    e => { console.warn('Share', e.message); forget(id).catch(() => {}); if (!gone) nothing(t(e.message)); });
   return () => { gone = true; urls.forEach(u => URL.revokeObjectURL(u)); };
 }

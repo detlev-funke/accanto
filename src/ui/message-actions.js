@@ -1,4 +1,4 @@
-// Was man mit einer Nachricht tun kann: Blatt mit Aktionen, dazu die Gesten (lang drücken, wischen).
+// What can be done with a message: sheet with actions, plus the gestures (long press, swipe).
 import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
 import { canForward, forward } from './forward.js';
@@ -30,13 +30,13 @@ export function openActions(view, msg, on) {
   menu.el.setAttribute('aria-label', t('Message'));
 }
 
-/** Wann war das? Vor heute steht der Tag dabei; ohne Angabe (ältere Nachrichten) nichts. */
+/** When was that? Before today the day is included; without a value (older messages) nothing. */
 const moment = ts => !ts ? '' : new Date(ts * 1000).toDateString() === new Date().toDateString() ? fmtTime(ts) : `${fmtDay(ts)}, ${fmtTime(ts)}`;
 
-/** [angekommen, gelesen] oder []. Wer sofort liest, quittiert nur das Lesen; dann war beides innerhalb weniger Sekunden. */
+/** [delivered, read] or []. Whoever reads at once only acknowledges reading; then both happened within a few seconds. */
 const timesOf = (msg, p) => { const [come, seen] = msg.gotAt?.[p] ?? []; return [come || seen, seen]; };
 
-/** Abgeschickt, angekommen, gelesen. In Gruppen: von wie vielen, die Zeiten je Person zeigt showReached. */
+/** Sent, delivered, read. In groups: by how many, showReached shows the times per person. */
 export function delivery(m, msgs) {
   const msg = msgs.at(-1), rows = [], add = (sign, label, value, cls = '') => rows.push(h('div', { class: `delivery-step ${cls}` }, icon(sign), h('span', {}, h('b', {}, label), value && h('span', { class: 'block' }, value))));
   if (msg.status === 'pending') add('clock', t('Sending'), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
@@ -57,7 +57,7 @@ function showReached(m, msg) {
       h('span', { class: 'muted small reached-when' }, !level(p) ? t('Not delivered yet') : [(level(p) < 2 || come) && line(t('Delivered'), come), level(p) > 1 && line(t('Read'), seen)])); })), { title: t('Read by') });
 }
 
-/** list: eine Nachricht oder mehrere; done: danach, nicht beim Abbrechen */
+/** list: one message or several; done: afterwards, not on cancel */
 export function askRemove(m, list, done) {
   const msgs = [list].flat();
   const remove = (everyone, trace = true) => async () => {
@@ -76,11 +76,11 @@ export function askRemove(m, list, done) {
 }
 
 const SWIPE = 56, HOLD = 450;
-/** Langes Drücken und Rechtsklick öffnen die Aktionen, Wischen nach rechts antwortet. */
+/** Long press and right click open the actions, swiping right replies. */
 export function attachGestures(root, { open, reply }) {
   let press = null, held = false;
   const row = e => e.target.closest?.('.msg[data-id]');
-  const itemOf = (e, el) => e.target.closest('[data-item]')?.dataset.item ?? el.dataset.id; // in einer Kachel zählt das Bild unter dem Finger
+  const itemOf = (e, el) => e.target.closest('[data-item]')?.dataset.item ?? el.dataset.id; // in a tile, the image under the finger counts
   const end = () => {
     if (!press) return;
     clearTimeout(press.timer);
@@ -101,7 +101,7 @@ export function attachGestures(root, { open, reply }) {
     if (Math.hypot(dx, dy) > 10) clearTimeout(press.timer);
     if (!press.swipe) {
       if (Math.abs(dy) > 10 || dx < -10) return end();
-      // Ganz links am Rand gehört die Geste dem System (Zurück).
+      // At the far left edge the gesture belongs to the system (Back).
       if (dx < 12 || press.x < 24) return;
       press.swipe = true; press.el.classList.add('swiping');
       root.setPointerCapture(e.pointerId);
@@ -120,17 +120,17 @@ export function attachGestures(root, { open, reply }) {
   root.addEventListener('pointercancel', end);
   root.addEventListener('contextmenu', e => {
     const el = row(e);
-    if (held) return e.preventDefault(); // Android meldet nach dem langen Drücken beides
-    // Mit der Maus bleiben Links und markierter Text beim Menü des Browsers.
+    if (held) return e.preventDefault(); // Android reports both after a long press
+    // With the mouse, links and selected text keep the browser's menu.
     if (!el || (e.pointerType === 'mouse' && (e.target.closest('a') || !getSelection().isCollapsed))) return;
     e.preventDefault();
     e.pointerType === 'touch' ? openHeld(el, itemOf(e, el)) : open(itemOf(e, el));
   });
-  // Nach dem Wischen soll der Klick darunter nichts auslösen.
+  // After swiping, the click underneath should not trigger anything.
   root.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
 
-/** Beim Loslassen nach langem Drücken liegt das Blatt schon unter dem Finger: Dieser eine Klick zählt nicht. */
+/** On release after a long press the sheet is already under the finger: this one click does not count. */
 export function swallowClick() {
   const stop = e => { e.preventDefault(); e.stopPropagation(); };
   const done = () => setTimeout(() => document.removeEventListener('click', stop, true), 60);

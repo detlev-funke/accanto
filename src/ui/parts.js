@@ -1,8 +1,8 @@
-// Gemeinsame Bausteine der Bildschirme außerhalb des Chats.
+// Shared building blocks of the screens outside the chat.
 import { h, icon, iconBtn, toast } from './dom.js';
 import { chosenLang, deviceLang, LANGS, setLang, t, tn } from './lang.js';
 
-/** Zwei Gestalten Schulter an Schulter, Maße wie person() in intro.js; dev/symbole.mjs liest die Pfade von hier. */
+/** Two figures shoulder to shoulder, dimensions as person() in intro.js; dev/symbole.mjs reads the paths from here. */
 export function logo(view = '3 6 42 36') {
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', view); svg.setAttribute('class', 'logo'); svg.setAttribute('aria-hidden', 'true');
@@ -12,29 +12,29 @@ export function logo(view = '3 6 42 36') {
   return svg;
 }
 
-/** Kopfleiste eines Bildschirms in der rechten Spalte. */
+/** Header bar of a screen in the right column. */
 export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('back', t('Back'), () => ctx.back()),
   h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title)));
 
-/** Rollbereich mit lesbarer Spaltenbreite. */
+/** Scroll area with a readable column width. */
 export const page = (...children) => h('div', { class: 'scroll' }, h('div', { class: 'page' }, children));
 export const section = (title, ...children) => h('section', {}, title && h('h2', {}, title), children);
 
-/** Schalter für eine Einstellung: toggle(key, Titel, Erklärung, danach?) */
+/** Switch for a setting: toggle(key, title, explanation, afterwards?) */
 export const settingToggle = m => (key, label, hint, also) => {
   const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: () => m.setSettings({ [key]: box.checked }).then(() => also?.(box.checked)).catch(e => toast(t(e.message))) });
   return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box);
 };
 
-/** „Ben tippt …“; leer, wenn gerade niemand schreibt. */
+/** “Ben is typing…”; empty when nobody is typing. */
 export function typingText(m, conv) {
   const who = conv.typing.map(p => m.displayName(p).split(' ')[0]);
   return !who.length ? '' : !conv.group ? t('typing…') : who.length === 1 ? t('{name} is typing…', { name: who[0] }) : who.length === 2 ? t('{a} and {b} are typing…', { a: who[0], b: who[1] }) : t('Several people are typing…');
 }
-/** „3 Nachrichten“; im Wörterbuch steht das unter '{n} Nachrichten'. */
+/** “3 messages”; in the dictionary this is under '{n} messages'. */
 export const plural = (n, one, many) => tn(n, `{n} ${one}`, `{n} ${many}`);
 
-/** Für Schaltflächen: Fehler als Hinweis zeigen, währenddessen nicht doppelt auslösen. */
+/** For buttons: show errors as a hint, do not trigger twice in the meantime. */
 export const guard = fn => {
   let busy = false;
   return async e => {
@@ -45,16 +45,16 @@ export const guard = fn => {
   };
 };
 
-/** Solange niemand hinsieht, wird nicht gezeichnet; beim Zurückkommen einmal. Mit off() abmelden. */
+/** While nobody is looking nothing is drawn; once on return. Unsubscribe with off(). */
 export function whenSeen(draw) {
   let missed = false;
   const run = () => { if (document.hidden) missed = true; else draw(); }, back = () => { if (!document.hidden && missed) { missed = false; draw(); } };
   document.addEventListener('visibilitychange', back);
   return Object.assign(run, { off() { missed = false; document.removeEventListener('visibilitychange', back); } });
 }
-/** Alle ms neu zeichnen, solange es jemand sieht. Liefert Abmeldefunktion. */
+/** Redraw every ms while someone can see it. Returns an unsubscribe function. */
 export function every(ms, draw) { const run = whenSeen(draw), timer = setInterval(run, ms); return () => { clearInterval(timer); run.off(); }; }
-/** Zeichnet bei passenden Änderungen neu, gebündelt (beim Nachladen kommen viele auf einmal). Liefert Abmeldefunktion. */
+/** Redraws on matching changes, batched (when catching up, many arrive at once). Returns an unsubscribe function. */
 export function live(ctx, types, draw, ms = 80) {
   let timer;
   const run = whenSeen(draw), on = e => { if (types.includes(e.detail.type)) timer ??= setTimeout(() => { timer = null; run(); }, ms); };
@@ -64,8 +64,8 @@ export function live(ctx, types, draw, ms = 80) {
 
 const typing = () => document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file])');
 /**
- * iOS verkleinert die Seite nicht, wenn die Tastatur kommt, sondern schiebt sie weg; Android verkleinert sie. Solange die Tastatur da ist, trägt root die Klasse „keys“.
- * Dass sie da ist, sagt einem niemand: Jemand ist in einem Textfeld, und die Seite ist deutlich niedriger als zuvor bei gleicher Breite. Liefert Abmeldefunktion.
+ * iOS does not shrink the page when the keyboard appears but pushes it away; Android shrinks it. While the keyboard is there, root has the class “keys”.
+ * Nobody tells you that it is there: someone is in a text field, and the page is clearly shorter than before at the same width. Returns an unsubscribe function.
  */
 export function fitKeyboard(root) {
   const vv = window.visualViewport;
@@ -82,28 +82,28 @@ export function fitKeyboard(root) {
   return () => { vv?.removeEventListener('resize', fit); root.style.height = ''; };
 }
 
-/** Lange Listen stückweise anhängen, sobald man sich dem Ende nähert. render(teil) → Knoten. Liefert Abmeldefunktion. */
+/** Append long lists piece by piece as the end comes closer. render(part) → node. Returns an unsubscribe function. */
 export function chunked(box, items, render, size = 60) {
   let pos = 0;
   const end = h('div', { class: 'list-end' });
   const more = () => { box.append(...render(items.slice(pos, pos + size)), end); pos += size; if (pos >= items.length) { io.disconnect(); end.remove(); } };
   const io = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
-    more(); io.unobserve(end); if (pos < items.length) io.observe(end); // erneut beobachten: meldet sich auch, wenn das Ende sichtbar bleibt
+    more(); io.unobserve(end); if (pos < items.length) io.observe(end); // observe again: also fires if the end stays visible
   }, { rootMargin: '800px' });
   more();
   if (pos < items.length) io.observe(end);
   return () => io.disconnect();
 }
 
-/** Galerie-Ordner nach einem Neustart wieder freigeben und Offenes nachholen. */
+/** Re-grant access to the gallery folder after a restart and catch up on anything pending. */
 export async function unlockGallery(ctx) {
   if (await ctx.platform.gallery.unlock()) { ctx.saveOpenImages(); toast(t('Gallery access is back')); }
   galleryChanged();
 }
 export const galleryChanged = () => window.dispatchEvent(new Event('gallerychange'));
 
-/** Sprachwahl zum Aufklappen. Jede Sprache steht mit ihrem eigenen Namen da, sonst fände niemand zurück. */
+/** Expandable language selection. Each language is listed under its own name, otherwise nobody would find their way back. */
 export function langSelect() {
   const now = chosenLang(), name = id => LANGS.find(l => l.id === id).name;
   const select = h('select', { class: 'input', 'aria-label': t('Language'), onchange: () => setLang(select.value || null) },

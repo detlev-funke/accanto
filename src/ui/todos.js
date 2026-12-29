@@ -1,4 +1,4 @@
-// To-dos: oben schreiben, antippen zum Abhaken. Neues steht oben, Erledigtes eingeklappt darunter.
+// To-dos: write at the top, tap to tick off. New ones are at the top, completed ones collapsed below.
 import { TODO_MAX } from '../core/jots.js';
 import { signOf } from './bubble.js';
 import { confirmSheet, h, icon, iconBtn, sheet } from './dom.js';
@@ -9,7 +9,7 @@ import { chunked, guard, live, page } from './parts.js';
 import { richText } from './richtext.js';
 import { openViewer } from './viewer.js';
 
-let open = false; // Erledigtes aufgeklappt?
+let open = false; // Completed ones expanded?
 
 export function render(root, { id: wanted }, ctx) {
   const { m } = ctx;
@@ -20,7 +20,7 @@ export function render(root, { id: wanted }, ctx) {
   const fold = h('details', { class: 'topic', open: open ||= m.todos().some(x => x.id === wanted && x.done), ontoggle: () => { open = fold.open; if (open) draw(); } }, h('summary', {}, count, icon('down')), done, clear);
   const tiles = thumbnails(ctx); let stop = [];
 
-  /** Kam es aus einem Bild, steht das klein dabei, sonst ein Zeichen für die Art der Nachricht. */
+  /** If it came from an image, that is shown small next to it, otherwise an icon for the kind of message. */
   function attach(li, x, msg) {
     if (!msg || msg.deleted || msg.type === 'text') return;
     if (msg.type === 'image') { const pic = tiles.tile(msg, () => openViewer(ctx, [msg])); pic.classList.add('todo-pic'); li.lastChild.before(pic); }
@@ -46,7 +46,7 @@ export function render(root, { id: wanted }, ctx) {
     stop = [chunked(list, waiting, part => part.map(row)), ...(open ? [chunked(done, ready, part => part.map(row))] : [])];
     none.hidden = waiting.length > 0; list.hidden = !waiting.length; fold.hidden = !ready.length; count.textContent = t('Done ({n})', { n: ready.length });
     if (at) [...root.querySelectorAll('.todo')].find(el => el.dataset.id === at)?.querySelector(`.${kind.split(' ').at(-1)}`)?.focus({ preventScroll: true });
-    if (at && document.activeElement === document.body) list.querySelector('.todo-check')?.focus({ preventScroll: true }); // abgehakt und eingeklappt: weiter beim nächsten
+    if (at && document.activeElement === document.body) list.querySelector('.todo-check')?.focus({ preventScroll: true }); // ticked off and collapsed: continue with the next one
   }
   root.append(...head(ctx, 'todos', t('To-dos')), page(add, h('div', { class: 'stack' }, none, list, fold)));
   draw();

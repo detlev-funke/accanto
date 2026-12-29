@@ -1,4 +1,4 @@
-// Einladen (Code zeigen, Link teilen, zurückziehen) und Einladungen annehmen (scannen, einfügen, über den Link).
+// Inviting (show code, share link, withdraw) and accepting invites (scan, paste, via the link).
 import { decodeInvite } from '../core/channel.js';
 import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from './dom.js';
 import { appButton, offerApp } from './in-app.js';
@@ -56,7 +56,7 @@ function labelSheet(create) {
     h('label', { class: 'field' }, h('span', {}, t('What’s it for?')), field), h('button', { class: 'btn primary wide' }, t('Create invite'))), { title: t('New invite') });
 }
 
-/** Beide suchen, vergleichen den Code und bestätigen. */
+/** Both search, compare the code and confirm. */
 async function nearbySheet(ctx) {
   const { m, platform: { native: { radio } } } = ctx, was = m.settings.near;
   try { if (!await radio.permit()) return toast(t('Accanto needs Bluetooth for this. Please turn it on and allow access.')); if (!was) await m.setSettings({ near: true }); } catch (e) { return toast(t(e.message)); }
@@ -84,14 +84,14 @@ function scanSheet(platform, found) {
       try { const text = await platform.scan(video, abort.signal); found(text); s.close(); return; } catch (e) {
         if (abort.signal.aborted) return;
         hint.textContent = t(e.message);
-        if (e.cause) return; // Kamera nicht verfügbar; sonst war es nur ein fremder Code
+        if (e.cause) return; // camera not available; otherwise it was just some unrelated code
         await new Promise(r => setTimeout(r, 1500));
       }
     }
   })();
 }
 
-/** Der Name im Link ist nicht bestätigt: erst zeigen, dann annehmen. */
+/** The name in the link is not confirmed: show it first, then accept. */
 function confirm(root, ctx) {
   const { m, go } = ctx;
   const say = (title, text, ...actions) => root.append(topBar(ctx, t('Invite')), page(h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), actions)));

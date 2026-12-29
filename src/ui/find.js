@@ -1,4 +1,4 @@
-// Live-Standort: eine Karte mit allen, die gerade teilen, dazu Richtung und Entfernung. Der Kompass kommt ohne Kartenserver aus.
+// Live location: a map with everyone currently sharing, plus direction and distance. The compass works without a map server.
 import { PACES } from '../core/find.js';
 import { avatar, fmtTime, h, hueVar, icon, iconBtn } from './dom.js';
 import { num, t, tk } from './lang.js';
@@ -16,7 +16,7 @@ const metres = d => d < 1000 ? num(d, { style: 'unit', unit: 'meter' }) : num(d 
 const rough = d => d < 1000 ? Math.max(10, Math.round(d / 10) * 10) : d;
 const eighth = deg => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
 
-// --- Standort: läuft, solange ich irgendwo teile, auch wenn der Bildschirm zu ist ---
+// --- Location: runs as long as I am sharing anywhere, even when the screen is closed ---
 let heading = null, blocked = false, running = false, pace = 0, fine = false, check = () => {};
 const watchers = new Set(), changed = () => watchers.forEach(fn => fn());
 export function watchFinding({ m, platform: { place } }) {
@@ -29,12 +29,12 @@ export function watchFinding({ m, platform: { place } }) {
       .catch(() => { blocked = true; changed(); });
   };
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'find' || type === 'account') check(); });
-  addEventListener('pagehide', () => m.finding().forEach(conv => m.stopFind(conv))); // die anderen sollen nicht auf jemanden warten, der weg ist
+  addEventListener('pagehide', () => m.finding().forEach(conv => m.stopFind(conv))); // the others should not wait for someone who is gone
 }
 
-/** Zeile für Liste, Zitat und Benachrichtigung */
+/** Line for list, quote and notification */
 export const findText = msg => t('Live location until {time}', { time: fmtTime(msg.until) });
-/** Einladung im Chat; teile ich selbst, mit einer kleinen Karte */
+/** Invite in the chat; with a small map if I am sharing myself */
 export function findCard(msg, { m, ctx }) {
   const over = msg.until * 1000 <= Date.now(), view = m.find(msg.conv), here = view.people.filter(p => p.here).length;
   const state = over ? t('It’s over') : view.on ? here ? t('You can see each other') : t('You’re sharing your location') : msg.mine ? t('You’re not sharing right now') : t('Tap to see the map');
@@ -43,7 +43,7 @@ export function findCard(msg, { m, ctx }) {
   if (over || !view.on || !m.settings.liveMap || m.openFind(msg.conv)?.id !== msg.id || !points(m, view).length) return card;
   return h('div', { class: 'find-preview' }, preview(m, msg.conv, view, () => ctx.go(`find/${msg.conv}`)), card);
 }
-// Die Blase wird bei jeder Meldung neu gebaut, die Karte darin nicht
+// The bubble is rebuilt on every update, the map in it is not
 let small = null;
 function preview(m, conv, view, open) {
   if (small?.conv !== conv) { small?.map.destroy(); small = { conv, faces: new Map(), map: createMap({ label: t('Map'), still: true }) }; }
@@ -52,7 +52,7 @@ function preview(m, conv, view, open) {
   setTimeout(() => { if (small?.map === map && !map.el.isConnected) { map.destroy(); small = null; } }, 5000);
   return h('div', { class: 'find-shot', onclick: open }, small.map.el);
 }
-/** Alle mit Ort, ich auch. faces hält ihre Bilder fest, damit sie nicht bei jeder Meldung neu entstehen. */
+/** Everyone with a location, me included. faces holds on to their pictures so they are not created anew on every update. */
 function points(m, view, faces = new Map()) {
   const face = (id, make) => faces.get(id) ?? faces.set(id, make()).get(id);
   const ink = id => { const hue = hueVar(id)['--h']; return `light-dark(hsl(${hue} 70% 40%), hsl(${hue} 75% 70%))`; };
@@ -82,9 +82,9 @@ export function render(root, { id }, ctx) {
     return { el: h('div', { class: 'find-map' }, map.el, h('div', { class: 'find-zoom' }, iconBtn('plus', t('Zoom in'), () => map.zoom(1)), iconBtn('minus', t('Zoom out'), () => map.zoom(-1))), all), update: view => map.set(points(m, view, faces)), destroy: () => map.destroy() };
   }
   const draw = () => {
-    if (document.hidden) m.unwatchFind(id); else if (!m.find(id).on) m.watchFind(id); // Wer die App weglegt, sieht nicht mehr zu
+    if (document.hidden) m.unwatchFind(id); else if (!m.find(id).on) m.watchFind(id); // Anyone who puts the app away is no longer watching
     const view = m.find(id), open = m.openFind(id);
-    // Ohne Ort gibt es nichts zu zeigen, dann fragt auch niemand den Kartenserver
+    // Without a location there is nothing to show, so nobody asks the map server either
     const some = view.on || view.people.some(p => p.lat !== null);
     empty.hidden = some; stage.hidden = swap.hidden = !some;
     field.update(view); list(view); footer(view, open); say(view, open);
@@ -138,7 +138,7 @@ export function render(root, { id }, ctx) {
   function until(view) { return native?.staysAwake ? t('You’re sharing until {time}, even with your phone in your pocket.', { time: fmtTime(view.until) }) : t('You’re sharing until {time}, as long as Accanto stays open.', { time: fmtTime(view.until) }); }
 }
 
-/** Richtung und Entfernung im Kreis, mit mir in der Mitte. */
+/** Direction and distance in a circle, with me in the centre. */
 function compass(m) {
   const field = h('div', { class: 'find-field', role: 'img', 'aria-label': t('Compass') }), north = h('span', { class: 'find-north' }, t('N|North')), half = h('span', { class: 'find-ring half' }, h('b')), full = h('span', { class: 'find-ring' }, h('b')), dots = new Map();
   field.append(full, half, north, h('span', { class: 'find-me', 'aria-hidden': 'true' }));

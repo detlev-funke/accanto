@@ -1,15 +1,15 @@
-// Eine Kachel in Flächen, Linien und Beschriftungen zerlegen und zeichnen. Farben kommen aus css/map.css.
+// Break a tile down into areas, lines and labels and draw it. Colours come from css/map.css.
 import { lang } from './lang.js';
 
 export const COLORS = ['land', 'built', 'grass', 'wood', 'sand', 'ice', 'water', 'house', 'house-line', 'road', 'edge', 'main', 'main-edge', 'motor', 'motor-edge', 'thin', 'main-thin', 'motor-thin', 'path', 'rail', 'border', 'text', 'soft', 'halo', 'water-text', 'green-text', 'stop', 'grid'];
 const NAMES = () => ['class', 'subclass', 'rank', 'name', `name:${lang()}`, 'name:latin'];
-/** Was aus einer Kachel gebraucht wird */
+/** What is needed from a tile */
 export const wanted = () => ({
   landcover: ['class'], landuse: ['class'], park: [...NAMES()], water: ['class'], waterway: NAMES(), aeroway: ['class'], building: ['name'], boundary: ['admin_level', 'maritime'],
   transportation: ['class', 'subclass', 'brunnel', 'service', 'layer', 'level', 'indoor'], transportation_name: [...NAMES(), 'ref'], place: [...NAMES(), 'capital'], water_name: NAMES(), poi: NAMES(), mountain_peak: [...NAMES(), 'ele'], aerodrome_label: NAMES(), housenumber: ['housenumber'],
 });
 
-// --- Straßen: Breite in Bildpunkten bei bestimmtem Zoom, dazwischen gleitend ---
+// --- Roads: width in pixels at certain zooms, gliding in between ---
 const WIDTH = {
   motorway: [[5, .8], [8, 1.7], [11, 3], [14, 6], [16, 14], [18, 32]], trunk: [[6, .7], [9, 1.5], [12, 2.8], [14, 5], [16, 12], [18, 28]], primary: [[8, .8], [11, 1.8], [14, 4.4], [16, 11], [18, 27]],
   secondary: [[9, .7], [12, 1.6], [14, 3.8], [16, 10], [18, 25]], tertiary: [[11, .7], [13, 1.6], [14, 3], [16, 9], [18, 23]], minor: [[12, .6], [14, 2], [16, 7.5], [18, 20]], service: [[14, .8], [16, 3.4], [18, 10]], walk: [[14, .8], [16, 3.4], [18, 10]],
@@ -26,12 +26,12 @@ const COVER = { grass: 'grass', wood: 'wood', sand: 'sand', ice: 'ice', wetland:
 const USE = { residential: 'built', suburb: 'built', neighbourhood: 'built', quarter: 'built', commercial: 'built', retail: 'built', industrial: 'built', railway: 'built', cemetery: 'grass', pitch: 'grass', playground: 'grass', zoo: 'grass', stadium: 'grass', track: 'grass' };
 
 const name = p => { const n = p[`name:${lang()}`] ?? (/^(uk|ru|bg|el|ar|he|fa|ja|ko|zh)/.test(lang()) ? p.name : p['name:latin'] ?? p.name); return typeof n === 'string' ? n.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 60) : ''; };
-/** Kleiner ist wichtiger. [ab Zoom, bis Zoom, Schriftgröße, Vorrang] */
+/** Smaller is more important. [from zoom, to zoom, font size, priority] */
 const PLACE = { continent: [0, 2.5, 13, 0], country: [2, 7, 13, 1], state: [5.5, 8, 11, 60], province: [6, 8.5, 11, 65], city: [4, 14.5, 14, 5], town: [8, 15.5, 13, 30], village: [10.5, 16.5, 12, 45], hamlet: [13, 17.5, 11.5, 60], borough: [11, 14.5, 12, 48], suburb: [11.3, 15.5, 12, 50], quarter: [13, 16.5, 11.5, 58], neighbourhood: [14.5, 17, 11, 64], island: [11, 17, 11.5, 62] };
 const POI = { railway: [13, 20], hospital: [14.5, 25], airport: [11, 15], stadium: [14.5, 40], castle: [14.5, 40], museum: [15.5, 45], theatre: [16, 48], town_hall: [15.8, 46], college: [15.5, 47], attraction: [15.5, 44], zoo: [14.5, 41], park: [15, 50], cemetery: [15.8, 56], library: [16.3, 55], school: [16.3, 58], place_of_worship: [16, 54], swimming: [15.8, 52], campsite: [14.5, 42], music: [16.5, 57], cinema: [16.3, 54], harbor: [14.5, 43], ferry_terminal: [14, 35], bus: [16.6, 59], police: [16.3, 57], pharmacy: [16.8, 60], beer: [16.8, 61], bar: [16.8, 62], restaurant: [17, 63], cafe: [17, 63], grocery: [16.8, 60], lodging: [16.8, 62], fast_food: [17.3, 65], shop: [17.6, 70] };
 const STOPS = { station: 13, halt: 13.5, subway: 14.5, tram_stop: 16.3 };
 
-/** Gerade genug für Schrift: Stücke, die von ihrer Sehne kaum abweichen. [x0, y0, x1, y1] in Kachelbreiten */
+/** Straight enough for text: pieces that hardly deviate from their chord. [x0, y0, x1, y1] in tile widths */
 function straight(line, extent) {
   const runs = [], n = line.length / 2, at = i => [line[2 * i], line[2 * i + 1]], slack = extent / 400;
   for (let i = 0; i < n - 1;) {
@@ -50,7 +50,7 @@ function straight(line, extent) {
   return runs.sort((a, b) => Math.hypot(b[2] - b[0], b[3] - b[1]) - Math.hypot(a[2] - a[0], a[3] - a[1])).slice(0, 6);
 }
 
-/** Gelesene Kachel → { paths: { schlüssel: Path2D }, labels } */
+/** Decoded tile → { paths: { key: Path2D }, labels } */
 export function prepare(tile) {
   const paths = {}, labels = [], layer = id => tile[id]?.features ?? [];
   const add = (key, f, extent) => {
@@ -68,7 +68,7 @@ export function prepare(tile) {
   all('building', f => f.type === 3 && 'house'); all('aeroway', f => f.type === 3 ? 'apron' : f.type === 2 && (f.props.class === 'runway' ? 'runway' : 'taxiway'));
   all('boundary', f => f.type === 2 && !f.props.maritime && (f.props.admin_level <= 2 ? 'country' : f.props.admin_level <= 4 && 'state'));
   all('transportation', ({ type, props: { class: c = '', subclass: s, brunnel: b, service, layer: deep, level, indoor } }) => {
-    const inside = indoor || deep < 0 || /^-/.test(level) || b === 'tunnel'; // Passagen und Bahnsteige unter der Erde
+    const inside = indoor || deep < 0 || /^-/.test(level) || b === 'tunnel'; // Underground passages and platforms
     if (type === 3) return !inside && (s === 'pedestrian' || s === 'platform' || c === 'pier') && 'square';
     if (type !== 2 || c.endsWith('_construction') || s === 'corridor') return null;
     if (c === 'rail' || c === 'transit') return b === 'tunnel' ? null : s === 'tram' ? 'tram' : service ? 'siding' : 'rail';
@@ -92,7 +92,7 @@ export function prepare(tile) {
   spot('housenumber', p => ({ text: String(p.housenumber ?? '').slice(0, 8), kind: 'soft', from: 17.4, to: 24, size: 10, rank: 95 }));
   along('waterway', (p, text) => ({ text, kind: 'water', from: p.class === 'river' ? 11 : 14, to: 24, size: 11.5, rank: p.class === 'river' ? 51 : 72 }));
   along('transportation_name', (p, text) => { const i = ORDER.indexOf(p.class === 'path' || p.class === 'track' ? 'walk' : p.class); if (i >= 0) return { text, kind: 'street', from: i > 3 ? 14 : i > 1 ? 14.7 : 15.8, to: 24, size: i > 3 ? 12 : 11.5, rank: 49 - i + (i < 2 ? 12 : 0) }; });
-  // Nummern der großen Straßen, waagerecht auf einem Schild
+  // Numbers of major roads, horizontal on a sign
   for (const f of layer('transportation_name')) if (f.type === 2 && ['motorway', 'trunk'].includes(f.props.class) && /^[^;]{1,7}$/.test(f.props.ref ?? '')) {
     const l = f.lines[0], i = 2 * Math.floor(l.length / 4), e = tile.transportation_name.extent;
     labels.push({ x: l[i] / e, y: l[i + 1] / e, text: f.props.ref, kind: 'sign', from: 8, to: 16, size: 10.5, rank: 33, motor: f.props.class === 'motorway' });
@@ -100,7 +100,7 @@ export function prepare(tile) {
   return { paths, labels };
 }
 
-/** Zeichnet Flächen und Linien; ctx rechnet schon in Kachelbreiten, unit: Bildpunkte je Kachelbreite. */
+/** Draws areas and lines; ctx already works in tile widths, unit: pixels per tile width. */
 export function paint(ctx, { paths }, zoom, unit, c) {
   const fill = (key, color) => { if (paths[key]) { ctx.fillStyle = c[color]; ctx.fill(paths[key]); } };
   const line = (key, color, px, dash) => { if (!paths[key] || !(px > 0)) return; ctx.strokeStyle = c[color]; ctx.lineWidth = px / unit; ctx.setLineDash(dash ? dash.map(d => d / unit) : []); ctx.stroke(paths[key]); };
@@ -128,14 +128,14 @@ export function paint(ctx, { paths }, zoom, unit, c) {
   ctx.setLineDash([]);
 }
 
-// --- Beschriftung ---
+// --- Labels ---
 const sizes = new Map(), measure = (ctx, font, text) => { const key = font + text; if (!sizes.has(key)) { if (sizes.size > 4000) sizes.clear(); sizes.set(key, ctx.measureText(text).width); } return sizes.get(key); };
 function rows(ctx, font, text, most) {
   const out = []; let now = '';
   for (const w of text.split(/[ \t\n]+/)) { const next = now ? `${now} ${w}` : w; if (now && measure(ctx, font, next) > most) { out.push(now); now = w; } else now = next; }
   return [...out, now].slice(0, 3);
 }
-/** list: [{ label, x, y, run }] in Bildpunkten, pins: [[x, y]], unter denen nichts stehen soll. Wichtiges zuerst, was sich überdecken würde, bleibt weg. */
+/** list: [{ label, x, y, run }] in pixels, pins: [[x, y]] with nothing to be placed underneath. Important ones first, whatever would overlap is left out. */
 export function write(ctx, list, { width, height, family, colors: c, zoom, pins = [] }) {
   const taken = pins.map(([x, y]) => ({ x0: x - 17, x1: x + 17, y0: y - 17, y1: y + 17 })), names = new Map(), free = b => b.x1 > 0 && b.y1 > 0 && b.x0 < width && b.y0 < height && !taken.some(o => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1);
   const again = (key, x, y, apart) => { const seen = names.get(key) ?? []; if (seen.some(p => Math.hypot(p[0] - x, p[1] - y) < apart)) return true; seen.push([x, y]); names.set(key, seen); return false; };
@@ -169,7 +169,7 @@ export function write(ctx, list, { width, height, family, colors: c, zoom, pins 
       continue;
     }
     const all = rows(ctx, font, text, l.dot ? 110 : 130), w = Math.max(...all.map(r => measure(ctx, font, r))), high = size * 1.15, tall = all.length * high;
-    // Ist der beste Platz besetzt, darüber oder darunter
+    // If the best place is taken, above or below it
     const boxes = (l.dot ? [y + 7, y - 7 - tall] : [y - tall / 2, y + 20, y - 20 - tall]).map(top => ({ top, x0: x - w / 2 - 4, x1: x + w / 2 + 4, y0: (l.dot ? Math.min(y - 6, top) : top) - 2, y1: Math.max(l.dot ? y + 5 : 0, top + tall) + 2 }));
     const b = boxes.slice(0, l.dot || l.rank < 50 ? 3 : 1).find(free), top = b?.top;
     if (!b || again(l.kind + text, x, y, l.dot ? 90 : 160)) continue;

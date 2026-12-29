@@ -1,4 +1,4 @@
-// Sicherung: alles in eine Datei mit Kennwort, und beim ersten Start wieder zurück.
+// Backup: everything into one file with a password, and back again on first start.
 import { fmtSize, h, icon, sheet } from './dom.js';
 import { MIN_PASSWORD } from '../core/backup.js';
 import { t } from './lang.js';
@@ -20,7 +20,7 @@ export function openBackup({ m, platform }) {
       try {
         const bytes = await m.backup(one.input.value), name = `Accanto-Sicherung ${today()}.accanto`;
         if (await platform.saveManually(name, bytes, 'application/octet-stream')) { s.close(); return done(platform, name, bytes.length); }
-      } catch (err) { console.error('Sicherung', err); error.textContent = t(err.message); }
+      } catch (err) { console.error('Backup', err); error.textContent = t(err.message); }
       go.disabled = false; go.textContent = t('Create file');
     },
   }, h('p', { class: 'muted' }, t('You open the file on another device with this password. It can’t be reset.')), one.el, two.el, h('p', { class: 'muted small' }, t('At least 10 characters, for example a few words in a row.')), error, go), { title: t('Back up everything') });
@@ -32,7 +32,7 @@ function done({ native }, name, size) {
     h('button', { class: 'btn primary wide', onclick: () => s.close() }, t('Done'))), { title: t('Backed up') });
 }
 
-/** restore(bytes, kennwort), text: für locked.js, sonst kommt alles aus der Datei. */
+/** restore(bytes, password), text: for locked.js, otherwise everything comes from the file. */
 export function openRestore({ m, restore = (bytes, pass) => m.restore(bytes, pass), text = t('Contacts, history and settings come back. Accanto downloads photos and files again as long as they are still on the servers.') }) {
   let file = null;
   const pick = h('input', { type: 'file', hidden: true, 'aria-label': t('Choose backup file'), onchange: () => { file = pick.files[0] ?? file; pick.value = ''; draw(); } });
@@ -47,8 +47,8 @@ export function openRestore({ m, restore = (bytes, pass) => m.restore(bytes, pas
       try {
         if (file.size > MAX) throw new Error(t('This isn’t an Accanto backup.'));
         let bytes; try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { throw new Error(t('Couldn’t read the file. Please choose it again.')); }
-        await restore(bytes, pass.input.value); // danach zeigt app.js die App und schließt das Blatt
-      } catch (err) { console.warn('Sicherung', err.message); error.textContent = t(err.message); busy = false; draw(); }
+        await restore(bytes, pass.input.value); // app.js then shows the app and closes the sheet
+      } catch (err) { console.warn('Backup', err.message); error.textContent = t(err.message); busy = false; draw(); }
     },
   }, h('p', { class: 'muted' }, text), choose, pick, pass.el, error, go), { title: t('Restore from a backup') });
   draw();

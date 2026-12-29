@@ -1,4 +1,4 @@
-// Unter einer Sprachnachricht: was darin gesagt wird. Erkannt wird auf dem Gerät (platform/speech.js); wo das nicht geht, erscheint nichts davon.
+// Below a voice message: what is said in it. Recognition happens on the device (platform/speech.js); where that is not possible, none of this appears.
 import { copyText, h, icon, iconBtn, sheet } from './dom.js';
 import { fileBytes } from './files.js';
 import { capital, displayLang, lang, LANGS, t, tk } from './lang.js';
@@ -7,54 +7,54 @@ import { languageName } from './names.js';
 import { guard } from './parts.js';
 import { highlight } from './richtext.js';
 
-const CHOICE = 'accanto-text-sprache', LONG = 600; // Zeichen; längere Texte sind erst einmal eingeklappt
+const CHOICE = 'accanto-text-sprache', LONG = 600; // characters; longer texts are collapsed at first
 const WHY = { nothing: tk('Nothing could be made out.'), denied: tk('Accanto can’t use speech recognition right now. Allow it in your phone’s settings.'), mic: tk('Android requires the microphone permission for this. Allow it in your phone’s settings.'), broken: tk('Your device can’t play this recording'), failed: tk('That didn’t work') };
-const jobs = new Map(), folds = new Map(), draws = new WeakMap(); // Nachricht → Auftrag, auf- oder zugeklappt; Knoten → zeichnen
-let able, asking, turn = Promise.resolve(); // able: was das Gerät kann, null = nichts; turn: eine Aufnahme nach der anderen
+const jobs = new Map(), folds = new Map(), draws = new WeakMap(); // Message → job, expanded or collapsed; node → draw
+let able, asking, turn = Promise.resolve(); // able: what the device can do, null = nothing; turn: one recording after the other
 
 const redraw = id => { for (const el of document.querySelectorAll('.said')) if (!id || el.dataset.of === id) draws.get(el)?.(); };
-/** Läuft gerade etwas? Dann bleibt die Seite wach. */
+/** Is something running right now? Then the page stays awake. */
 export const writing = () => [...jobs.values()].some(j => !j.why);
 export const canWrite = msg => !!able && msg.type === 'audio' && !msg.deleted && !msg.said && (!jobs.has(msg.id) || !!jobs.get(msg.id).why);
 export function stopWriting(id) { const job = jobs.get(id); if (!job) return; jobs.delete(id); job.stop.abort(); redraw(id); }
 
-// --- Sprachen ---
+// --- Languages ---
 const base = id => id.split('-')[0], nameOf = id => capital(languageName(base(id)) ?? displayLang(id) ?? id);
-/** de → de-DE; Erkennungen wollen eine Gegend. Die des Geräts geht vor. */
+/** de → de-DE; recognisers want a region. The device's own takes precedence. */
 function wishes(m) {
   const own = navigator.languages.filter(id => id.includes('-')), ids = [...LANGS.map(l => l.id), ...m.settings.languages];
   return [...new Set([...own, ...ids.map(id => { try { const l = new Intl.Locale(id).maximize(); return l.region && `${l.language}-${l.region}`; } catch { return null; } }).filter(Boolean)])];
 }
-/** Je Sprache nur eine Gegend, möglichst eine, die schon da ist */
+/** Only one region per language, preferably one that is already there */
 async function ask({ m, platform: { speech } }) {
   const wanted = wishes(m), found = await speech.info(wanted), byLang = new Map();
   if (!found) { able = null; return; }
   for (const x of (found.langs.length ? found.langs : wanted.map(id => ({ id })))) { const old = byLang.get(base(x.id)); if (!old || (old.state !== 'ready' && x.state === 'ready')) byLang.set(base(x.id), x); }
   able = { load: found.load, langs: [...byLang.values()] };
 }
-const look = ctx => asking ??= ask(ctx).catch(e => { console.warn('Spracherkennung', e); able = null; }).then(() => redraw());
-/** Zuletzt gewählt, sonst die Sprache der App */
+const look = ctx => asking ??= ask(ctx).catch(e => { console.warn('Speech recognition', e); able = null; }).then(() => redraw());
+/** Last chosen, otherwise the language of the app */
 function chosen() {
-  let last; try { last = localStorage.getItem(CHOICE); } catch { /* gesperrt */ }
+  let last; try { last = localStorage.getItem(CHOICE); } catch { /* blocked */ }
   return able.langs.find(l => base(l.id) === last) ?? able.langs.find(l => base(l.id) === lang()) ?? able.langs[0];
 }
 function pick(ctx, msg) {
   const now = chosen(), s = sheet(h('div', { class: 'rows' }, able.langs.toSorted((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), lang())).map(l => h('button', { type: 'button', class: 'row', 'aria-pressed': String(l === now), onclick: () => {
-    try { localStorage.setItem(CHOICE, base(l.id)); } catch { /* gesperrt */ }
+    try { localStorage.setItem(CHOICE, base(l.id)); } catch { /* blocked */ }
     s.close(); redraw(); write(ctx, msg);
   } }, h('span', { class: 'grow' }, nameOf(l.id), l.state === 'missing' && h('span', { class: 'block muted small' }, t('Language pack not installed yet'))), l === now && icon('check')))), { title: t('Language of the recording') });
 }
 
-// --- Aufträge ---
-/** Telefoniert hier gerade jemand? Dann gehören Mikrofon und Rechenzeit dem Anruf. */
+// --- Jobs ---
+/** Is someone on a call here right now? Then microphone and computing time belong to the call. */
 const talking = m => m.phone.busy && m.phone.view().state !== 'ring';
-/** Wartet, bis der Anruf vorbei oder (want) einer da ist. */
+/** Waits until the call is over or (want) there is one. */
 const until = (m, want, signal) => new Promise(ok => {
   if (talking(m) === want) return ok();
   const off = new AbortController(), look = () => { if (signal.aborted || talking(m) === want) { off.abort(); ok(); } };
   m.addEventListener('change', look, { signal: off.signal }); signal.addEventListener('abort', look, { signal: off.signal });
 });
-/** Kommt ein Anruf dazwischen, fängt diese Aufnahme danach noch einmal an. */
+/** If a call comes in between, this recording starts again afterwards. */
 async function heed({ m, platform: { speech } }, samples, lang, { signal, restart, ...on }) {
   for (;;) {
     await until(m, false, signal); signal.throwIfAborted();
@@ -63,7 +63,7 @@ async function heed({ m, platform: { speech } }, samples, lang, { signal, restar
     try { return await speech.run(samples, lang, { ...on, signal: AbortSignal.any([signal, pause.signal]) }); } catch (e) { if (signal.aborted || !pause.signal.aborted) throw e; restart(); } finally { done.abort(); }
   }
 }
-/** Läuft weiter, auch wenn man den Chat verlässt. */
+/** Keeps running even if the chat is left. */
 export function write(ctx, msg) {
   const { id } = msg, { speech } = ctx.platform, language = chosen(), job = { stop: new AbortController(), language, text: '', at: null }, { signal } = job.stop, mine = () => jobs.get(id) === job;
   stopWriting(id);
@@ -77,7 +77,7 @@ export function write(ctx, msg) {
       if (!mine()) return;
       folds.set(id, true); await ctx.m.setSaid(id, text);
       if (mine()) jobs.delete(id);
-    } catch (e) { if (!signal.aborted) { console.warn('Als Text', e); job.why = e.code === 'lang' || Object.hasOwn(WHY, e.code) ? e.code : 'failed'; } }
+    } catch (e) { if (!signal.aborted) { console.warn('As text', e); job.why = e.code === 'lang' || Object.hasOwn(WHY, e.code) ? e.code : 'failed'; } }
     redraw(id);
   });
 }
@@ -89,7 +89,7 @@ async function load(ctx, msg, job) {
     if (jobs.get(msg.id) !== job) return;
     job.loading = false;
     if (state === 'ready') { job.language.state = 'ready'; const now = able?.langs.find(l => l.id === job.language.id); if (now) now.state = 'ready'; write(ctx, msg); } else { job.why = 'later'; redraw(msg.id); }
-  } catch (e) { job.loading = false; job.why = 'load'; redraw(msg.id); console.warn('Sprachpaket', e); }
+  } catch (e) { job.loading = false; job.why = 'load'; redraw(msg.id); console.warn('Language pack', e); }
 }
 function reason({ why, language }) {
   const names = { language: nameOf(language.id) };
@@ -99,7 +99,7 @@ function reason({ why, language }) {
   return t(WHY[why]);
 }
 
-// --- Anzeige ---
+// --- Display ---
 export function saidNode(msg, view) {
   const { ctx } = view, el = h('div', { class: 'said', 'data-of': msg.id });
   const small = (label, onclick, props) => h('button', { type: 'button', class: 'said-btn', onclick, ...props }, label);
@@ -108,7 +108,7 @@ export function saidNode(msg, view) {
   const draw = () => {
     const job = jobs.get(msg.id);
     if (job && !job.why) {
-      // Nur die Texte tauschen, damit „Abbrechen“ unter dem Finger bleibt
+      // Only swap the texts so that “Cancel” stays under the finger
       if (shown !== job) { shown = job; parts = { text: h('p', { class: 'said-text' }), state: h('span', { class: 'grow' }) }; el.replaceChildren(parts.text, h('div', { class: 'said-foot' }, parts.state, small(t('Cancel'), () => stopWriting(msg.id)))); }
       parts.text.textContent = job.text; parts.text.hidden = !job.text;
       const what = job.loading ? t('Downloading language pack…') : t('Turning into text…');

@@ -1,4 +1,4 @@
-// Verlauf nach Monaten: Wie viel wurde wann geschrieben? Ein Tipp auf einen Monat springt im Chat zu seiner ersten Nachricht.
+// History by month: how much was written when? Tapping a month jumps to its first message in the chat.
 import { fmtMonth, fmtShortMonth, h } from './dom.js';
 import { num, t } from './lang.js';
 import { live, page, plural, topBar } from './parts.js';

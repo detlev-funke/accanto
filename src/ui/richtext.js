@@ -1,4 +1,4 @@
-// Nachrichtentext → DOM: Links und Hashtags anklickbar, Suchtreffer markiert.
+// Message text → DOM: links and hashtags clickable, search hits highlighted.
 import { cleanTag, matchRanges, tokenize } from '../core/text.js';
 import { h } from './dom.js';
 
@@ -10,7 +10,7 @@ export function highlight(text, query) {
   return out.filter(Boolean);
 }
 
-/** onTag(tag) macht Hashtags zu Schaltflächen. */
+/** onTag(tag) turns hashtags into buttons. */
 export function richText(text, { query, onTag } = {}) {
   return tokenize(text).flatMap(t => {
     const inner = highlight(t.value, query);
@@ -20,7 +20,7 @@ export function richText(text, { query, onTag } = {}) {
   });
 }
 
-/** Ausschnitt rund um den ersten Treffer, für die Ergebnisliste. */
+/** Excerpt around the first hit, for the result list. */
 export function snippet(text, query, length = 140) {
   const flat = text.replace(/\s+/g, ' '), first = matchRanges(flat, query)[0]?.[0] ?? 0;
   const start = first > 40 ? flat.indexOf(' ', first - 40) + 1 : 0;

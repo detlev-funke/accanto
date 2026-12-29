@@ -1,10 +1,10 @@
-// Mehrere Nachrichten auf einmal: antippen wählt aus, die Kopfzeile zeigt, was damit geht.
+// Several messages at once: tapping selects, the header shows what can be done with them.
 import { copyText, h, icon, iconBtn } from './dom.js';
 import { canForward, forward } from './forward.js';
 import { t, tn } from './lang.js';
 import { askRemove } from './message-actions.js';
 
-/** albumOf(msg): die Bilder derselben Kachel; closed(): Kopf und Fuß wieder wie vorher */
+/** albumOf(msg): the images of the same tile; closed(): header and footer as before again */
 export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, closed }) {
   const { m } = ctx, self = { active: false, start, mark, destroy }, picked = new Set();
   const chosen = () => [...picked].map(x => m.message(x)).filter(Boolean).sort((a, b) => a.ts - b.ts);
@@ -16,7 +16,7 @@ export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, clo
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, chosen(), conv => conv && conv !== id ? ctx.go(`chat/${conv}`, { replace: true }) : stop()));
   const trash = iconBtn('trash', t('Delete'), () => askRemove(m, chosen(), stop));
 
-  /** Welche Nachrichten meint diese Stelle? In einer Kachel das Bild unter dem Finger, „+n“ steht für alle weiteren. */
+  /** Which messages does this spot mean? In a tile the image under the finger, “+n” stands for all the others. */
   function idsAt(el, cell) {
     const msg = m.message(el.dataset.id.replace('+', ''));
     if (!msg || msg.type === 'love') return [];
@@ -25,7 +25,7 @@ export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, clo
     return at < 0 ? all : cell.querySelector('.album-more') ? all.slice(at) : [all[at]];
   }
   function toggle(ids) { const on = ids.every(x => picked.has(x)); for (const x of ids) if (on) picked.delete(x); else picked.add(x); mark(); }
-  /** Haken an alles, was gerade gezeigt wird; auch nach jedem Neuzeichnen */
+  /** Ticks on everything currently shown; also after every redraw */
   function mark() {
     for (const x of picked) if (!m.message(x)) picked.delete(x);
     for (const el of timeline.querySelectorAll('.msg[data-id]')) {
@@ -54,7 +54,7 @@ export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, clo
     if (!self.active) {
       self.active = true; root.classList.add('selecting'); foot.hidden = true; document.activeElement?.blur();
       head.replaceChildren(iconBtn('close', t('Stop selecting'), stop), h('div', { class: 'title' }, count), copy, send, trash);
-      history.pushState({ inside: true, picking: true }, ''); window.addEventListener('popstate', onPop); document.addEventListener('keydown', onKey); // „Zurück“ beendet nur die Auswahl
+      history.pushState({ inside: true, picking: true }, ''); window.addEventListener('popstate', onPop); document.addEventListener('keydown', onKey); // “Back” only ends the selection
     }
     mark();
   }

@@ -1,4 +1,4 @@
-// Chat-Bildschirm: Kopf, Thread-Leiste, Verlauf und Eingabe. Dieselbe Ansicht zeigt den ganzen Chat oder einen Hashtag-Thread.
+// Chat screen: header, thread bar, history and input. The same view shows the whole chat or a hashtag thread.
 import { inThread, tagTree } from '../core/text.js';
 import { albumEnd, albumBubble, openAlbumActions } from './album.js';
 import { farText } from './area.js';
@@ -33,8 +33,8 @@ import { sameAlbum } from '../core/album.js';
 import { openViewer } from './viewer.js';
 
 const PAGE = 60, GROUP_GAP = 300;
-const plain = new Set(); // Nachrichten, deren Stil der Nutzer hier umgeschaltet hat
-let previous = null; // der eben verlassene Chat, für „Zurück zum Chat“ ohne doppelten Verlaufseintrag
+const plain = new Set(); // Messages whose style the user has toggled here
+let previous = null; // the chat just left, for “Back to chat” without a duplicate history entry
 
 export function render(root, { id, tag, msgId }, ctx) {
   const { m } = ctx;
@@ -49,8 +49,8 @@ export function render(root, { id, tag, msgId }, ctx) {
   const toChat = () => fromChat ? history.back() : ctx.go(`chat/${id}`, { replace: true });
   const notes = conv.peers[0] === m.me.pubkey;
 
-  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: der Verlauf ist bis zu seinem Anfang da
-  const tiles = new Map(); // Bild → Schlüssel der Kachel, in der es steckt
+  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: the history is there all the way to its start
+  const tiles = new Map(); // picture → key of the tile it is in
   const nodes = new Map(), versions = new Map(), media = new Map();
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
   const ghost = createGhost(ctx, id, tag);
@@ -63,14 +63,14 @@ export function render(root, { id, tag, msgId }, ctx) {
   const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), plans = createPlanStrip(ctx, id), faces = createFaceStrip(ctx, id, tag);
   root.append(head, ...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, faces.el, h('div', { class: 'chat-body' }, scroller, down), plans.el, foot);
 
-  // --- Was Blasen vom Bildschirm brauchen ---
+  // --- What bubbles need from the screen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
-  const seen = watcher('500px'), sight = watcher('-24px'); // vorausschauend laden bzw. wirklich zu sehen
+  const seen = watcher('500px'), sight = watcher('-24px'); // load ahead, or actually in view
   const view = {
     ctx, m, tag, plain, group: conv.group, query: '', loaded: new Set(),
     observe(el, fn) { el.onseen = fn; seen.observe(el); },
     onSight(el, fn) { el.onseen = fn; sight.observe(el); },
-    // Medien überleben das Neuzeichnen einer Blase, sonst flackern Bilder und die Wiedergabe bricht ab.
+    // Media survive the redrawing of a bubble, otherwise pictures flicker and playback stops.
     mediaNode(msg, build, kind = '') { const k = `${msg.id} ${trusted(ctx, msg)} ${kind}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
     openTag: other => other === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(other)}`),
     jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Message not available')),
@@ -87,12 +87,12 @@ export function render(root, { id, tag, msgId }, ctx) {
   };
   const touch = mid => versions.set(mid, (versions.get(mid) ?? 0) + 1);
 
-  // --- Verlauf ---
-  /** Gleicht den sichtbaren Ausschnitt mit den Nachrichten ab; nur Geändertes wird neu gebaut. */
+  // --- History ---
+  /** Reconciles the visible section with the messages; only what changed is rebuilt. */
   function paint() {
     const at = anchor ? all.findIndex(x => x.id === anchor.id) : -1, recent = Math.max(0, all.length - PAGE);
-    from = at >= 0 ? Math.min(at, recent) : recent; // was vor der ersten gezeigten einsortiert wird (fremde Uhr geht nach), gehört mit ins Bild
-    while (sameAlbum(all[from - 1], all[from])) from--; // keine Kachel durchschneiden
+    from = at >= 0 ? Math.min(at, recent) : recent; // whatever is sorted in before the first one shown (someone else's clock is slow) belongs in view too
+    while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
     const wanted = [], waiting = new Set(uploadsFor(id, tag)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
     tiles.clear();
@@ -134,7 +134,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     for (const x of run) tiles.set(x.id, key);
     return [key, `${ends.first} ${ends.last} ${epoch} ${run.map(x => `${x.id} ${versions.get(x.id) ?? 0}`)} ${ups.map(u => `${u.key} ${u.error ?? ''}`)}`, () => albumBubble(run, ups, view, ends)];
   }
-  /** Unter welchem Schlüssel steht eine Nachricht gerade? Sie kann inzwischen in einer Kachel stecken. */
+  /** Under which key is a message at the moment? It may have ended up in a tile by now. */
   const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;
   const joins = (a, b) => a && b && a.type !== 'love' && b.type !== 'love' && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
   function topVisible() {
@@ -142,7 +142,7 @@ export function render(root, { id, tag, msgId }, ctx) {
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
   }
   const play = () => pickGame(m, id, () => { toBottom(); schedule(); });
-  /** Am Lagerfeuer kennengelernt: womit man anfangen könnte */
+  /** Met at the campfire: something to start with */
   const topics = texts => texts.map(interestName).join(', ');
   const sparkHint = spark => spark && [h('p', {}, t('You found each other nearby.'), spark.warm?.length > 0 && ` ${t('You’re both into: {topics}.', { topics: topics(spark.warm) })}`),
     spark.cold?.length > 0 && h('p', {}, t('{name} is passionate about {topics}. Didn’t you want to be challenged on that?', { name: conv.name, topics: topics(spark.cold) }))];
@@ -156,7 +156,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;
   const settle = () => { size = sizeNow(); if (stick) scroller.scrollTop = scroller.scrollHeight; };
   function onScroll() {
-    // Hat sich nur die Größe geändert (Tastatur, Eingabefeld), hat niemand gescrollt.
+    // If only the size has changed (keyboard, input field), nobody has scrolled.
     if (stick && size !== sizeNow()) return settle();
     const stuck = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60;
     if (stuck !== stick) { stick = stuck; if (stuck) missed = 0; showDown(); }
@@ -165,7 +165,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   function loadOlder() {
     if (!from) return;
     anchor = all[Math.max(0, from - PAGE)];
-    timeline.setAttribute('aria-busy', 'true'); // Vorleseprogramme sollen Altes nicht ansagen
+    timeline.setAttribute('aria-busy', 'true'); // Screen readers should not announce old messages
     paint();
     timeline.removeAttribute('aria-busy');
   }
@@ -185,7 +185,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   async function refresh() {
     planned = 0;
     if (!release) release = m.hold(id);
-    // Lange Verläufe: das Neueste sofort, Älteres gleich danach
+    // Long histories: the newest at once, older ones right after
     const first = !nodes.size && !msgId && m.hasOlder(id) && await m.messages(id, { now: true });
     if (first && first.length >= PAGE) { everything = first; all = tag ? first.filter(x => inThread(x.tags, tag)) : first; if (all.length >= PAGE) paint(); }
     const now = await m.messages(id);
@@ -197,20 +197,20 @@ export function render(root, { id, tag, msgId }, ctx) {
     if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
     if (document.hidden) rest();
   }
-  /** Niemand sieht hin: nur den gezeigten Ausschnitt behalten, beim Zurückkommen den Rest wieder holen. */
+  /** Nobody is looking: keep only the section shown, fetch the rest again when coming back. */
   function rest() {
     if (!document.hidden) { if (!release) schedule(); return; }
     release?.(); release = null;
     if (from) { all = all.slice(from); from = 0; whole = false; }
     everything = all;
   }
-  // Viele Ereignisse auf einmal (Nachladen) ergeben einen einzigen Durchlauf.
+  // Many events at once (catching up) result in a single pass.
   const seenRefresh = whenSeen(() => refresh()), schedule = () => { planned ||= setTimeout(() => { planned = 0; seenRefresh(); }, 16); };
   function markRead() {
-    if (!document.hidden) m.markRead(id, tag); // im Thread gilt nur dessen Inhalt als gelesen
+    if (!document.hidden) m.markRead(id, tag); // in a thread only its own content counts as read
   }
 
-  // --- Kopf und Threads ---
+  // --- Header and threads ---
   let headSig;
   function showHead(force) {
     if (select.active) return;
@@ -239,20 +239,20 @@ export function render(root, { id, tag, msgId }, ctx) {
       ], { title: conv.name }))].filter(Boolean));
   }
   function showThreads() {
-    if (threads.querySelector(':popover-open')) return; // niemandem die offene Liste wegziehen
-    // Viel benutzt zählt, verblasst aber mit den Tagen seit der letzten Nachricht.
+    if (threads.querySelector(':popover-open')) return; // do not pull the open list away from anyone
+    // Heavy use counts, but fades with the days since the last message.
     const rank = ({ n, ts }) => n / (1 + (Date.now() / 1000 - ts) / 86400);
     const tree = tagTree(everything.filter(x => !x.deleted), tag).sort((a, b) => rank(b) - rank(a) || compare(a.tag, b.tag));
     const sum = list => list.map(x => `${x.tag} ${x.n} ${sum(x.sub)}`).join(), sig = sum(tree);
     if (threads.dataset.sig === sig) return;
     threads.dataset.sig = sig; threads.hidden = !tree.length;
-    threads.replaceChildren(...tagChips(tree, view.openTag, tag ? '' : '#')); // im Thread nur seine Unterthemen
+    threads.replaceChildren(...tagChips(tree, view.openTag, tag ? '' : '#')); // in a thread only its subtopics
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
 
   const select = createSelect({ ctx, id, root, head, foot, timeline, albumOf: view.albumOf, closed: () => showHead(true) });
 
-  // --- Fuß: Eingabe, Anfrage oder blockiert ---
+  // --- Footer: input, request or blocked ---
   let footKind;
   function showFoot() {
     const blocked = !conv.group && m.contact(id)?.status === 'blocked', kind = blocked ? 'blocked' : conv.accepted ? 'compose' : 'request';
@@ -265,7 +265,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   }
   function requestBar() {
     const who = conv.group ? m.groupCreator(id) : id, name = m.displayName(who);
-    const accept = async () => { await m.acceptConversation(id); ctx.saveOpenImages(); }; // was bis eben von Fremden kam, darf jetzt in die Galerie
+    const accept = async () => { await m.acceptConversation(id); ctx.saveOpenImages(); }; // what came from strangers until just now may go into the gallery from here on
     const block = async () => {
       if (!await confirmSheet({ title: t('Block {name}?', { name }), text: conv.group ? t('You won’t hear from this person anymore, and you’ll leave the group.') : t('You won’t hear from this person anymore. They won’t be told.'), ok: t('Block'), danger: true })) return;
       await m.block(who); if (conv.group) await m.deleteConversation(id);
@@ -275,7 +275,7 @@ export function render(root, { id, tag, msgId }, ctx) {
       h('div', { class: 'request-actions' }, h('button', { class: 'btn danger', onclick: () => block().catch(e => toast(t(e.message))) }, icon('block'), t('Block')), h('button', { class: 'btn primary', onclick: () => accept().catch(e => toast(t(e.message))) }, icon('check'), t('Accept'))));
   }
 
-  // --- Ereignisse ---
+  // --- Events ---
   let plainAll = m.settings.plainStyles;
   function onChange({ detail }) {
     const { type, message: msg, isNew } = detail;
@@ -296,10 +296,10 @@ export function render(root, { id, tag, msgId }, ctx) {
     else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
-      if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Namen und Vertrauen können sich geändert haben
+      if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Names and trust may have changed
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
-  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: die Kachel, nicht eines ihrer Bilder
+  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: the tile, not one of its pictures
   attachGestures(timeline, { open: byId((msg, all) => select.active ? null : all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
   const quick = attachQuickBar(view, timeline, scroller, () => !!composer && !select.active);
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
@@ -308,7 +308,7 @@ export function render(root, { id, tag, msgId }, ctx) {
   m.addEventListener('change', onChange);
   document.addEventListener('visibilitychange', markRead); document.addEventListener('visibilitychange', rest);
   const offUploads = onUploads(schedule);
-  // Tastatur, wachsendes Eingabefeld, nachgeladene Schriften: Wer unten war, bleibt unten.
+  // Keyboard, growing input field, fonts loaded later: whoever was at the bottom stays at the bottom.
   const sizes = new ResizeObserver(settle);
   sizes.observe(scroller); sizes.observe(timeline); sizes.observe(ghost.el);
   const unfit = fitKeyboard(root);
@@ -318,7 +318,7 @@ export function render(root, { id, tag, msgId }, ctx) {
 
   document.addEventListener('radio', bond.draw);
   return () => {
-    // Bilder, die noch auf Netz warten, halten die Ansicht am Leben, aber nicht den Verlauf
+    // Pictures still waiting for a network keep the view alive, but not the history
     dead = true; all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
     composer?.destroy(); select.destroy(); quick.destroy(); plans.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();

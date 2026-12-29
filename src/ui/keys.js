@@ -1,4 +1,4 @@
-// Einstellungen, „Schlüssel und Sicherung“: geheimer Schlüssel, Sicherungsdatei, mehrere Geräte, Abmelden.
+// Settings, “Key and backup”: secret key, backup file, multiple devices, signing out.
 import { openBackup } from './backup.js';
 import { devicesSection } from './devices.js';
 import { confirmSheet, copyText, h, icon, sheet } from './dom.js';

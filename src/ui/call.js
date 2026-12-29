@@ -1,17 +1,17 @@
-// Anrufe: Klingelbildschirm, Gespräch, Leiste zum Zurückkehren, Zeile im Verlauf. Was gerade gilt, sagt m.phone (core/call.js), hier wird es nur gezeigt.
+// Calls: ringing screen, conversation, bar for returning, row in the history. m.phone (core/call.js) says what currently applies, here it is only shown.
 import { cameras, openCamera, openMedia, play } from '../platform/media.js';
 import { fmtMs, infoStrip } from './call-info.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
 import { guard } from './parts.js';
 
-let ui = null; // { show, busy } nach startCalls
+let ui = null; // { show, busy } after startCalls
 
-/** Anruf beginnen. Läuft mit dieser Person schon etwas, dahin zurück. */
+/** Start a call. If something is already going on with this person, go back to it. */
 const call = (ctx, id, video) => guard(async () => {
   if (ctx.m.phone.busy) return ui.show();
   if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('The call is full.'));
-  const { problem, ...media } = await openMedia(video), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // währenddessen kann einer begonnen haben
+  const { problem, ...media } = await openMedia(video), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
   if (now?.state === 'ring' && now.conv === id) await ctx.m.acceptCall(media); else if (open) await ctx.m.joinCall(open, media, video); else await ctx.m.startCall(id, media, video);
   if (problem) toast(t(problem), 5000);
 });
@@ -21,17 +21,17 @@ export const askCall = (ctx, id) => ctx.m.phone.busy ? ui.show() : ctx.m.phone.r
   { icon: 'video', label: t('Video call'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Voice call'), run: call(ctx, id, false) },
 ], { title: t('Call {name}', { name: called(ctx.m, id) }) });
 const called = (m, id) => m.groupCreator(id) ? m.conversation(id).name : m.displayName(id);
-/** Knöpfe auf der Kontaktseite */
+/** Buttons on the contact page */
 export const callButtons = (ctx, id) => ctx.m.canCall(id) && [iconBtn('phone', t('Call|Verb'), call(ctx, id, false)), iconBtn('video', t('Video call'), call(ctx, id, true))];
 
-/** Der Anruf im Verlauf; Antippen ruft zurück. */
+/** The call in the history; tapping calls back. */
 export function callCard(msg, { m, ctx }) {
   const { title, note, missed, live } = callText(msg, m);
   return h('button', { type: 'button', class: `game-card call-card ${missed ? 'missed' : ''} ${live ? 'live' : ''}`, disabled: !m.canCall(msg.conv), onclick: () => askCall(ctx, msg.conv) },
     h('span', { class: 'game-sign' }, icon(msg.call?.video ? 'video' : 'phone')), h('span', { class: 'grow' }, h('b', {}, title), note && h('span', { class: 'block small' }, note)));
 }
 
-/** Warum es vorbei ist, in einem Satz; leer, wenn man es ohnehin weiß. */
+/** Why it is over, in one sentence; empty if that is obvious anyway. */
 const farewell = (why, name) => ({
   no: t('{name} can’t talk right now.', { name }), busy: t('{name} is on another call.', { name }), none: t('{name} isn’t answering.', { name }), other: t('Answered on another device.'),
   path: t('No connection possible. For it to work, at least one person has to be on Wi-Fi.'), lost: t('The connection was lost.'), end: t('Call ended'), full: t('The call is full.'), alone: t('Nobody joined.'),
@@ -43,8 +43,8 @@ export function startCalls(ctx) {
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
   document.body.prepend(bar);
 
-  // --- Bild und Ton ---
-  /** Hängt eine Spur an ein Element, ohne unnötig neu anzusetzen. */
+  // --- Picture and sound ---
+  /** Attaches a track to an element without restarting it needlessly. */
   const attach = (node, track) => {
     if (node.track === track) return;
     node.track = track; node.srcObject = track ? new MediaStream([track]) : null;
@@ -57,7 +57,7 @@ export function startCalls(ctx) {
     return { box, video, own, update(p, note = '') { how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('No connection') : t('Connecting…'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
   }
 
-  // --- Der Bildschirm ---
+  // --- The screen ---
   function build() {
     const front = h('header', { class: 'call-head' }), stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Your video') });
     const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Call') });
@@ -68,7 +68,7 @@ export function startCalls(ctx) {
     document.body.append(el);
     Object.assign(el, { stage, front, me, more, titleEl: title, line, say, keys, sig: '' });
   }
-  /** Latenz und Datenraten ein- und ausblenden */
+  /** Show and hide latency and data rates */
   function inform(on) {
     const { meter } = phone().view() ?? {};
     if (on && meter) { info = infoStrip({ meter, people: () => phone().view()?.people ?? [], stage: { screen: el, head: el.front, keys: el.keys, me: el.me, tile: () => el.stage.firstElementChild } }); el.insertBefore(info.el, el.say); } else if (info) { info.end(); info = null; }
@@ -83,7 +83,7 @@ export function startCalls(ctx) {
   });
   const hangup = () => { quit = true; phone().hangup(); };
   const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing)); });
-  /** Handys geben oft nur eine Kamera auf einmal her: erst die alte aus, dann die neue an. */
+  /** Phones often provide only one camera at a time: first turn the old one off, then the new one on. */
   const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next)); facing = next; } catch (e) { phone().use('video', await openCamera(facing)); throw e; } });
   let many = 0; const count = () => cameras().then(n => { if (n !== many) { many = n; draw(); } });
 
@@ -114,13 +114,13 @@ export function startCalls(ctx) {
     if (v.group) there = new Set(v.people.filter(p => p.was).map(p => p.id));
     const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : t('Connected')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
     for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => phone().ended(x);
-    if (lens !== (v.media.video ?? null)) { lens = v.media.video ?? null; if (lens) count(); } // erst mit Zugriff nennt das Gerät alle Kameras
+    if (lens !== (v.media.video ?? null)) { lens = v.media.video ?? null; if (lens) count(); } // the device only lists all cameras once access is granted
     attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video || crowd; tiles.get(m.me.pubkey)?.video.classList.toggle('mirror', facing === 'user'); el.me.classList.toggle('mirror', facing === 'user');
     const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${many}`;
-    if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // nach dem Annehmen steht dort „Auflegen“, wo eben noch „Annehmen“ war
+    if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // after accepting, “Hang up” is where “Accept” was a moment ago
       const held = el.keys.contains(document.activeElement) && [...el.keys.children].indexOf(document.activeElement); el.keys.replaceChildren(...keysOf(v)); if (held !== false) (el.keys.children[picked ? 0 : held] ?? el.keys.lastChild).focus(); }
     el.more.classList.toggle('unready', !v.meter); info?.draw();
-    // Leiste, solange der Bildschirm zu ist
+    // Bar while the screen is closed
     if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
     if (!el.open) {
       if (!bar.firstChild) bar.append(h('button', { type: 'button', class: 'call-back', onclick: show }, icon('phone'), h('span', { class: 'grow ellipsis' }), h('span', { class: 'call-time' })), iconBtn('hangup', t('Hang up'), hangup));
@@ -139,7 +139,7 @@ export function startCalls(ctx) {
     if (text) toast(text, v.why === 'path' ? 7000 : 3200);
     phone().clear();
   }
-  /** Wer gerade spricht, bekommt einen Rahmen; er bleibt über kurze Pausen stehen. */
+  /** Whoever is speaking gets a frame; it stays through short pauses. */
   function listen(on) {
     if (on === !!ears) return;
     clearInterval(ears); ears = on && setInterval(() => { const now = Date.now(); for (const [id, level] of phone().levels()) { const x = tiles.get(id); if (!x) continue; if (level > .02) x.loud = now; x.box.classList.toggle('talks', now - (x.loud ?? 0) < 700); } }, 200);
@@ -147,8 +147,8 @@ export function startCalls(ctx) {
   function show() { if (el && !el.open) { el.showModal(); draw(); } }
   ui = { show };
 
-  // --- Klingeln, Bildschirm anlassen ---
-  /** Unsichtbar klingelt in der Hülle deren Meldung (notices.js). Stummgeschaltete zeigen sich nur. */
+  // --- Ringing, keeping the screen on ---
+  /** When not visible in the native shell, its notification rings (notices.js). Muted ones only show up. */
   function ring(v) {
     const want = v?.state === 'call' && v.there ? 'wait' : v?.state === 'ring' && !m.isMuted(v.conv) && !(native && !native.visible) ? 'ring' : '';
     if (want === sound) { if (want === 'ring' && beat++ % 3 === 0) navigator.vibrate?.([400, 250, 400]); return; }
@@ -165,7 +165,7 @@ export function startCalls(ctx) {
   native?.on('visible', ({ on }) => {
     if (!was) return;
     draw();
-    // Unsichtbar bekommt eine App unter Android kein Kamerabild. Lieber sauber aus und beim Zurückkommen wieder an
+    // On Android an app that is not visible gets no camera picture. Better to turn it off cleanly and on again when coming back
     const v = phone().view();
     if (!native.staysAwake || !v || !['call', 'link', 'on'].includes(v.state)) return;
     if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing).then(track => phone().use('video', track), e => toast(t(e.message))); }

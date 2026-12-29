@@ -1,4 +1,4 @@
-// Das Konto ist da, aber der Schlüsselbund gibt den Schlüssel nicht heraus (core/sealed.js). Hier wird nichts gelöscht und nichts neu angelegt: noch einmal versuchen oder den Schlüssel selbst mitbringen.
+// The account is there, but the keychain will not release the key (core/sealed.js). Nothing is deleted or newly created here: try again or bring the key yourself.
 import { openRestore } from './backup.js';
 import { secretOf } from '../core/backup.js';
 import { decodeSecret } from '../core/nostr.js';
@@ -14,10 +14,10 @@ export function render(root, store, { gone }) {
   async function attempt(asked) {
     if (busy) return;
     busy = true; retry.disabled = true; if (asked) said.textContent = t('One moment …');
-    try { await store.unlock(); return location.reload(); } catch (e) { if (asked) said.textContent = t('It is not working yet. Restarting the phone often helps.'); console.warn('Schlüsselbund', e.cause?.message ?? e.message); }
+    try { await store.unlock(); return location.reload(); } catch (e) { if (asked) said.textContent = t('It is not working yet. Restarting the phone often helps.'); console.warn('Keychain', e.cause?.message ?? e.message); }
     busy = false; retry.disabled = false;
   }
-  // Oft ist es gleich wieder gut. Auch im Hintergrund, sonst käme bis zum nächsten Öffnen nichts mehr an
+  // Often it is fine again right away. In the background too, otherwise nothing more would arrive until the app is next opened
   setInterval(() => { if (!document.querySelector('dialog[open]')) attempt(false); }, AGAIN);
   const rescue = async sk => { busy = true; try { await store.rescue(sk); location.reload(); } finally { busy = false; } };
   root.replaceChildren(h('div', { class: 'locked' }, h('div', { class: 'stack' }, h('div', { class: 'wordmark' }, logo(), h('h1', { tabIndex: -1 }, t('Accanto is locked right now'))),

@@ -1,5 +1,5 @@
-// Vorlagen fürs Tagebuch: ein paar Fragen statt einer leeren Seite. Gespeichert wird die Kennung und wie lang jede Antwort ist (core/jots.js).
-// Kennungen und die Reihenfolge der Fragen bleiben, sonst stünden alte Antworten unter falschen Fragen.
+// Templates for the diary: a few questions instead of an empty page. What is stored is the ID and how long each answer is (core/jots.js).
+// IDs and the order of the questions stay, otherwise old answers would end up under the wrong questions.
 import { tk } from './lang.js';
 
 export const MOODS = [['😄', tk('Very good')], ['🙂', tk('Good')], ['😐', tk('So-so')], ['🙁', tk('Not good')], ['😢', tk('Bad')]];
@@ -14,7 +14,7 @@ export const FORMS = [
 export const formOf = id => FORMS.find(f => f.id === id) ?? null;
 const isMood = x => MOODS.some(([sign]) => sign === x);
 
-/** Beim Wechsel der Vorlage geht nichts verloren: Antworten wandern der Reihe nach, was übrig ist, in das letzte Feld. form null: freier Eintrag */
+/** Nothing is lost when switching templates: answers move over in order, whatever is left goes into the last field. form null: free entry */
 export function reshape(parts, form) {
   const full = parts.filter(Boolean);
   if (!form) return [full.join('\n\n')];

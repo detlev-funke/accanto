@@ -1,4 +1,4 @@
-// Gesundheitstagebuch: Wer Migräne hat, soll mit einem Tippen fertig sein. Was gerade läuft, steht oben; alles Weitere lässt sich später nachtragen.
+// Health diary: anyone with a migraine should be done with one tap. Whatever is going on right now is at the top; everything else can be added later.
 import { dayOf } from '../core/jots.js';
 import { LEVELS, NAME_MAX, names, NOTE_MAX, review, table } from '../core/health.js';
 import { utf8ToBytes } from '../core/bytes.js';
@@ -13,7 +13,7 @@ const secs = () => Math.floor(Date.now() / 1000), view = { range: 30, only: '' }
 const local = ts => { const d = new Date(ts * 1000); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const typed = field => new Date(field.value).getTime() / 1000;
 const unit = (n, name) => num(n, { style: 'unit', unit: name, maximumFractionDigits: 1 });
-/** „45 Min.“, „2 Std. 5 Min.“, „1,5 Tage“ */
+/** “45 min”, “2 hr 5 min”, “1.5 days” */
 const long = s => { const min = Math.max(0, Math.round(s / 60)); return min < 60 ? unit(min, 'minute') : min < 2880 ? [unit(Math.floor(min / 60), 'hour'), min % 60 && unit(min % 60, 'minute')].filter(Boolean).join(' ') : num(min / 1440, { style: 'unit', unit: 'day', unitDisplay: 'long', maximumFractionDigits: 1 }); };
 const strength = n => t('Intensity {n} of {max}', { n: num(n), max: num(LEVELS) });
 const spanOf = x => dayOf(x.at) === dayOf(x.to) ? dateRange(x.at, x.to, { timeStyle: 'short' }) : dateRange(x.at, x.to, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -22,7 +22,7 @@ const chip = (label, run, more) => h('button', { type: 'button', class: 'chip', 
 
 export function render(root, { id }, ctx) { return !id ? overview(root, ctx) : id === 'auswertung' ? summary(root, ctx) : editor(root, id, ctx); }
 
-// --- Maßnahmen ---
+// --- Measures ---
 function addStep({ m }, of = '', near) {
   const add = (name, at) => async () => { const label = typeof name === 'function' ? name() : name; await m.addHealth('step', { of, name: label, at: at ? at() : undefined }); s.close(); toast(t('{name} added|Health', { name: label })); };
   const name = h('input', { class: 'input', maxLength: NAME_MAX, required: true, autocomplete: 'off', placeholder: t('e.g. name and amount'), 'aria-label': t('Remedy') }), at = h('input', { type: 'datetime-local', class: 'input', required: true, max: local(secs()), value: local(secs()), 'aria-label': t('Day and time') });
@@ -48,7 +48,7 @@ function levelField(value, label, change) {
   return { el: h('label', { class: 'level' }, out, el), input: el };
 }
 
-// --- Übersicht ---
+// --- Overview ---
 function overview(root, ctx) {
   const { m, go } = ctx, starts = h('div', { class: 'tags' }), running = h('div', { class: 'stack' }), days = h('div', { class: 'diary' }), none = h('div', { class: 'empty' }, h('p', {}, t('Keep track of what troubles you and what you do about it. Over time you’ll see how often it comes and what helps.')), onlyMe(m));
   const insight = h('a', { class: 'row', href: '#/health/auswertung' }, icon('calendar'), h('span', { class: 'grow' }, t('Summary'), h('span', { class: 'block muted small' }, t('Days, duration and effect, also as a table for your doctor'))), icon('next'));
@@ -78,7 +78,7 @@ function overview(root, ctx) {
   return () => { off(); stop(); clearInterval(clock); };
 }
 
-// --- Ein Ereignis ---
+// --- One event ---
 function editor(root, id, ctx) {
   const { m } = ctx, fresh = id === 'neu', find = () => m.health().find(x => x.id === id), x = fresh ? { name: '', at: secs(), to: 0, level: 0, note: '', steps: [] } : find();
   if (!x) { root.append(topBar(ctx, t('Health')), h('div', { class: 'empty' }, h('p', {}, t('This entry no longer exists.')))); return () => {}; }
@@ -87,7 +87,7 @@ function editor(root, id, ctx) {
   const level = levelField(x.level, t('Intensity')), note = h('textarea', { class: 'input', rows: 4, maxLength: NOTE_MAX, value: x.note, placeholder: t('Triggers, side effects, anything you notice') }), steps = h('div'), was = [from.value, to.value];
   const label = (text, el, hint) => h('label', { class: 'field' }, h('span', {}, text), el, hint && h('span', { class: 'small' }, hint));
   const save = async () => {
-    // Nur Geändertes: Das Feld kennt keine Sekunden, und ein anderes Gerät kann inzwischen weitergeschrieben haben
+    // Only what changed: the field has no seconds, and another device may have written more in the meantime
     const all = { name: name.value, level: +level.input.value, note: note.value, ...((fresh || from.value !== was[0]) && { at: typed(from) }), ...((fresh || to.value !== was[1]) && { to: to.value ? typed(to) : 0 }) };
     if (fresh) return void await m.addHealth('case', { ...all, at: from.value === was[0] ? undefined : all.at });
     await m.saveHealth(id, Object.fromEntries(Object.entries(all).filter(([k, v]) => v !== x[k])));
@@ -101,7 +101,7 @@ function editor(root, id, ctx) {
   return live(ctx, ['health'], drawSteps);
 }
 
-// --- Auswertung ---
+// --- Evaluation ---
 function summary(root, ctx) {
   const { m, platform } = ctx, ranges = h('div', { class: 'chips' }), kinds = h('div', { class: 'chips' }), out = h('div', { class: 'stack' });
   const first = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - view.range + 1) / 1000; };

@@ -1,4 +1,4 @@
-// Kurze Einführung: vor der ersten Namenseingabe (onboarding.js) und später noch einmal aus „Über Accanto“.
+// Short introduction: before the name is first entered (onboarding.js) and later once more from “About Accanto”.
 import { privacySheet } from './about.js';
 import { h, icon, iconBtn } from './dom.js';
 import { burningHero } from './fire.js';
@@ -9,9 +9,9 @@ import { symbolPicker } from './symbol.js';
 
 const KEY = 'accanto-einfuehrung', calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const seen = () => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
-export const sawIt = () => { try { localStorage.setItem(KEY, '1'); } catch { /* privater Modus */ } };
+export const sawIt = () => { try { localStorage.setItem(KEY, '1'); } catch { /* private mode */ } };
 
-// --- Bilder ---
+// --- Pictures ---
 const s = (tag, attrs = {}, ...children) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
@@ -23,7 +23,7 @@ const path = (d, cls) => s('path', { d, class: cls });
 const box = (x, y, width, height, rx, cls) => s('rect', { x, y, width, height, rx, class: cls });
 const svg = (...children) => s('svg', { viewBox: '0 0 320 220', class: 'intro-svg', 'aria-hidden': 'true' }, ...children);
 
-/** Eine der beiden Gestalten aus dem Logo, Füße bei (0, 0). arm: 1 hebt die rechte Hand, -1 die linke. */
+/** One of the two figures from the logo, feet at (0, 0). arm: 1 raises the right hand, -1 the left. */
 const person = (x, y, color, arm = 0) => at(x, y, path('M-25 0v-26a25 25 0 0 1 50 0v26z', color), s('circle', { cy: -69, r: 16, class: color }),
   arm ? s('g', { transform: `scale(${arm} 1)` }, path('M18-28q16-4 19-30', `arm ${color}`)) : '');
 const envelope = (x, y) => at(x, y, box(-21, -14, 42, 28, 5, 'paper'), path('M-19-11 0 4l19-15', 'line'), s('circle', { cy: 4, r: 5.5, class: 'gold' }));
@@ -41,10 +41,10 @@ const bluetooth = () => h('div', { class: 'intro-swap', 'aria-hidden': 'true' },
   person(62, 214, 'brand', 1), person(258, 214, 'gold', -1), balloon(92, 66, 96, false, ...words([-34, -5, 58], [-34, 6, 36])), balloon(226, 40, 96, true, ...words([-34, -5, 40], [-34, 6, 62])),
   path('M124 150q9 12 0 24M138 142q15 20 0 40', 'wave a'), path('M196 150q-9 12 0 24M182 142q-15 20 0 40', 'wave b'), at(148, 150, path('M7 8l10 8-5 4.5v-17L17 8 7 16', 'line strong'))),
 h('span', { class: 'chip' }, icon('share'), t('Exchange Nostr contacts')));
-/** Das Symbol der App, nur winken die beiden hier; darunter seine Farben */
+/** The app's icon, except that the two are waving here; its colours below */
 const symbol = native => h('div', { class: 'intro-symbol' }, s('svg', { viewBox: '0 0 167 167', class: 'intro-svg', 'aria-hidden': 'true' }, person(55.5, 126, 'a', -1), person(111.5, 126, 'b', 1)),
   h('p', { class: 'muted small' }, t('Pick the colours of your icon')), symbolPicker({ native }), langSelect());
-/** Was andere verlangen, durchgestrichen; dazu die Gestalt mit ihrem Schlüssel. */
+/** What others ask for, crossed out; next to it the figure with its key. */
 const noAccount = () => h('div', { class: 'intro-free', 'aria-hidden': 'true' }, h('div', { class: 'intro-crossed' }, [t('Phone number'), t('Email address'), t('Password')].map(x => h('span', { class: 'chip' }, x))),
   svg(person(128, 214, 'brand', 1), at(186, 92, s('g', { class: 'key' }, s('circle', { r: 21, class: 'key-line' }), path('M21 0h58M62 0v17M78 0v13', 'key-line')))));
 const invitation = () => svg(person(54, 214, 'brand', 1), person(266, 214, 'gold', -1),
@@ -54,8 +54,8 @@ const closed = () => svg(phone(72, 114), at(72, 98, s('g', { transform: 'transla
   at(72, 146, ...words([-16, 0, 32])), path('M118 104h76', 'way'), s('g', { class: 'letter' }, envelope(146, 104)),
   ...[62, 102, 142].flatMap(y => [box(206, y, 92, 34, 9, 'rack'), s('circle', { cx: 222, cy: y + 17, r: 3.5, class: 'gold' })]), envelope(262, 79), envelope(262, 119), envelope(262, 159));
 
-// --- Seiten ---
-/** Bluetooth gibt es nur in der App, deshalb erzählt der Browser an dieser Stelle von Einladungen. */
+// --- Pages ---
+/** Bluetooth only exists in the app, so at this point the browser talks about invites instead. */
 export function introPages(native) {
   const fire = native && burningHero(s('svg', { viewBox: '0 0 320 220', class: 'intro-svg' }, person(46, 206, 'brand', 1), person(274, 206, 'gold', -1)));
   const page = (picture, title, text, ...more) => { const head = h('h2', { tabIndex: -1 }, title); return { title: head, el: h('div', { class: 'intro-page' }, h('div', { class: 'intro-picture' }, picture), h('div', { class: 'intro-text' }, head, h('p', {}, text), more)) }; };
@@ -75,14 +75,14 @@ export function introPages(native) {
   };
 }
 
-/** Wischbare Seiten [{ el, title, bare: ohne Leiste, seen() }]. done: Ende und Überspringen; ohne done führt beides zur letzten Seite. */
+/** Swipeable pages [{ el, title, bare: without the bar, seen() }]. done: end and skip; without done both lead to the last page. */
 export function pager(pages, { start = 0, done } = {}) {
   const steps = pages.filter(p => !p.bare), dots = steps.map(() => h('span')), end = pages.length - 1;
   let now = -1, aim = null;
   const status = h('span', { class: 'visually-hidden', role: 'status' }), next = h('button', { type: 'button', class: 'btn primary', onclick: () => now === end ? done() : go(now + 1) });
   const nav = h('div', { class: 'intro-nav' }, h('button', { type: 'button', class: 'btn plain', onclick: () => done ? done() : go(end) }, done ? t('Close') : t('Skip')), h('div', { class: 'intro-dots', 'aria-hidden': 'true' }, dots), next);
   const track = h('div', { class: 'intro-track' }, pages.map(p => h('section', { class: 'intro-panel' }, p.el)));
-  // Die Leiste steht im Dokument vorn, sonst führte die Tabtaste zuerst in Seiten, die noch nicht zu sehen sind.
+  // The bar comes first in the document, otherwise the Tab key would lead into pages that are not visible yet.
   const el = h('div', { class: 'intro' }, status, nav, track);
 
   function show(i) {
@@ -94,23 +94,23 @@ export function pager(pages, { start = 0, done } = {}) {
     nav.classList.toggle('away', !!p.bare);
     next.textContent = i === end ? t('Done') : t('Next');
     if (!first) status.textContent = p.bare ? '' : t('Page {n} of {total}: {title}', { n: i + 1, total: steps.length, title: p.title.textContent });
-    if (p.bare && focused) p.title.focus({ preventScroll: true }); // die Leiste mit dem Knopf ist weg
+    if (p.bare && focused) p.title.focus({ preventScroll: true }); // the bar with the button is gone
     p.seen?.();
   }
   const place = i => Math.sign(getComputedStyle(track).direction === 'rtl' ? -1 : 1) * i * track.clientWidth;
   function go(i, behavior = calm.matches ? 'instant' : 'smooth') { aim = Math.abs(track.scrollLeft - place(i)) > 1 ? i : null; show(i); track.scrollTo({ left: place(i), behavior }); }
   track.addEventListener('scroll', () => {
     const i = Math.round(Math.abs(track.scrollLeft) / (track.clientWidth || 1));
-    if (aim !== null && i !== aim) return; // unterwegs zur gewählten Seite
+    if (aim !== null && i !== aim) return; // on the way to the chosen page
     aim = null; show(Math.min(end, i));
   }, { passive: true });
   for (const type of ['pointerdown', 'wheel', 'focusin', 'scrollend']) track.addEventListener(type, () => { aim = null; }, { passive: true });
   const size = new ResizeObserver(() => track.scrollTo({ left: place(now), behavior: 'instant' }));
-  /** Erst aufrufen, wenn el im Dokument steht. */
+  /** Only call once el is in the document. */
   return { el, go, begin() { go(start, 'instant'); size.observe(track); }, destroy: () => size.disconnect() };
 }
 
-/** Noch einmal ansehen */
+/** View it again */
 export function render(root, _params, ctx) {
   const intro = introPages(ctx.platform.native), view = pager(intro.pages, { done: () => ctx.back() });
   root.append(h('header', { class: 'bar' }, iconBtn('back', t('Back'), () => ctx.back()), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, t('Intro')))), view.el); view.begin();

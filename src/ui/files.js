@@ -1,4 +1,4 @@
-// Dateien aus Nachrichten: Die App hebt nur Links auf. Bilder kommen aus dem Galerie-Ordner, sonst vom Server.
+// Files from messages: the app only keeps links. Pictures come from the gallery folder, otherwise from the server.
 import { scaled } from '../platform/scale.js';
 import { toast } from './dom.js';
 import { t } from './lang.js';
@@ -12,11 +12,11 @@ export function fileName(msg) {
   return `Accanto ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${EXT[msg.file.mime] ?? 'bin'}`;
 }
 
-// Kleiner Zwischenspeicher nur im Arbeitsspeicher, solange die App offen ist.
+// Small cache in memory only, while the app is open.
 const cache = new Map(), LIMIT = 40;
-const blobs = new Map(); // objectURL → Inhalt, denn die CSP lässt ihn nicht zurücklesen
+const blobs = new Map(); // objectURL → content, because the CSP does not allow reading it back
 const link = blob => { const url = URL.createObjectURL(blob); blobs.set(url, blob); return url; }, unlink = url => { blobs.delete(url); URL.revokeObjectURL(url); };
-/** → Promise<objectURL>. Fremde Dateitypen bekommen nie einen ausführbaren MIME-Typ. */
+/** → Promise<objectURL>. Unknown file types never get an executable MIME type. */
 export function fileUrl(ctx, msg) {
   if (!cache.has(msg.id)) {
     const job = load(ctx, msg);
@@ -26,7 +26,7 @@ export function fileUrl(ctx, msg) {
   }
   return cache.get(msg.id);
 }
-/** Im Hintergrund: Bilder, die gerade nirgends zu sehen sind, aus dem Speicher nehmen. */
+/** In the background: drop pictures from memory that are not visible anywhere at the moment. */
 export function freeFiles() {
   const shown = new Set([...document.querySelectorAll('img, audio')].map(x => x.src));
   for (const [key, job] of small) job.then(({ url, own }) => { if (!shown.has(url) && small.get(key) === job && !document.querySelector('dialog[open]')) { small.delete(key); if (own) unlink(url); } }, () => {});
@@ -37,20 +37,20 @@ async function load(ctx, msg) {
   const there = await fromGallery(ctx, msg);
   if (there) return link(new Blob([there], { type }));
   const bytes = await ctx.m.fetchFile(msg);
-  ctx.keepImage?.(msg, bytes); // was hier zu sehen ist, liegt auch in der Galerie
+  ctx.keepImage?.(msg, bytes); // what can be seen here is also in the gallery
   return link(new Blob([bytes], { type }));
 }
-// Dieselben Bilder in Anzeigegröße, auch nur im Arbeitsspeicher
+// The same pictures at display size, also in memory only
 const small = new Map(), SMALL = 120;
 export const TILE = 320, BUBBLE = 960, screenSide = () => Math.round(Math.max(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1));
 const sizeKey = (msg, side) => `${msg.id} ${side}`;
-/** Wie fileUrl, aber höchstens side Bildpunkte lang, als Kachel (TILE) quadratisch. Bewegtes bleibt, wie es ist. first: gleich gebraucht */
+/** Like fileUrl, but at most side pixels long, square as a tile (TILE). Animated ones stay as they are. first: needed right away */
 export function imageUrl(ctx, msg, side, first) {
   const key = sizeKey(msg, side), square = side === TILE;
   if (msg.file.mime === 'image/gif' && !square) return fileUrl(ctx, msg);
   if (!small.has(key)) {
     const job = (async () => {
-      const url = await fileUrl(ctx, msg), blob = blobs.get(url), done = blob && await scaled(blob, { w: msg.file.w, h: msg.file.h, side, square }, first).catch(() => null); // dann eben groß
+      const url = await fileUrl(ctx, msg), blob = blobs.get(url), done = blob && await scaled(blob, { w: msg.file.w, h: msg.file.h, side, square }, first).catch(() => null); // large it is, then
       return { url: done ? link(done) : url, own: !!done };
     })();
     job.catch(() => small.delete(key)); small.set(key, job); job.then(x => { if (small.get(key) === job) job.now = x.url; }, () => {});
@@ -58,20 +58,20 @@ export function imageUrl(ctx, msg, side, first) {
   }
   return small.get(key).then(x => x.url);
 }
-/** Was von diesem Bild schon bereitliegt, sonst undefined */
+/** What is already available of this picture, otherwise undefined */
 export const readyUrl = (msg, side) => small.get(sizeKey(msg, side))?.now;
-/** Dasselbe als Bytes, ohne ein zweites Mal zu laden */
+/** The same as bytes, without loading a second time */
 export const fileBytes = async (ctx, msg) => blobs.get(await fileUrl(ctx, msg))?.arrayBuffer() ?? (await ctx.m.fetchFile(msg)).slice().buffer;
-// null, wenn gelöscht, gesperrt oder nie gesichert – dann hilft der Server. moved: Der Verweis kam mit einer Sicherung und trifft hier vielleicht ein anderes Bild.
+// null if deleted, locked or never saved, in which case the server helps. moved: the reference came with a backup and may point to a different picture here.
 const fromGallery = async (ctx, msg) => {
   const file = msg.saved ? await ctx.platform.gallery.read(msg.saved).catch(() => null) : null, found = file && msg.moved && file.size !== msg.file.size ? null : file;
   if (msg.saved) lost[found ? 'delete' : 'add'](msg.id);
   return found;
 };
-const lost = new Set(); // hat einen Verweis, liegt aber nicht mehr dort
-/** Liegt dieses Bild schon in der Galerie? Dann gibt es nichts zu sichern. */
+const lost = new Set(); // has a reference but is no longer there
+/** Is this picture already in the gallery? Then there is nothing to save. */
 export const inGallery = (ctx, msg) => { const now = ctx.m.message(msg.id) ?? msg; return msg.type === 'image' && !!now.saved && !lost.has(msg.id); };
-/** Ruft fn einmal auf, sobald wieder ein Relay oder ein Kontakt in der Nähe da ist. alive() → false meldet ab. */
+/** Calls fn once as soon as a relay or a nearby contact is available again. alive() → false unsubscribes. */
 export function onceReachable(ctx, error, fn, alive = () => true) {
   if (!error.passing) return;
   const heard = ({ detail }) => {
@@ -81,10 +81,10 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
   };
   ctx.m.addEventListener('change', heard);
 }
-/** Selbst Gesendetes sofort zeigen, ohne es wieder herunterzuladen. */
+/** Show what was sent from here at once, without downloading it again. */
 export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob)));
 
-/** Datei auf Wunsch sichern (Teilen-Menü oder Download). */
+/** Save a file on request (share menu or download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {
   let done = '';
@@ -101,8 +101,8 @@ export async function saveFiles(ctx, list) {
 }
 
 /**
- * Mit der Kamera aufgenommen: Verschickt kommt das Foto, so wie es ist, in die Galerie, sonst bleibt nichts davon. Liefert den Verweis oder null.
- * Android legt es schon beim Aufnehmen dorthin, überall sonst liegt es bis hierher nur im Speicher.
+ * Taken with the camera: if sent, the photo goes into the gallery as it is, otherwise nothing of it remains. Returns the reference or null.
+ * Android puts it there as soon as it is taken, everywhere else it is only in memory up to this point.
  */
 export async function settlePhoto({ platform: { native, gallery } }, file, keep) {
   if (native?.photo) return native.photo(keep);
@@ -110,12 +110,12 @@ export async function settlePhoto({ platform: { native, gallery } }, file, keep)
   return gallery.save(fileName({ ts: Date.now() / 1000, file: { mime: file.type } }), new Uint8Array(await file.arrayBuffer()), file.type);
 }
 
-/** Bilder von Fremden weder laden noch sichern: das verriete die IP und füllte die Galerie. */
+/** Neither load nor save pictures from strangers: that would reveal the IP and fill up the gallery. */
 export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
 
-/** Hier verschickt? Dann kommt das Bild aus dieser Galerie. Was ein anderes eigenes Gerät geschickt hat, trägt keinen Versandstand. */
+/** Sent from here? Then the picture comes from this gallery. What another of the user's own devices sent carries no sending status. */
 const sentHere = msg => msg.mine && !!msg.status;
-/** Bilder von Kontakten und von meinen anderen Geräten landen von selbst in der Galerie, solche von Fremden, sobald man sie sich ansieht. */
+/** Pictures from contacts and from my other devices go into the gallery by themselves, those from strangers as soon as they are viewed. */
 export function startAutoSave(ctx) {
   const { gallery } = ctx.platform;
   ctx.m.album = {
@@ -125,12 +125,12 @@ export function startAutoSave(ctx) {
   let queue = Promise.resolve(); const tries = new Map();
   const save = (old, bytes) => { queue = queue.then(async () => {
     const msg = ctx.m.message(old.id) ?? old;
-    if (msg.type !== 'image' || sentHere(msg) || msg.saved || msg.deleted || msg.gone || !(bytes || trusted(ctx, msg)) || await gallery.state() !== 'ready') return; // gelöscht heißt gelöscht: saved bleibt stehen
-    try { await ctx.m.setSaved(msg.id, await gallery.save(fileName(msg), bytes ?? await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Galerie', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
+    if (msg.type !== 'image' || sentHere(msg) || msg.saved || msg.deleted || msg.gone || !(bytes || trusted(ctx, msg)) || await gallery.state() !== 'ready') return; // deleted means deleted: saved stays set
+    try { await ctx.m.setSaved(msg.id, await gallery.save(fileName(msg), bytes ?? await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Gallery', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
   }); };
   ctx.keepImage = save;
   ctx.m.addEventListener('change', e => { if (e.detail.type === 'message' && e.detail.isNew) save(e.detail.message); });
-  /** Nach Auswahl oder Freigabe des Ordners alles Offene nachholen. */
+  /** After the folder is chosen or access granted, catch up on everything outstanding. */
   ctx.saveOpenImages = async () => { if (ctx.m.me && await ctx.platform.gallery.state() === 'ready') for (const msg of await ctx.m.unsaved()) save(msg); };
   ctx.saveOpenImages();
 }

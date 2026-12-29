@@ -1,9 +1,9 @@
-// Ringpapier: Hinter der Fläche zieht ein Feuer von einer Seite zur anderen (--side in glow.css).
-// Sein Licht dringt nur durch die Buchstaben, wie durch ausgeschnittenes Metall. Dafür zeichnet eine Leinwand die Wörter an ihre Stelle und zieht sie vom Feuer weg in die Länge.
+// Ring paper: behind the surface a fire moves from one side to the other (--side in glow.css).
+// Its light only gets through the letters, as if through cut-out metal. For this a canvas draws the words in their place and stretches them away from the fire.
 import { h } from './dom.js';
 
-const PIXELS = 400_000, MOVING = 90_000; // Bildpunkte in Ruhe und beim Schreiben
-const ROUNDS = 7, KEEP = .71, REACH = .2; // Strahlen: Streckungen, Helligkeit je Streckung, Reichweite
+const PIXELS = 400_000, MOVING = 90_000; // Pixels at rest and while writing
+const ROUNDS = 7, KEEP = .71, REACH = .2; // Rays: stretches, brightness per stretch, reach
 const FIRE = ['#ffb84a', '#ff8a24', '#ff5208'];
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const buffer = document.createElement('canvas'), smear = buffer.getContext('2d');
@@ -27,7 +27,7 @@ export function lightThrough(box) {
     const heat = value('--heat', .55), now = performance.now() - start;
     words(ctx, text, area, scale, start ? now : Infinity);
 
-    // Strahlen: Das Bild wird wiederholt vom Feuer weg gestreckt und zu sich addiert; jede Runde verdoppelt ihre Länge.
+    // Rays: the image is repeatedly stretched away from the fire and added to itself; each round doubles their length.
     const x = w * (.5 - value('--side', -1) * .7), y = ht / 2;
     if (buffer.width !== w || buffer.height !== ht) { buffer.width = w; buffer.height = ht; }
     let from = ctx, to = smear;
@@ -38,7 +38,7 @@ export function lightThrough(box) {
     }
     if (from !== ctx) { ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = 1; ctx.drawImage(buffer, 0, 0); }
 
-    // Farbe erst jetzt, sonst verfälscht das Runden schwacher Strahlen den Ton: am Feuer hell, weiter weg dunkler
+    // Colour only now, otherwise rounding faint rays distorts the hue: bright near the fire, darker further away
     const ink = box.classList.contains('ink-glut') ? FIRE : Array(3).fill(getComputedStyle(text).color);
     const fire = ctx.createRadialGradient(x, y, 0, x, y, w * 1.15);
     ink.forEach((c, i) => fire.addColorStop([.1, .5, 1][i], c));
@@ -46,17 +46,17 @@ export function lightThrough(box) {
     canvas.style.opacity = Math.min(1, heat);
   }
 
-  const loop = () => { frame = requestAnimationFrame(loop); draw(); }; // bewegt mit weniger Bildpunkten, das bleibt flüssig
+  const loop = () => { frame = requestAnimationFrame(loop); draw(); }; // fewer pixels while moving, which keeps it smooth
   const settle = () => document.fonts.load(getComputedStyle(text).font).catch(() => {}).then(() => { if (!frame) draw(); });
   new ResizeObserver(() => { if (!frame) settle(); }).observe(box);
   return {
-    /** Licht folgt Feder und Feuer, bis stop() die Ruheglut stehen lässt. */
+    /** Light follows the pen and the fire until stop() leaves the resting glow in place. */
     run() { cancelAnimationFrame(frame); start = performance.now(); loop(); },
     stop() { cancelAnimationFrame(frame); frame = start = 0; draw(); },
   };
 }
 
-/** Zeichnet alle Wörter genau dorthin, wo der Browser sie gesetzt hat; noch ungeschriebene fehlen. */
+/** Draws all words exactly where the browser has placed them; those not written yet are missing. */
 function words(ctx, text, area, scale, now) {
   const range = document.createRange(), walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
@@ -66,7 +66,7 @@ function words(ctx, text, area, scale, now) {
     ctx.font = font(size);
     const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x');
     const { at, time } = node.parentElement.closest('.glow-word')?.pen ?? { at: 0, time: 1 };
-    const done = Math.min(1, (now - at - 80) / time); // knapp hinter der Feder
+    const done = Math.min(1, (now - at - 80) / time); // just behind the pen
     if (done <= 0) continue;
     for (const { 0: word, index } of node.data.matchAll(/\S+/g)) {
       if (EMOJI.test(word)) continue;
@@ -84,7 +84,7 @@ function words(ctx, text, area, scale, now) {
   }
 }
 
-/** Überlange Wörter brechen mitten im Wort um: Stücke je Zeile. */
+/** Overlong words wrap in the middle: pieces per line. */
 function lines(range, node, from, to) {
   range.setStart(node, from); range.setEnd(node, to);
   if (range.getClientRects().length < 2) return [[from, to]];

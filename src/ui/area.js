@@ -1,12 +1,12 @@
-// Entfernung zu einem Kontakt: Je Kontakt einschaltbar geht mein grober Ort (Feld von etwa 11 km) an diese Person (messenger.js, shareArea).
+// Distance to a contact: can be turned on per contact, then my rough location (a cell of about 11 km) goes to this person (messenger.js, shareArea).
 import { h, icon, toast } from './dom.js';
 import { num, t } from './lang.js';
 import { guard } from './parts.js';
 
 const EVERY = 30 * 60_000, SAME = 15_000, OLD = 2 * 86400;
-/** So grob wie der Ort: 10 km, ab 100 km 50 km, ab 1000 km 100 km */
+/** As rough as the location: 10 km, from 100 km 50 km, from 1000 km 100 km */
 const km = d => { const n = d / 1000, step = n < 100 ? 10 : n < 1000 ? 50 : 100; return num(Math.round(n / step) * step, { style: 'unit', unit: 'kilometer' }); };
-/** „etwa 500 km entfernt“ oder leer */
+/** “about 500 km away” or empty */
 export function farText(m, id) {
   const x = m.distanceTo(id);
   if (!x || x.distance === null) return '';
@@ -16,7 +16,7 @@ export function farText(m, id) {
 }
 
 let last = 0, running = null, refused = false;
-/** Meinen Ort holen, höchstens alle halbe Stunde. asked: Gerade hat jemand darauf getippt. */
+/** Get my location, at most every half hour. asked: someone has just tapped it. */
 function locate({ m, platform: { place } }, asked) {
   if (running) return running;
   if (!asked && (refused || document.hidden || !m.wantsArea() || Date.now() - last < EVERY)) return null;
@@ -31,14 +31,14 @@ export function watchArea(ctx) {
   document.addEventListener('visibilitychange', check);
   setInterval(check, 5 * 60_000); check();
 }
-/** Nach dem Einschalten gleich orten; sagt, woran es hängt. */
+/** Locate right after turning it on; says what the problem is. */
 async function first(ctx) {
   try { if (!await locate(ctx, true)) toast(t('No location available right now. Accanto will try again later.'), 5000); return true; } catch (e) {
     toast(e.code === 'off' ? t('Your location is turned off. Turn it on in your device settings.') : t('Accanto isn’t allowed to see your location. Allow it in your device settings.'), 6000); return false;
   }
 }
 
-/** Zeilen auf der Kontaktseite */
+/** Rows on the contact page */
 export function areaRows(ctx, id, name) {
   const { m } = ctx, x = m.distanceTo(id);
   const box = h('input', { type: 'checkbox', role: 'switch', checked: m.sharesArea(id), onchange: guard(async () => {

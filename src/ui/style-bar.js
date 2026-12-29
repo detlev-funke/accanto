@@ -1,4 +1,4 @@
-// Stilwahl für die nächste Nachricht: erst das Gefühl, dann eine Schrift dazu, dann Dekorationen. Unter „Anpassen“ Größe, Tinte und Papier.
+// Style selection for the next message: first the mood, then a font to go with it, then decorations. Under “Adjust” size, ink and paper.
 import { cleanStyle, DECOS, INKS, MAX_DECOS, MOODS, PAPERS, SIZE, styleOf, stylesOf } from '../core/styles.js';
 import { h, icon, iconBtn, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
@@ -8,23 +8,23 @@ import { applyStyle } from './style.js';
 const base = id => { const s = styleOf(id); return { id: s.id, size: SIZE.standard, ink: s.ink, paper: s.paper }; };
 const decosOf = s => s.deco?.join('.') ?? '';
 const same = (a, b) => a.size === b.size && a.ink === b.ink && a.paper === b.paper && decosOf(a) === decosOf(b);
-const labelOf = (list, id) => t(list.find(x => x.id === id).label), nameOf = s => s.name ?? t(s.label); // Schriften heißen überall gleich
+const labelOf = (list, id) => t(list.find(x => x.id === id).label), nameOf = s => s.name ?? t(s.label); // Fonts have the same name everywhere
 
-/** Blase, wie sie im Chat aussähe */
+/** Bubble as it would look in the chat */
 function sample(text, style, own) {
   const words = h('span', { class: 'msg-text' }, text), box = h('span', { class: `bubble sample ${own ? 'own' : 'other'}` }, words);
   applyStyle(box, style); dressLetters(words, style);
   return box;
 }
 
-/** text(): was gerade im Feld steht. Liefert {el, set(style), refresh()}; refresh nach jeder Eingabe. */
+/** text(): what is in the field right now. Returns {el, set(style), refresh()}; refresh after every input. */
 export function createStyleBar({ m, onChange, text = () => '', label = t('Style for the next message') }) {
   let now = base('klar'), open = false;
-  // Eigene Versionen gelten je Stil. „Klar“ merkt sich keine: Es ist der Ruhezustand nach jedem Senden.
+  // Custom versions apply per style. “Plain” remembers none: it is the resting state after every send.
   const version = id => id === 'klar' ? base(id) : { ...base(id), ...cleanStyle({ id, ...m.settings.styleTweaks[id] }) };
   const probe = max => { const s = text().replace(/\s+/g, ' ').trim(), cut = s.slice(0, max).toWellFormed(); return cut.length < s.length ? `${cut.trimEnd()}…` : s || t('Sounds like this'); };
 
-  // --- Drei Auswahlen nebeneinander ---
+  // --- Three selections side by side ---
   const choice = (title, run) => { const value = h('b', { class: 'style-value ellipsis' }); return { value, el: h('button', { type: 'button', class: 'style-pick', 'aria-haspopup': 'dialog', onclick: run }, h('span', {}, title, icon('down')), value) }; };
   const mood = choice(t('Mood|Style'), chooseMood), font = choice(t('Font'), chooseFont), deco = choice(t('Decoration'), chooseDeco);
   const preview = h('div', { class: 'style-preview', 'aria-hidden': 'true' });
@@ -34,7 +34,7 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Style 
     s.el.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
   }
   function chooseMood() {
-    const all = probe(60), start = all.slice(0, 13).replace(/\s+\S*$/, '').toWellFormed(), words = all.length > 13 ? `${start}…` : all; // eine Zeile, möglichst ganze Wörter
+    const all = probe(60), start = all.slice(0, 13).replace(/\s+\S*$/, '').toWellFormed(), words = all.length > 13 ? `${start}…` : all; // one line, whole words if possible
     list(t('Mood|Style'), MOODS.map(x => { const first = x.id === 'klassik' ? 'mittelerde' : stylesOf(x.id)[0].id; return { id: x.id, name: t(x.label), title: t(x.label), show: sample(words, { id: first }), run: () => x.id !== styleOf(now.id).mood && pick(stylesOf(x.id)[0].id) }; }), styleOf(now.id).mood);
   }
   function chooseFont() {
@@ -63,7 +63,7 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Style 
       h('div', { class: 'deco-end' }, none, h('button', { type: 'button', class: 'btn primary', onclick: () => s.close() }, t('Done')))), { title: t('Decoration') });
   }
 
-  // --- Anpassen ---
+  // --- Adjust ---
   const adjust = iconBtn('sliders', t('Adjust'), () => { open = !open; show(); }, { 'aria-expanded': 'false' });
   const size = h('input', { type: 'range', min: String(SIZE.min), max: String(SIZE.max), step: String(SIZE.step), 'aria-label': t('Text size'), oninput: () => tweak({ size: Number(size.value) }, false), onchange: () => tweak({ size: Number(size.value) }) });
   const sizeLabel = h('output', {}), inkLabel = h('output', {}), paperLabel = h('output', {});
@@ -76,7 +76,7 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Style 
     h('div', { class: 'style-field' }, h('span', {}, t('Paper')), paperLabel, papers), reset);
   const el = h('div', { class: 'style-bar' }, preview, h('div', { class: 'style-picks', role: 'group', 'aria-label': label }, mood.el, font.el, deco.el, adjust), panel);
 
-  /** Das Eingabefeld zeigt Schrift und Farben; tanzende Buchstaben und Dekorationen sieht man erst hier. */
+  /** The input field shows font and colours; dancing letters and decorations are only seen here. */
   function refresh() {
     const s = cleanStyle(now), show = !!s && !!(s.deco || styleOf(s.id).fx);
     preview.hidden = !show; preview.replaceChildren(...show ? [sample(probe(70), s, true)] : []);
@@ -88,7 +88,7 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Style 
     panel.hidden = !open; adjust.setAttribute('aria-expanded', String(open));
     size.value = now.size; sizeLabel.textContent = t('{n}%', { n: now.size });
     inkLabel.textContent = labelOf(INKS, now.ink); paperLabel.textContent = labelOf(PAPERS, now.paper);
-    inks.className = `swatches inks msg-style s-${s.id} ink-${now.ink} paper-${now.paper}`; // Tinten sehen auf dunklem Papier anders aus
+    inks.className = `swatches inks msg-style s-${s.id} ink-${now.ink} paper-${now.paper}`; // Inks look different on dark paper
     for (const [box, field] of [[inks, 'ink'], [papers, 'paper']]) for (const b of box.children) {
       const { id } = b.dataset;
       b.className = `swatch msg-style s-${s.id} ${field}-${id} ${field === 'paper' ? `ink-${now.ink}` : ''}`; b.setAttribute('aria-pressed', String(id === now[field]));
@@ -97,11 +97,11 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Style 
     reset.disabled = same(now, base(now.id));
     refresh();
   }
-  /** Dekorationen bleiben beim Wechsel der Schrift, außer die neue bringt eigene mit. */
+  /** Decorations stay when the font changes, unless the new one brings its own. */
   function pick(id) { const next = version(id); now = { ...next, deco: id === 'klar' ? undefined : next.deco ?? now.deco }; show(); onChange(cleanStyle(now)); }
   function tweak(patch, save = true) {
     const next = { ...now, ...patch };
-    now = { ...base(now.id), ...cleanStyle(next) }; show(); onChange(cleanStyle(now)); // „Passend“ gibt es nur als Paar
+    now = { ...base(now.id), ...cleanStyle(next) }; show(); onChange(cleanStyle(now)); // “Matches the font” only exists as a pair
     if (!save || now.id === 'klar') return;
     const { [now.id]: _, ...rest } = m.settings.styleTweaks, { id, ...own } = now;
     m.setSettings({ styleTweaks: same(now, base(id)) ? rest : { ...rest, [id]: own } }).catch(e => toast(t(e.message)));

@@ -1,4 +1,4 @@
-// Profilbilder: überall am Kürzel, die eigenen und je Kontakt ausgesuchten, dazu das Tauschen (messenger.js, „Profilbilder“).
+// Profile pictures: on avatars everywhere, one's own and those chosen per contact, plus exchanging them (messenger.js, “Profile pictures”).
 import { openPicture } from '../core/picture.js';
 import { PROJECT } from '../core/project.js';
 import { cropFace } from './crop.js';
@@ -8,7 +8,7 @@ import { guard, live } from './parts.js';
 import { myShotsRow, pickImage, shotsLabel, viewShots } from './shots.js';
 
 const NONE = { data: '', url: '' }, urls = new Map(); // id → { data, url }
-/** Objekt-URL des Bildes oder ''. Hat es sich geändert, wird das alte freigegeben, sobald es niemand mehr zeigt. */
+/** Object URL of the picture or ''. If it has changed, the old one is released as soon as nothing shows it any more. */
 function urlOf(m, id) {
   const data = m.me ? m.picture(id) : '', old = urls.get(id) ?? NONE;
   if (data === old.data) return old.url;
@@ -22,22 +22,22 @@ export function startFaces(ctx) {
   live(ctx, ['pics', 'contacts', 'account'], showFaces);
   m.addEventListener('change', ({ detail: { type, conv } }) => { if (type === 'picwish' && !document.hidden && !location.hash.startsWith(`#/chat/${conv}`)) toast(t('{name} would like to swap pictures with you', { name: m.displayName(conv) })); });
 }
-/** Für die Kontakt- und Infoseite: Statusbilder und Profilbild lassen sich groß ansehen. */
+/** For the contact and info page: status pictures and profile picture can be viewed large. */
 export function bigAvatar(ctx, id, name, options) {
   const { m } = ctx, face = avatar(id, name, { ...options, ring: true }), url = urlOf(m, id), shots = m.shots(id);
   if (shots.length) return h('button', { type: 'button', class: 'face-open', 'aria-label': shotsLabel(shots, name), onclick: () => viewShots(ctx, id, { face: urlOf(m, id) }) }, face);
   return url ? h('button', { type: 'button', class: 'face-open', 'aria-label': t('View {name}’s picture', { name }), onclick: () => sheet(h('img', { class: 'face-big', src: urlOf(m, id), alt: t('Photo from {name}', { name }) }), { title: name }) }, face) : face;
 }
 
-// --- Aussuchen ---
-/** Zeile, über die man ein Bild aussucht, wechselt oder entfernt */
+// --- Choosing ---
+/** Row for choosing, changing or removing a picture */
 function pickRow({ platform }, { face, label, hint, has, title, remove, save }) {
   const start = () => pickImage(file => cropFace(platform, file, async bytes => { await save(bytes); toast(t('Picture saved')); }));
   return h('button', { type: 'button', class: 'row', onclick: () => has ? menuSheet([{ icon: 'image', label: t('Choose another picture'), run: start }, { icon: 'trash', label: remove, danger: true, run: guard(() => save(null)) }], { title }) : start() },
     face, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), icon(has ? 'edit' : 'plus'));
 }
 
-// --- Einstellungen: mein Bild und wer es sieht ---
+// --- Settings: my picture and who sees it ---
 const others = m => m.contacts().filter(c => c.id !== PROJECT.pubkey);
 const showToggle = (m, id, label, hint) => { const box = h('input', { type: 'checkbox', role: 'switch', checked: m.pictures(id).shown, onchange: guard(async () => { try { await m.showPicture(id, box.checked); } finally { box.checked = m.pictures(id).shown; } }) }); return h('label', { class: 'row toggle' }, label, hint, box); };
 export function myFace(ctx) {
@@ -56,11 +56,11 @@ export function myFace(ctx) {
   return { el, draw };
 }
 
-// --- Kontaktseite ---
-/** Mein eigenes Bild für die Person oder Gruppe, gleich beim „Name bei dir“ */
+// --- Contact page ---
+/** My own picture for the person or group, right by “Your name for them” */
 export const faceForRow = (ctx, id, name) => { const { m } = ctx, { own } = m.pictures(id); return pickRow(ctx, { face: icon('image'), label: t('Picture on your side'), hint: own ? t('Chosen by you. Only you can see it.') : t('Pick one for {name} yourself. Only you can see it.', { name }), has: own, title: t('Picture on your side'), remove: t('Remove picture'), save: bytes => m.setPictureFor(id, bytes) }); };
 const ask = (m, id, name) => guard(async () => { await m.askPicture(id); toast(m.picture(m.me.pubkey) || m.shots(m.me.pubkey).length ? t('{name} will get your request', { name }) : t('{name} will get your request. You can set a picture of your own in your profile.', { name }), 4500); });
-/** Tauschen und freigeben */
+/** Exchange and share */
 export function faceRows(ctx, id, name) {
   if (id === PROJECT.pubkey) return [];
   const { m } = ctx, { wants, has, asked } = m.pictures(id), row = (label, hint, button, run, primary) => h('div', { class: 'row face-row' }, icon('user'), h('span', { class: 'grow' }, label, hint && h('span', { class: 'block muted small' }, hint)), h('button', { type: 'button', class: `btn ${primary ? 'primary' : ''}`, onclick: run }, button));
@@ -72,7 +72,7 @@ export function faceRows(ctx, id, name) {
   ];
 }
 
-/** Schmale Leiste im Chat: Hinweis auf ein Bild oder eine Anfrage, beides lässt sich wegklicken. */
+/** Narrow bar in the chat: hint about a picture or a request, both can be dismissed. */
 export function createFaceStrip({ m }, id, quiet) {
   const el = h('div', { class: 'face-strip', hidden: true }); let sig = '';
   function draw() {

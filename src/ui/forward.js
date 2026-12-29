@@ -1,5 +1,5 @@
-// Nachrichten weiterleiten: aussuchen, wer sie bekommt, dann gehen sie der Reihe nach durch die Warteschlange (uploads.js).
-// Dateien werden neu verschlüsselt und neu hochgeladen: Löscht jemand das Original, bleibt die Kopie, und kein Server sieht, dass beide dasselbe sind.
+// Forward messages: choose who gets them, then they go through the queue one by one (uploads.js).
+// Files are encrypted and uploaded anew: if someone deletes the original, the copy remains, and no server sees that the two are the same.
 import { newAlbum } from '../core/album.js';
 import { normalize } from '../core/text.js';
 import { avatar, h, icon, sheet, toast } from './dom.js';
@@ -7,12 +7,12 @@ import { BUBBLE, TILE, fileBytes, readyUrl } from './files.js';
 import { t, tn } from './lang.js';
 import { enqueue } from './uploads.js';
 
-/** Spiele, Anrufe und Standorte gehören in ihren Chat. */
+/** Games, calls and locations belong in their chat. */
 export const canForward = msg => !msg.deleted && (msg.type === 'text' ? !!msg.text : ['image', 'audio', 'file'].includes(msg.type) && !!msg.file);
 
 const foreign = msg => !msg.mine || !!msg.forwarded;
 
-/** Alle Chats zum Aussuchen: make(id, Name, Bild) baut die Zeile. search: Suchfeld, nur bei längeren Listen */
+/** All chats to choose from: make(id, name, picture) builds the row. search: search field, only for longer lists */
 export function chatList(m, make) {
   const mine = m.me.pubkey, chats = m.conversations().filter(c => c.accepted && c.id !== mine);
   const rows = [...chats.map(c => [make(c.id, c.name, avatar(c.id, c.name, { group: c.group })), normalize(c.name)]), [make(mine, t('Notes to self'), avatar(mine, '', { notes: true })), normalize(t('Notes to self'))]];
@@ -25,7 +25,7 @@ export function chatList(m, make) {
   return { search: rows.length > 7 && search, list: h('div', { class: 'rows' }, rows.map(r => r[0])), none };
 }
 
-/** hint false: ohne „Weitergeleitet“ */
+/** hint false: without “Forwarded” */
 function send(ctx, conv, msgs, hint) {
   const albums = Map.groupBy(msgs.filter(x => x.album), x => x.album);
   for (const [key, list] of albums) albums.set(key, list.length > 1 ? newAlbum() : undefined);
@@ -38,7 +38,7 @@ function send(ctx, conv, msgs, hint) {
   }));
 }
 
-/** done(conv): conv ist der Chat, wenn es nur einer war */
+/** done(conv): conv is the chat if there was only one */
 export function forward(ctx, list, done = conv => conv && ctx.go(`chat/${conv}`)) {
   const { m } = ctx, msgs = list.filter(canForward), to = new Set();
   const note = h('span', { class: 'block muted small', role: 'status' }), hint = h('input', { type: 'checkbox', role: 'switch', checked: true, onchange: () => say() });

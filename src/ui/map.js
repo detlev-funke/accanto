@@ -1,4 +1,4 @@
-// Landkarte mit Punkten darauf. Gezeichnet wird auf eine Leinwand, die etwas größer ist als der Ausschnitt: Beim Schieben wandert sie mit, bis neu gezeichnet ist.
+// Map with dots on it. It is drawn on a canvas slightly larger than the visible part: when panning, the canvas moves along until it is redrawn.
 import { SIZE, cover, frame, metresPerPixel, project } from '../core/tiles.js';
 import { h } from './dom.js';
 import { num, t } from './lang.js';
@@ -10,8 +10,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('
 const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x)), ease = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
 
-/** still: nur ansehen, etwa in einer Nachricht. onmove(true): Jemand hat sie selbst bewegt, sie folgt nicht mehr; fit() folgt wieder.
- *  set([{ id, el, lat, lon, acc, stale, trail, ink }]): el setzt die Karte mittig auf den Ort, trail [{ lat, lon }] zeichnet sie als Linie in der Farbe ink dorthin. Ohne Punkte lädt sie nichts. */
+/** still: view only, for example in a message. onmove(true): someone moved it themselves, it no longer follows; fit() follows again.
+ *  set([{ id, el, lat, lon, acc, stale, trail, ink }]): the map centres el on the location, trail [{ lat, lon }] is drawn as a line to it in the colour ink. Without dots it loads nothing. */
 export function createMap({ label = '', still = false, onmove = () => {} } = {}) {
   const canvas = h('canvas', { 'aria-hidden': 'true' }), ctx = canvas.getContext('2d', { alpha: false }), pins = h('div', { class: 'map-pins' }), probe = h('i', { hidden: true });
   const bar = h('span', { class: 'map-scale', 'aria-hidden': 'true' }), out = (href, text) => still ? h('span', {}, text) : h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
@@ -22,7 +22,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
   const store = supply(() => { dirty = true; soon(); });
   const world = zoom => SIZE * 2 ** zoom, soon = () => { if (!closed) request ||= requestAnimationFrame(step); };
 
-  // --- Zeichnen ---
+  // --- Drawing ---
   const inks = new Map();
   function tune() { inks.clear(); const c = {}, style = getComputedStyle(probe); for (const k of COLORS) { probe.style.setProperty('color', `var(--map-${k})`); c[k] = style.color; } colors = c; family = style.fontFamily; dirty = true; soon(); }
   function draw() {
@@ -34,7 +34,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     for (const n of need) {
       const side = scale / 2 ** n.z, snap = v => Math.round(v * dpr), x0 = snap(n.x * side - left), y0 = snap(n.y * side - top), x1 = snap((n.x + 1) * side - left), y1 = snap((n.y + 1) * side - top), got = store.get(n);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
-      if (!got) { // noch nichts da: feines Raster
+      if (!got) { // nothing there yet: fine grid
         ctx.strokeStyle = colors.grid; ctx.lineWidth = dpr; ctx.beginPath();
         for (let i = 0; i < 8; i++) { const gx = x0 + (x1 - x0) * i / 8, gy = y0 + (y1 - y0) * i / 8; ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); }
         ctx.stroke(); ctx.restore(); continue;
@@ -53,13 +53,13 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     write(ctx, labels, { width: w, height: high, family, colors, zoom: cam.zoom, pins: [...dots.values()].map(d => on(d.to).map(v => v + edge)) });
     shot = { ...cam }; dirty = false;
   }
-  /** Wegspuren: heller Rand, darauf die Farbe der Person, am Anfang ein Punkt */
+  /** Trails: light edge, on top the person's colour, a dot at the start */
   function trails(scale, left, top) {
     ctx.lineJoin = ctx.lineCap = 'round';
     for (const { trail, ink, to, pin } of dots.values()) {
       if (!trail?.length) continue;
       if (!inks.has(ink)) { probe.style.setProperty('color', ink); inks.set(ink, getComputedStyle(probe).color); }
-      const shift = Math.round(cam.x - to.x); let before = to.x; // von hinten nach vorn, über die Datumsgrenze auf dem kürzeren Weg
+      const shift = Math.round(cam.x - to.x); let before = to.x; // from back to front, the shorter way across the date line
       const line = [...trail, to].reverse().map(p => { before = p.x + Math.round(before - p.x); return [(before + shift) * scale - left, p.y * scale - top]; });
       const path = new Path2D(), start = new Path2D(), [sx, sy] = line.at(-1);
       line.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); start.arc(sx, sy, 3.5, 0, 7);
@@ -74,12 +74,12 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     request = 0;
     if (closed || !cam || !width || !height || !seen) return;
     let moving = held;
-    if (last && last === before && now - before > 25 && now - before < 500) cost = Math.max(cost, now - before); // die Grafik kam nicht nach
+    if (last && last === before && now - before > 25 && now - before < 500) cost = Math.max(cost, now - before); // the graphics could not keep up
     before = now;
     if (glide) { const k = clamp((now - glide.at) / GLIDE, 0, 1), e = ease(k); glide.go(e); if (k >= 1) glide = null; else moving = true; }
     for (const d of dots.values()) if (d.move) { const k = clamp((now - d.move.at) / GLIDE, 0, 1), e = ease(k); d.x = mix(d.move.x, d.to.x, e); d.y = mix(d.move.y, d.to.y, e); if (k >= 1) d.move = null; else soon(); }
     if (dirty || !shot || shot.x !== cam.x || shot.y !== cam.y || shot.zoom !== cam.zoom) {
-      // Dauert das Zeichnen, folgt die Leinwand in Bewegung erst nur der Hand
+      // If drawing takes long, the canvas at first only follows the hand while moving
       if (!shot || !moving || now - last > (cost < 7 ? 0 : cost * 4)) { const t0 = performance.now(); draw(); cost = performance.now() - t0; last = now; } else soon();
     }
     const k = world(cam.zoom) / world(shot.zoom);
@@ -87,11 +87,11 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     place(); ruler();
     if (glide) soon();
   }
-  /** Bildpunkt eines Ortes, über die Datumsgrenze auf dem kürzeren Weg */
+  /** Pixel of a location, the shorter way across the date line */
   const on = p => { let dx = p.x - cam.x; dx -= Math.round(dx); return [width / 2 + dx * world(cam.zoom), height / 2 + (p.y - cam.y) * world(cam.zoom)]; };
   function place() {
     const list = [...dots.values()].map(d => ({ d, at: on(d) }));
-    for (let i = 0; i < list.length; i++) for (let j = 0; j < i; j++) { // Wer aufeinander steht, rückt so weit auseinander, dass man beide sieht
+    for (let i = 0; i < list.length; i++) for (let j = 0; j < i; j++) { // Those on top of each other move apart far enough for both to be seen
       const a = list[i].at, b = list[j].at, gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (gap >= APART) continue;
       const [ux, uy] = gap > 1 ? [(a[0] - b[0]) / gap, (a[1] - b[1]) / gap] : [1, 0], push = (APART - gap) / 2;
@@ -109,7 +109,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     bar.style.setProperty('width', `${long / m}px`); if (bar.textContent !== text) bar.textContent = text;
   }
 
-  // --- Blick ---
+  // --- View ---
   const tidy = c => { const room = Math.log2(Math.max(width, height, 200) / SIZE); c.zoom = clamp(c.zoom, Math.max(MIN, room), MAX); const half = Math.min(.5, height / 2 / world(c.zoom)); c.y = clamp(c.y, half, 1 - half); c.x -= Math.floor(c.x); return c; };
   function fly(to, smooth = true) {
     to = tidy({ ...to });
@@ -119,7 +119,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     if (far > 4) { cam = to; glide = null; return soon(); }
     glide = { at: performance.now(), go: k => { cam = k >= 1 ? to : tidy({ x: from.x + dx * k, y: mix(from.y, to.y, k), zoom: mix(from.zoom, to.zoom, k) }); } }; soon();
   }
-  /** Beim Folgen bleibt der Blick ruhig, solange alle gut zu sehen sind. */
+  /** While following, the view stays still as long as everyone can be seen well. */
   function chase(force) {
     if (!dots.size || !width || !height) return;
     const pad = still ? 34 : Math.min(72, width / 5, height / 5), first = dots.values().next().value.to, points = [...dots.values()].map(({ to }) => ({ x: to.x - Math.round(to.x - first.x), y: to.y }));
@@ -131,7 +131,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     fly(best, !force || !!cam);
   }
   const own = () => { glide = null; if (follow) { follow = false; onmove(true); } };
-  /** Zoomt so, dass der Bildpunkt (x, y) liegen bleibt. */
+  /** Zooms so that the pixel (x, y) stays in place. */
   function about(x, y, zoom, smooth) {
     if (!cam) return;
     zoom = clamp(zoom, MIN, MAX);
@@ -155,7 +155,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
     el.addEventListener('pointermove', e => {
       if (!fingers.has(e.pointerId) || !cam) return;
       const was = fingers.get(e.pointerId), old = middle(); fingers.set(e.pointerId, local(e)); const now = middle();
-      if (travelled < 6 && (travelled = Math.hypot(now.x - old.x, now.y - old.y)) < 6) { fingers.set(e.pointerId, was); return; } // ein Tippen wackelt
+      if (travelled < 6 && (travelled = Math.hypot(now.x - old.x, now.y - old.y)) < 6) { fingers.set(e.pointerId, was); return; } // a tap wobbles
       own();
       const zoom = clamp(cam.zoom + (old.far > 10 && now.far > 10 ? Math.log2(now.far / old.far) : 0), MIN, MAX), a = world(cam.zoom), b = world(zoom);
       cam = tidy({ x: cam.x + (old.x - width / 2) / a - (now.x - width / 2) / b, y: cam.y + (old.y - height / 2) / a - (now.y - height / 2) / b, zoom }); soon();

@@ -1,4 +1,4 @@
-// Protokoll des Geräte-Abgleichs: wann ein Gerät fehlte, wer geantwortet hat, was nachkam. Dazu die Kurzmeldungen.
+// Log of the device sync: when a device was missing, who answered, what came in later. Plus the short messages.
 import { fmtDay, fmtSize, fmtTime, fmtWhen, h, icon, toast } from './dom.js';
 import { t, tn } from './lang.js';
 import { live, page, topBar } from './parts.js';
@@ -34,7 +34,7 @@ export function render(root, _params, ctx) {
   return live(ctx, ['sync', 'account'], draw);
 }
 
-/** Kurz sagen, dass gerade abgeglichen wird und wann es fertig ist. */
+/** Say briefly that a sync is running and when it is done. */
 export function startSyncToasts({ m }) {
   m.addEventListener('change', ({ detail: { type, what, n } }) => {
     if (type !== 'sync' || document.hidden) return;

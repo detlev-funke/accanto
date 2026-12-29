@@ -1,5 +1,5 @@
-// Dafür brenne ich: Dinge, Orte und Tätigkeiten, jede Vorliebe mit einer Kategorie. Kontakte sehen die Liste, Fremde vor dem Winken nur gemeinsame grobe Bereiche oder, wenn ich will, die genauen Kategorien.
-// Darunter: wobei ich mich herausfordern lasse und meine Sprachen. Jede Änderung wird sofort gespeichert.
+// What I love: things, places and activities, each favourite with a category. Contacts see the list, strangers before waving only shared broad areas or, if I want, the exact categories.
+// Below that: what I can be challenged to, and my languages. Every change is saved at once.
 import { guess, suggest, toInterest } from '../core/interests.js';
 import { normalize, words } from '../core/text.js';
 import { talkAbout } from './composer.js';
@@ -20,7 +20,7 @@ export function render(root, _params, ctx) {
   const read = () => { for (const { key, spoken: tongue } of LISTS) chosen[key] = tongue ? (m.settings[key] ?? []).map(id => spoken.get(id)).filter(Boolean) : [...m.settings[key] ?? []]; };
   read();
 
-  /** Nacheinander speichern: Schnelles Antippen darf nichts verlieren. */
+  /** Save one after another: quick tapping must not lose anything. */
   function save({ key, spoken: tongue }) {
     const value = chosen[key].map(x => tongue ? x.id : storedInterest(x));
     saving++;
@@ -47,7 +47,7 @@ export function render(root, _params, ctx) {
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
 }
 
-/** Vorlieben mit Kategorien zum Filtern. pick(f): antippen erlaubt. view.only: gewählte Kategorie */
+/** Favourites with categories to filter by. pick(f): tapping allowed. view.only: chosen category */
 export function favoriteList(m, source, pick, shared, few = FEW) {
   const view = { only: null }; let many = few;
   const filters = h('div', { class: 'tags', role: 'group', 'aria-label': t('Categories') }), list = h('ul', { class: 'favorites' }), more = h('button', { type: 'button', class: 'btn', onclick: () => { many += MORE; draw(); } });
@@ -69,7 +69,7 @@ export function favoriteList(m, source, pick, shared, few = FEW) {
   draw();
   return Object.assign(view, { draw, el: h('div', { class: 'stack' }, search, filters, list, none, more) });
 }
-/** Was die Kontakte mögen, alles zusammen: zuerst, was uns verbindet */
+/** What the contacts like, all together: first what we have in common */
 function theirs(ctx) {
   const { m } = ctx, hint = h('p', { class: 'muted' }, t('Tap something to talk about it.')), none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, t('As soon as your contacts add something, it shows up here.')));
   const mine = () => new Set(m.topics().map(x => x.id));
@@ -78,7 +78,7 @@ function theirs(ctx) {
   draw();
   return { draw, el: h('section', { class: 'stack' }, none, hint, list.el) };
 }
-/** Wofür diese Person brennt, mit Kategorien zum Filtern; Antippen hängt den Eintrag an eine neue Nachricht. state.only: gewählte Kategorie, bleibt beim Neuzeichnen stehen */
+/** What this person loves, with categories to filter by; tapping attaches the entry to a new message. state.only: chosen category, kept when redrawing */
 export function loves(ctx, id, name, { state = {}, few } = {}) {
   const { m } = ctx, items = m.theirFavorites(id);
   if (!items.length) return null;
@@ -86,7 +86,7 @@ export function loves(ctx, id, name, { state = {}, few } = {}) {
   list.only = state.only ?? null; list.draw(); list.el.addEventListener('click', () => { state.only = list.only; });
   return h('section', { class: 'stack' }, h('h2', {}, t('What {name} loves', { name })), both.length > 0 && h('p', { class: 'muted' }, t('You’re both into: {topics}.', { topics: both.map(interestName).join(', ') })), talk && h('p', { class: 'muted small' }, t('Tap something to talk about it.')), list.el);
 }
-/** [[Titel, Inhalt], …], einer sichtbar */
+/** [[title, content], …], one visible */
 let lastTab = 0;
 function twoTabs(tabs) {
   const show = i => { lastTab = i; tabs.forEach(([, el], n) => { el.hidden = n !== i; buttons[n].setAttribute('aria-selected', String(n === i)); buttons[n].tabIndex = n === i ? 0 : -1; }); };
@@ -102,7 +102,7 @@ function collection(m) {
   return { draw, el: h('section', { class: 'stack' }, none, list.el, h('button', { type: 'button', class: 'btn primary wide', onclick: () => edit(m, list.only && { topic: m.topics().find(x => x.id === list.only) }) }, icon('plus'), t('Add something'))) };
 }
 
-/** Anlegen oder ändern */
+/** Create or change */
 function edit(m, f) {
   let topic = f?.topic ?? null;
   const list = catalog(), title = h('input', { class: 'input', maxLength: 80, autocomplete: 'off', enterkeyhint: 'next', value: f?.title ?? '', oninput: hints }), why = h('textarea', { class: 'input', rows: 2, maxLength: 300, value: f?.why ?? '' });
@@ -113,7 +113,7 @@ function edit(m, f) {
   function hints() {
     if (topic) return found.replaceChildren();
     const text = field.value, hits = suggest(text, [], 8, list), item = toInterest(text, list);
-    // Noch nichts getippt: was im Namen steht, was ich schon benutze, dann die allgemeinen
+    // Nothing typed yet: what the name contains, what I already use, then the general ones
     const [named, basic] = [guess(title.value, list), guess('', list)], ideas = text.trim() ? hits : [...named.slice(0, -basic.length), ...m.topics().slice(0, 4), ...basic].filter((c, i, l) => l.findIndex(x => x.id === c.id) === i).slice(0, 8);
     found.replaceChildren(...ideas.map(c => chip(c)), ...item && !hits.some(c => c.id === item.id) ? [chip(item, t('Add “{text}” as is', { text: item.text }))] : []);
     found.hidden = !found.children.length;
@@ -141,7 +141,7 @@ function edit(m, f) {
   draw();
   if (!f?.id) title.focus();
 }
-/** Alle Kategorien nach Gruppen; ein Tipp wählt aus und schließt. */
+/** All categories by group; one tap selects and closes. */
 function browseTopics(list, choose) {
   const groups = list.reduce((map, c) => map.set(c.group, [...map.get(c.group) ?? [], c]), new Map());
   const s = sheet(h('div', {}, [...groups].map(([name, items]) => h('details', { class: 'topic', name: 'kategorie' }, h('summary', {}, h('span', { class: 'grow' }, name), icon('down')),

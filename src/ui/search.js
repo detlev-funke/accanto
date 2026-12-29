@@ -1,4 +1,4 @@
-// Suche über alles. Der Zustand bleibt erhalten, damit man aus einem Treffer zur Liste zurückkommt.
+// Search across everything. The state is kept so that you can get back from a hit to the list.
 import { noonOf } from '../core/jots.js';
 import { bounds, SPANS } from '../core/span.js';
 import { normalize, words } from '../core/text.js';
@@ -13,7 +13,7 @@ const TYPES = [['', tk('All')], ['image', tk('Photos')], ['link', tk('Links')], 
 const TIMES = { today: tk('Today'), yesterday: tk('Yesterday'), week: tk('This week'), lastweek: tk('Last week'), month: tk('This month'), lastmonth: tk('Last month'), year: tk('This year') };
 const FIRST = 3;
 const windowOf = span => bounds(span, { firstDay: firstDay() });
-/** „21.–27. Dez.“; das Jahr nur, wenn es nicht das laufende ist */
+/** “21–27 Dec”; the year only if it is not the current one */
 function days(span) {
   const { from, to } = windowOf(span), last = to - 43_200, year = ts => new Date(ts * 1000).getFullYear(), now = new Date().getFullYear(), own = [from, last].every(ts => !Number.isFinite(ts) || year(ts) === now), opts = { day: 'numeric', month: 'short', ...(!own && { year: 'numeric' }) };
   return from === -Infinity ? t('until {day}', { day: date(last, opts) }) : to === Infinity ? t('from {day}', { day: date(from, opts) }) : dateRange(from, last, opts);
@@ -21,7 +21,7 @@ function days(span) {
 const spanName = span => typeof span === 'string' ? t(TIMES[span]) : days(span);
 const fresh = () => ({ query: '', type: '', conv: null, span: null, open: new Map(), scroll: 0, account: null });
 let state = fresh();
-/** Neue Suche beginnen, auf Wunsch gleich in einem Chat. */
+/** Start a new search, directly in one chat if wanted. */
 export const resetSearch = (patch = {}) => { state = { ...fresh(), ...patch }; };
 
 export function render(root, _params, ctx) {
@@ -35,7 +35,7 @@ export function render(root, _params, ctx) {
   const tiles = thumbnails(ctx);
 
   let timer, token = 0;
-  let picked = null, boxes = [], all = [], total = ''; // picked: Kennungen der angehakten Treffer, null: Es wird nichts ausgewählt; boxes: { el, ids, sum } zum Nachzeichnen
+  let picked = null, boxes = [], all = [], total = ''; // picked: IDs of the ticked hits, null: nothing is being selected; boxes: { el, ids, sum } for redrawing
   const change = patch => { picked = null; Object.assign(state, patch, { open: new Map(), scroll: 0 }); scroller.scrollTop = 0; drawFilters(); run(); };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => change({ query: input.value }), 120); });
 
@@ -90,7 +90,7 @@ export function render(root, _params, ctx) {
   }
   let stopChunks = () => {}, drawTools = () => {};
 
-  // --- Auswählen, was kopiert wird: anfangs alles, einzeln oder je Chat abwählbar ---
+  // --- Selecting what is copied: everything at first, can be deselected one by one or per chat ---
   const copyable = x => !!(x.text || x.file);
   const pick = set => { state.scroll = scroller.scrollTop; picked = set; run(); };
   function paint() {
@@ -98,12 +98,12 @@ export function render(root, _params, ctx) {
     drawTools();
   }
   const tick = () => h('span', { class: 'tick' }, icon('check'));
-  /** Zeile zum Anhaken statt zum Öffnen */
+  /** Row for ticking instead of opening */
   function box(ids, props, ...children) {
     const el = h('button', { type: 'button', role: 'checkbox', ...props, onclick: () => { const on = ids.every(id => picked.has(id)); for (const id of ids) if (on) picked.delete(id); else picked.add(id); paint(); } }, children);
     boxes.push({ el, ids, sum: el.querySelector('.sum') }); return el;
   }
-  /** Überschrift eines Chats: führt dorthin, beim Auswählen hakt sie alles darunter an oder ab */
+  /** Heading of a chat: leads there, while selecting it ticks or unticks everything below it */
   const head = (list, href, face, title) => { const ids = list.filter(copyable).map(x => x.id), name = h('h2', { class: 'grow ellipsis' }, title); return picked && ids.length ? h('h2', { class: 'hit-pick' }, box(ids, { class: 'row hit-head' }, tick(), h('span', { class: 'grow ellipsis' }, title), h('span', { class: 'muted small sum' }))) : h('a', { class: 'row hit-head', href }, face, name, h('span', { class: 'muted small' }, plural(list.length, 'result', 'results'))); };
   const line = (x, href, cls, ...children) => picked && copyable(x) ? box([x.id], { class: cls }, tick(), ...children) : h('a', { class: cls, href }, children);
 
@@ -116,7 +116,7 @@ export function render(root, _params, ctx) {
     return h('div', { class: 'empty' }, h('p', {}, text), span && h('p', { class: 'small' }, t('Time range: {span}', { span: spanName(span) })),
       type || conv || span ? h('button', { class: 'btn', onclick: () => change({ type: '', conv: null, span: null }) }, t('Search everywhere')) : h('p', { class: 'small' }, t('Try a shorter part of the word.')));
   }
-  /** Treffer als Text, auch die noch zugeklappten: je Chat eine Überschrift, darin von alt nach neu, wie man sie liest. */
+  /** Hits as text, including those still collapsed: one heading per chat, below it from old to new, the way they are read. */
   function asText(messages, own) {
     const at = ts => date(ts, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const line = x => {

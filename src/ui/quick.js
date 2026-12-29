@@ -1,4 +1,4 @@
-// Kurz antippen: eine kleine Leiste an der Nachricht, um sofort zu reagieren. Trägt sie ein Gefühl, steht es darüber.
+// Short tap: a small bar on the message for reacting at once. If the message carries a mood, it is shown above.
 import { isPlain } from './bubble.js';
 import { h, icon, sheet, toast } from './dom.js';
 import { emojiPanel } from './emoji-picker.js';
@@ -7,7 +7,7 @@ import { moodName } from './mood.js';
 
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
-/** Die Emojis zum Antippen; done(): vorher schließen, was offen ist */
+/** The emojis to tap; done(): close whatever is open first */
 export function quickRow(m, msg, done) {
   const mine = msg.reactions[m.me.pubkey];
   const react = emoji => { done(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(t(e.message))); };
@@ -17,7 +17,7 @@ export function quickRow(m, msg, done) {
     h('button', { type: 'button', class: 'quick-more', 'aria-label': t('Choose another emoji'), onclick: more }, icon('plus')));
 }
 
-/** may(): darf gerade reagiert werden? */
+/** may(): is reacting allowed right now? */
 export function attachQuickBar(view, timeline, scroller, may) {
   let bar = null, of = '';
   const close = () => { bar?.remove(); bar = null; of = ''; };
@@ -25,7 +25,7 @@ export function attachQuickBar(view, timeline, scroller, may) {
     if (bar?.contains(e.target)) return;
     const row = e.target.closest('.msg[data-id]'), box = e.target.closest('.bubble'), id = row?.dataset.id, was = of;
     close();
-    // Was selbst etwas tut, behält seinen Klick; markierter Text soll markiert bleiben.
+    // Whatever does something itself keeps its click; selected text should stay selected.
     if (!box || id === was || e.target.closest('a, button, input, select, textarea, audio, video, canvas, label') || !getSelection().isCollapsed || !may()) return;
     const msg = view.m.message(id);
     if (!msg || msg.deleted || msg.type === 'love') return;
