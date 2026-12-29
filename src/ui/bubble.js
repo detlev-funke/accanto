@@ -14,6 +14,7 @@ import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 import { dressLetters } from './letters.js';
+import { moodName, moodTip, moodWord } from './mood.js';
 
 const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Live-Standort')], call: ['phone', tk('Anruf')] };
 /** Kurzfassung für Zitat und Antwortleiste. */
@@ -35,7 +36,7 @@ export function bubble(msg, view, { first, last }) {
   const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
   const cards = msg.deleted ? [] : linkCards(msg.links);
   const reactions = reactionRow(msg, view);
-  const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Nachricht gelöscht')) : content(msg, view);
+  const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Nachricht gelöscht')) : content(msg, view, plain);
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
@@ -46,13 +47,14 @@ export function bubble(msg, view, { first, last }) {
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // das Zeichen neben der Uhrzeit braucht Platz
+  if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style);
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
   const ring = styled && !plain && msg.style.paper === 'ring';
   if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
   const light = ring ? lightThrough(box) : null;
   if (styled && !plain && isGlowing(msg.style)) glowOnSight(box, msg.id, view.onSight, light);
 
-  return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? t('Du') : name}, ${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
+  return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? t('Du') : name}, ${msg.deleted || !moodName(msg.style) ? '' : `${moodName(msg.style)}, `}${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
     h('span', { class: 'swipe-hint' }, icon('reply')),
     h('div', { class: 'msg-line' }, box, iconBtn('more', t('Mehr zu dieser Nachricht'), () => view.actions(msg), { class: 'icon-btn msg-more' })),
     reactions);
@@ -60,8 +62,8 @@ export function bubble(msg, view, { first, last }) {
 
 export const threadChips = (tags, view) => tags.length > 0 && h('div', { class: 'msg-threads' }, tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Thread {tag} öffnen', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
 
-function content(msg, view) {
-  if (msg.type === 'text') return h('div', { class: 'msg-text' }, richText(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Ins Tagebuch schreiben')));
+function content(msg, view, plain) {
+  if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), richText(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Ins Tagebuch schreiben')));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
   if (msg.type === 'call') return callCard(msg, view);

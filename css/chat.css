@@ -154,6 +154,10 @@
 .request { display: grid; gap: 8px; padding: 14px 8px 6px; border-top: 1px solid var(--line); text-align: center; } .request-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .dropping::after { content: attr(data-drop); position: absolute; inset: 8px; z-index: 5; display: grid; place-items: center; font: 700 1.3rem var(--display); color: var(--brand); border: 3px dashed var(--brand); border-radius: 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); pointer-events: none; }
 
+/* Gefühl in Worten, siehe mood.js */
+.mood-word { font-style: italic; opacity: .85; } .jumbo .mood-word { font-size: 1rem; vertical-align: middle; }
+.mood-tip { position: absolute; z-index: 2; bottom: calc(100% - 6px); left: 10px; padding: 4px 10px; border-radius: 10px; background: #221a26; color: #fff; font: 600 .82rem/1.3 var(--body); white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgb(0 0 0 / .3); animation: rise .15s ease-out; } .own > .mood-tip { left: auto; right: 10px; }
+
 /* Stilwahl */
 .drawer { padding: 4px 0 8px; }
 .style-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 6px; padding: 4px; }

@@ -2,17 +2,19 @@
 import { confirmSheet, h, icon, toast } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
+import { moodWord } from './mood.js';
 import { applyStyle } from './style.js';
 
 /** Blase unter dem Verlauf. draw() bei jedem Ereignis „typing“ oder „draft“. */
 export function createGhost({ m }, conv, tag) {
-  const text = h('span', {}), box = h('div', { class: 'bubble other' }, h('div', { class: 'msg-text' }, text, h('span', { class: 'caret' })));
+  const text = h('span', {}), mood = h('span', {}), box = h('div', { class: 'bubble other' }, h('div', { class: 'msg-text' }, mood, text, h('span', { class: 'caret' })));
   // Vorleseprogramme erfahren im Kopf, dass jemand tippt; jeden Buchstaben ansagen hülfe niemandem.
   const msg = h('div', { class: 'msg other first last' }, h('div', { class: 'msg-line' }, box)), el = h('div', { class: 'ghost', hidden: true, 'aria-hidden': 'true' });
   let look = '';
   return { el, draw() {
     const d = m.draft(conv), show = !!d && (!tag || d.tag === tag), style = show && !m.settings.plainStyles ? d.style : null, sig = JSON.stringify(style);
     if (el.hidden === show) { el.hidden = !show; el.replaceChildren(...show ? [msg] : []); } text.textContent = show ? d.text : '';
+    mood.replaceChildren(show && m.settings.plainStyles && moodWord(d.style) || '');
     if (sig !== look) { look = sig; applyStyle(box, style); }
   } };
 }

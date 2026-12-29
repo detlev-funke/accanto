@@ -12,6 +12,7 @@ import { richText } from './richtext.js';
 import { createStyleBar } from './style-bar.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 import { dressLetters } from './letters.js';
+import { moodTip, moodWord } from './mood.js';
 
 const flipped = new Set(); // Einträge, deren Stil hier umgeschaltet ist
 const dayName = day => fmtDay(noonOf(day));
@@ -35,10 +36,11 @@ function overview(root, ctx) {
   function entry(x) {
     const plain = m.settings.plainStyles !== flipped.has(x.id), styled = x.style && !plain, ring = styled && x.style.paper === 'ring';
     const flip = () => { flipped.has(x.id) ? flipped.delete(x.id) : flipped.add(x.id); box.replaceWith(entry(x)); };
-    const box = h('article', { class: 'bubble other page-entry', 'data-id': x.id }, h('div', { class: 'msg-text' }, answers(x)),
+    const box = h('article', { class: 'bubble other page-entry', 'data-id': x.id }, h('div', { class: 'msg-text' }, plain && moodWord(x.style), answers(x)),
       h('div', { class: 'entry-foot small' }, h('span', { class: 'grow' }, x.created && dayOf(x.created) === x.day ? fmtTime(x.created) : ''),
         x.style && (isCryptic(x.style) || plain) && h('button', { type: 'button', class: 'meta-btn', onclick: flip }, plain ? t('Im Stil zeigen') : t('Klar lesen')),
         iconBtn('edit', t('Eintrag bearbeiten'), () => ctx.go(`diary/${x.id}`))));
+    if (!plain) moodTip(box, x.style);
     if (styled) { applyStyle(box, x.style); dressLetters(box.querySelector('.msg-text'), x.style); }
     if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' }));
     if (styled && isGlowing(x.style)) glowOnSight(box, x.id, onSight, ring ? lightThrough(box) : null);
