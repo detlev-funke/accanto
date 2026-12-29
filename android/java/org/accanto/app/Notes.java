@@ -7,7 +7,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.os.Build;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
@@ -73,7 +72,7 @@ final class Notes {
   /** Without tag: all messages; the service's ongoing notification stays. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }
 
-  /** From Android 13 it can be swiped away, the service keeps running. Before that Android pins it, there a button leads to switching this notification off. */
+  /** From Android 13 it can be swiped away until the service restarts. “Hide” leads to switching this notification off for good. The service keeps running either way. */
   static Notification background(Context c) {
     manager(c);
     if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Call in progress")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
@@ -83,10 +82,8 @@ final class Notes {
         .setCategory(Notification.CATEGORY_SERVICE)
         // Must not look like news: small outlines instead of the bubble, no colour, not on the lock screen, never bundled with messages
         .setSmallIcon(R.drawable.ic_quiet).setColor(Notification.COLOR_DEFAULT).setVisibility(Notification.VISIBILITY_SECRET).setGroup(BACKGROUND);
-    if (Build.VERSION.SDK_INT < 33) {
-      Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-      b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Hide"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());
-    }
+    Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Hide"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());
     return b.build();
   }
 }
