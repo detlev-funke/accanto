@@ -42,7 +42,7 @@ final class LinkTests: XCTestCase {
     p.b.link.receive(p.ba, [Link.DATA, 0, 0, 0, 0, 0x7f, 255, 255, 255])
     XCTAssertEqual(p.b.closes, 1, "noch offen")
     p.w.run(1000)
-    XCTAssertTrue(p.a.closes == 1 && p.a.reason!.contains("aufgelegt"), "Gegenseite weiß nichts")
+    XCTAssertTrue(p.a.closes == 1 && p.a.reason!.contains("hung up"), "Gegenseite weiß nichts")
     let q = Pair(244, 244, 8).open()
     q.b.link.receive(q.ba, [Link.DATA, 0, 0, 0, 0, 255, 255, 255, 255]) // in Java eine negative Länge
     XCTAssertEqual(q.b.closes, 1, "noch offen")
