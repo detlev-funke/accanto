@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Kakovost vseh slik',
   'Up to 1024 pixels, very small': 'Do 1024 slikovnih pik, zelo majhno',
   'Up to 1920 pixels, a good balance': 'Do 1920 slikovnih pik, dobra sredina',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Do 2880 slikovnih pik, veliko podrobnosti',
   'Full size': 'Polna velikost',
   'Every pixel, compressed': 'Vse slikovne pike, stisnjeno',
   'Original': 'Izvirnik',

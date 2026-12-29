@@ -267,6 +267,8 @@ export default {
   'Quality for all photos': 'Qualität für alle Bilder',
   'Up to 1024 pixels, very small': 'Bis 1024 Pixel, sehr klein',
   'Up to 1920 pixels, a good balance': 'Bis 1920 Pixel, guter Mittelweg',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Bis 2880 Pixel, viele Details',
   'Full size': 'Volle Auflösung',
   'Every pixel, compressed': 'Alle Pixel, komprimiert',
   'Original': 'Original',

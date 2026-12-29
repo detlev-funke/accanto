@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Kvaliteta svih slika',
   'Up to 1024 pixels, very small': 'Do 1024 piksela, vrlo malo',
   'Up to 1920 pixels, a good balance': 'Do 1920 piksela, dobra sredina',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Do 2880 piksela, puno detalja',
   'Full size': 'Puna veličina',
   'Every pixel, compressed': 'Svi pikseli, komprimirano',
   'Original': 'Original',

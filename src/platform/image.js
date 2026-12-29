@@ -1,10 +1,11 @@
-// Bilder vor dem Verschicken auf eine der vier Stufen bringen; Profilbilder werden ein kleines Quadrat.
+// Bilder vor dem Verschicken auf eine der fünf Stufen bringen; Profilbilder werden ein kleines Quadrat.
 import { toBase64 } from '../core/bytes.js';
 import { MAX_PIC, MAX_SHOT, THUMB_SIZE, SHOT_SIDE } from '../core/picture.js';
 
 export const QUALITIES = [
   { id: 'sd', label: 'SD', hint: 'Up to 1024 pixels, very small', max: 1024, quality: 0.72 },
   { id: 'hd', label: 'HD', hint: 'Up to 1920 pixels, a good balance', max: 1920, quality: 0.8 },
+  { id: 'hdplus', label: 'HD+', hint: 'Up to 2880 pixels, lots of detail', max: 2880, quality: 0.82 },
   { id: 'full', label: 'Full size', hint: 'Every pixel, compressed', max: Infinity, quality: 0.85 },
   { id: 'original', label: 'Original', hint: 'The untouched file, location included' },
 ];

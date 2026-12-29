@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Качество за всички снимки',
   'Up to 1024 pixels, very small': 'До 1024 пиксела, съвсем малка',
   'Up to 1920 pixels, a good balance': 'До 1920 пиксела, добър баланс',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'До 2880 пиксела, много детайли',
   'Full size': 'Пълен размер',
   'Every pixel, compressed': 'Всички пиксели, компресирани',
   'Original': 'Оригинал',

@@ -190,9 +190,9 @@
 .image-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; } .image-strip > div { position: relative; flex: none; height: 150px; border-radius: 14px; overflow: hidden; background: var(--bg); } .image-strip img { height: 100%; min-width: 80px; max-width: 280px; object-fit: cover; display: block; }
 .image-strip.single { justify-content: center; } .image-strip.single > div { height: min(30dvh, 260px); } .image-strip.single img { max-width: 100%; object-fit: contain; }
 .image-strip .icon-btn { position: absolute; top: 0; right: 0; color: #fff; filter: drop-shadow(0 0 3px #000); } .no-preview { display: grid; place-items: center; align-content: center; gap: 6px; height: 100%; padding: 16px; font-size: .85rem; }
-.qualities { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; } .qualities legend { padding: 0 0 8px; }
-.quality { position: relative; display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--line); cursor: pointer; } .quality input { position: absolute; opacity: 0; } .quality-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.quality:has(:checked) { border-color: var(--brand); background: var(--brand-soft); } .quality:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; } .quality:has(:disabled) { opacity: .5; } .quality-hint { margin-top: -4px; }
+.qualities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; } .qualities legend { padding: 0 0 8px; }
+.quality { position: relative; display: grid; gap: 2px; grid-column: span 2; padding: 12px; overflow-wrap: anywhere; border-radius: 16px; border: 2px solid var(--line); cursor: pointer; } .quality input { position: absolute; opacity: 0; } .quality-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.quality:nth-last-child(-n + 2) { grid-column: span 3; } .quality:has(:checked) { border-color: var(--brand); background: var(--brand-soft); } .quality:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; } .quality:has(:disabled) { opacity: .5; } .quality-hint { margin-top: -4px; }
 /* Mitlesezeile: Das Ende, also das gerade Getippte, bleibt sichtbar. */
 .readable { display: flex; justify-content: flex-end; overflow: hidden; margin: 0 16px 6px; color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .readable span { margin-right: auto; }

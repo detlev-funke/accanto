@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Cilësia për të gjitha fotot',
   'Up to 1024 pixels, very small': 'Deri në 1024 piksel, shumë e vogël',
   'Up to 1920 pixels, a good balance': 'Deri në 1920 piksel, mesatare e mirë',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Deri në 2880 piksel, shumë hollësi',
   'Full size': 'Madhësi e plotë',
   'Every pixel, compressed': 'Çdo piksel, i ngjeshur',
   'Original': 'Origjinali',

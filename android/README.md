@@ -117,7 +117,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Kennungswechsel nach 15 min trennt nichts; nRF Connect zeigt danach eine neue Adresse und keinen Namen
 - [ ] Bluetooth-Recht in den Einstellungen entziehen: App erklärt es, statt abzustürzen
 - [ ] Live-Standort draußen: Karte, Entfernung und Richtung stimmen, im Kompass auch quer gehalten
-- [ ] Bilder über „Bilder“ aussuchen, eines und mehrere, PNG und JPG, auf jedem Testhandy: Alle vier Stufen zeigen eine Größe, das Senden klappt. „Datei“ und Profilbild ebenso
+- [ ] Bilder über „Bilder“ aussuchen, eines und mehrere, PNG und JPG, auf jedem Testhandy: Alle fünf Stufen zeigen eine Größe, das Senden klappt. „Datei“ und Profilbild ebenso
 - [ ] Live-Standort bei offener Karte: In `dumpsys location` steht nach 20 Sekunden der eingestellte Takt (höchstens 15 Sekunden), beim Kompass 2 Sekunden
 - [ ] Live-Standort mit dem Handy in der Tasche (Bildschirm aus, 20 Minuten gehen): Das andere Handy sieht den Weg im eingestellten Takt; „Du teilst deinen Standort“ steht in den Benachrichtigungen und verschwindet samt Standortzeichen nach „Nicht mehr teilen“ und nach Ablauf der Zeit; ebenso mit „Im Hintergrund erreichbar“ aus und an
 - [ ] Standort in den Schnelleinstellungen aus: Die App erklärt es; nach dem Einschalten und Zurückkehren geht es weiter. Ebenso mit nur ungefährem Standort

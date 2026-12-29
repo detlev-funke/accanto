@@ -1,4 +1,4 @@
-// Bilder vor dem Senden: Vorschau und vier Qualitätsstufen mit echter Dateigröße.
+// Bilder vor dem Senden: Vorschau und fünf Qualitätsstufen mit echter Dateigröße.
 import { fmtSize, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
 import { onHold, silentItem } from './planned.js';

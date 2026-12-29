@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Qualitat de totes les fotos',
   'Up to 1024 pixels, very small': 'Fins a 1024 píxels, molt petita',
   'Up to 1920 pixels, a good balance': 'Fins a 1920 píxels, un bon equilibri',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Fins a 2880 píxels, molt detall',
   'Full size': 'Mida completa',
   'Every pixel, compressed': 'Tots els píxels, comprimida',
   'Original': 'Original',

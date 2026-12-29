@@ -266,6 +266,8 @@ export default {
   'Quality for all photos': 'Visu bilžu kvalitāte',
   'Up to 1024 pixels, very small': 'Līdz 1024 pikseļiem, ļoti maza',
   'Up to 1920 pixels, a good balance': 'Līdz 1920 pikseļiem, labs vidusceļš',
+  'HD+': 'HD+',
+  'Up to 2880 pixels, lots of detail': 'Līdz 2880 pikseļiem, daudz detaļu',
   'Full size': 'Pilns izmērs',
   'Every pixel, compressed': 'Visi pikseļi, saspiesta',
   'Original': 'Oriģināls',
