@@ -30,7 +30,8 @@ export function startNotices(ctx, native, up) {
     if (!msg.unread || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Notice', () => `for ${cut(msg.id)}${conv.muted ? ', muted' : ''}`);
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
-    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, msg.play && m.game(msg.play) ? `game/${msg.play}` : undefined);
+    const game = msg.type === 'game' ? msg.id : msg.play; // a move, an invite or something written in a game leads right into it
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, game && m.game(game) ? `game/${game}` : undefined);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();
