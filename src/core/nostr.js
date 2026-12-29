@@ -1,4 +1,4 @@
-// Nostr-Grundlagen: Events (NIP-01), geheimer Schlüssel (NIP-19), Verschlüsselung (NIP-44 v2).
+// Nostr basics: events (NIP-01), secret key (NIP-19), encryption (NIP-44 v2).
 import { schnorr, secp256k1 } from '../../vendor/noble/curves/secp256k1.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { hmac } from '../../vendor/noble/hashes/hmac.js';
@@ -11,7 +11,7 @@ export const now = () => Math.floor(Date.now() / 1000);
 // --- Events ---
 export const generateKey = () => schnorr.utils.randomSecretKey();
 export const getPublicKey = sk => bytesToHex(schnorr.getPublicKey(sk));
-/** Eigener, nicht zuordenbarer Schlüssel für einen Zweck; aus dem Konto jederzeit wieder ableitbar. */
+/** A separate, unattributable key for one purpose; can be derived from the account again at any time. */
 export const deriveKey = (sk, purpose) => hmac(sha256, sk, utf8ToBytes(purpose));
 export const eventId = e => bytesToHex(sha256(utf8ToBytes(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]))));
 
@@ -25,7 +25,7 @@ export function signEvent({ kind, content = '', tags = [], created_at = now() },
 const wellFormed = e => e && isHex64(e.pubkey) && Number.isSafeInteger(e.kind) && e.created_at >= 0 && e.created_at < 2 ** 32 && Number.isInteger(e.created_at)
   && typeof e.content === 'string' && Array.isArray(e.tags) && e.tags.every(t => Array.isArray(t) && t.every(v => typeof v === 'string'));
 
-/** Passt der Inhalt zur ID? (Relays könnten beides vertauschen.) */
+/** Does the content match the ID? (Relays could swap both.) */
 export const hasValidId = e => wellFormed(e) && e.id === eventId(e);
 export function verifyEvent(e) {
   try { return hasValidId(e) && schnorr.verify(hexToBytes(e.sig), hexToBytes(e.id), hexToBytes(e.pubkey)); } catch { return false; }
@@ -116,5 +116,5 @@ export function decrypt44(payload, key) {
 }
 
 const TWO_DAYS = 2 * 86400;
-/** Zeitstempel für Umschläge: bis zu zwei Tage in die Vergangenheit gestreut, damit Relays keine Gespräche zuordnen können. */
+/** Timestamp for envelopes: scattered up to two days into the past so that relays cannot match up conversations. */
 export const fuzzyPast = () => now() - (new DataView(randomBytes(4).buffer).getUint32(0) % TWO_DAYS);

@@ -1,8 +1,8 @@
-// Verbindung zu einem Relay (NIP-01) mit Wiederverbinden und Anmeldung (NIP-42).
+// Connection to a relay (NIP-01) with reconnecting and authentication (NIP-42).
 const RETRY_MAX = 60_000, CALM_MAX = 300_000;
 
 export class Relay {
-  /** calm(): Niemand sieht hin, seltener versuchen. signAuth(url, challenge) → signiertes Kind-22242-Event. persistent: verbindet sich immer wieder neu. */
+  /** calm(): nobody is looking, try less often. signAuth(url, challenge) → signed kind 22242 event. persistent: keeps reconnecting. */
   constructor(url, { signAuth, persistent = false, onstate, calm } = {}) {
     Object.assign(this, { url, signAuth, persistent, onstate, calm });
     this.subs = new Map(); this.pending = new Map(); this.count = 0; this.retryDelay = 1000; this.lastUsed = Date.now();
@@ -34,7 +34,7 @@ export class Relay {
   #drop(ws) {
     if (ws !== this.ws) return;
     this.ws = null; ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
-    try { ws.close(); } catch { /* war schon zu */ }
+    try { ws.close(); } catch { /* was already closed */ }
     this.abort?.(); this.connecting = null;
     for (const p of this.pending.values()) p.done({ ok: false, reason: 'Connection lost' });
     if (!this.persistent) for (const [id, sub] of this.subs) { this.subs.delete(id); sub.onclosed?.(); }
@@ -46,7 +46,7 @@ export class Relay {
   }
   close() { this.closed = true; clearTimeout(this.retryTimer); if (this.ws) this.#drop(this.ws); }
 
-  /** Nach dem Aufwachen: Verbindung prüfen, tote Sockets ersetzen. */
+  /** After waking up: check the connection, replace dead sockets. */
   async check() {
     if (!this.connected) { this.retryDelay = 1000; return this.connect().catch(() => {}); }
     const ws = this.ws;
@@ -77,7 +77,7 @@ export class Relay {
   }
   #end(id, reason) { const sub = this.subs.get(id); this.subs.delete(id); sub?.onclosed?.(reason); }
 
-  // Angemeldet wird nur, wenn das Relay es wirklich verlangt.
+  // Authentication only happens if the relay really demands it.
   #auth() {
     return this.authed ??= (async () => {
       if (!this.challenge) await new Promise(r => { this.onchallenge = r; setTimeout(r, 3000); });
@@ -95,19 +95,19 @@ export class Relay {
     });
   }
 
-  /** Liefert {ok, reason}, wirft nie. */
+  /** Returns {ok, reason}, never throws. */
   async publish(event) {
-    if (!this.connected) try { await this.connect(); } catch (e) { return { ok: false, reason: e.message }; } // sonst sofort: Beim Abmelden ist gleich danach Schluss
+    if (!this.connected) try { await this.connect(); } catch (e) { return { ok: false, reason: e.message }; } // otherwise immediately: when signing out, everything ends right afterwards
     return this.#request(['EVENT', event], event);
   }
-  /** filter: einer oder mehrere. Bleibt bei persistenten Relays über Neuverbindungen bestehen. Liefert Abmeldefunktion. */
+  /** filter: one or several. Survives reconnects on persistent relays. Returns an unsubscribe function. */
   subscribe(filter, handlers) {
     const id = `a${++this.count}`, filters = [filter].flat();
     this.subs.set(id, { filters, ...handlers });
     this.#send(['REQ', id, ...filters]);
     return () => { if (this.subs.delete(id)) this.#send(['CLOSE', id]); };
   }
-  /** Einmalige Abfrage; wirft, wenn das Relay ms lang schweigt. onevent bekommt jedes Event sofort. */
+  /** One-off query; throws if the relay stays silent for ms. onevent gets each event immediately. */
   async query(filter, ms = 8000, onevent) {
     await this.connect();
     return new Promise((resolve, reject) => {

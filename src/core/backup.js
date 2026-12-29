@@ -1,6 +1,6 @@
-// Sicherung: alles, was nur auf diesem Gerät liegt, in einer Datei, mit einem Kennwort verschlüsselt.
-// Datei: Kennung, Fassung, gepackt?, Runden, Salz, Kennwortprobe, Nonce (zusammen der Kopf, von AES-GCM mitgeschützt), dann der Inhalt: eine Zeile JSON je Datenbankzeile, [Tabelle, Zeile].
-// Beim Einspielen gilt jede Zeile als fremd: Was nicht hier beschrieben ist, bleibt draußen. Wer der Datenbank ein Feld hinzufügt, trägt es unten ein.
+// Backup: everything that exists only on this device, in one file, encrypted with a password.
+// File: identifier, version, compressed?, rounds, salt, password check, nonce (together the header, also protected by AES-GCM), then the content: one line of JSON per database row, [table, row].
+// When restoring, every row counts as foreign: whatever is not described here stays out. Anyone adding a field to the database enters it below.
 import { bytesToHex, concatBytes, hexToBytes, isHex64, randomBytes, utf8ToBytes } from './bytes.js';
 import { safeUrl } from './blossom.js';
 import { HELPS, LEVELS, NAME_MAX, NOTE_MAX } from './health.js';
@@ -17,8 +17,8 @@ const HEAD = MAGIC.length + 2 + 4 + SALT + PROBE + NONCE, BATCH = 500, MAX_LINE 
 export const MIN_PASSWORD = 10;
 const BROKEN = 'The file is damaged or incomplete.', HALF = 'halb';
 
-// --- Beschreibung der Zeilen. Jede Prüfung liefert den geprüften Wert oder BAD. ---
-const BAD = Symbol('ungültig');
+// --- Description of the rows. Every check returns the checked value or BAD. ---
+const BAD = Symbol('invalid');
 const when = ok => x => ok(x) ? x : BAD, like = re => when(x => typeof x === 'string' && re.test(x));
 const str = max => when(x => typeof x === 'string' && x.length <= max), num = (max = 1e11) => when(x => Number.isFinite(x) && x >= 0 && x <= max), one = (...list) => when(x => list.includes(x));
 const bool = when(x => typeof x === 'boolean'), hex = when(isHex64), hex32 = like(/^[0-9a-f]{32}$/), short = like(/^[0-9a-f]{16}$/), ts = num();
@@ -29,7 +29,7 @@ const map = (key, f, max) => x => {
   const all = Object.entries(x).map(([k, v]) => [k, f(v, k)]);
   return all.length > max || all.some(([k, v]) => !key.test(k) || v === BAD) ? BAD : Object.fromEntries(all);
 };
-/** Unbekanntes und Kaputtes fällt weg; fehlt etwas aus need, die ganze Zeile. base ergänzt, worauf sich die App verlässt. */
+/** Unknown and broken fields are dropped; if something from need is missing, the whole row is. base fills in what the app relies on. */
 const obj = (need, fields = {}, base = {}) => (x, note) => {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return BAD;
   const out = structuredClone(base), all = { ...need, ...fields };
@@ -51,7 +51,7 @@ const file = obj({ url, mime: like(/^[\w.+-]{1,100}\/[\w.+-]{1,100}$/), key: b64
 const spark = obj({ at: ts }, { warm: list(str(40), 100), cold: list(str(40), 100) }, { warm: [], cold: [] });
 const event = when(e => { try { return isHex64(e.id) && Number.isInteger(e.kind) && JSON.stringify(e).length <= 60_000 && verifyEvent(e); } catch { return false; } });
 
-/** Zeile, die sich zwischen den eigenen Geräten abgleicht: jedes Feld mit Zeitstempel (rows.js) */
+/** Row that syncs between the user's own devices: every field with a timestamp (rows.js) */
 const row = (id, fields, own = {}) => {
   const check = obj({ id, v: ts }, { at: x => x, ...fields, ...own });
   return (x, note) => {
@@ -62,7 +62,7 @@ const row = (id, fields, own = {}) => {
 };
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
-const told = maybe(obj({ state: str(40), at: ts })); // was ein Kontakt zuletzt von meinen Bildern bekommen hat
+const told = maybe(obj({ state: str(40), at: ts })); // what a contact last received of my pictures
 const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool, lastSeen: bool, show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
@@ -87,7 +87,7 @@ const TABLES = {
     if (m.type !== 'audio') delete m.said;
     if (m.type !== 'call') delete m.data;
     if (m.type !== 'love') delete m.loves; else if (!m.loves?.length) return BAD;
-    // Der Verweis stammt vielleicht von einem anderen Gerät und zeigt hier auf ein fremdes Bild, siehe ui/files.js
+    // The reference may come from another device and point to an unrelated picture here, see ui/files.js
     if (m.saved) m.moved = true;
     m.links = m.kind === 'text' ? extractLinks(m.text) : [];
     return { ...m, way: wayOf(m), marks: marksOf(m, Array.isArray(marks) && marks.includes('wach')) };
@@ -111,15 +111,15 @@ const KV = {
   settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };
 /**
- * Bleibt mit Absicht draußen: seen, near und sync: (nur Merkzettel gegen doppelte Arbeit; auch geraet und abgleich, denn wo eine Sicherung eingespielt wird, ist ein neues Gerät; Doppeltes erkennt die App an den Nachrichten selbst und fragt die Server einmal ganz ab),
- * planned (sonst verschickten zwei Geräte dasselbe), blobs (Dateien gehören in die Galerie), der eigene grobe Ort und was an Erlaubnissen dieses Geräts hängt.
+ * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),
+ * planned (otherwise two devices would send the same thing), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
  */
 const LEFT = { contacts: ['_area', '_region', '_seen'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
-/** Geprüfte Zeile oder null; auch für das, was ein anderes eigenes Gerät schickt (sync.js) */
+/** Checked row or null; also for what another of the user's own devices sends (sync.js) */
 export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };
 
-// --- Verschlüsseln ---
+// --- Encrypting ---
 const gzip = typeof CompressionStream === 'function';
 async function keyOf(password, salt, rounds) {
   const base = await subtle.importKey('raw', utf8ToBytes(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
@@ -138,14 +138,14 @@ async function* linesFrom(store, odd) {
     for (const r of rows) {
       const x = checked(table, r, odd);
       if (x === BAD) { odd.add(table); continue; }
-      const { way, links, ...rest } = x; // ergibt sich beim Einspielen neu
+      const { way, links, ...rest } = x; // is worked out anew when restoring
       text += line(table, table === 'messages' ? rest : x);
     }
     if (text) yield utf8ToBytes(text);
   }
 }
 
-/** Alles in eine Datei. Wirft, wenn das Kennwort zu kurz ist. */
+/** Everything into one file. Throws if the password is too short. */
 export async function pack(store, password) {
   if (password.length < MIN_PASSWORD) throw new Error('The password needs at least 10 characters.');
   await store.settled?.();
@@ -153,11 +153,11 @@ export async function pack(store, password) {
   new DataView(rounds.buffer).setUint32(0, ROUNDS);
   const { key, probe } = await keyOf(password, salt, ROUNDS), head = concatBytes(MAGIC, Uint8Array.of(VERSION, gzip ? 1 : 0), rounds, salt, probe, nonce), rows = streamOf(linesFrom(store, odd));
   const body = await toBytes(gzip ? rows.pipeThrough(new CompressionStream('gzip')) : rows);
-  if (odd.size) console.warn('Fehlt in der Sicherung (backup.js):', [...odd].join(', '));
+  if (odd.size) console.warn('Missing from the backup (backup.js):', [...odd].join(', '));
   return concatBytes(head, new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, key, body)));
 }
 
-// --- Einspielen ---
+// --- Restoring ---
 async function open(bytes, password) {
   if (bytes.length < MAGIC.length || MAGIC.some((b, i) => bytes[i] !== b)) throw new Error('This isn’t an Accanto backup.');
   if (bytes[MAGIC.length] > VERSION) throw new Error('This backup comes from a newer version of Accanto. Update the app and try again.');
@@ -188,19 +188,19 @@ async function* linesOf(stream) {
   if (rest) throw new Error(BROKEN);
 }
 
-/** Nach einem abgebrochenen Einspielen (App ging aus) liegt nur ein Teil da; der muss weg, bevor jemand neu anfängt. */
+/** After an interrupted restore (app was closed) only part of it is there; that has to go before anyone starts afresh. */
 export const tidy = async store => { if (await store.get('kv', HALF)) await store.clear(); };
 
-/** Nur der geheime Schlüssel aus einer Sicherung; am Gerät ändert sich nichts. */
+/** Only the secret key from a backup; nothing changes on the device. */
 export async function secretOf(bytes, password) {
   const stream = await open(bytes, password);
   try {
     for await (const line of linesOf(stream)) { const parts = JSON.parse(line); if (parts?.[0] === 'account') { const row = checked(...parts); if (row !== BAD) return row.sk; } }
-  } catch { /* unten */ }
+  } catch { /* below */ }
   throw new Error(BROKEN);
 }
 
-/** Spielt eine Sicherung in einen leeren Store. Klappt es nicht ganz, bleibt er leer. */
+/** Restores a backup into an empty store. If it does not fully succeed, the store stays empty. */
 export async function unpack(store, bytes, password) {
   const stream = await open(bytes, password), kv = {}, wait = new Map();
   const flush = async table => { const rows = wait.get(table); if (rows?.length) { wait.set(table, []); await store.fill(table, rows); } };
@@ -209,7 +209,7 @@ export async function unpack(store, bytes, password) {
     for await (const line of linesOf(stream)) {
       const parts = JSON.parse(line), [table, x] = Array.isArray(parts) ? parts : [], row = checked(table, x);
       if (row === BAD) continue;
-      if (Object.hasOwn(KV, table)) { kv[table] = row; if (table === 'account') store.use?.(row); continue; } // use: sealed.js verschließt die folgenden Zeilen damit
+      if (Object.hasOwn(KV, table)) { kv[table] = row; if (table === 'account') store.use?.(row); continue; } // use: sealed.js seals the following rows with it
       if (!wait.has(table)) wait.set(table, []);
       if (wait.get(table).push(row) >= BATCH) await flush(table);
     }

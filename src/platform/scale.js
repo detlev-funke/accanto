@@ -1,20 +1,20 @@
-// Verkleinert Bilder auf das, was zu sehen ist. Ein Handyfoto hat zwölf Megapixel, eine Blase zeigt keine einzige.
-// Läuft in scale-worker.js, wo es niemanden aufhält; wo das nicht geht, hier.
+// Scales pictures down to what can be seen. A phone photo has twelve megapixels, a bubble does not show even one.
+// Runs in scale-worker.js, where it holds nobody up; where that is not possible, here.
 
-/** w, h: Maße laut Absender, dürfen fehlen oder falsch sein. side: längste Seite danach; square: Quadrat aus der Mitte. Liefert null, wenn das Bild schon klein genug ist. */
+/** w, h: dimensions according to the sender, may be missing or wrong. side: longest side afterwards; square: square from the middle. Returns null if the picture is already small enough. */
 export async function scale(blob, { w, h, side, square = false }) {
   if (!square && w && h && Math.max(w, h) <= side) return null;
-  const by = wide => createImageBitmap(blob, { [wide ? 'resizeWidth' : 'resizeHeight']: side, resizeQuality: 'medium' }); // der Browser liest es dabei gleich klein ein
+  const by = wide => createImageBitmap(blob, { [wide ? 'resizeWidth' : 'resizeHeight']: side, resizeQuality: 'medium' }); // this way the browser reads it in small right away
   let bitmap;
   if (w && h) {
     bitmap = await by(square ? w < h : w >= h);
-    if (square ? Math.min(bitmap.width, bitmap.height) < side - 1 : Math.max(bitmap.width, bitmap.height) > side + 1) { const wide = square ? bitmap.width < bitmap.height : bitmap.width >= bitmap.height; bitmap.close(); bitmap = await by(wide); } // Maße vertauscht
+    if (square ? Math.min(bitmap.width, bitmap.height) < side - 1 : Math.max(bitmap.width, bitmap.height) > side + 1) { const wide = square ? bitmap.width < bitmap.height : bitmap.width >= bitmap.height; bitmap.close(); bitmap = await by(wide); } // dimensions swapped
   } else {
     const whole = await createImageBitmap(blob), { width, height } = whole; whole.close();
     if (!square && Math.max(width, height) <= side) return null;
     bitmap = await by(square ? width < height : width >= height);
   }
-  const width = square ? side : bitmap.width, height = square ? side : bitmap.height, type = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', quality = square ? 0.8 : 0.88; // webp behält Durchsichtiges
+  const width = square ? side : bitmap.width, height = square ? side : bitmap.height, type = blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', quality = square ? 0.8 : 0.88; // webp keeps transparency
   const canvas = globalThis.OffscreenCanvas ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
   canvas.getContext('2d').drawImage(bitmap, (width - bitmap.width) / 2, (height - bitmap.height) / 2); bitmap.close();
   if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
@@ -32,5 +32,5 @@ function next() {
   worker.onerror = e => { e.preventDefault?.(); broken = true; worker.terminate(); worker = null; here(); };
   worker.postMessage({ blob: job.blob, want: job.want });
 }
-/** Immer eins nach dem anderen, sonst liegen mehrere große Bilder zugleich im Speicher. first: Darauf wartet gerade jemand. */
+/** Always one after another, otherwise several large pictures are in memory at once. first: someone is waiting for it right now. */
 export const scaled = (blob, want, first = false) => new Promise((ok, no) => { queue[first ? 'unshift' : 'push']({ blob, want, ok, no }); next(); });

@@ -1,4 +1,4 @@
-// Alles, was am Gerät hängt. In der nativen Hülle kommen Galerie, Funk und Benachrichtigungen über native.js dazu.
+// Everything that depends on the device. In the native shell, gallery, Bluetooth and notifications are added through native.js.
 import { QUALITIES, encodeFace, encodeShot, encodeImage, isMoving, openFace, readFile } from './image.js';
 import { startRecording } from './recorder.js';
 import { gallery, safeName, saveManually } from './gallery.js';
@@ -7,7 +7,7 @@ import { place } from './place.js';
 import { canScan, qrSvg, scan } from './qr.js';
 import * as speech from './speech.js';
 
-/** In der Hülle gibt es keine Downloads: „Sichern“ legt Bilder in die Galerie, alles andere in den Ordner „Downloads“. */
+/** There are no downloads in the shell: “Save” puts pictures in the gallery, everything else in the “Downloads” folder. */
 const keep = async (name, bytes, mime) => { await nativeGallery.save(safeName(name, mime), bytes, mime); return /^(image|video)\//.test(mime) ? 'gallery' : native.staysAwake ? 'folder' : 'files'; };
 const share = native ? native.share : navigator.share && (text => navigator.share({ title: 'Accanto', text }));
 const home = native?.home ?? `${location.origin}${location.pathname}`;

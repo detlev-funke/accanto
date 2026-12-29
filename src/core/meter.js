@@ -1,10 +1,10 @@
-// Messwerte eines Anrufs aus getStats(): Umlaufzeit, Datenraten, Datenmenge. Ohne DOM.
+// Measurements of a call from getStats(): round-trip time, data rates, data volume. Without DOM.
 //
-// Gezählt wird je Verbindung und je Weg (Kandidatenpaar), und nur, was seit dem letzten Mal dazukam. Verschwindet ein Weg nach einem ICE-Neustart oder geht jemand, bleibt das Gezählte stehen;
-// fängt ein Zähler von vorn an, zählt er ab null.
+// Counting is per connection and per path (candidate pair), and only what was added since last time. If a path disappears after an ICE restart or someone leaves, what was counted stays;
+// if a counter starts over, it counts from zero.
 const GAP = 2500, PATIENCE = 2000;
 
-/** Was ein Bericht über die Verbindung sagt */
+/** What a report says about the connection */
 function digest(stats) {
   const all = [...stats.values()], pairs = all.filter(s => s.type === 'candidate-pair'), picked = all.find(s => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
   const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), film = all.find(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.frameWidth);
@@ -13,17 +13,17 @@ function digest(stats) {
 }
 
 export class Meter {
-  /** Die letzte Minute: { at, rtt in ms, up und down in bit/s }; null heißt nicht gemessen. Bei mehreren Personen Summe der Raten und höchste Umlaufzeit. */
+  /** The last minute: { at, rtt in ms, up and down in bit/s }; null means not measured. With several people, the sum of the rates and the highest round-trip time. */
   points = [];
   /** Person → { rtt, relay, width, height } */
   people = new Map();
-  /** Byte seit Beginn */
+  /** Bytes since the start */
   total = { up: 0, down: 0 };
   onpoint = null;
   #pcs = new WeakMap(); #last = 0; #before = { up: 0, down: 0 };
   constructor({ now = Date.now, later, keep = 60_000 }) { Object.assign(this, { now, later, keep }); }
 
-  /** Liest eine Verbindung { id, pc, up }. Immer eine nach der anderen, sonst sähe ein überholter Bericht wie ein neu begonnener Zähler aus. → hat es geklappt? */
+  /** Reads a connection { id, pc, up }. Always one after another, otherwise an overtaken report would look like a counter that started over. → did it work? */
   read({ id, pc, up }) {
     const own = this.#pcs.get(pc) ?? this.#pcs.set(pc, { seen: new Map(), turn: null }).get(pc);
     return own.turn = Promise.resolve(own.turn).then(async () => {
@@ -41,7 +41,7 @@ export class Meter {
       return true;
     });
   }
-  /** Misst alle bestehenden Verbindungen; daraus wird ein Punkt der Kurven. */
+  /** Measures all existing connections; this becomes one point of the curves. */
   async take(links) {
     const whole = (await Promise.all(links.map(l => this.read(l)))).every(Boolean), at = this.now(), span = at - this.#last;
     for (const id of this.people.keys()) if (!links.some(l => l.id === id)) this.people.delete(id);
@@ -53,13 +53,13 @@ export class Meter {
   }
 }
 
-/** Balken einer Kurve: n Fächer über die letzte Spanne, das letzte endet beim jüngsten Punkt. Rate: Mittel, Umlaufzeit: höchster Wert. Wo nicht gemessen wurde, steht null. */
+/** Bars of a curve: n bins over the last span, the last one ends at the newest point. Rate: mean, round-trip time: highest value. Where nothing was measured, there is null. */
 export function bins(points, key, span = 60_000, n = 30) {
   const wide = span / n, last = Math.floor((points.at(-1)?.at ?? 0) / wide), all = Array.from({ length: n }, () => []);
-  for (const p of points) { const i = n - 1 - last + Math.floor(p.at / wide); if (i >= 0 && p[key] !== null) all[i].push(p[key]); } // feste Fächer, damit nichts flimmert
+  for (const p of points) { const i = n - 1 - last + Math.floor(p.at / wide); if (i >= 0 && p[key] !== null) all[i].push(p[key]); } // fixed bins, so that nothing flickers
   return all.map(l => !l.length ? null : key === 'rtt' ? Math.max(...l) : l.reduce((a, b) => a + b) / l.length);
 }
-/** Runde Obergrenze einer Achse: 1, 2 oder 5 mal eine Zehnerpotenz, mindestens least */
+/** Round upper limit of an axis: 1, 2 or 5 times a power of ten, at least least */
 export function ceiling(max, least) {
   const x = Math.max(max, least), ten = 10 ** Math.floor(Math.log10(x));
   return [1, 2, 5, 10].map(n => n * ten).find(n => n >= x);

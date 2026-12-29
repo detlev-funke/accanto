@@ -1,4 +1,4 @@
-// Bilder vor dem Verschicken auf eine der fünf Stufen bringen; Profilbilder werden ein kleines Quadrat.
+// Bring pictures to one of the five levels before sending; profile pictures become a small square.
 import { toBase64 } from '../core/bytes.js';
 import { MAX_PIC, MAX_SHOT, THUMB_SIZE, SHOT_SIDE } from '../core/picture.js';
 
@@ -10,20 +10,20 @@ export const QUALITIES = [
   { id: 'original', label: 'Original', hint: 'The untouched file, location included' },
 ];
 
-/** Verweise aus der Fotoauswahl können inzwischen ungültig sein. unreadable: Neu aussuchen hilft, eine andere Stufe nicht. */
+/** References from the photo picker may have become invalid by now. unreadable: choosing again helps, another level does not. */
 export async function readFile(file) {
   try { return new Uint8Array(await file.arrayBuffer()); } catch { throw Object.assign(new Error('Couldn’t read the file. Please choose it again.'), { unreadable: true }); }
 }
 
-/** Neu kodierte Stufen enthalten keine Metadaten mehr (EXIF, Ort); „original“ behält sie. */
+/** Re-encoded levels no longer contain metadata (EXIF, location); “original” keeps it. */
 export async function encodeImage(file, qualityId) {
   const q = QUALITIES.find(x => x.id === qualityId);
   if (!q) throw new Error(`Unknown photo quality: ${qualityId}`);
-  // Ohne imageOrientation-Option: Der Standard beachtet die EXIF-Drehung, ältere Browser kennen 'from-image' nicht.
+  // Without the imageOrientation option: the default respects the EXIF rotation, older browsers do not know 'from-image'.
   const bitmap = await createImageBitmap(file).catch(() => null), moving = await isMoving(file);
   try {
     const name = file.name || 'Photo';
-    if (q.id === 'original' || moving) { // Neu kodiert bliebe nur das erste Bild
+    if (q.id === 'original' || moving) { // Re-encoded, only the first frame would remain
       return {
         bytes: await readFile(file), mime: file.type || 'application/octet-stream', name,
         w: bitmap?.width ?? null, h: bitmap?.height ?? null,
@@ -40,7 +40,7 @@ export async function encodeImage(file, qualityId) {
   }
 }
 
-/** GIF, animiertes WebP oder PNG. Bewegtes geht immer unverändert auf die Reise. */
+/** GIF, animated WebP or PNG. Anything animated is always sent unchanged. */
 export async function isMoving(file) {
   if (file.type === 'image/gif') return true;
   if (!['image/webp', 'image/png'].includes(file.type)) return false;
@@ -48,9 +48,9 @@ export async function isMoving(file) {
   return file.type === 'image/webp' ? head.slice(12, 16) === 'VP8X' && !!(head.charCodeAt(20) & 2) : head.includes('acTL');
 }
 
-// --- Profilbild ---
+// --- Profile picture ---
 const FACE = 256, WORK = 1600;
-/** Datei → Zeichenfläche zum Zuschneiden, handlich verkleinert */
+/** File → canvas for cropping, scaled down to a handy size */
 export async function openFace(file, side = WORK) {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error('Accanto can’t use this picture.');
@@ -58,7 +58,7 @@ export async function openFace(file, side = WORK) {
   c.imageSmoothingQuality = 'high'; c.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
   return canvas;
 }
-/** Quadratischer Ausschnitt → JPEG-Bytes, höchstens MAX_PIC. Neu gezeichnet, also ohne Metadaten. */
+/** Square crop → JPEG bytes, at most MAX_PIC. Redrawn, so without metadata. */
 export async function encodeFace(source, x, y, size) {
   const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
   try {
@@ -70,7 +70,7 @@ export async function encodeFace(source, x, y, size) {
   throw new Error('Accanto can’t use this picture.');
 }
 
-/** Statusbild aus einem Ausschnitt: höchstens SHOT_SIDE Punkte lang, dazu eine winzige Vorschau. Neu gezeichnet, also ohne Metadaten. */
+/** Status picture from a crop: at most SHOT_SIDE pixels long, plus a tiny preview. Redrawn, so without metadata. */
 export async function encodeShot(source, x, y, width, height) {
   const draw = async (side, qualities, max) => {
     const scale = Math.min(1, side / Math.max(width, height)), w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
@@ -83,7 +83,7 @@ export async function encodeShot(source, x, y, width, height) {
   return { ...shot, thumb: tiny ? toBase64(tiny.bytes) : '' };
 }
 
-/** Liefert null, wenn die Zeichenfläche die Grenzen des Browsers sprengt. */
+/** Returns null if the canvas exceeds the browser's limits. */
 async function toJpeg(bitmap, w, h, quality, from = [0, 0, bitmap.width, bitmap.height]) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
@@ -93,12 +93,12 @@ async function toJpeg(bitmap, w, h, quality, from = [0, 0, bitmap.width, bitmap.
     c.fillRect(0, 0, w, h);
     c.imageSmoothingQuality = 'high';
     c.drawImage(bitmap, ...from, 0, 0, w, h);
-    // iOS meldet eine zu große Fläche nicht, sie bleibt einfach leer.
+    // iOS does not report a canvas that is too large, it simply stays empty.
     if (c.getImageData(0, 0, 1, 1).data[3] !== 255) return null;
     return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
   } catch {
     return null;
   } finally {
-    canvas.width = canvas.height = 0; // gibt den Speicher auf iOS sofort frei
+    canvas.width = canvas.height = 0; // frees the memory immediately on iOS
   }
 }

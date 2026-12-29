@@ -1,11 +1,11 @@
-// Deutsche Dame auf 8×8. Zug: 'c3-d4', geschlagen wird der ganze Weg in einem Zug: 'c3xe5xg7'.
-// - Steine ziehen und schlagen nur schräg vorwärts, geschlagen wird über den Nachbarn aufs freie Feld dahinter.
-// - Die Dame zieht beliebig weit in alle Richtungen, schlägt aus der Ferne und landet auf einem beliebigen freien Feld hinter dem Geschlagenen.
-// - Schlagen ist Pflicht und wird fortgesetzt, solange es geht. Unter mehreren Schlägen ist die Wahl frei, auch die kürzere.
-// - Geschlagene Steine verlassen das Brett erst nach dem Zug: Sie versperren den Weg und zählen nur einmal.
-// - Wer auf der letzten Reihe ankommt, wird Dame; damit endet der Zug.
-// - Wer nicht ziehen kann, verliert. Remis: dreimal dieselbe Stellung oder 25 Züge je Seite, in denen nur Damen ziehen und nichts geschlagen wird.
-// Felder wie in chess.js (0 = a1). 'w' beginnt (Spieler 0) und zieht nach oben, 'b' nach unten, 'W' und 'B' sind Damen.
+// German checkers on 8×8. Move: 'c3-d4', a capture is the whole path in one move: 'c3xe5xg7'.
+// - Men move and capture only diagonally forwards, capturing over the neighbour onto the free square behind it.
+// - The king moves any distance in all directions, captures from afar and lands on any free square behind the captured piece.
+// - Capturing is mandatory and continues as long as possible. Among several captures the choice is free, including the shorter one.
+// - Captured pieces leave the board only after the move: they block the way and count only once.
+// - A man that reaches the last row becomes a king; that ends the move.
+// - Whoever cannot move loses. Draw: the same position three times or 25 moves per side in which only kings move and nothing is captured.
+// Squares as in chess.js (0 = a1). 'w' starts (player 0) and moves up, 'b' down, 'W' and 'B' are kings.
 import { RAYS, index, square } from './chess.js';
 
 const FIELDS = [...Array(64).keys()];
@@ -13,7 +13,7 @@ const owner = p => p === null ? null : p === 'w' || p === 'W' ? 0 : 1;
 const isKing = p => p === 'W' || p === 'B';
 const ways = p => isKing(p) ? [4, 5, 6, 7] : p === 'w' ? [4, 5] : [6, 7];
 
-/** Mögliche Sprünge von p auf Feld at als [Landefeld, Opfer]. Das Startfeld muss auf board schon leer sein. */
+/** Possible jumps of p on square at as [landing square, victim]. The starting square must already be empty on board. */
 function hops(board, p, at, taken = []) {
   const out = [];
   for (const d of ways(p)) {
@@ -45,7 +45,7 @@ function chains(board, from) {
   return out;
 }
 
-/** Geschlagene Felder auf dem Weg, null wenn er so nicht geht. Rechnet nur diesen einen Weg durch, denn alle Schlagfolgen einer Dame können sehr viele sein. */
+/** Captured squares on the path, null if it is not possible that way. Calculates only this one path, because all capture sequences of a king can be very many. */
 function follow(board, path) {
   const p = board[path[0]], empty = lift(board, path[0]), taken = [];
   for (let i = 1; i < path.length; i++) {

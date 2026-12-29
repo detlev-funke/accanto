@@ -1,5 +1,5 @@
-// Kategorien für Vorlieben und Sprachen fürs Lagerfeuer. Die ids gehen in den Abgleich mit anderen ein und bleiben deshalb für immer gleich;
-// Texte dürfen sich ändern. Freie Einträge haben als id „x:“ und den vereinheitlichten Text.
+// Categories for interests and languages for the campfire. The ids go into the comparison with others and therefore stay the same forever;
+// texts may change. Custom entries have “x:” plus the normalised text as their id.
 
 const GROUPS = {
   'Outdoors': {
@@ -49,11 +49,11 @@ const GROUPS = {
     investing: 'Investing', startups: 'Startups', 'four-day-week': 'Four-day week', 'social-media': 'Social media', 'digital-detox': 'Digital detox', parenting: 'Parenting', 'true-crime': 'True crime',
   },
 };
-/** Grobe Bereiche: Nur sie vergleicht das Lagerfeuer vor dem Winken. Die ids bleiben für immer gleich. */
+/** Broad areas: the campfire compares only these before the wave. The ids stay the same forever. */
 export const AREAS = Object.freeze(Object.keys(GROUPS).map((text, i) => Object.freeze({ id: ['outdoors', 'sport', 'music', 'arts', 'books', 'screen', 'games', 'food', 'nature', 'travel', 'science', 'life'][i], text })));
 export const CATALOG = Object.freeze(Object.values(GROUPS).flatMap((items, i) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group: AREAS[i].text, area: AREAS[i].id }))));
 const areaOf = new Map(CATALOG.map(c => [c.id, c.area]));
-/** Kategorien → ihre Bereiche. Freie Einträge gehören zu keinem, sie bleiben bis zum Winken ganz verborgen. */
+/** Categories → their areas. Custom entries belong to none, they stay completely hidden until the wave. */
 export const areasOf = topics => [...new Set(topics.map(x => areaOf.get(x.id)).filter(Boolean))].sort();
 
 export const LANGUAGES = Object.freeze(Object.entries({
@@ -64,20 +64,20 @@ export const LANGUAGES = Object.freeze(Object.entries({
 
 const MAX = 40;
 const tidy = text => [...String(text ?? '').normalize('NFC').replace(/\p{Cf}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim()].slice(0, MAX).join('').trim();
-/** Schreibweisen zusammenführen: Groß und klein, Leerraum, Bindestriche, ß. Umlaute bleiben, sonst träfen sich „drücken“ und „drucken“. */
+/** Unify spellings: upper and lower case, whitespace, hyphens, ß. Umlauts stay, otherwise “drücken” and “drucken” would match. */
 const fold = text => tidy(text).normalize('NFKC').replace(/[İı]/g, 'i').toLowerCase().replace(/ß/g, 'ss').replace(/[\s\p{Pd}]+/gu, ' ').trim();
 const byText = new Map(CATALOG.map(c => [fold(c.text), c]));
 
 /**
- * Eingetippter Text → { id, text }, aus dem Katalog, falls er dort steht; leer → null.
- * list: Katalog in der eigenen Sprache. Er führt auf dieselben ids, damit „Hiking“ und „Wandern“ zusammenfinden; Englisch gilt daneben immer.
+ * Typed text → { id, text }, from the catalogue if it is listed there; empty → null.
+ * list: catalogue in the user's own language. It leads to the same ids, so that “Hiking” and “Wandern” find each other; English always works as well.
  */
 export function toInterest(text, list = CATALOG) {
   const key = fold(text), known = (list !== CATALOG && list.find(c => fold(c.text) === key)) || byText.get(key);
   return known ? { id: known.id, text: known.text } : key ? { id: `x:${key}`, text: tidy(text) } : null;
 }
 
-/** Vorschläge beim Tippen: erst Treffer am Anfang, dann am Anfang eines Wortes, dann mittendrin. taken = gewählte Einträge oder ids. */
+/** Suggestions while typing: first matches at the start, then at the start of a word, then in the middle. taken = chosen entries or ids. */
 export function suggest(query, taken = [], limit = 8, list = CATALOG) {
   const q = fold(query), skip = new Set([...taken].map(t => t.id ?? t));
   if (!q) return [];
@@ -85,7 +85,7 @@ export function suggest(query, taken = [], limit = 8, list = CATALOG) {
   return list.filter(c => !skip.has(c.id)).map(c => [rank(fold(c.text)), c]).filter(([r]) => r >= 0).sort((a, b) => a[0] - b[0]).slice(0, limit).map(([, c]) => c);
 }
 
-/** Kategorien, die im Namen einer Vorliebe stehen: „Schach im Park“ → Schach. Dahinter die allgemeinen, für alles andere. */
+/** Categories contained in the name of an interest: “Schach im Park” → Schach. After them the general ones, for everything else. */
 const BASIC = ['books', 'music', 'places', 'sports', 'films', 'food', 'travelling', 'games'];
 export function guess(title, list = CATALOG) {
   const text = ` ${fold(title).replace(/[^\p{L}\p{N}]+/gu, ' ')} `;

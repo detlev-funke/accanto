@@ -6,7 +6,7 @@ const B64_INV = new Uint8Array(128).fill(255); B64.forEach((c, i) => { B64_INV[c
 export function toBase64(bytes) {
   const { length } = bytes, out = new Uint8Array(Math.ceil(length / 3) * 4);
   for (let i = 0, o = 0; i < length; i += 3) {
-    const n = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2]; // hinter dem Ende gilt undefined hier als 0
+    const n = bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2]; // past the end, undefined counts as 0 here
     out[o++] = B64[n >> 18]; out[o++] = B64[n >> 12 & 63]; out[o++] = i + 1 < length ? B64[n >> 6 & 63] : PAD; out[o++] = i + 2 < length ? B64[n & 63] : PAD;
   }
   return new TextDecoder().decode(out);

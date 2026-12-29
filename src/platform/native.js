@@ -1,12 +1,12 @@
-// Brücke zur nativen Hülle (android/, ios/). Im Browser ist native null, dort bleibt alles beim Alten.
-// Aufrufe: accantoNative.call(id, methode, json); Antworten und Ereignisse kommen über window.accantoEvent(json). Binärdaten als Base64.
+// Bridge to the native shell (android/, ios/). In the browser native is null, everything stays as it was there.
+// Calls: accantoNative.call(id, method, json); replies and events arrive through window.accantoEvent(json). Binary data as Base64.
 import { fromBase64, toBase64 } from '../core/bytes.js';
 
 const bridge = globalThis.accantoNative;
 const waiting = new Map(), listeners = new Map();
 let count = 0;
 const on = (type, fn) => { listeners.set(type, [...(listeners.get(type) ?? []), fn]); };
-const emit = e => { for (const fn of listeners.get(e.t) ?? []) try { fn(e); } catch (err) { console.error('Hülle', err); } };
+const emit = e => { for (const fn of listeners.get(e.t) ?? []) try { fn(e); } catch (err) { console.error('Shell', err); } };
 function call(method, args = {}) {
   return new Promise((resolve, reject) => { const id = `a${++count}`; waiting.set(id, { resolve, reject }); bridge.call(id, method, JSON.stringify(args)); });
 }
@@ -18,24 +18,24 @@ if (bridge) globalThis.accantoEvent = text => {
   if (e.ok) w?.resolve(e.value); else w?.reject(Object.assign(new Error(e.error || 'That didn’t work'), { code: e.code }));
 };
 
-/** Funkgerät für near.js. Ist Bluetooth aus oder nicht erlaubt, wartet es still und legt los, sobald es geht. */
+/** Radio for near.js. If Bluetooth is off or not allowed, it waits quietly and starts as soon as it can. */
 function createRadio() {
-  let wanted = null, early = []; // early: Was ankam, bevor jemand zuhört. Die Hülle hat die Seite dafür geweckt
+  let wanted = null, early = []; // early: what arrived before anyone was listening. The shell woke the page for it
   const deliver = e => { if (radio.onevent) radio.onevent(e); else if (early.length < 500) early.push(e); };
-  const go = () => call('radio.start', { id: wanted }).catch(e => console.warn('Funk wartet', e.message));
+  const go = () => call('radio.start', { id: wanted }).catch(e => console.warn('Radio waiting', e.message));
   const watchers = new Set(), told = state => { radio.state = state; watchers.forEach(fn => fn()); };
   const radio = {
-    onevent: null, state: null, // null: Die Hülle hat sich noch nicht gemeldet
+    onevent: null, state: null, // null: the shell has not reported yet
     async start(id) { wanted = id; await go(); const list = early; early = []; list.forEach(deliver); },
     rotate(id) { wanted = id; return call('radio.rotate', { id }).catch(go); },
-    /** Am Lagerfeuer zählt jede Sekunde: auch unsichtbar oft senden und suchen. */
+    /** At the campfire every second counts: send and scan often even when not visible. */
     eager(on) { return call('radio.eager', { on }).catch(() => {}); },
     stop() { wanted = null; early = []; return call('radio.stop'); },
     watch(fn) { watchers.add(fn); return () => watchers.delete(fn); }, told,
     async permit() {
       const { radio: state, blocked } = await call('radio.permit');
       told(state);
-      if (blocked) await call('settings'); // Android fragt nicht noch einmal, dort lässt es sich erlauben
+      if (blocked) await call('settings'); // Android does not ask again, the settings are where it can be allowed
       return ['ready', 'running'].includes(radio.state);
     },
     connect: async id => (await call('radio.connect', { id })).link,
@@ -48,11 +48,11 @@ function createRadio() {
   return radio;
 }
 
-/** Standort und Blickrichtung. start() liefert {ok, blocked?} und wirft mit code „off“, wenn der Standort ausgeschaltet ist; er meldet sich dann, sobald es doch geht. */
+/** Location and heading. start() returns {ok, blocked?} and throws with code “off” if location is switched off; it then reports as soon as it does work. */
 function createPlace() {
   const place = {
-    onfix: null, onheading: null, // ({lat, lon, acc, at}), (Grad)
-    /** rough: Der ungefähre Ort genügt. pace: in diesem Takt (Sekunden) auch weiter, wenn die App nicht zu sehen ist; 0 = dann nicht */
+    onfix: null, onheading: null, // ({lat, lon, acc, at}), (degrees)
+    /** rough: the approximate location is enough. pace: carry on at this interval (seconds) even when the app is not visible; 0 = not then */
     start: (rough = false, pace = 0, fine = false) => call('place.start', { rough, pace, fine }), stop: () => call('place.stop'),
   };
   on('place', ({ lat, lon, acc, at }) => place.onfix?.({ lat, lon, acc, at }));
@@ -61,47 +61,47 @@ function createPlace() {
 }
 
 export const native = bridge ? {
-  /** Im Hintergrund: listen() lässt die Hülle an den Relays mithören ({ live }), sleep() beendet diese Seite, bis etwas kommt oder jemand sie ansieht. */
+  /** In the background: listen() has the shell listen in on the relays ({ live }), sleep() ends this page until something arrives or someone looks at it. */
   listen: watch => call('nap.listen', watch), sleep: path => call('nap.sleep', { path }), awake: () => call('nap.awake').catch(() => {}),
-  /** Die Hülle zeigt die Dateien aus der App; Einladungslinks brauchen eine Adresse, die auch im Browser funktioniert. */
+  /** The shell shows the files from the app; invite links need an address that also works in the browser. */
   home: 'https://detlev-funke.github.io/accanto/',
   radio: createRadio(), place: createPlace(), on, visible: true,
-  /** Das iPhone hält Apps im Hintergrund an; der Schalter dafür wäre ein leeres Versprechen. */
+  /** The iPhone suspends apps in the background; the switch for it would be an empty promise. */
   staysAwake: !bridge.qr,
   async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; native.updates = !!info.updates; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
-  /** Ablaufprotokoll der Hülle, nur in Debug-Fassungen */
+  /** Event log of the shell, only in debug versions */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
-  /** Schlüsselbund des Geräts, siehe core/sealed.js. Fehlt der Schlüssel dort für immer, ist der code „gone“. failed: Es ging nicht, das Konto liegt offen in der Datenbank. */
+  /** The device's keychain, see core/sealed.js. If the key there is missing for good, the code is “gone”. failed: it did not work, the account lies unprotected in the database. */
   safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
-  /** Spracherkennung des Handys, siehe speech.js */
+  /** The phone's speech recognition, see speech.js */
   speech: (method, args) => call(`speech.${method}`, args),
-  /** auto, light oder dark: Ränder und Leisten der Hülle */
+  /** auto, light or dark: edges and bars of the shell */
   look: mode => call('look', { mode }),
-  /** Geplantes, siehe ui/planned.js. at: der nächste Zeitpunkt in Millisekunden oder 0, dafür stellt Android einen Wecker und meldet „due“. list: [{ at, title, text, path }], damit erinnert das iPhone. → { exact }: Android darf genau wecken */
+  /** Planned items, see ui/planned.js. at: the next time in milliseconds or 0, for which Android sets an alarm and reports “due”. list: [{ at, title, text, path }], which the iPhone uses for reminders. → { exact }: Android may wake at the exact time */
   due: (at, list) => call('due.set', { at, list }), permitExact: () => call('due.permit'),
-  /** Neue Fassungen von GitHub (nur Android), siehe ui/update.js. check liefert die Version oder null; install lädt, prüft und lässt Android fragen, watch meldet, wie weit es ist. */
+  /** New versions from GitHub (Android only), see ui/update.js. check returns the version or null; install downloads, checks and has Android ask, watch reports how far along it is. */
   update: { check: () => call('update.check'), install: version => call('update.install', { version }), watch: fn => { on('update', fn); return () => listeners.set('update', listeners.get('update').filter(f => f !== fn)); } },
-  /** Farbe des Symbols auf dem Startbildschirm, siehe src/ui/symbol.js */
+  /** Colour of the icon on the home screen, see src/ui/symbol.js */
   symbol: id => call('symbol', { id }),
-  /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
+  /** What the shell displays even when no page is running, in the chosen language */
   words: words => call('words', words),
-  /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
+  /** Android: fn(file or null) for a GIF or picture that someone picks in the keyboard */
   onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Photo'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
-  /** Android: diese Chats [{ id, name, icon: PNG als Base64 }] im Teilen-Menü anbieten, siehe ui/shortcuts.js */
+  /** Android: offer these chats [{ id, name, icon: PNG as Base64 }] in the share menu, see ui/shortcuts.js */
   chats: list => call('chats', { list }),
-  /** Was andere Apps an Accanto geben, siehe shared.js */
+  /** What other apps hand to Accanto, see shared.js */
   shared: id => bridge.qr ? null : call('shared', { id }), sharedDone: id => bridge.qr ? null : call('shared.done', { id }),
   sharedFile: async (id, n) => { const res = await fetch(`geteilt?id=${encodeURIComponent(id)}&n=${n}`); return res.ok ? res.blob() : null; },
-  /** Nur Android legt die Aufnahme sofort in die Galerie: behalten (liefert den Verweis) oder wieder löschen */
+  /** Only Android puts the recording in the gallery straight away: keep it (returns the reference) or delete it again */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
-  /** Anrufe: ring klingelt mit dem Rufton des Handys, bis clear es beendet; calling stellt Ton, Bildschirm und Hintergrund darauf ein; quiet: Das Handy ist auf lautlos. */
+  /** Calls: ring rings with the phone's ringtone until clear ends it; calling sets up sound, screen and background for it; quiet: the phone is on silent. */
   ring: (tag, title, text, path) => bridge.qr ? native.notify(tag, title, text, path) : call('ring', { tag, title, text, path }),
   calling: on => call('call', { on }), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
-  /** still: Steht die Meldung schon da, ändert sich nur ihr Text. silent: ohne Ton, wer schickt, möchte nicht stören */
+  /** still: if the notification is already there, only its text changes. silent: without sound, the sender does not want to disturb */
   notify: (tag, title, text, path, still = false, silent = false) => call('notify', { tag, title, text, path, still, silent }), clear: tag => call('notify.clear', { tag }),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
-  /** Nur auf dem iPhone, dessen WebView keine Codes lesen kann: ein eigenes Bild der Hülle. Liefert den Text oder null bei Abbruch. */
+  /** Only on the iPhone, whose WebView cannot read codes: a view of the shell's own. Returns the text or null if cancelled. */
   scan: bridge.qr ? async signal => {
     const stop = () => call('qr.stop').catch(() => {});
     signal?.addEventListener('abort', stop);
@@ -109,7 +109,7 @@ export const native = bridge ? {
   } : null,
 } : null;
 
-/** Android: Die WebView hält die Seite immer für sichtbar, sonst fröre sie im Hintergrund ein (Shell.java). Ob wirklich jemand hinsieht, weiß nur die Hülle. */
+/** Android: the WebView always considers the page visible, otherwise it would freeze in the background (Shell.java). Only the shell knows whether someone is really looking. */
 const own = native?.staysAwake;
 if (own) for (const [name, get] of [['hidden', () => !native.visible], ['visibilityState', () => native.visible ? 'visible' : 'hidden']]) Object.defineProperty(document, name, { get, configurable: true });
 function show(on) {
@@ -120,11 +120,11 @@ function show(on) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-const PIECE = 192 * 1024; // durch drei teilbar, dann lassen sich die Stücke einzeln umwandeln
+const PIECE = 192 * 1024; // divisible by three, so the pieces can be converted individually
 const asText = part => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => reject(r.error); r.readAsDataURL(new Blob([part])); });
 /**
- * Empfangene Bilder gehen ohne Umweg in die Galerie des Handys. Am Stück würde ein großes Bild die Oberfläche spürbar anhalten:
- * Hinein geht es deshalb in kleinen Stücken, heraus wie eine gewöhnliche Datei (/galerie, beantwortet die Hülle).
+ * Received pictures go straight into the phone's gallery. In one go, a large picture would noticeably stall the UI:
+ * so it goes in as small pieces and comes out like an ordinary file (/galerie, answered by the shell).
  */
 export const nativeGallery = {
   supported: true, own: true,
@@ -136,7 +136,7 @@ export const nativeGallery = {
   },
   async read(uri) {
     const res = await fetch(`galerie?uri=${encodeURIComponent(uri)}`);
-    if (res.status === 404) return null; // gelöscht
+    if (res.status === 404) return null; // deleted
     if (!res.ok) throw new Error('That didn’t work');
     return res.blob();
   },

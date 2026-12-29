@@ -1,19 +1,19 @@
-// Landkarte ohne DOM: Vektorkacheln lesen (Mapbox Vector Tile 2, protobuf) und zwischen Orten, Kacheln und Bildpunkten umrechnen.
-// Die Kacheln kommen von Fremden: Alles hat Grenzen, Kaputtes wirft oder fällt weg.
-export const SIZE = 512; // Kantenlänge einer Kachel in Bildpunkten, solange der Zoom ganzzahlig ist
+// Map without DOM: read vector tiles (Mapbox Vector Tile 2, protobuf) and convert between places, tiles and pixels.
+// The tiles come from strangers: everything has limits, broken things throw or are dropped.
+export const SIZE = 512; // Edge length of a tile in pixels, as long as the zoom is an integer
 const TAU = 2 * Math.PI, MAX_LAT = 85.05112878, EARTH = 40_075_016.686;
 const MAX_BYTES = 6_000_000, MAX_FEATURES = 120_000, MAX_POINTS = 1_500_000, MAX_TEXT = 120;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
-// --- Umrechnen: Die Welt ist ein Quadrat von 0 bis 1, y zeigt nach Süden ---
+// --- Converting: the world is a square from 0 to 1, y points south ---
 export function project({ lat, lon }) {
   const s = Math.sin(clamp(lat, -MAX_LAT, MAX_LAT) * Math.PI / 180);
   return { x: lon / 360 + .5, y: .5 - Math.log((1 + s) / (1 - s)) / (2 * TAU) };
 }
 export const unproject = ({ x, y }) => ({ lat: 360 / Math.PI * Math.atan(Math.exp((.5 - y) * TAU)) - 90, lon: (x - .5) * 360 });
-/** Meter je Bildpunkt auf der Höhe y */
+/** Metres per pixel at height y */
 export const metresPerPixel = (y, zoom) => EARTH * Math.cos(unproject({ x: 0, y }).lat * Math.PI / 180) / (SIZE * 2 ** zoom);
-/** Kacheln, die einen Ausschnitt decken, die mittleren zuerst. x läuft über die Datumsgrenze hinaus, col ist die Spalte beim Server. */
+/** Tiles covering a view, the middle ones first. x runs on past the date line, col is the column on the server. */
 export function cover({ x, y, zoom, width, height }, max = 14) {
   const z = clamp(Math.floor(zoom), 0, max), n = 2 ** z, world = SIZE * 2 ** zoom, list = [];
   const from = v => Math.floor(v * n), dx = width / 2 / world, dy = height / 2 / world;
@@ -23,14 +23,14 @@ export function cover({ x, y, zoom, width, height }, max = 14) {
   const far = t => (t.x + .5 - x * n) ** 2 + (t.y + .5 - y * n) ** 2;
   return list.sort((a, b) => far(a) - far(b));
 }
-/** Ausschnitt, in dem alle Punkte { x, y } mit Rand Platz haben */
+/** View in which all points { x, y } fit with a margin */
 export function frame(points, { width, height, pad = 0, max = 16 }) {
   const xs = points.map(p => p.x), ys = points.map(p => p.y), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const room = Math.min(Math.max(40, width - 2 * pad) / Math.max(x1 - x0, 1e-12), Math.max(40, height - 2 * pad) / Math.max(y1 - y0, 1e-12));
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom: clamp(Math.log2(room / SIZE), 0, max) };
 }
 
-// --- Vektorkachel lesen ---
+// --- Reading a vector tile ---
 const text = new TextDecoder();
 class Reader {
   constructor(bytes, at = 0, end = bytes.length) { this.b = bytes; this.at = at; this.end = end; }
@@ -40,14 +40,14 @@ class Reader {
       if (this.at >= this.end) throw new RangeError('tile: cut off');
       const c = this.b[this.at++];
       v += (c & 127) * f; f *= 128;
-      if (c < 128) return v; // über 2^53 ungenau, das trifft nur Zahlen, die niemand braucht
+      if (c < 128) return v; // inexact above 2^53, which only affects numbers nobody needs
     }
     throw new RangeError('tile: broken');
   }
   skip(n) { if (n > this.end - this.at) throw new RangeError('tile: cut off'); this.at += n; }
   part() { const n = this.varint(), at = this.at; this.skip(n); return new Reader(this.b, at, at + n); }
   text() { const p = this.part(); return text.decode(this.b.subarray(p.at, Math.min(p.end, p.at + 4 * MAX_TEXT))); }
-  /** Ruft fn(feld, art) für jedes Feld; true heißt gelesen, sonst wird es übersprungen. */
+  /** Calls fn(field, type) for every field; true means read, otherwise it is skipped. */
   fields(fn) {
     while (this.at < this.end) {
       const key = this.varint(), wire = key & 7, no = Math.floor(key / 8);
@@ -66,7 +66,7 @@ function value(r) {
   });
   return v;
 }
-/** Züge aus x, y, x, y …; bei Flächen ohne den letzten Punkt, der wieder der erste wäre */
+/** Lines of x, y, x, y …; for areas without the last point, which would be the first one again */
 function lines(r, limit, budget) {
   const all = []; let x = 0, y = 0, now = null;
   const step = () => { const n = r.varint() % 4294967296; return n % 2 ? -(n + 1) / 2 : n / 2; };
@@ -82,7 +82,7 @@ function lines(r, limit, budget) {
   }
   return all;
 }
-/** want: { ebene: [eigenschaften] } → { ebene: { extent, features: [{ type: 1 Punkt | 2 Linie | 3 Fläche, props, lines }] } }; nicht Gewünschtes wird übersprungen. */
+/** want: { layer: [properties] } → { layer: { extent, features: [{ type: 1 point | 2 line | 3 area, props, lines }] } }; anything not wanted is skipped. */
 export function decode(bytes, want) {
   if (bytes.length > MAX_BYTES) throw new RangeError('tile: too big');
   const out = {}, budget = { points: MAX_POINTS, features: MAX_FEATURES };
@@ -93,7 +93,7 @@ export function decode(bytes, want) {
     r.fields((no, wire) => {
       if (no === 1 && wire === 2) name = r.text(); else if (no === 2 && wire === 2) parts.push(r.part()); else if (no === 3 && wire === 2) keys.push(r.text());
       else if (no === 4 && wire === 2) values.push(r.part()); else if (no === 5 && wire === 0) extent = r.varint(); else return false;
-      if (name && !Object.hasOwn(want, name)) r.at = r.end; // braucht niemand
+      if (name && !Object.hasOwn(want, name)) r.at = r.end; // nobody needs it
       return true;
     });
     if (!Object.hasOwn(want, name)) return true;

@@ -1,47 +1,47 @@
-// Kanäle: Jedes Kontaktpaar und jede Gruppe teilt ein eigenes Geheimnis K (32 Byte). Daraus entstehen Adresse und Inhaltsschlüssel.
-// Auf dem Relay steht nur ein Umschlag von einem Wegwerfschlüssel an diese Adresse – kein Konto, kein Name, nichts, was zwei Kanäle verbindet.
+// Channels: each pair of contacts and each group shares its own secret K (32 bytes). The address and the content key are derived from it.
+// All the relay holds is an envelope from a throwaway key to this address: no account, no name, nothing that links two channels.
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { hmac } from '../../vendor/noble/hashes/hmac.js';
 import { bytesToHex, bytesToUtf8, concatBytes, fromBase64, hexToBytes, randomBytes, toBase64, utf8ToBytes } from './bytes.js';
 import { decrypt44, deriveKey, encrypt44, fuzzyPast, generateKey, getPublicKey, isPoint, sharedSecret, signEvent, verifyEvent } from './nostr.js';
 
-export const WRAP = 1059, LIVE = 21059; // LIVE: flüchtig, Relays reichen es nur durch
+export const WRAP = 1059, LIVE = 21059; // LIVE: ephemeral, relays only pass it on
 const VERSION = 1, HEAD = 49, DAY = 86400;
 
-const addresses = new Map(); // Punktmultiplikation ist teuer, K ändert sich nie
-/** Adresse eines Geheimnisses auf dem Relay. */
+const addresses = new Map(); // Point multiplication is expensive, K never changes
+/** Address of a secret on the relay. */
 export function address(secret) {
   const id = bytesToHex(secret);
   if (!addresses.has(id)) addresses.set(id, getPublicKey(deriveKey(secret, 'accanto/adresse')));
   return addresses.get(id);
 }
 const contentKey = K => deriveKey(K, 'accanto/inhalt');
-/** days: So lange sollen Server ihn aufheben (NIP-40), 0 ohne Grenze. Gerechnet ab der verschobenen Zeit und dem größten Versatz: Das Ende verrät nicht, wann er verschickt wurde. */
+/** days: how long servers should keep it (NIP-40), 0 for no limit. Counted from the shifted time plus the largest offset: the end does not reveal when it was sent. */
 function envelope(event, K, to, signer, days) {
   const created_at = fuzzyPast();
   return signEvent({ kind: WRAP, tags: [['p', to], ...(days ? [['expiration', String(created_at + (days + 2) * DAY)]] : [])], content: encrypt44(JSON.stringify(event), contentKey(K)), created_at }, signer);
 }
 
-/** event: mit dem Konto signiert; die Signatur sieht nur, wer K kennt. */
+/** event: signed with the account; only those who know K see the signature. */
 export const seal = (event, K, days = 0) => envelope(event, K, address(K), generateKey(), days);
 export const sealLive = (event, K) => signEvent({ kind: LIVE, tags: [['p', address(K)]], content: encrypt44(JSON.stringify(event), contentKey(K)) }, generateKey());
-/** Entpackt und prüft die Signatur; wirft bei Fälschung. */
+/** Unwraps and checks the signature; throws if forged. */
 export function open(wrap, K) {
   const event = JSON.parse(decrypt44(wrap.content, contentKey(K)));
   if (!verifyEvent(event)) throw new Error('Invalid signature');
   return event;
 }
 
-// --- Einladung ---
-// Code: Version (1) | Kontoschlüssel des Einladenden (32) | Geheimnis dieser Einladung (16) | Relays, falls nicht die üblichen.
-// K hängt am Einladungsgeheimnis UND am Kontoschlüssel: Wer einen Code mit fremdem Kontoschlüssel bastelt, kann nicht mitlesen.
+// --- Invite ---
+// Code: version (1) | account key of the inviter (32) | secret of this invite (16) | relays, if not the usual ones.
+// K depends on the invite secret AND the account key: anyone crafting a code with someone else's account key cannot read along.
 export const newSecret = () => bytesToHex(randomBytes(16));
 
 export function encodeInvite({ pubkey, secret, relays = [] }) {
   const bytes = concatBytes(Uint8Array.of(VERSION), hexToBytes(pubkey), hexToBytes(secret), utf8ToBytes(relays.join(' ')));
   return toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
-/** Liest Link oder Code; der Name im Link ist nur ein Vorschlag. */
+/** Reads a link or code; the name in the link is only a suggestion. */
 export function decodeInvite(text) {
   const code = text.match(/(?:add\/|^\s*)([\w-]{66,1000})(?=[?&\s]|$)/)?.[1];
   if (!code) throw new Error('That’s not an Accanto invite link');
@@ -50,16 +50,16 @@ export function decodeInvite(text) {
   const pubkey = bytesToHex(bytes.subarray(1, 33));
   if (!isPoint(pubkey)) throw new Error('This invite link is broken');
   let name = '';
-  try { name = decodeURIComponent(text.match(/[?&]n=([^&\s]+)/)?.[1] ?? ''); } catch { /* kaputter Name */ }
+  try { name = decodeURIComponent(text.match(/[?&]n=([^&\s]+)/)?.[1] ?? ''); } catch { /* broken name */ }
   return { code, pubkey, secret: bytesToHex(bytes.subarray(33, HEAD)), relays: bytesToUtf8(bytes.subarray(HEAD)).split(' ').filter(Boolean), name };
 }
 
 const pairKey = (secret, shared, guest, host) => hmac(sha256, hexToBytes(secret), concatBytes(shared, hexToBytes(guest), hexToBytes(host)));
-/** Eingeladener (guest: Wegwerfschlüssel für dieses eine Mal): Geheimnis des Paares. Steht sofort fest, der andere muss dafür nicht online sein. */
+/** Invitee (guest: throwaway key for this one time): secret of the pair. Known immediately, the other person need not be online for it. */
 export const joinKey = (guest, { pubkey, secret }) => pairKey(secret, sharedSecret(guest, pubkey), getPublicKey(guest), pubkey);
-/** Eingeladener: erste Nachricht an die Adresse der Einladung. */
+/** Invitee: first message to the address of the invite. */
 export const sealHello = (event, guest, invite, days = 0) => envelope(event, joinKey(guest, invite), address(hexToBytes(invite.secret)), guest, days);
-/** Einladender: liefert Geheimnis und Vorstellung. */
+/** Inviter: returns the secret and the introduction. */
 export function openHello(wrap, sk, secret) {
   const K = pairKey(secret, sharedSecret(sk, wrap.pubkey), wrap.pubkey, getPublicKey(sk));
   return { K, event: open(wrap, K) };

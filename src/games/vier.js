@@ -1,13 +1,13 @@
-// Vier gewinnt auf 7×6. Zug: Spalte '0'–'6' von links; der Stein fällt auf das unterste freie Feld.
-// Felder zeilenweise ab links oben, wie in ttt.js.
+// Connect four on 7×6. Move: column '0'–'6' from the left; the piece falls to the lowest free square.
+// Squares row by row from the top left, as in ttt.js.
 export const COLUMNS = 7, ROWS = 6;
 const WAYS = [[1, 0], [0, 1], [1, 1], [1, -1]];
 
-/** Unterstes freies Feld einer Spalte, -1 wenn sie voll ist */
+/** Lowest free square of a column, -1 if it is full */
 const drop = (board, column) => { for (let i = (ROWS - 1) * COLUMNS + column; i >= 0; i -= COLUMNS) if (board[i] === null) return i; return -1; };
 const moves = (state, player) => state.over || player !== state.turn ? [] : state.board.slice(0, COLUMNS).flatMap((p, i) => p === null ? [String(i)] : []);
 
-/** Alle Felder, die mit dem neuen Stein eine Reihe aus mindestens vier bilden, auch mehrere Reihen zugleich */
+/** All squares that form a line of at least four with the new piece, including several lines at once */
 function row(board, cell) {
   const found = new Set();
   for (const [dx, dy] of WAYS) {
