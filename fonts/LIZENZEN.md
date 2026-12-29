@@ -62,6 +62,7 @@ Unveränderte Teilschriften (latin, latin-ext, cyrillic) aus den genannten Paket
 | `gefuehl/monoton.woff2` | Monoton | 2011 by vernon adams (vern@newtypography.co.uk) | [OFL 1.1](lizenzen/OFL-Monoton.txt) | npm `@fontsource/monoton` 6.0.0 |
 | `gefuehl/mountains-of-christmas.woff2` | Mountains of Christmas | 2010 2011, Font Diner, Inc DBA Tart Workshop (diner@fontdiner.com) with Reserved Font Name "Mountains of Christmas" | [Apache 2.0](lizenzen/Apache-2.0.txt) | npm `@fontsource/mountains-of-christmas` 6.0.0 |
 | `gefuehl/nosifer.woff2` | Nosifer | 2011, Typomondo | [OFL 1.1](lizenzen/OFL-Nosifer.txt) | npm `@fontsource/nosifer` 6.0.0 |
+| `gefuehl/pacifico.woff2` | Pacifico | 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico) | [OFL 1.1](lizenzen/OFL-Pacifico.txt) | npm `@fontsource/pacifico` 6.0.1 |
 | `gefuehl/parisienne.woff2` | Parisienne | 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) | [OFL 1.1](lizenzen/OFL-Parisienne.txt) | npm `@fontsource/parisienne` 6.0.0 |
 | `gefuehl/permanent-marker.woff2` | Permanent Marker | 2010 by Font Diner, Inc | [Apache 2.0](lizenzen/Apache-2.0.txt) | npm `@fontsource/permanent-marker` 6.0.0 |
 | `gefuehl/princess-sofia.woff2` | Princess Sofia | 2011, Font Diner (www.fontdiner.com) | [OFL 1.1](lizenzen/OFL-Princess-Sofia.txt) | npm `@fontsource/princess-sofia` 6.0.0 |

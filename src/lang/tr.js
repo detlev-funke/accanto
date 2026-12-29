@@ -2076,7 +2076,7 @@ export default {
   'Traurig': 'Üzgün',
   'Gruselig': 'Ürkütücü',
   'Ironisch': 'İronik',
-  'Sarkastisch': 'Alaycı',
+  'Fröhlich': 'Neşeli',
   'Albern': 'Şakacı',
   'Jubelnd': 'Coşkulu',
   'Verträumt': 'Hayalperest',

@@ -2074,7 +2074,7 @@ export default {
   'Traurig': 'Verdrietig',
   'Gruselig': 'Griezelig',
   'Ironisch': 'Ironisch',
-  'Sarkastisch': 'Sarcastisch',
+  'Fröhlich': 'Vrolijk',
   'Albern': 'Melig',
   'Jubelnd': 'Juichend',
   'Verträumt': 'Dromerig',

@@ -2077,7 +2077,7 @@ export default {
   'Traurig': 'Smutek',
   'Gruselig': 'Groza',
   'Ironisch': 'Ironia',
-  'Sarkastisch': 'Sarkazm',
+  'Fröhlich': 'Pogoda ducha',
   'Albern': 'Wygłupy',
   'Jubelnd': 'Radość',
   'Verträumt': 'Rozmarzenie',

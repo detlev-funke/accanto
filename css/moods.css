@@ -40,6 +40,9 @@
 @font-face { font-family: 'Msg Mountains of Christmas'; src: url('../fonts/gefuehl/mountains-of-christmas.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Nosifer'; src: url('../fonts/gefuehl/nosifer.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Nosifer'; src: url('../fonts/gefuehl/nosifer-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Pacifico'; src: url('../fonts/gefuehl/pacifico.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Pacifico'; src: url('../fonts/gefuehl/pacifico-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Pacifico'; src: url('../fonts/gefuehl/pacifico-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
 @font-face { font-family: 'Msg Parisienne'; src: url('../fonts/gefuehl/parisienne.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Parisienne'; src: url('../fonts/gefuehl/parisienne-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 @font-face { font-family: 'Msg Permanent Marker'; src: url('../fonts/gefuehl/permanent-marker.woff2') format('woff2'); font-display: swap; }
@@ -70,9 +73,10 @@
 .s-grus4 { --s-font: 'Msg Nosifer', var(--body); --s-size: 0.95rem; --s-line: 1.6; --s-base: 1.02; --s-ink: #ff5247; --s-bg: #120808; }
 .s-iron1 { --s-font: 'Msg DM Serif Display', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.03; --s-ink: #5b3a00; --s-bg: #fff0b8; }
 .s-iron3 { --s-font: 'Msg Special Elite', var(--body); --s-size: 1.1rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #3a3a3a; --s-bg: #f2eee2; }
-.s-sark1 { --s-font: 'Msg Abril Fatface', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.06; --s-ink: #222; --s-bg: #ded8cb; }
-.s-sark2 { --s-font: 'Msg Gochi Hand', var(--body); --s-size: 1.45rem; --s-line: 1.35; --s-base: 0.86; --s-ink: #fff; --s-bg: #4b4f5a; }
-.s-sark3 { --s-font: 'Msg Luckiest Guy', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #6b4100; --s-bg: #ffe08a; }
+.s-iron5 { --s-font: 'Msg Abril Fatface', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.06; --s-ink: #222; --s-bg: #ded8cb; }
+.s-froh1 { --s-font: 'Msg Pacifico', var(--body); --s-size: 1.3rem; --s-line: 1.62; --s-base: 1.23; --s-ink: #6b3a00; --s-bg: #ffe27a; }
+.s-froh2 { --s-font: 'Msg Gochi Hand', var(--body); --s-size: 1.45rem; --s-line: 1.35; --s-base: 0.86; --s-ink: #0b4a73; --s-bg: #cfeeff; }
+.s-froh3 { --s-font: 'Msg Luckiest Guy', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #fff; --s-bg: #b8420f; }
 .s-albe1 { --s-font: 'Msg Cherry Bomb One', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.11; --s-ink: #b8165a; --s-bg: #ffe3ef; }
 .s-albe3 { --s-font: 'Msg DynaPuff', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #5a2ca8; --s-bg: #ece0ff; }
 .s-albe4 { --s-font: 'Msg Chewy', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.01; --s-ink: #0b6b3a; --s-bg: #d7f7df; }
@@ -93,9 +97,9 @@
 .s-fest4 { --s-font: 'Msg Cinzel Decorative', var(--body); --s-size: 1.08rem; --s-line: 1.35; --s-base: 0.98; --s-ink: #4a3510; --s-bg: #f1e2bd; }
 
 .paper-stil { color-scheme: light; }
-:is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-sark2, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1).paper-stil { color-scheme: dark; }
+:is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-froh3, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1).paper-stil { color-scheme: dark; }
 /* Kräftiges Papier wird unter fremder Tinte dunkler, damit jede lesbar bleibt */
-:is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-sark2, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1):not(.ink-stil) { --paper: color-mix(in srgb, var(--s-bg) 70%, #000); }
+:is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-froh3, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1):not(.ink-stil) { --paper: color-mix(in srgb, var(--s-bg) 70%, #000); }
 .msg-style.msg-style.paper-stil { background: var(--paper, var(--s-bg)); --link: var(--s-ink); --thread: var(--s-ink); --muted: var(--s-ink); }
 .paper-stil .msg-tag { text-decoration: underline dotted; text-underline-offset: .15em; }
 .mood .msg-link { font: 600 .95rem/1.2 var(--body); } /* Adressen müssen für alle lesbar bleiben */

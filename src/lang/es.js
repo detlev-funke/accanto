@@ -2078,7 +2078,7 @@ export default {
   'Traurig': 'Triste',
   'Gruselig': 'Escalofriante',
   'Ironisch': 'Irónico',
-  'Sarkastisch': 'Sarcástico',
+  'Fröhlich': 'Alegre',
   'Albern': 'Gracioso',
   'Jubelnd': 'Eufórico',
   'Verträumt': 'Soñador',

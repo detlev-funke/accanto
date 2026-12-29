@@ -20,6 +20,7 @@ const FILES = [
   'fonts/gefuehl/knewave.woff2', 'fonts/gefuehl/knewave-ext.woff2', 'fonts/gefuehl/la-belle-aurore.woff2', 'fonts/gefuehl/life-savers.woff2', 'fonts/gefuehl/life-savers-ext.woff2', 'fonts/gefuehl/limelight.woff2',
   'fonts/gefuehl/limelight-ext.woff2', 'fonts/gefuehl/londrina-sketch.woff2', 'fonts/gefuehl/luckiest-guy.woff2', 'fonts/gefuehl/macondo-swash-caps.woff2', 'fonts/gefuehl/macondo-swash-caps-ext.woff2',
   'fonts/gefuehl/monoton.woff2', 'fonts/gefuehl/mountains-of-christmas.woff2', 'fonts/gefuehl/nosifer.woff2', 'fonts/gefuehl/nosifer-ext.woff2',
+  'fonts/gefuehl/pacifico-ext.woff2', 'fonts/gefuehl/pacifico-kyrillisch.woff2', 'fonts/gefuehl/pacifico.woff2',
   'fonts/gefuehl/parisienne.woff2', 'fonts/gefuehl/parisienne-ext.woff2', 'fonts/gefuehl/permanent-marker.woff2',
   'fonts/gefuehl/princess-sofia.woff2', 'fonts/gefuehl/princess-sofia-ext.woff2', 'fonts/gefuehl/protest-revolution.woff2', 'fonts/gefuehl/protest-revolution-ext.woff2',
  

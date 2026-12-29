@@ -2081,7 +2081,7 @@ export default {
   'Traurig': 'Tristesse',
   'Gruselig': 'Frisson',
   'Ironisch': 'Ironie',
-  'Sarkastisch': 'Sarcasme',
+  'Fröhlich': 'Gaieté',
   'Albern': 'Bêtise',
   'Jubelnd': 'Euphorie',
   'Verträumt': 'Rêverie',

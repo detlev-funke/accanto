@@ -2077,7 +2077,7 @@ export default {
   'Traurig': 'Сум',
   'Gruselig': 'Моторошно',
   'Ironisch': 'Іронія',
-  'Sarkastisch': 'Сарказм',
+  'Fröhlich': 'Радісно',
   'Albern': 'Пустощі',
   'Jubelnd': 'Тріумф',
   'Verträumt': 'Мрійливо',

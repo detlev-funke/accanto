@@ -1,4 +1,4 @@
-// Was manche Schriften mit ihren Buchstaben machen: lauter werden, zittern, absinken, kippen. Der Text selbst bleibt, wie er ist: Vorlesen, Suchen und Kopieren gehen wie immer.
+// Was manche Schriften mit ihren Buchstaben machen: hüpfen, lauter werden, zittern, absinken, kippen. Der Text selbst bleibt, wie er ist: Vorlesen, Suchen und Kopieren gehen wie immer.
 import { styleOf } from '../core/styles.js';
 import { h } from './dom.js';
 
@@ -15,7 +15,7 @@ const EFFECTS = {
   zittern: (c, i) => [c, move(r(i) * .008, r(i * 5) * .016, r(i * 3) * 1.3)],
   welle: (c, i) => [c, move(0, Math.sin(i * .75) * .12, Math.cos(i * .75) * 5)],
   sinken: (c, i) => [c, { ...move(0, Math.min(.28, i * .012), i % 5 === 4 ? 7 : 0), opacity: Math.max(.72, 1 - i * .012).toFixed(2) }],
-  spott: (c, i, n, k) => [swap(c, k % 2), move(0, r(i) * .018, r(i * 3) * 1.4)],
+  huepfen: (c, i, n, k) => [c, move(0, k % 2 ? -.09 : .03, r(i * 3) * 1.4)],
   schnipsel: (c, i) => !LETTER.test(c) ? [c, {}] : [i % 3 ? c : swap(c, true), { ...move(0, 0, r(i * 3) * 1.3), fontFamily: `'Msg ${CUT[i * 5 % 7]}', var(--body)`, color: CHIPS[(i * 5 + 1) % 6][0], background: CHIPS[(i * 5 + 1) % 6][1] }, 'cut'],
   kippen: null, // ganze Wörter, macht css/decos.css
 };

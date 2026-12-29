@@ -2073,7 +2073,7 @@ export default {
   'Traurig': 'Sad',
   'Gruselig': 'Creepy',
   'Ironisch': 'Ironic',
-  'Sarkastisch': 'Sarcastic',
+  'Fröhlich': 'Cheerful',
   'Albern': 'Silly',
   'Jubelnd': 'Overjoyed',
   'Verträumt': 'Dreamy',
