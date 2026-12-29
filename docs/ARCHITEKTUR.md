@@ -14,6 +14,7 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 | `src/lang/` | Übersetzungen | Schlüssel ist der englische Satz aus dem Code, siehe [SPRACHEN.md](SPRACHEN.md); `node dev/lang.mjs <Kürzel>` meldet fehlende und überzählige |
 | `src/games/` | Spielregeln | Reine Funktionen: `{id, title, start(), play(state, player, move) → state\|null, moves(state, player)}`. `live: true` heißt Echtzeit: Hier gibt es keine Züge der Reihe nach, sondern Ergebnismeldungen |
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
+| `poster/` | Poster als eigenständige Webseiten, Englisch in `poster/en/` | gehören nicht zur App (nicht in `FILES`), laden nichts nach, drucken in A3 |
 
 UI-Texte englisch, locker und immer durch `t()` und Verwandte aus `src/ui/lang.js`, Bezeichner englisch, Kommentare deutsch und sparsam. ES-Module, relative Pfade
 (die App muss auch unter einem Unterpfad wie `/accanto/` laufen). CSP verbietet Inline-Skripte und

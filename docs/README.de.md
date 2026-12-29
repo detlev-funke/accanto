@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a href="https://detlev-funke.github.io/accanto/poster/rueck-naeher.html"><img src="bilder/poster-rueck-naeher.webp" width="24%" alt="Poster „Rück näher.“: sechs lachende Menschen stehen Schulter an Schulter auf gelbem Grund"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/setz-dich-dazu.html"><img src="bilder/poster-setz-dich-dazu.webp" width="24%" alt="Poster „Setz dich dazu.“: vier Menschen sitzen nachts im Wald am Lagerfeuer"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/winkst-du-zurueck.html"><img src="bilder/poster-winkst-du-zurueck.webp" width="24%" alt="Poster „Winkst du zurück?“: zwei große Hände winken einander zu"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/wer-ist-da-neben-dir.html"><img src="bilder/poster-wer-ist-da-neben-dir.webp" width="24%" alt="Poster „Wer ist da neben dir?“: eine lachende Person winkt, daneben eine lächelnde Gestalt mit den gemeinsamen Interessen Musik, Katzen und Reisen"></a>
+  <br><sub>Vier Poster zum Teilen oder Ausdrucken in A3. Tippe eins an, um es zu öffnen.</sub>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="bilder/rechner-dunkel.webp">
     <img src="bilder/rechner-hell.webp" width="860" alt="Accanto im breiten Fenster am Rechner: links die Liste der Chats, rechts der Gruppenchat „Hüttenwochenende“ mit Bildern, Hashtags und einer bunt gestalteten Nachricht">

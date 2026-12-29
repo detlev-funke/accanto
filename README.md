@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a href="https://detlev-funke.github.io/accanto/poster/en/come-closer.html"><img src="docs/bilder/en/poster-come-closer.webp" width="24%" alt="Poster “Come closer.”: six laughing people stand shoulder to shoulder on a yellow background"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/en/pull-up-a-seat.html"><img src="docs/bilder/en/poster-pull-up-a-seat.webp" width="24%" alt="Poster “Pull up a seat.”: four people sit around a campfire in the woods at night"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/en/will-you-wave-back.html"><img src="docs/bilder/en/poster-will-you-wave-back.webp" width="24%" alt="Poster “Will you wave back?”: two big hands wave at each other"></a>
+  <a href="https://detlev-funke.github.io/accanto/poster/en/whos-that-next-to-you.html"><img src="docs/bilder/en/poster-whos-that-next-to-you.webp" width="24%" alt="Poster “Who’s that next to you?”: a laughing person waves, next to them a smiling figure who shares their interest in music, cats and travel"></a>
+  <br><sub>Four posters to share or print in A3. Tap one to open it.</sub>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/bilder/en/rechner-dunkel.webp">
     <img src="docs/bilder/en/rechner-hell.webp" width="860" alt="Accanto in a wide window on a computer: the list of chats on the left, the group chat “Cabin weekend” on the right with photos, hashtags and a colourfully styled message">
