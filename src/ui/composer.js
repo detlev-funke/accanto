@@ -1,6 +1,6 @@
 // Input: text, style, emojis, attachments and voice notes.
 import { newAlbum } from '../core/album.js';
-import { replaceEmoticons } from '../core/text.js';
+import { extractTags, replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
 import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
@@ -11,7 +11,7 @@ import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
-import { guard } from './parts.js';
+import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
 import { createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
@@ -160,6 +160,8 @@ export function createComposer({ ctx, conv, tag, on }) {
     m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
     m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
+  /** Hashtags in the text being written also count for what is attached to it. */
+  const written = () => editing ? [] : extractTags(field.value).filter(x => x !== tag);
   const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs, silent) {
     const first = takeContext();
@@ -169,22 +171,22 @@ export function createComposer({ ctx, conv, tag, on }) {
   /** photo: just taken with the camera and not yet in the user's gallery */
   function addFiles(list, { photo } = {}) {
     stopEditing();
-    const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
-    const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Send file?', 'Send {n} files?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Send') }).then(ok => ok && sendFiles(rest)); };
+    const pics = list.filter(isImage), rest = list.filter(f => !isImage(f)), hashtags = written(), marks = [tag, ...hashtags].filter(Boolean);
+    const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Send file?', 'Send {n} files?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), extra: tagMarks(marks), ok: t('Send') }).then(ok => ok && sendFiles(rest, hashtags)); };
     if (pics.length) choosing = true;
-    if (pics.length) openImageSheet(ctx, pics, (chosen, encode, quality, silent) => {
+    if (pics.length) openImageSheet(ctx, pics, marks, (chosen, encode, quality, silent) => {
       choosing = false;
       const kept = photo && settlePhoto(ctx, photo, true).catch(e => { toast(t(e.message)); return null; }), album = chosen.length > 1 ? newAlbum() : undefined;
       const prepare = async f => { const data = await encode(f), saved = quality === 'original' && await kept; return saved ? { ...data, saved } : data; };
-      const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, prepare: () => prepare(f) })), text = outgoing();
+      const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, hashtags, prepare: () => prepare(f) })), text = outgoing();
       // Typed text follows the pictures as its own message.
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const kept = { replyTo, about }; restore(kept); }
       submit(jobs, silent); others();
     }, () => { choosing = false; if (photo) settlePhoto(ctx, photo, false).catch(e => console.warn('Camera', e.message)); others(); });
     else others();
   }
-  function sendFiles(list) {
-    submit(list.map(f => ({ kind: 'file', label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: await platform.readFile(f), mime: f.type, name: f.name } })));
+  function sendFiles(list, hashtags = written()) {
+    submit(list.map(f => ({ kind: 'file', hashtags, label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: await platform.readFile(f), mime: f.type, name: f.name } })));
   }
   const fromKeyboard = e => { if (document.activeElement === field) addFiles([e.detail]); };
   document.addEventListener('keyboardimage', fromKeyboard);

@@ -128,6 +128,8 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Hashtags mit Unterthemen** (`tagTree`, `inThread` in `src/core/text.js`, `src/ui/tags.js`): `#politik/china` liegt unter `#politik`, so wie in Obsidian oder Bear. Ein Punkt trennt nicht, er stünde dem Satzende und Adressen im Weg. Gespeichert und gesendet wird nur der ganze Pfad als ein `t`-Tag; der Baum entsteht beim Anzeigen. Der Thread `politik` zeigt alles darunter mit. Ein Thema, das nur aus einem Unterthema besteht, erscheint als ein Chip. Die Seite `#/tags` sammelt alle Chats, `m.allTags()`.
 
+**Hashtags an Bildern und Dateien** (`written()` in `src/ui/composer.js`, `hashtags` in `sendFile`): Im Thread bekommt alles Eingefügte dessen Tag. Dazu kommen die Hashtags aus dem Text, der gerade im Eingabefeld steht. Das Bilderblatt und die Rückfrage bei Dateien zeigen sie vorher (`tagMarks`).
+
 **Hashtags vorschlagen** (`src/ui/tag-tips.js`, `m.usedTags(conv)`): beim Tippen von `#`, erst die dieses Gesprächs, dann andere; Wortanfänge vor Treffern mittendrin. Tab nimmt den ersten, Pfeile wählen, Enter nimmt nur Gewähltes und sendet sonst.
 
 **To-dos und Tagebuch** (`jots.js`, `src/ui/mine.js`, `todos.js`, `diary.js`): Tabellen `todos` und `diary`, nur für die eigenen Geräte. Sie liegen in einer zweiten Ablage unter einem eigenen Schlüssel (`accanto/notizbuch`), weil sie über Jahre wachsen: Geholt wird nur, was seit dem letzten Abgleich dazukam, einmal die Woche alles. Deshalb trägt das Ereignis dort die Zeit des Verschickens; was zählt, steht in der Zeile (`v`, `at`).

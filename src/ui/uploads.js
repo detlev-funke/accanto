@@ -1,5 +1,6 @@
 // Queue for files. Until the message exists, a provisional bubble is shown in the chat; the bytes are only in memory.
 // The queue keeps running even if the chat is left.
+import { inThread } from '../core/text.js';
 import { fmtDuration, fmtSize, h, icon } from './dom.js';
 import { imageBox } from './bubble-media.js';
 import { primeFile } from './files.js';
@@ -11,9 +12,9 @@ const entries = new Set(), listeners = new Set(), queues = new Map();
 const changed = () => listeners.forEach(fn => fn());
 export const onUploads = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 export const uploading = () => entries.size > 0;
-export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || e.thread === tag));
+export const uploadsFor = (conv, tag) => [...entries].filter(e => e.conv === conv && (!tag || inThread([e.thread, ...(e.hashtags ?? [])].filter(Boolean), tag)));
 
-/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: finished address instead of preview, label, w, h, duration, size, replyTo, thread, silent, album, prepare() → data for sendFile or send }
+/** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: finished address instead of preview, label, w, h, duration, size, replyTo, thread, hashtags, silent, album, prepare() → data for sendFile or send }
  * album: the chat shows images with the same marker in one tile (album.js); node is then only the single image in it. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
@@ -33,7 +34,7 @@ function run(ctx, entry) {
     if (!entries.has(entry)) return;
     let prime;
     try {
-      const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, silent: entry.silent, album: entry.album };
+      const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, hashtags: entry.hashtags, silent: entry.silent, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
       // The real message appears before sendFile is done: take over the image at once instead of downloading it again.
       prime = ({ detail: { type, isNew, message: msg } }) => {

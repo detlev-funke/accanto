@@ -78,10 +78,10 @@ export function sheet(content, { title, onclose } = {}) {
 }
 
 /** Confirmation prompt; returns true/false. */
-export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
+export function confirmSheet({ title, text, extra, ok = 'OK', danger = false }) {
   return new Promise(resolve => {
     let result = false;
-    const s = sheet(h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text),
+    const s = sheet(h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text), extra,
       h('button', { class: `btn wide ${danger ? 'danger' : 'primary'}`, onclick: () => { result = true; s.close(); } }, ok),
       h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title, onclose: () => resolve(result) });
   });

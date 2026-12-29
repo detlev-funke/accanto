@@ -1,10 +1,11 @@
 // Images before sending: preview and five quality levels with the real file size.
 import { fmtSize, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { t, tn } from './lang.js';
+import { tagMarks } from './parts.js';
 import { onHold, silentItem } from './planned.js';
 
-/** onClose runs when the sheet closes without sending. onSend(files, encode, level, silent) – encode(file) returns the chosen level, anything already computed is reused. */
-export function openImageSheet({ m, platform }, files, onSend, onClose) {
+/** tags: the threads the pictures will belong to. onClose runs when the sheet closes without sending. onSend(files, encode, level, silent) – encode(file) returns the chosen level, anything already computed is reused. */
+export function openImageSheet({ m, platform }, files, tags, onSend, onClose) {
   files = [...files];
   let list = files, quality = platform.QUALITIES.some(q => q.id === m.settings.imageQuality) ? m.settings.imageQuality : 'hd', closed = false;
   const urls = new Map(list.map(f => [f, URL.createObjectURL(f)]));
@@ -69,7 +70,7 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     send.textContent = list.length === 1 && list[0].type === 'image/gif' ? t('Send GIF') : tn(list.length, 'Send photo', 'Send {n} photos');
   }
 
-  const s = sheet(h('div', { class: 'stack' }, strip, choices, hint, send), {
+  const s = sheet(h('div', { class: 'stack' }, strip, tagMarks(tags), choices, hint, send), {
     title: list.length > 1 ? t('Send photos') : t('Send photo'),
     onclose: () => { closed = true; if (!sent) onClose?.(); urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
   });

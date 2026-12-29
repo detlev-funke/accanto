@@ -2015,11 +2015,11 @@ export class Messenger extends EventTarget {
   // Timestamps only have seconds and clocks differ: new messages still always come after what is already visible.
   #nextTs(conv) { const last = this.#list(conv).at(-1); return Math.max(nostr.now(), last ? last.ts + 1 : 0); }
   /** about: entry from “What I love” that this is about: { title, topic } */
-  async #post(conv, { kind, content, tags, replyTo, thread, about, silent, forwarded, planned }) {
+  async #post(conv, { kind, content, tags, replyTo, thread, hashtags = [], about, silent, forwarded, planned }) {
     const all = [...tags, ...(silent ? [['silent', '1']] : []), ...(forwarded ? [['forwarded', '1']] : [])], [item] = about ? cleanLikes([about]) : [];
     if (item) all.push(['love', item.title, item.topic.id, item.topic.text]);
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
-    for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : [])])) all.push(['t', t]);
+    for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : []), ...hashtags.map(cleanTag)])) all.push(['t', t]);
     let msg;
     await this.#dispatch(conv, { kind, content, tags: all, created_at: this.#nextTs(conv) }, async (event, via) => { msg = await this.#addMessage(event, conv, true, 'pending', via); });
     if (!planned) await this.markRead(conv, thread && cleanTag(thread)); // sent by itself: nobody has read anything there
@@ -2032,8 +2032,8 @@ export class Messenger extends EventTarget {
     return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, about, silent, forwarded, planned });
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
-  /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery */
-  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, about, silent, forwarded, album, saved: there }, onProgress) {
+  /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery; hashtags: further threads it belongs to, from the text written along with it */
+  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, hashtags, about, silent, forwarded, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Conversation not found');
     const enc = await blossom.encryptFile(bytes);
     const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
@@ -2045,7 +2045,7 @@ export class Messenger extends EventTarget {
     if (duration) tags.push(['duration', String(duration)]);
     if (waveform?.length) tags.push(['waveform', waveform.join(' ')]);
     if (isAlbum(album)) tags.push(['album', album]);
-    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, about, silent, forwarded }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
+    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, hashtags, about, silent, forwarded }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
     if (saved) await this.setSaved(msg.id, saved);
     return msg;
   }

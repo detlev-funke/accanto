@@ -20,6 +20,9 @@ export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('bac
 export const page = (...children) => h('div', { class: 'scroll' }, h('div', { class: 'page' }, children));
 export const section = (title, ...children) => h('section', {}, title && h('h2', {}, title), children);
 
+/** Before sending: the threads something will belong to, only to look at. */
+export const tagMarks = tags => tags.length > 0 && h('div', { class: 'msg-threads' }, tags.map(tag => h('span', { class: 'msg-thread' }, `#${tag}`)));
+
 /** Switch for a setting: toggle(key, title, explanation, afterwards?) */
 export const settingToggle = m => (key, label, hint, also) => {
   const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: () => m.setSettings({ [key]: box.checked }).then(() => also?.(box.checked)).catch(e => toast(t(e.message))) });

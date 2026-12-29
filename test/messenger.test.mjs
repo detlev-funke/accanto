@@ -102,6 +102,8 @@ describe('Messenger', { concurrency: true }, () => {
     const img = await a.sendFile(toB, { bytes, mime: 'image/jpeg', name: 'See.jpg', w: 800, h: 600, thread: 'urlaub' });
     const m = structuredClone(await got(b, img.id));
     assert.deepEqual([m.type, m.file.w, m.file.h, m.file.name, m.file.size, m.tags], ['image', 800, 600, 'See.jpg', 50_000, ['urlaub']]);
+    const more = await a.sendFile(toB, { bytes: bytes.slice(0, 9), mime: 'text/plain', name: 'a.txt', thread: 'urlaub', hashtags: ['Meer', 'urlaub'] });
+    assert.deepEqual((await got(b, more.id)).tags, ['urlaub', 'meer'], 'thread and hashtags of the text, each only once');
     assert.deepEqual(await b.fetchFile(m), bytes);
     const blob = s.blobs.get(m.file.x); assert.ok(!blob.equals(Buffer.from(bytes)));
     const voice = await a.sendFile(toB, { bytes, mime: 'audio/mp4', duration: 4.2, waveform: [0, 50, 100] });
