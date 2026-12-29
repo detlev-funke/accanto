@@ -43,6 +43,9 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 @media (orientation: landscape) { .crowd [data-count='3'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile:nth-child(n + 4) { grid-column: span 3; } }
 .crowd .call-stage { grid-column: 1; }
 
+/* Small window on Android (Small.java): only the picture; Android shows its own buttons on top */
+.call.small :is(.call-head, .call-keys, .call-info, .call-tag, .call-quiet) { display: none; } .call.small .call-me { top: auto; right: 6%; bottom: 5%; width: 27%; min-width: 0; border-radius: 6px; }
+.call.small .call-tile > .avatar { width: 40vmin; height: 40vmin; font-size: 16vmin; } .call.small.crowd .call-stage { grid-row: 1 / -1; gap: 2px; padding: 0; } .call.small.crowd .call-tile { border-radius: 0; }
 /* Choosing my picture's quality (call-tune.js) */
 .chips.tune { flex-wrap: wrap; gap: 5px; } .chips.tune .chip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 8px; border-radius: 22px; font-size: .86rem; } .tune-now { font-variant-numeric: tabular-nums; }
 /* Connection data: small next to the picture; .over: translucent on top of it when there is no free space beside it (call-info.js). In a group, one line between pictures and buttons. */

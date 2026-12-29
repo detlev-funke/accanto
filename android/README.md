@@ -39,6 +39,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Keyboard` | GIFs und Bilder aus der Tastatur an die Seite geben (Ereignis `{t:'content', mime, data}`) |
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung; bei verstecktem Accanto nur während des Live-Standorts |
 | `Talk` | Während eines Anrufs: Ton über Kopfhörer oder Lautsprecher, Bildschirm an |
+| `Small` | Videoanruf im kleinen Fenster (Bild-in-Bild), solange man in einer anderen App ist |
 | `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
@@ -53,7 +54,8 @@ Mit `pace` (Sekunden) geht es in diesem Takt auch bei verstecktem Accanto weiter
 
 **Anrufe:** Alles Wesentliche macht die WebView (WebRTC). `ring {tag, title, text, path}` meldet auf dem Kanal „Anrufe“ mit dem Rufton des Handys, bis `notify.clear {tag}` kommt, höchstens 50 s; Lautlos und „Bitte nicht stören“ gelten dort von selbst.
 `quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
-gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiterläuft. Danach und wenn die Seite verschwindet, gilt wieder der alte Stand. Die Kamera geht aus, sobald man die App verlässt, und beim Zurückkehren wieder an.
+gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiterläuft. Danach und wenn die Seite verschwindet, gilt wieder der alte Stand. Die Kamera geht aus, sobald man die App verlässt, und beim Zurückkehren wieder an, außer es gibt ein kleines Fenster:
+`call.small {on, w, h, muted, mic, end}` meldet an, dass ein Videoanruf beim Verlassen der App als Bild-in-Bild weiterläuft (`w`, `h`: Seitenverhältnis, `mic`, `end`: Beschriftung der Knöpfe). Ab Android 12 öffnet es das System von selbst, davor `onUserLeaveHint`. Ereignisse: `{t:'small', on}` und `{t:'press', key: 'mic'|'end'}`. Im kleinen Fenster gilt die App als nicht sichtbar (`visible: false`), damit Nachrichten weiter gemeldet und nicht als gelesen gewertet werden. Mit `on: false` geht das Fenster zu.
 
 **Sprachnachrichten in Text:** `speech.info {langs}` → `{load, langs: [{id, state}]}` oder null, wenn das Gerät es nicht kann (`langs` leer: Es verrät seine Sprachen nicht). `speech.start {job, lang}` fragt nötigenfalls nach dem Mikrofon,
 weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
@@ -130,6 +132,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Im Anruf: Lautsprecher, Bluetooth- und Kabel-Kopfhörer im laufenden Gespräch an- und abstecken, kein Echo; danach spielt Musik wieder wie vorher
 - [ ] Gruppenanruf zu fünft: Wärme, Akku, Ton und Bild über WLAN und Mobilfunk
 - [ ] Anruf über Mobilfunk auf beiden Seiten, Wechsel zwischen WLAN und Mobilfunk mitten im Gespräch; App verlassen: Ton läuft weiter, Kamera geht aus und kommt wieder
+- [ ] Videoanruf, dann Home-Geste, Home-Taste, andere App über eine Benachrichtigung (Android 10/11 und ab 12): Das kleine Fenster erscheint, drüben läuft das Bild weiter. Mikrofon und Auflegen im Fenster; Antippen macht es wieder groß, ohne dass die Kamera flackert; Wegwischen lässt den Ton laufen und schaltet die Kamera aus. Legt die andere Person auf, verschwindet das Fenster, und Accanto öffnet sich danach normal. Bildschirm sperren und entsperren. Neue Nachricht währenddessen wird gemeldet
 - [ ] „Als Text“ an einer kurzen und einer Aufnahme über zwei Minuten mit Pausen (Android 13 oder neuer): nichts fehlt, Zwischentext erscheint, Abbrechen wirkt sofort, das Mikrofonzeichen bleibt aus. Dasselbe im Flugmodus
 - [ ] „Als Text“ in einer Sprache ohne Sprachpaket: laden, danach geht es von selbst weiter. Mikrofonrecht ablehnen: Die App erklärt es. Unter Android 12 fehlt der Knopf
 - [ ] Mit einem iPhone: siehe Prüfliste in `ios/README.md`

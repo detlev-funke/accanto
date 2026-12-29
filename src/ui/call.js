@@ -40,7 +40,7 @@ const farewell = (why, name) => ({
 
 export function startCalls(ctx) {
   const { m, platform: { native } } = ctx, name = id => called(m, id), phone = () => m.phone;
-  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null;
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null, folded = false, asked = '';
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
   document.body.prepend(bar);
 
@@ -131,10 +131,10 @@ export function startCalls(ctx) {
       if (!bar.firstChild) bar.append(h('button', { type: 'button', class: 'call-back', onclick: show }, icon('phone'), h('span', { class: 'grow ellipsis' }), h('span', { class: 'call-time' })), iconBtn('hangup', t('Hang up'), hangup));
       const [, text, secs] = bar.firstChild.children; text.textContent = v.state === 'ring' ? t('{name} is calling', { name: name(v.conv) }) : t('Back to the call with {name}', { name: name(v.conv) }); secs.textContent = time(v);
     }
-    ring(v); keepOn(v.state !== 'ring'); clock ||= setInterval(draw, 1000);
+    float(v); ring(v); keepOn(v.state !== 'ring'); clock ||= setInterval(draw, 1000);
   }
   function end(v) {
-    ring(null); keepOn(false); clearInterval(clock); clock = 0;
+    ring(null); keepOn(false); float(null); clearInterval(clock); clock = 0;
     if (!was) return;
     info?.end(); tuning?.close(); was = ''; info = there = lens = null; listen(false);
     for (const { box } of tiles.values()) for (const x of box.querySelectorAll('video, audio')) attach(x, null);
@@ -143,6 +143,13 @@ export function startCalls(ctx) {
     const text = v && !(quit && v.why === 'end') && !(quit && v.why === 'no') && farewell(v.group && v.why === 'none' ? 'alone' : v.why, name(v.conv));
     if (text) toast(text, v.why === 'path' ? 7000 : 3200);
     phone().clear();
+  }
+  /** Android: whoever leaves the app during a video call keeps seeing it in a small window, and the camera stays on. */
+  function float(v) {
+    if (!native?.smallCall) return;
+    const film = v && ['call', 'link', 'on'].includes(v.state) && (v.v || paused || [...tiles.values()].some(x => x.box.classList.contains('seen'))), { videoWidth: w = 0, videoHeight: high = 0 } = film && v.people.length === 1 ? tiles.get(v.people[0].id)?.video ?? {} : {};
+    const want = film ? { on: true, w: Math.round(100 * (w && high ? w / high : .75)), h: 100, muted: !v.a, mic: t('Microphone'), end: t('Hang up') } : { on: false }, now = JSON.stringify(want);
+    if (now !== (asked || '{"on":false}')) { asked = now; native.smallCall(want).catch(e => console.warn('Small window', e.message)); }
   }
   /** Whoever is speaking gets a frame; it stays through short pauses. */
   function listen(on) {
@@ -167,14 +174,24 @@ export function startCalls(ctx) {
   }
 
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'call' || (type === 'contacts' && was)) draw(); });
-  native?.on('visible', ({ on }) => {
+  let open = native?.visible, small = native?.small;
+  const seen = () => {
     if (!was) return;
     draw();
-    // On Android an app that is not visible gets no camera picture. Better to turn it off cleanly and on again when coming back
-    const v = phone().view();
+    // On Android an app that is not visible gets no camera picture. Better to turn it off cleanly and on again when coming back. The small window counts as visible
+    const v = phone().view(), on = open || small;
     if (!native.staysAwake || !v || !['call', 'link', 'on'].includes(v.state)) return;
     if (!on && v.media.video) { paused = true; phone().use('video', null); } else if (on && paused) { paused = false; if (!v.media.video) openCamera(facing, m.settings.callLines).then(track => phone().use('video', track), e => toast(t(e.message))); }
+  };
+  native?.on('visible', e => { open = e.on; seen(); });
+  native?.on('small', e => {
+    small = e.on;
+    if (was && small) { tuning?.close(); folded = !el.open; show(); }
+    el?.classList.toggle('small', small);
+    if (was && !small && folded) { folded = false; el.close(); }
+    seen();
   });
+  native?.on('press', ({ key: name }) => { const v = phone().view(); if (!was || !v) return; if (name === 'end') hangup(); else phone().mute(v.a); });
   addEventListener('hashchange', () => { tuning?.close(); if (el?.open && phone().view()?.state !== 'ring') el.close(); });
   addEventListener('online', () => phone().refresh()); addEventListener('pagehide', () => phone().close());
   navigator.mediaDevices?.addEventListener?.('devicechange', () => was && count());

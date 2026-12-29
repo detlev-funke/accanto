@@ -65,10 +65,10 @@ export const native = bridge ? {
   listen: watch => call('nap.listen', watch), sleep: path => call('nap.sleep', { path }), awake: () => call('nap.awake').catch(() => {}),
   /** The shell shows the files from the app; invite links need an address that also works in the browser. */
   home: 'https://detlev-funke.github.io/accanto/',
-  radio: createRadio(), place: createPlace(), on, visible: true,
+  radio: createRadio(), place: createPlace(), on, visible: true, small: false,
   /** The iPhone suspends apps in the background; the switch for it would be an empty promise. */
   staysAwake: !bridge.qr,
-  async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; native.updates = !!info.updates; show(info.visible !== false); on('visible', e => show(e.on)); return info; },
+  async ready() { const info = await call('ready'); native.radio.told(info.radio); native.version = info.version; native.debug = !!info.debug; native.updates = !!info.updates; native.small = !!info.small; show(info.visible !== false); on('visible', e => show(e.on)); on('small', e => { native.small = e.on; }); return info; },
   /** Event log of the shell, only in debug versions */
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** The device's keychain, see core/sealed.js. If the key there is missing for good, the code is “gone”. failed: it did not work, the account lies unprotected in the database. */
@@ -102,7 +102,9 @@ export const native = bridge ? {
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
   /** Calls: ring rings with the phone's ringtone until clear ends it; calling sets up sound, screen and background for it; quiet: the phone is on silent. */
   ring: (tag, title, text, path) => bridge.qr ? native.notify(tag, title, text, path) : call('ring', { tag, title, text, path }),
-  calling: on => call('call', { on }), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
+  calling: on => call('call', { on }),
+  /** Android: keep a video call in a small window when someone leaves the app. { on, w, h: aspect ratio of the picture, muted, mic, end: labels }. Events: small { on }, press { key: mic or end } */
+  smallCall: bridge.qr ? null : want => call('call.small', want), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
   /** still: if the notification is already there, only its text changes. silent: without sound, the sender does not want to disturb */
   notify: (tag, title, text, path, still = false, silent = false, game = false) => call('notify', { tag, title, text, path, still, silent, game }), clear: tag => call('notify.clear', { tag }),
   /** Android: what is in the way of messages while the app is closed, see ui/reach.js → { notes: may notify, battery: free, saving or limited, saver: battery saver is on } */

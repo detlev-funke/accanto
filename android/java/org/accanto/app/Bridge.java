@@ -80,6 +80,9 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   void due() { emit(json("t", "due"), false); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
+  void small(boolean on) { emit(json("t", "small", "on", on), true); }
+  /** Button in the small window: mic or end */
+  void press(String key) { emit(json("t", "press", "key", key), false); }
   @Override public void net() { Trail.note("Network", "internet is there"); shell.nap.net(); emit(json("t", "net"), false); }
   @Override public void radio(String state) { emit(json("t", "radio", "state", state), true); }
   // Connections belong to the page that opened them: a new one has no use for them
@@ -104,7 +107,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // called twice: start over
     shell.radio.post(() -> {
-      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app), "updates", !shell.debug())); // Test versions carry a different signature
+      r.ok(json("version", shell.version(), "sdk", Build.VERSION.SDK_INT, "radio", shell.radio.state(), "visible", shell.isVisible(), "small", shell.isSmall(), "debug", shell.debug(), "stopped", Memo.stopped(shell.app), "updates", !shell.debug())); // Test versions carry a different signature
       main.post(() -> {
         if (r.from != page.get()) return;
         ready = true; hold = false;
@@ -198,6 +201,10 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         ui(r, () -> r.ok(json("shown", Notes.ring(shell.app, tag, title, text, path)))); break;
       }
       case "call": { boolean on = a.getBoolean("on"); ui(r, () -> { shell.talk.set(on); r.ok(null); }); break; }
+      case "call.small": {
+        boolean on = a.getBoolean("on"), muted = a.optBoolean("muted"); int w = a.optInt("w"), h = a.optInt("h"); String mic = a.optString("mic"), end = a.optString("end");
+        ui(r, () -> { shell.small.wish(shell.window(), on, w, h, muted, mic, end); r.ok(null); }); break;
+      }
       case "quiet": ui(r, () -> r.ok(json("quiet", shell.talk.quiet()))); break;
       case "notify.clear": { String tag = a.optString("tag"); ui(r, () -> { Notes.clear(shell.app, tag); r.ok(null); }); break; }
       case "background": { boolean on = a.getBoolean("on"); ui(r, () -> { Memo.stopped(shell.app, false); BackgroundService.set(shell.app, on); r.ok(null); }); break; }

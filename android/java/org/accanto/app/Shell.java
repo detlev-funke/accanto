@@ -46,10 +46,11 @@ final class Shell {
   final Nap nap;
   final Talk talk;
   final Update update;
+  final Small small;
   private final MutableContextWrapper context;
   private WebView web;
   private MainActivity window;
-  private boolean loaded, visible;
+  private boolean loaded, visible, tiny;
   private String hash;
   private int top, bottom; // insets in CSS pixels
 
@@ -63,6 +64,7 @@ final class Shell {
     nap = new Nap(this);
     talk = new Talk(this);
     update = new Update(app);
+    small = new Small(this);
     bridge = new Bridge(this);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
@@ -167,7 +169,7 @@ final class Shell {
   void keepScreen(boolean on) { if (web != null) web.setKeepScreenOn(on); }
 
   /** When the page ends, so does its call. */
-  void loading() { loaded = false; talk.set(false); }
+  void loading() { loaded = false; talk.set(false); small.wish(window, false, 0, 0, false, "", ""); }
   void loaded() {
     loaded = true; applyInsets();
     if (hash != null) { String h = hash; hash = null; go(h); }
@@ -192,7 +194,7 @@ final class Shell {
         + "if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",
         r -> { if ("true".equals(r)) return; if (web != null && web.canGoBack()) web.goBack(); else leave(); });
   }
-  private void leave() { if (window != null) window.moveTaskToBack(true); }
+  private void leave() { if (window != null && !small.enter(window)) window.moveTaskToBack(true); }
 
   /** The system opens external addresses; everything except web, mail and phone is discarded. */
   void external(Uri u) {
@@ -241,6 +243,7 @@ final class Shell {
     WebSettings s = web.getSettings();
     int size = s.getDefaultFixedFontSize();
     s.setDefaultFixedFontSize(size + 1); s.setDefaultFixedFontSize(size);
+    small.tell(a);
   }
   void detach(MainActivity a) {
     if (window != a) return;
@@ -248,6 +251,15 @@ final class Shell {
     if (web != null && web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web);
     context.setBaseContext(app);
     if (a.isFinishing()) while (asked != null) answer(null);
+  }
+  MainActivity window() { return window; }
+  boolean asking() { return asked != null; }
+  boolean isSmall() { return tiny; }
+  /** full: the app is open; little: only the small window of a call. The page always hears about what is there first, otherwise it would switch the camera off in between. */
+  void look(boolean full, boolean little) {
+    if (!little) visible(full);
+    if (tiny != little) { tiny = little; Trail.note("App", little ? "small window" : "no small window"); bridge.small(little); }
+    if (little) visible(false);
   }
   void visible(boolean on) {
     if (visible == on) return;

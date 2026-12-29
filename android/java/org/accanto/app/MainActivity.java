@@ -3,6 +3,7 @@ package org.accanto.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.widget.FrameLayout;
 public final class MainActivity extends Activity {
   private FrameLayout frame;
   private Shell shell;
+  private boolean started;
 
   @Override protected void attachBaseContext(Context base) { super.attachBaseContext(base); Memo.dress(this, base); }
   @Override protected void onCreate(Bundle state) {
@@ -70,8 +72,12 @@ public final class MainActivity extends Activity {
   }
 
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); follow(i); }
-  @Override protected void onStart() { super.onStart(); shell.visible(true); }
-  @Override protected void onStop() { super.onStop(); if (!isChangingConfigurations()) shell.visible(false); }
+  @Override protected void onStart() { super.onStart(); started = true; look(); }
+  @Override protected void onStop() { super.onStop(); started = false; if (!isChangingConfigurations()) look(); }
+  @Override protected void onUserLeaveHint() { super.onUserLeaveHint(); shell.small.leaving(this); }
+  @Override public void onPictureInPictureModeChanged(boolean on, Configuration c) { super.onPictureInPictureModeChanged(on, c); look(); }
+  /** In the small window (Small.java) someone sees the call, but not the chats. */
+  private void look() { boolean small = isInPictureInPictureMode(); shell.look(started && !small, started && small); }
   @Override protected void onDestroy() { shell.detach(this); super.onDestroy(); }
   @Override public void onBackPressed() { shell.back(); }
   @Override protected void onActivityResult(int request, int result, Intent data) { shell.answer(result != RESULT_OK ? null : data == null ? new Intent() : data); }
