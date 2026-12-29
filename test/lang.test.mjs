@@ -1,4 +1,4 @@
-// Übersetzungen: Jede Sprache ist vollständig, und Einsetzen, Mehrzahl und Sprachwahl stimmen.
+// Translations: every language is complete, and insertion, plurals and language choice are right.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
@@ -9,33 +9,33 @@ import { catalog, interestName, languageName, storedInterest } from '../src/ui/n
 
 const found = collect();
 
-test('Alle Texte der Oberfläche gehen durchs Wörterbuch', () => assert.deepEqual(found.problems, []));
+test('All UI texts go through the dictionary', () => assert.deepEqual(found.problems, []));
 
-test('Jede Sprache in LANGS hat genau ein Wörterbuch', () => {
+test('Every language in LANGS has exactly one dictionary', () => {
   const files = readdirSync(new URL('../src/lang/', import.meta.url)).map(f => f.replace('.js', '')).sort();
   assert.deepEqual(files, LANGS.map(l => l.id).filter(id => id !== 'en').sort());
 });
 
-for (const { id, name } of LANGS) if (id !== 'en') test(`${name}: vollständig und richtig`, async () => {
+for (const { id, name } of LANGS) if (id !== 'en') test(`${name}: complete and correct`, async () => {
   assert.deepEqual(check(id, (await import(`../src/lang/${id}.js`)).default, found), { missing: [], extra: [], wrong: [] });
 });
 
-test('Das Werkzeug findet Fehlendes, Überzähliges und Falsches', () => {
+test('The tool finds what is missing, surplus or wrong', () => {
   const little = { keys: new Map([['Hallo {name}', ''], ['Ja', ''], ['Nein', '']]), plurals: new Map([['{n} Tage', {}], ['{n} Jahre', {}]]) };
   const r = check('ru', { 'Hallo {name}': 'Привет', Ja: 'Да', Weg: 'x', '{n} Tage': { one: '{n} день', few: '{n} дня', many: '{n} дней', other: '{n} дня' }, '{n} Jahre': { one: 'год', other: '{n} года' } }, little);
   assert.deepEqual(r.missing, ['Nein']);
   assert.deepEqual(r.extra, ['Weg']);
-  assert.equal(r.wrong.length, 3); // Platzhalter, few, many
+  assert.equal(r.wrong.length, 3); // placeholders, few, many
   assert.deepEqual(literals('a(/\'/, "x", `b ${c("d")} e`) // \'nein\'').map(x => x.value), ['x', 'b {1} e', 'd']);
 });
 
-test('Sprache des Geräts: erste, die es gibt, sonst Englisch', () => {
+test('Device language: the first one available, otherwise English', () => {
   const some = ['de', 'en', 'pt-BR', 'pt-PT', 'zh-Hans', 'zh-Hant', 'no'].map(id => ({ id }));
   for (const [wishes, id] of [[['de-AT', 'en'], 'de'], [['xx', 'de'], 'de'], [['xx'], 'en'], [[], 'en'], [['pt'], 'pt-BR'], [['pt-PT'], 'pt-PT'], [['zh-TW'], 'zh-Hant'], [['zh-CN'], 'zh-Hans'], [['nb-NO'], 'no']])
     assert.equal(deviceLang(wishes, some), id, wishes.join());
 });
 
-test('Englisch bleibt, wie es im Code steht', async () => {
+test('English stays as it is in the code', async () => {
   await loadLang('en');
   assert.equal(t('Hi {chat}', { chat: '{name}' }), 'Hi {name}');
   assert.equal(t('Queen|Chess'), 'Queen');
@@ -45,7 +45,7 @@ test('Englisch bleibt, wie es im Code steht', async () => {
   assert.equal(languageName('de'), 'German');
 });
 
-test('Deutsch: Einsetzen, Mehrzahl, Fehlertexte', async () => {
+test('German: insertion, plurals, error texts', async () => {
   await loadLang('de');
   const node = { knoten: true };
   assert.deepEqual(tx('Block {name}?', { name: node }), [node, ' blockieren?']);
@@ -58,7 +58,7 @@ test('Deutsch: Einsetzen, Mehrzahl, Fehlertexte', async () => {
   assert.equal(languageName('de'), 'Deutsch');
 });
 
-test('Interessen: gleiche id in jeder Sprache, gespeichert wird nie Übersetztes', async () => {
+test('Interests: same id in every language, translations are never stored', async () => {
   for (const { id: language } of LANGS) {
     await loadLang(language);
     const own = catalog();

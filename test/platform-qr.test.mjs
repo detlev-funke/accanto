@@ -5,7 +5,7 @@ import { qrMatrix } from '../src/platform/qr.js';
 
 const hash = text => createHash('sha256').update(qrMatrix(text).map(r => r.map(Number).join('')).join('\n')).digest('hex').slice(0, 16);
 
-// Diese Matrizen wurden mit zxing-cpp gelesen und stimmen Bit für Bit mit der Python-Bibliothek „qrcode“ überein.
+// These matrices were read with zxing-cpp and match the Python library “qrcode” bit for bit.
 const REFERENCE = [
   ['Accanto', 1, '32d8509262d1499c'],
   ['npub10xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqpkge6d', 5, '8da9d9403aecfa5c'],
@@ -14,13 +14,13 @@ const REFERENCE = [
   ['x'.repeat(412), 15, '1545cdf36ca5be9f'],
 ];
 
-test('QR-Matrizen entsprechen den geprüften Referenzen', () => {
+test('QR matrices match the verified references', () => {
   for (const [text, version, expected] of REFERENCE) {
     assert.equal(qrMatrix(text).length, version * 4 + 17);
     assert.equal(hash(text), expected);
   }
 });
 
-test('zu lange Texte werden abgelehnt', () => {
+test('texts that are too long are rejected', () => {
   assert.throws(() => qrMatrix('x'.repeat(413)), /too long/);
 });

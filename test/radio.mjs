@@ -1,4 +1,4 @@
-// Simulierter Funk: Geräte „in der Luft“, mit derselben Schnittstelle wie src/platform/native.js. down trennt alles, deaf hält einzelne Paare auseinander.
+// Simulated radio: devices “in the air”, with the same interface as src/platform/native.js. down disconnects everything, deaf keeps individual pairs apart.
 export class Air {
   constructor({ delay = 2, every = 40 } = {}) { this.radios = new Set(); this.delay = delay; this.links = 0; this.rssi = undefined; this.frames = []; this.timer = setInterval(() => this.#beacon(), every); this.timer.unref?.(); }
   close() { clearInterval(this.timer); for (const r of this.radios) r.stop(); }
@@ -30,7 +30,7 @@ export class Air {
       },
       async close(link, bye = true) { const end = ends.get(link); if (!end) return; ends.delete(link); if (end.peer.ends.delete(end.other)) end.peer.onevent?.({ t: 'closed', link: end.other, bye }); },
       drop(bye = false) { for (const link of [...ends.keys()]) { radio.close(link, bye); radio.onevent?.({ t: 'closed', link }); } },
-      /** Die Senderichtung ist verstummt: Nur dieses Gerät merkt es und legt auf, drüben gehen Rahmen noch eine Weile ins Leere. */
+      /** The sending direction has gone silent: only this device notices and hangs up, on the other side frames still go nowhere for a while. */
       fade(after = 5000) {
         for (const [link, { peer, other }] of [...ends]) {
           ends.delete(link); peer.ends.get(other).lost = true; radio.onevent?.({ t: 'closed', link, silent: true });

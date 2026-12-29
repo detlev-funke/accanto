@@ -5,18 +5,18 @@ import { DECOS, MAX_DECOS, MOODS, STYLES, INKS, PAPERS, stylesOf, cleanStyle, st
 
 const M = { id: 'mittelerde', size: 100, ink: 'sepia', paper: 'pergament' };
 
-test('Vorgaben des Stils füllen Fehlendes auf', () => {
+test('Style defaults fill in what is missing', () => {
   assert.deepEqual(cleanStyle({ id: 'mittelerde' }), M);
   assert.deepEqual(cleanStyle({ id: 'mittelerde', size: 120, ink: 'rot', extra: 1 }), { ...M, size: 120, ink: 'rot' });
 });
 
-test('Klar ohne Abweichung ist kein Stil, mit Abweichung schon', () => {
+test('Plain without deviation is not a style, with deviation it is', () => {
   assert.equal(cleanStyle({ id: 'klar', size: 100, ink: 'normal', paper: 'blase' }), null);
   assert.deepEqual(cleanStyle({ id: 'klar', ink: 'rot' }), { id: 'klar', size: 100, ink: 'rot', paper: 'blase' });
   for (const x of [null, undefined, '', 'klar', 7, [], {}, { id: 'unbekannt' }]) assert.equal(cleanStyle(x), null);
 });
 
-test('Tag enthält nur Abweichungen; hin und zurück für alle Kombinationen', () => {
+test('Tag contains only deviations; there and back for all combinations', () => {
   assert.deepEqual(styleToTag(M), ['style', 'mittelerde']);
   assert.deepEqual(styleToTag({ ...M, size: 120, ink: 'rot' }), ['style', 'mittelerde', 'size=120', 'ink=rot']);
   assert.equal(styleToTag(null), null);
@@ -27,14 +27,14 @@ test('Tag enthält nur Abweichungen; hin und zurück für alle Kombinationen', (
   }
 });
 
-test('Beide Ringschriften stehen direkt nach Mittelerde und bringen Glut und Ring mit', () => {
+test('Both ring scripts come right after Middle-earth and bring Ember and Ring with them', () => {
   assert.deepEqual(STYLES.slice(1, 4).map(s => s.id), ['mittelerde', 'ring', 'ringlesbar']);
   assert.deepEqual(styleFromTag(['style', 'ring']), { id: 'ring', size: 100, ink: 'glut', paper: 'ring' });
   assert.deepEqual(styleFromTag(['style', 'ringlesbar']), { id: 'ringlesbar', size: 100, ink: 'glut', paper: 'ring' });
   assert.deepEqual(styleToTag({ id: 'ring', ink: 'blau', paper: 'nacht' }), ['style', 'ring', 'ink=blau', 'paper=nacht']);
 });
 
-test('Bösartige und kaputte Tags', () => {
+test('Malicious and broken tags', () => {
   assert.equal(styleFromTag(undefined), null);
   assert.equal(styleFromTag('style'), null);
   assert.equal(styleFromTag(['e', 'mittelerde']), null);
@@ -48,7 +48,7 @@ test('Bösartige und kaputte Tags', () => {
   assert.equal({}.ink, undefined);
 });
 
-test('Bösartige Objekte', () => {
+test('Malicious objects', () => {
   for (const size of [NaN, Infinity, -Infinity, '120', {}, null, [120]]) assert.equal(cleanStyle({ id: 'mittelerde', size }).size, 100);
   assert.equal(cleanStyle({ id: 'mittelerde', size: 1e300 }).size, 160);
   assert.equal(cleanStyle({ id: 'mittelerde', size: 100.4 }).size, 100);
@@ -56,7 +56,7 @@ test('Bösartige Objekte', () => {
 });
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-test('Jede Schrift, Tinte, jedes Papier und jede Dekoration ist gezeichnet, jede Schriftdatei da', () => {
+test('Every font, ink, paper and decoration is drawn, every font file is there', () => {
   const css = read('css/styles.css') + read('css/moods.css') + read('css/decos.css');
   for (const { id } of STYLES.slice(1)) assert.match(css, new RegExp(`\\.s-${id}\\b`));
   for (const { id } of INKS) assert.match(css, new RegExp(`\\.ink-${id}\\b`));
@@ -69,7 +69,7 @@ test('Jede Schrift, Tinte, jedes Papier und jede Dekoration ist gezeichnet, jede
   for (const f of new Set([...css.matchAll(/fonts\/gefuehl\/([a-z-]+?)(-ext|-kyrillisch)?\.woff2/g)].map(m => m[1]))) assert.match(licences, new RegExp(`gefuehl/${f}\\.woff2.*lizenzen/`));
 });
 
-test('Zwölf Gefühle mit je zwei bis vier Schriften, keine doppelt; ihre Farben sind lesbar, auch mit jeder anderen Tinte', () => {
+test('Twelve moods with two to four fonts each, none twice; their colours are readable, with any other ink too', () => {
   assert.equal(MOODS.length, 13);
   for (const { id } of MOODS.slice(1)) assert.ok(stylesOf(id).length >= 2 && stylesOf(id).length <= 4, id);
   assert.equal(new Set(STYLES.map(s => s.id)).size, STYLES.length);
@@ -82,11 +82,11 @@ test('Zwölf Gefühle mit je zwei bis vier Schriften, keine doppelt; ihre Farben
   for (const [, id, ink, bg] of css.matchAll(/\.s-(\w+) .*--s-ink: (#\w+); --s-bg: (#\w+)/g)) {
     const deep = dark.split(', ').includes(`.s-${id}`), paper = parts(bg);
     assert.ok(contrast(parts(ink), paper) >= 4.5, id);
-    for (const [, name, day, night] of inks) assert.ok(contrast(parts(deep ? night : day), deep ? paper.map(c => c * .7) : paper) >= 4.5, `${id} mit ${name}`);
+    for (const [, name, day, night] of inks) assert.ok(contrast(parts(deep ? night : day), deep ? paper.map(c => c * .7) : paper) >= 4.5, `${id} with ${name}`);
   }
 });
 
-test('Farben eines Gefühls gibt es nur als Paar und nur bei seinen Schriften', () => {
+test('The colours of a mood only come as a pair and only with its fonts', () => {
   assert.deepEqual(cleanStyle({ id: 'wut4' }), { id: 'wut4', size: 100, ink: 'stil', paper: 'stil' });
   assert.equal(cleanStyle({ id: 'wut4', paper: 'blase' }).ink, 'normal');
   assert.equal(cleanStyle({ id: 'wut4', ink: 'rot' }).paper, 'stil');
@@ -94,7 +94,7 @@ test('Farben eines Gefühls gibt es nur als Paar und nur bei seinen Schriften', 
   assert.equal(cleanStyle({ id: 'klar', ink: 'stil', paper: 'stil' }), null);
 });
 
-test('Dekorationen: mehrere zugleich, begrenzt, Unbekanntes fällt weg', () => {
+test('Decorations: several at once, limited, unknown ones are dropped', () => {
   assert.deepEqual(styleToTag({ id: 'blum1', deco: ['blumen', 'naht', 'böse', 'naht'] }), ['style', 'blum1', 'deco=naht.blumen']);
   assert.deepEqual(styleFromTag(['style', 'klar', 'deco=herzen']), { id: 'klar', size: 100, ink: 'normal', paper: 'blase', deco: ['herzen'] });
   assert.equal(cleanStyle({ id: 'wut1', deco: DECOS.map(d => d.id) }).deco.length, MAX_DECOS);

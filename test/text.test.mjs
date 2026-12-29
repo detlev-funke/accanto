@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as t from '../src/core/text.js';
 
-test('Links mitten im Text, ohne Satzzeichen, mit Klammern', () => {
+test('Links in the middle of text, without punctuation, with brackets', () => {
   const links = s => t.tokenize(s).filter(x => x.type === 'link').map(x => x.value);
   assert.deepEqual(links('Schau mal https://example.org/a?b=1#c, toll!'), ['https://example.org/a?b=1#c']);
   assert.deepEqual(links('(https://de.wikipedia.org/wiki/Elben_(Mittelerde))'), ['https://de.wikipedia.org/wiki/Elben_(Mittelerde)']);
@@ -17,7 +17,7 @@ test('Hashtags', () => {
   assert.equal(t.tokenize(s).map(x => x.value).join(''), s);
 });
 
-test('Hashtags mit Unterthemen', () => {
+test('Hashtags with subtopics', () => {
   assert.deepEqual(t.extractTags('#Politik/China, #politik/china/handel/ #a//b (#x/y) #2026/urlaub #24/7 #1//a #/nein https://x.de/#a/b'), ['politik/china', 'politik/china/handel', 'a', 'x/y', '2026/urlaub']);
   for (const s of ['politik', 'politik/china', '2026/urlaub']) assert.ok(t.isTag(s), s);
   for (const s of ['', '/', 'a/', '/a', 'a//b', '24/7', 'a b', 'x'.repeat(51)]) assert.ok(!t.isTag(s), s);
@@ -25,7 +25,7 @@ test('Hashtags mit Unterthemen', () => {
   assert.ok(t.inThread(['politik/china'], 'politik')); assert.ok(!t.inThread(['politiker', 'politik'], 'politik/china')); assert.ok(!t.inThread(['politiker'], 'politik'));
 });
 
-test('Hashtags als Baum: Unterthemen zählen mit, jede Nachricht nur einmal', () => {
+test('Hashtags as a tree: subtopics count too, each message only once', () => {
   const list = [['a', 1, ['politik/china', 'politik/usa']], ['a', 5, ['politik/china']], ['b', 3, ['urlaub/2026/italien']], ['b', 4, ['garten', 'garten/rosen']]].map(([conv, ts, tags]) => ({ conv, ts, tags }));
   const short = x => [x.tag, x.name, x.n, x.ts, x.sub.map(short)];
   assert.deepEqual(t.tagTree(list).map(short), [['politik', 'politik', 2, 5, [['politik/china', 'china', 2, 5, []], ['politik/usa', 'usa', 1, 1, []]]],
@@ -33,17 +33,17 @@ test('Hashtags als Baum: Unterthemen zählen mit, jede Nachricht nur einmal', ()
   assert.deepEqual([...t.tagTree(list)[0].convs], [['a', 2]]); assert.deepEqual(t.tagTree(list, 'politik').map(x => x.name), ['china', 'usa']); assert.deepEqual(t.tagTree(list, 'fehlt'), []);
 });
 
-test('Emoticons nur freistehend', () => {
+test('Emoticons only when standing alone', () => {
   assert.equal(t.replaceEmoticons('Hallo :) <3 ;-)!'), 'Hallo 🙂 ❤️ 😉!');
   assert.equal(t.replaceEmoticons('https://x.de/:) a:)b 12:30 constructor'), 'https://x.de/:) a:)b 12:30 constructor');
 });
 
-test('Nur Emojis', () => {
+test('Only emojis', () => {
   for (const s of ['😀', '❤️ 👍🏽', '👨‍👩‍👧‍👦', '🇩🇪🇮🇹', '1️⃣']) assert.ok(t.isEmojiOnly(s), s);
   for (const s of ['', '1', 'a 😀', '#', '😀'.repeat(7)]) assert.ok(!t.isEmojiOnly(s), s);
 });
 
-test('Suche: Teilwörter, Umlaute, ß, mehrere Wörter, Fundstellen im Original', () => {
+test('Search: partial words, umlauts, ß, several words, matches in the original', () => {
   const s = 'Die Straße nach MÜNCHEN 🚆 ist schön';
   const found = q => t.matchRanges(s, q).map(([a, b]) => s.slice(a, b));
   assert.deepEqual(found('ünch'), ['ÜNCH']);
@@ -52,7 +52,7 @@ test('Suche: Teilwörter, Umlaute, ß, mehrere Wörter, Fundstellen im Original'
   assert.deepEqual(found('xyz'), []);
 });
 
-test('Präparierte Texte bremsen nicht', () => {
+test('Crafted texts do not slow things down', () => {
   const n = 60_000, start = performance.now();
   for (const s of [')', '.', '(', '#', '#a', 'a.', 'www.', ':)', ' :)', '_', 'https://a.de/)']) { const text = `https://a.de/${s.repeat(n / s.length)}`; t.tokenize(text); t.replaceEmoticons(text); t.isEmojiOnly(text); t.matchRanges(text, 'a'); }
   assert.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);

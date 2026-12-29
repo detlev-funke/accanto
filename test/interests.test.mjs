@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG, AREAS, LANGUAGES, areasOf, guess, suggest, toInterest } from '../src/core/interests.js';
 
-test('Katalog und Sprachen: ids und Texte eindeutig, jeder Eintrag findet sich selbst', () => {
+test('Catalogue and languages: ids and texts are unique, every entry finds itself', () => {
   for (const list of [CATALOG, LANGUAGES]) {
     assert.equal(new Set(list.map(c => c.id)).size, list.length);
     assert.equal(new Set(list.map(c => c.text.toLowerCase())).size, list.length);
@@ -12,7 +12,7 @@ test('Katalog und Sprachen: ids und Texte eindeutig, jeder Eintrag findet sich s
   assert.ok(CATALOG.length >= 150 && new Set(CATALOG.map(c => c.group)).size === 12);
 });
 
-test('toInterest führt Schreibweisen zusammen', () => {
+test('toInterest unifies spellings', () => {
   for (const text of ['  climbing ', 'CLIMBING', 'Climb\u00ADing', 'Ｃlimbing']) assert.deepEqual(toInterest(text), { id: 'climbing', text: 'Climbing' });
   assert.equal(toInterest('BOARD-GAMES').id, 'board-games');
   assert.equal(toInterest('science  fiction').id, 'science-fiction');
@@ -23,7 +23,7 @@ test('toInterest führt Schreibweisen zusammen', () => {
   assert.equal([...toInterest('🔥'.repeat(60)).text].length, 40);
 });
 
-test('suggest: Wortanfang zuerst, Gewähltes fehlt', () => {
+test('suggest: word beginnings first, chosen ones left out', () => {
   const texts = (...args) => suggest(...args).map(c => c.text);
   assert.equal(texts('ba')[0], 'Basketball');
   assert.ok(texts('games', [], 20).includes('Board games'));
@@ -35,10 +35,10 @@ test('suggest: Wortanfang zuerst, Gewähltes fehlt', () => {
   assert.deepEqual(suggest('turk', [], 8, LANGUAGES).map(l => l.id), ['tr']);
 });
 
-test('Kategorie aus dem Namen erraten, sonst die allgemeinen', () => {
+test('Guess the category from the name, otherwise the general ones', () => {
   const ids = title => guess(title).map(c => c.id); assert.deepEqual(ids('Chess in the park').slice(0, 2), ['chess', 'books']); assert.equal(ids('Science-Fiction night')[0], 'science-fiction'); assert.deepEqual(ids('Chessboard'), ids('')); assert.deepEqual(ids(''), ['books', 'music', 'places', 'sports', 'films', 'food', 'travelling', 'games']);
 });
 
-test('Vor dem Herz nur grobe Bereiche; freie Einträge kommen nicht vor', () => {
+test('Before the heart only broad areas; custom entries do not appear', () => {
   assert.deepEqual(areasOf([{ id: 'jazz' }, { id: 'opera' }, { id: 'chess' }, { id: 'x:geheim' }]), ['games', 'music']); assert.equal(new Set(AREAS.map(a => a.id)).size, 12); assert.ok(AREAS.every(a => a.id && a.text)); assert.ok(CATALOG.every(c => AREAS.some(a => a.id === c.area)));
 });
