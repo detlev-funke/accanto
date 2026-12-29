@@ -28,7 +28,7 @@ export const sealLive = (event, K) => signEvent({ kind: LIVE, tags: [['p', addre
 /** Entpackt und prüft die Signatur; wirft bei Fälschung. */
 export function open(wrap, K) {
   const event = JSON.parse(decrypt44(wrap.content, contentKey(K)));
-  if (!verifyEvent(event)) throw new Error('Signatur ungültig');
+  if (!verifyEvent(event)) throw new Error('Invalid signature');
   return event;
 }
 
@@ -44,11 +44,11 @@ export function encodeInvite({ pubkey, secret, relays = [] }) {
 /** Liest Link oder Code; der Name im Link ist nur ein Vorschlag. */
 export function decodeInvite(text) {
   const code = text.match(/(?:add\/|^\s*)([\w-]{66,1000})(?=[?&\s]|$)/)?.[1];
-  if (!code) throw new Error('Das ist kein Einladungslink von Accanto');
+  if (!code) throw new Error('That’s not an Accanto invite link');
   const bytes = fromBase64(code.replaceAll('-', '+').replaceAll('_', '/'));
-  if (bytes[0] !== VERSION) throw new Error('Dieser Link braucht eine andere Version von Accanto');
+  if (bytes[0] !== VERSION) throw new Error('This link needs a different version of Accanto');
   const pubkey = bytesToHex(bytes.subarray(1, 33));
-  if (!isPoint(pubkey)) throw new Error('Dieser Einladungslink ist beschädigt');
+  if (!isPoint(pubkey)) throw new Error('This invite link is broken');
   let name = '';
   try { name = decodeURIComponent(text.match(/[?&]n=([^&\s]+)/)?.[1] ?? ''); } catch { /* kaputter Name */ }
   return { code, pubkey, secret: bytesToHex(bytes.subarray(33, HEAD)), relays: bytesToUtf8(bytes.subarray(HEAD)).split(' ').filter(Boolean), name };

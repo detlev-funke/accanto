@@ -36,7 +36,7 @@ describe('To-dos', () => {
     await b.tickTodo(post, true); await b.raiseTodo(milk); await b.saveTodo(milk, 'Milch und Brot'); await until(() => list(a).join() === 'Milch und Brot,Anrufen,✓Zur Post', 'geändert'); await same(list, a, b);
     await a.tickTodo(post, false); await until(() => list(b).join() === 'Milch und Brot,Anrufen,Zur Post', 'wieder offen'); await a.tickTodo(post, true); await a.clearDone(); await a.removeTodo(milk);
     await until(() => list(b).join() === 'Anrufen', 'gelöscht'); assert.ok(!JSON.stringify([...b.rows.todos.values()]).includes('Milch'), 'Inhalt ist geleert');
-    await assert.rejects(a.addTodo({ text: '  ' }), /was zu tun ist/); await assert.rejects(a.saveTodo(milk, ''), /was zu tun ist/);
+    await assert.rejects(a.addTodo({ text: '  ' }), /needs doing/); await assert.rejects(a.saveTodo(milk, ''), /needs doing/);
     assert.ok(![...s.events.values()].some(e => /Anrufen|todos|diary/.test(JSON.stringify(e)))); await s.close();
   });
   test('Zur selben Zeit an zwei Geräten: Text und Haken bleiben beide; ein späterer Text holt Gelöschtes zurück, ein späterer Haken nicht', async () => {
@@ -61,7 +61,7 @@ describe('Tagebuch', () => {
     await a.removeDiary(late.id); await until(() => b.diary().length === 2, 'gelöscht'); assert.ok(!JSON.stringify([...b.rows.diary.values()]).includes('Regen'));
     await a.addTodo({ text: 'Garten gießen' }); await a.send(a.me.pubkey, { text: 'Gartenschere' }); const hits = await a.search('garten'); assert.deepEqual([hits.todos.length, hits.diary.length, hits.messages.length], [1, 1, 1]);
     const inChat = await a.search('garten', { conv: 'f'.repeat(64) }); assert.deepEqual([inChat.todos.length, inChat.diary.length], [0, 0]);
-    await assert.rejects(a.saveDiary({ text: ' ' }), /Zum Entfernen/); await assert.rejects(a.saveDiary({ text: 'ö'.repeat(ENTRY_BYTES) }), /passt nicht/);
+    await assert.rejects(a.saveDiary({ text: ' ' }), /To remove/); await assert.rejects(a.saveDiary({ text: 'ö'.repeat(ENTRY_BYTES) }), /No more fits/);
     const c = await user(s, '', { nsec: a.me.nsec }); await until(() => c.diary().length === 2 && c.todos().length === 1, 'neues Gerät'); await same(pages, a, b, c); await s.close();
   });
   test('An zwei Geräten zugleich geschrieben: Beide Texte bleiben, überall dieselben, auch nach dem Aufräumen', async () => {

@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto leiab sinu kontaktid läheduses ja saadab sõnumid otse telefonist telefoni.";
+NSCameraUsageDescription = "Kaameraga skannid kutseid, teed pilte saatmiseks ja näitad end videokõnedes.";
+NSMicrophoneUsageDescription = "Accanto kasutab mikrofoni ainult siis, kui salvestad häälsõnumit või oled kõnes.";
+NSSpeechRecognitionUsageDescription = "Sellega kirjutab iPhone häälsõnumid tekstiks. See toimub seadmes.";
+NSPhotoLibraryUsageDescription = "Accanto salvestab saadud pildid sinu fotode hulka ja näitab neid sealt. Piiratud juurdepääsust piisab.";
+NSLocationWhenInUseUsageDescription = "Asukohta jagades näed kaardil ennast ja sõpru või seda, kui kaugel te umbes teineteisest olete.";
+Freunde = "Ligikaudse asukohaga ei leia rahvahulgast kedagi.";

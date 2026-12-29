@@ -70,10 +70,10 @@ describe('Sicherung', { concurrency: 4 }, () => {
 
   test('Falsches Kennwort, fremde, beschädigte, abgeschnittene und neuere Datei', async () => {
     const good = await forge([account]), store = new MemoryStore(), fails = (bytes, re, pass = PASS) => assert.rejects(unpack(store, bytes, pass), re);
-    await fails(good, /Kennwort stimmt nicht/, 'Drei grüne Birnen'); await fails(utf8ToBytes('hallo'), /keine Sicherung/); await fails(new Uint8Array(500), /keine Sicherung/); await fails(new Uint8Array(0), /keine Sicherung/); await fails(good.slice(0, 40), /beschädigt/); await fails(good.slice(0, -5), /beschädigt/);
-    const bent = good.slice(); bent[bent.length - 3] ^= 1; await fails(bent, /beschädigt/); const head = good.slice(); head[52] ^= 1; await fails(head, /beschädigt/); await fails(await forge([account], { version: 2 }), /neueren Fassung/); for (const rounds of [1000, 4_000_000_000]) { const x = good.slice(); new DataView(x.buffer).setUint32(19, rounds); await fails(x, /beschädigt/); }
-    await fails(await forge([['contacts', { id: id(1), v: 1 }]]), /beschädigt/); await fails(await forge([account, 'kein json']), /beschädigt/); await fails(await forge([account, `["messages","${'x'.repeat(1_100_000)}`]), /beschädigt/); await fails(await forge([['account', { sk: '0'.repeat(64), since: 1 }]]), /beschädigt/);
-    assert.ok(empty(store), 'nach Fehlern bleibt nichts zurück'); await unpack(store, await forge([account], { gzip: 0 }), PASS); assert.equal((await store.get('kv', 'account')).v.since, 1); await unpack(new MemoryStore(), good, PASS.normalize('NFD')); await assert.rejects(pack(store, 'zu kurz'), /10 Zeichen/);
+    await fails(good, /password is wrong/, 'Drei grüne Birnen'); await fails(utf8ToBytes('hallo'), /isn’t an Accanto backup/); await fails(new Uint8Array(500), /isn’t an Accanto backup/); await fails(new Uint8Array(0), /isn’t an Accanto backup/); await fails(good.slice(0, 40), /damaged/); await fails(good.slice(0, -5), /damaged/);
+    const bent = good.slice(); bent[bent.length - 3] ^= 1; await fails(bent, /damaged/); const head = good.slice(); head[52] ^= 1; await fails(head, /damaged/); await fails(await forge([account], { version: 2 }), /newer version/); for (const rounds of [1000, 4_000_000_000]) { const x = good.slice(); new DataView(x.buffer).setUint32(19, rounds); await fails(x, /damaged/); }
+    await fails(await forge([['contacts', { id: id(1), v: 1 }]]), /damaged/); await fails(await forge([account, 'kein json']), /damaged/); await fails(await forge([account, `["messages","${'x'.repeat(1_100_000)}`]), /damaged/); await fails(await forge([['account', { sk: '0'.repeat(64), since: 1 }]]), /damaged/);
+    assert.ok(empty(store), 'nach Fehlern bleibt nichts zurück'); await unpack(store, await forge([account], { gzip: 0 }), PASS); assert.equal((await store.get('kv', 'account')).v.since, 1); await unpack(new MemoryStore(), good, PASS.normalize('NFD')); await assert.rejects(pack(store, 'zu kurz'), /10 characters/);
   });
 
   test('Eingespieltes ist fremde Eingabe: Unbekanntes und Kaputtes bleibt draußen', async () => {
@@ -90,8 +90,8 @@ describe('Sicherung', { concurrency: 4 }, () => {
   });
 
   test('Nur in eine leere App; ein abgebrochenes Einspielen hinterlässt nichts', async () => {
-    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), bytes = await forge([account]); await assert.rejects(a.restore(bytes, PASS), /schon eingerichtet/); assert.equal(a.me.name, 'Anna'); assert.ok(await a.mem.get('kv', 'account'));
-    const store = new MemoryStore(), m = await new Messenger({ store, defaults: { relays: [s.relay], blossom: [] } }).start(), job = m.restore(bytes, PASS); await assert.rejects(m.createAccount('Neu'), /gerade eingespielt/); await assert.rejects(m.restore(bytes, PASS), /gerade eingespielt/); await job; assert.equal(m.me.pubkey, me);
+    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), bytes = await forge([account]); await assert.rejects(a.restore(bytes, PASS), /already set up/); assert.equal(a.me.name, 'Anna'); assert.ok(await a.mem.get('kv', 'account'));
+    const store = new MemoryStore(), m = await new Messenger({ store, defaults: { relays: [s.relay], blossom: [] } }).start(), job = m.restore(bytes, PASS); await assert.rejects(m.createAccount('Neu'), /being restored/); await assert.rejects(m.restore(bytes, PASS), /being restored/); await job; assert.equal(m.me.pubkey, me);
     const half = new MemoryStore(); await half.put('kv', { k: 'halb', v: true }); await half.put('contacts', { id: id(1), v: 1, at: {}, status: 'contact' }); const n = await new Messenger({ store: half, defaults: { relays: [s.relay], blossom: [] } }).start(); assert.equal(n.me, null); assert.ok(empty(half)); assert.equal(n.contacts().length, 0);
     const bad = new MemoryStore(), o = await new Messenger({ store: bad, defaults: { relays: [s.relay], blossom: [] } }).start(); await assert.rejects(o.restore(bytes, 'falsches Kennwort')); await o.createAccount('Doch neu'); assert.equal(o.me.name, 'Doch neu'); [a, m, n, o].forEach(x => x.stop()); await s.close();
   });

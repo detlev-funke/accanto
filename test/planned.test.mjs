@@ -22,8 +22,8 @@ test('Nächster Termin nach dem Kalender, auch über Mitternacht und Zeitumstell
 describe('Geplant', () => {
   test('Geht zur rechten Zeit raus, vorher sieht es niemand, und meine Seite gilt nicht als gelesen', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB, toA] = await pair(s), before = (await texts(b, toA)).length;
-    await assert.rejects(a.plan(toB, { at: now() - 5, text: 'x' }), /schon vorbei/); await assert.rejects(a.plan(toB, { at: now() + 500 * 86400, text: 'x' }), /im Voraus/);
-    await assert.rejects(a.plan(toB, { at: now() + 60, text: ' ' }), /Schreib erst/); await assert.rejects(a.plan('0'.repeat(64), { at: now() + 60, text: 'x' }), /nicht gefunden/);
+    await assert.rejects(a.plan(toB, { at: now() - 5, text: 'x' }), /already passed/); await assert.rejects(a.plan(toB, { at: now() + 500 * 86400, text: 'x' }), /too far ahead/);
+    await assert.rejects(a.plan(toB, { at: now() + 60, text: ' ' }), /message first/); await assert.rejects(a.plan('0'.repeat(64), { at: now() + 60, text: 'x' }), /not found/);
     const row = await a.plan(toB, { at: now() + 2, text: 'Alles Gute! #fest', silent: true }); await a.plan(toB, { at: now() + 900, text: 'später' });
     assert.deepEqual(a.planned(toB).map(x => [x.text, x.late]), [['Alles Gute! #fest', false], ['später', false]]); assert.equal(a.planned(a.me.pubkey).length, 0);
     await b.send(toA, { text: 'Bist du da?' }); await until(() => a.conversation(toB).unread === 1, 'da');
@@ -45,8 +45,8 @@ describe('Geplant', () => {
   test('Verschieben, löschen, Chat weg, Kontakt blockiert', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB, toA] = await pair(s), plan = text => a.plan(toB, { at: now() + 300, text });
     const x = await plan('eins'), y = await plan('zwei'); await a.replan(x.id, { at: now() + 900 }); assert.deepEqual(a.planned().map(p => p.text), ['zwei', 'eins']);
-    await a.unplan(y.id); await assert.rejects(a.replan(x.id, { at: now() + 900, text: ' ' }), /Schreib erst/); await a.replan(x.id, { at: now() + 900, text: 'uno', silent: true }); assert.deepEqual(a.planned().map(p => [p.text, p.silent]), [['uno', true]]); await a.deleteConversation(toB); assert.equal(a.planned().length, 0);
-    const z = await plan('drei'); await a.block(toB); assert.equal(a.planned().length, 0); await assert.rejects(a.plan(toB, { at: now() + 60, text: 'x' }), /nicht gefunden/);
+    await a.unplan(y.id); await assert.rejects(a.replan(x.id, { at: now() + 900, text: ' ' }), /message first/); await a.replan(x.id, { at: now() + 900, text: 'uno', silent: true }); assert.deepEqual(a.planned().map(p => [p.text, p.silent]), [['uno', true]]); await a.deleteConversation(toB); assert.equal(a.planned().length, 0);
+    const z = await plan('drei'); await a.block(toB); assert.equal(a.planned().length, 0); await assert.rejects(a.plan(toB, { at: now() + 60, text: 'x' }), /not found/);
     await elapse(a, z.id, 5); const n = await again(s, a); await until(async () => !(await n.mem.getAll('planned')).length, 'aufgeräumt'); assert.ok(!(await texts(b, toA)).includes('drei')); await s.close();
   });
   test('Bleibt auf diesem Gerät: nichts auf den Servern, nichts in der Sicherung', async () => {
@@ -62,7 +62,7 @@ describe('Geplant', () => {
 describe('Tagebuch', () => {
   test('Erinnerung: einmal am Tag, nur ohne Eintrag, höchstens eine steht da', async () => {
     const s = await startServer({ port: 0 }); let a = await user(s, 'Anna', { devices: false }); const me = a.me.pubkey, notes = async m => (await m.messages(me)).filter(x => x.diary).map(x => x.text);
-    await a.remindDiary('21:00', 'Wie war dein Tag?'); assert.equal(a.diaryClock, '21:00'); assert.equal(a.planned().length, 0); assert.equal(a.dues()[0].at, nextAt('21:00'));
+    await a.remindDiary('21:00', 'How was your day?'); assert.equal(a.diaryClock, '21:00'); assert.equal(a.planned().length, 0); assert.equal(a.dues()[0].at, nextAt('21:00'));
     await elapse(a, DIARY, 0); a = await again(s, a); await until(async () => (await notes(a)).length === 1, 'erinnert'); assert.ok(a.dues()[0].at > now());
     await pause(1100); await elapse(a, DIARY, 0); const old = (await a.messages(me)).find(x => x.diary).id; a = await again(s, a); await until(async () => (await a.messages(me)).find(x => x.diary)?.id !== old && (await notes(a)).length === 1, 'die alte ist weg');
     await a.saveDiary({ day: dayOf(), text: 'Schön' }); await until(async () => !(await notes(a)).length, 'erledigt');
@@ -75,7 +75,7 @@ describe('Tagebuch', () => {
     assert.deepEqual(partsOf(cleanEntry({ form: 'dank', parts: ['', 'b'] })), ['', 'b']); assert.equal(partsOf({ text: 'frei' }), null); assert.equal(partsOf({ ...e, text: 'geändert' }), null); assert.equal(partsOf({ ...e, cuts: [-1] }), null); assert.equal(cleanEntry({ text: 'a', form: '<b>', parts: ['x'] }).form, undefined);
     const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), b = await user(s, '', { nsec: a.me.nsec }), x = await a.saveDiary({ day: dayOf(), form: 'rueck', parts: ['Sonne', '', 'Meer'] });
     await until(() => b.diary().length === 1, 'da'); assert.deepEqual(partsOf(b.diary()[0]), ['Sonne', '', 'Meer']); assert.equal((await b.search('meer')).diary.length, 1);
-    await assert.rejects(a.saveDiary({ form: 'rueck', parts: ['', ' '] }), /löschen/);
+    await assert.rejects(a.saveDiary({ form: 'rueck', parts: ['', ' '] }), /delete/);
     await a.saveDiary({ id: x.id, version: x.version, day: x.day, form: 'rueck', parts: ['Sonne', 'Wind', 'Meer'] }); await until(() => partsOf(b.diary()[0])?.[1] === 'Wind', 'geändert');
     assert.deepEqual(backup.check('diary', a.rows.diary.get(x.id)).entry.cuts, [5, 4, 4]); await a.saveDiary({ id: x.id, day: x.day, text: 'frei' }); assert.equal(a.diary()[0].form, undefined); await s.close();
   });

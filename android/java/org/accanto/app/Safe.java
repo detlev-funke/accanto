@@ -30,7 +30,7 @@ final class Safe {
   static String seal(String text) throws Exception {
     KeyStore s = store();
     Key key = s.containsAlias(NAME) ? s.getKey(NAME, null) : make();
-    if (key == null) throw new Bridge.Fail("busy", "Der Schlüsselbund ist gerade nicht erreichbar."); // nicht einfach einen neuen anlegen
+    if (key == null) throw new Bridge.Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly."); // nicht einfach einen neuen anlegen
     Cipher c = Cipher.getInstance(HOW);
     c.init(Cipher.ENCRYPT_MODE, key);
     c.updateAAD(new byte[]{VERSION});
@@ -49,7 +49,7 @@ final class Safe {
     KeyStore s = store();
     if (!s.containsAlias(NAME)) throw gone();
     Key key = s.getKey(NAME, null);
-    if (key == null) throw new Bridge.Fail("busy", "Der Schlüsselbund ist gerade nicht erreichbar.");
+    if (key == null) throw new Bridge.Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly.");
     try {
       Cipher c = Cipher.getInstance(HOW);
       c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG, in, 1, NONCE));
@@ -57,7 +57,7 @@ final class Safe {
       return new String(c.doFinal(Arrays.copyOfRange(in, 1 + NONCE, in.length)), StandardCharsets.UTF_8);
     } catch (AEADBadTagException | KeyPermanentlyInvalidatedException e) { throw gone(); }
   }
-  private static Bridge.Fail gone() { return new Bridge.Fail("gone", "Der Schlüsselbund kennt den Schlüssel nicht mehr."); }
+  private static Bridge.Fail gone() { return new Bridge.Fail("gone", "keystore no longer knows the key"); }
 
   static void forget() throws Exception { store().deleteEntry(NAME); }
 

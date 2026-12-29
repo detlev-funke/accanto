@@ -7,7 +7,7 @@ import Security
 enum Safe {
   private static let version: UInt8 = 1
   private static var entry: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "org.accanto.app", kSecAttrAccount as String: "konto"] }
-  private static let busy = Fail("busy", "Der Schlüsselbund ist gerade nicht erreichbar."), gone = Fail("gone", "Der Schlüsselbund kennt den Schlüssel nicht mehr.")
+  private static let busy = Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly."), gone = Fail("gone", "keystore no longer knows the key")
 
   /// nil: Es gibt keinen. Alles andere kann vorübergehen und wirft.
   private static func key() throws -> SymmetricKey? {

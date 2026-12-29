@@ -16,7 +16,7 @@ function cell(key, sign, name, format) {
       now.textContent = format(at === null ? value : values[at]);
       canvas.replaceChildren(...values.flatMap((v, i) => { if (v === null) return []; const y = Math.max(1, HIGH * v / max); return [svg('rect', { x: i * 4, y: HIGH - y, width: 3, height: y, ...(at === i && { class: 'on' }) })]; }));
       const all = values.filter(x => x !== null);
-      canvas.setAttribute('aria-label', t('{what} in den letzten 60 Sekunden, höchstens {max}', { what: name, max: format(all.length ? Math.max(...all) : null) }));
+      canvas.setAttribute('aria-label', t('{what} over the last 60 seconds, at most {max}', { what: name, max: format(all.length ? Math.max(...all) : null) }));
     } };
 }
 
@@ -34,16 +34,16 @@ const ROW = { w: 280, h: 90 }, COLUMN = { w: 118, h: 216 }; // so viel Platz bra
 
 /** people() → [{ id, name, v }]; stage: { screen, head, keys, me, tile() } */
 export function infoStrip({ meter, people, stage }) {
-  const cells = [cell('rtt', '', t('Latenz'), fmtMs), cell('down', '↓ ', t('Empfangen|Daten'), fmtRate), cell('up', '↑ ', t('Senden|Daten'), fmtRate)], sum = h('p', { class: 'info-sum' });
+  const cells = [cell('rtt', '', t('Latency'), fmtMs), cell('down', '↓ ', t('Received|Data'), fmtRate), cell('up', '↑ ', t('Sent|Data'), fmtRate)], sum = h('p', { class: 'info-sum' });
   let at = null;
-  const el = h('section', { class: 'call-info', 'aria-label': t('Verbindungsdaten') }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
+  const el = h('section', { class: 'call-info', 'aria-label': t('Connection details') }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
   function draw() {
     const last = meter.points.at(-1) ?? { rtt: null, up: null, down: null }, [rtt, down, up] = cells.map(c => bins(meter.points, c.key, meter.keep, N)), top = list => Math.max(0, ...list.filter(x => x !== null));
     const rate = ceiling(top([...down, ...up]), 100_000); // beide Richtungen im selben Maßstab
     cells[0].draw(rtt, ceiling(top(rtt), 50), at, last.rtt); cells[1].draw(down, rate, at, last.down); cells[2].draw(up, rate, at, last.up);
     const { total } = meter, all = people().flatMap(x => meter.people.get(x.id) ?? []);
-    sum.replaceChildren(...at === null ? [t('Datenmenge'), ' ', h('b', {}, fmtSize(total.up + total.down)), h('span', { class: 'ways' }, ` · ↓ ${fmtSize(total.down)} ↑ ${fmtSize(total.up)}`), all.length > 0 && h('span', {}, ` · ${all.some(q => q.relay) ? t('über TURN-Server') : t('direkt verbunden')}`)].filter(Boolean)
-      : [t('vor {n} s', { n: (N - 1 - at) * meter.keep / N / 1000 })]);
+    sum.replaceChildren(...at === null ? [t('Data used'), ' ', h('b', {}, fmtSize(total.up + total.down)), h('span', { class: 'ways' }, ` · ↓ ${fmtSize(total.down)} ↑ ${fmtSize(total.up)}`), all.length > 0 && h('span', {}, ` · ${all.some(q => q.relay) ? t('via TURN server') : t('direct connection')}`)].filter(Boolean)
+      : [t('{n} s ago', { n: (N - 1 - at) * meter.keep / N / 1000 })]);
     place();
   }
   /** Neben, über oder unter das Bild; nur wenn dort nichts frei ist, durchscheinend darauf */

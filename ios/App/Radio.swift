@@ -95,7 +95,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
   /// Bluetooth hat sich gemeldet: an, aus, erlaubt, verboten.
   func changed() {
     check()
-    if !isReady { host?.lost(); down("Bluetooth ist aus.") }
+    if !isReady { host?.lost(); down("Bluetooth is off.") }
     converge()
   }
 
@@ -122,8 +122,8 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
   // MARK: Aufrufe von außen
 
   func start(_ newId: String) -> String { id = newId; if CBCentralManager.authorization == .allowedAlways { open() }; defer { converge() }; return state }
-  func rotate(_ newId: String) throws -> String { if id == nil { throw Fail("stopped", "Der Funk läuft nicht.") }; return start(newId) }
-  func stop() { id = nil; down("Der Funk wurde beendet."); report() }
+  func rotate(_ newId: String) throws -> String { if id == nil { throw Fail("stopped", "radio not running") }; return start(newId) }
+  func stop() { id = nil; down("radio stopped"); report() }
 
   func visible(_ on: Bool) {
     visible = on
@@ -139,7 +139,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
     let mine = turn
     later(Self.grace) {
       if self.visible || mine != self.turn { return }
-      if !self.keep { self.down("Die App ist im Hintergrund.") }
+      if !self.keep { self.down("app in background") }
       later(Self.farewell + 100) { if !self.visible, mine == self.turn { self.release() } }
     }
   }
@@ -148,19 +148,19 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
   private func quiet() { host?.quiet(); if scanning { central?.stopScan(); scanning = false } }
 
   func connect(_ target: String, _ r: @escaping Answer<Int>) {
-    if id == nil || !isReady { return r(.failure(Fail("stopped", "Der Funk läuft nicht."))) }
+    if id == nil || !isReady { return r(.failure(Fail("stopped", "radio not running"))) }
     if let c = conns.first(where: { $0.id == target && $0.announced }) { return r(.success(c.number)) }
     if let d = dials.first(where: { $0.id == target }) { d.results.append(r); return }
-    guard let p = seen.device(target, Radio.now()) else { return r(.failure(Fail("unseen", "Das Gerät ist gerade nicht in der Nähe."))) }
-    if conns.count + dials.count >= Self.maxLinks { return r(.failure(Fail("full", "Es sind schon zu viele Verbindungen offen."))) }
+    guard let p = seen.device(target, Radio.now()) else { return r(.failure(Fail("unseen", "device not nearby"))) }
+    if conns.count + dials.count >= Self.maxLinks { return r(.failure(Fail("full", "too many connections"))) }
     // iOS führt je Gerät nur eine Verbindung; unter neuer Kennung ist es vielleicht noch das alte
-    if conns.contains(where: { $0.central?.peripheral === p }) { return r(.failure(Fail("failed", "Das Gerät ist schon verbunden."))) }
+    if conns.contains(where: { $0.central?.peripheral === p }) { return r(.failure(Fail("failed", "device already connected"))) }
     let d = Dial(self, target)
     d.results.append(r); dials.append(d)
     if dials.count == 1 { d.attempt() }
   }
   func send(_ link: Int, _ data: Bytes, _ r: @escaping Answer<Void>) {
-    guard let c = find(link) else { return r(.failure(Fail("closed", "Die Verbindung ist zu."))) }
+    guard let c = find(link) else { return r(.failure(Fail("closed", "connection closed"))) }
     c.link.send(data) { e in r(e.map { .failure(Fail(c.link.isClosed ? "closed" : "refused", $0)) } ?? .success(())) }
   }
   func close(_ link: Int) { find(link)?.link.close("Die Verbindung wurde beendet.", polite: true) }
@@ -176,7 +176,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
     guard let id else { return }
     let mine = round
     later(Self.convergeEvery) { if mine == self.round { self.converge() } }
-    guard isReady else { return down("Der Funk ist aus.") }
+    guard isReady else { return down("radio off") }
     if Radio.now() < quietUntil { return later(Int(quietUntil - Radio.now())) { if mine == self.round { self.converge() } } }
     guard visible else { return }
     host?.run(id)
@@ -213,8 +213,8 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
 
     func attempt() {
       if over { return }
-      if until == 0 { until = Radio.now() + Int64(Radio.dialTime); later(Radio.dialTime) { self.fail("timeout", "Das Gerät antwortet nicht.") } }
-      guard let p = radio.seen.device(id, Radio.now()) else { return fail("unseen", "Das Gerät ist nicht mehr in der Nähe.") } // vielleicht inzwischen unter neuer Adresse gesehen
+      if until == 0 { until = Radio.now() + Int64(Radio.dialTime); later(Radio.dialTime) { self.fail("timeout", "device not answering") } }
+      guard let p = radio.seen.device(id, Radio.now()) else { return fail("unseen", "device no longer nearby") } // vielleicht inzwischen unter neuer Adresse gesehen
       tries += 1
       central = Central(radio, p, self)
       central?.open()
@@ -232,7 +232,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
       if over { return }
       central = nil; conn = nil
       if tries < 4, until - Radio.now() > 2_500 { later(Int.random(in: 300..<1_200)) { self.attempt() } } // Zufall, falls beide einander anwählen
-      else { fail("failed", "Das Gerät ist nicht erreichbar (\(status)).") }
+      else { fail("failed", "device unreachable (\(status))") }
     }
     func fail(_ code: String, _ message: String) {
       if over { return }
@@ -255,7 +255,7 @@ typealias Answer<T> = (Result<T, Fail>) -> Void
   }
   private func tick() {
     for c in conns { c.link.tick() }
-    if !visible, !conns.isEmpty, events?.stalled == true { down("Die App ruht.") } // niemand liest mehr mit: lieber ehrlich auflegen
+    if !visible, !conns.isEmpty, events?.stalled == true { down("app is resting") } // niemand liest mehr mit: lieber ehrlich auflegen
     ticking = !conns.isEmpty
     if ticking { later(conns.contains { $0.link.waiting } ? 500 : 1000) { self.tick() } }
   }

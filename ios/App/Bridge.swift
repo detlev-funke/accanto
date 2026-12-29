@@ -13,7 +13,7 @@ import WebKit
     fileprivate let bridge: Bridge, id: String, page: Int
     func ok(_ value: [String: Any]? = nil) { send(["t": "result", "id": id, "ok": true, "value": value ?? NSNull()]) }
     func fail(_ code: String, _ message: String) { send(["t": "result", "id": id, "ok": false, "error": message, "code": code]) }
-    func fail(_ e: Error) { let f = e as? Fail ?? Fail("failed", "Das hat nicht geklappt."); fail(f.code, f.message) }
+    func fail(_ e: Error) { let f = e as? Fail ?? Fail("failed", "That didn’t work"); fail(f.code, f.message) }
     /// Verpackt das Ergebnis als {key: …}.
     func answer<T>(_ key: String, _ r: Result<T, Fail>) { switch r { case .success(let v): ok([key: v]); case .failure(let e): fail(e) } }
     func done(_ r: Result<Void, Fail>) { switch r { case .success: ok(); case .failure(let e): fail(e) } }
@@ -86,7 +86,7 @@ import WebKit
     guard let args = call[2].isEmpty ? [:] : (try? JSONSerialization.jsonObject(with: Data(call[2].utf8))) as? [String: Any] else { return r.fail(Self.broken(method)) }
     do { try run(method, Args(method, args), r) } catch { r.fail(error) }
   }
-  private static func broken(_ method: String) -> Fail { Fail("args", "Der Aufruf \(method) ist fehlerhaft.") }
+  private static func broken(_ method: String) -> Fail { Fail("args", "malformed call: \(method)") }
 
   @MainActor private struct Args {
     let method: String, all: [String: Any]
@@ -96,7 +96,7 @@ import WebKit
     func data() throws -> Data { if let d = Data(base64Encoded: try need("data") as String, options: .ignoreUnknownCharacters) { return d }; throw Bridge.broken(method) }
     func radioId() throws -> String {
       let id = (try need("id") as String).lowercased()
-      if !Beacon.valid(id) { throw Fail("args", "Die Kennung muss aus 12 Hex-Zeichen bestehen.") }
+      if !Beacon.valid(id) { throw Fail("args", "id must be 12 hex digits") }
       return id
     }
   }
@@ -131,10 +131,10 @@ import WebKit
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
     case "gallery.part": // Bilder kommen in Stücken, sonst stünde die Seite so lange still
       let job: String = try a.need("job"), all = (parts[job] ?? Data()) + (try a.data())
-      if all.count > Gallery.maxRead { parts[job] = nil; throw Fail("size", "Die Datei ist zu groß.") }
+      if all.count > Gallery.maxRead { parts[job] = nil; throw Fail("size", "The file is too large.") }
       parts[job] = all; r.ok()
     case "gallery.save":
-      guard let data = parts.removeValue(forKey: try a.need("job")) else { throw Fail("args", "Von dieser Datei ist nichts angekommen.") }
+      guard let data = parts.removeValue(forKey: try a.need("job")) else { throw Fail("args", "nothing received of this file") }
       let name = a.text("name"), mime = a.text("mime")
       Task { do { r.ok(["uri": try await Gallery.save(name, mime, data)]) } catch { r.fail(error) } }
     case "qr.scan": shell.scan { switch $0 { case .success(let text): r.ok(["text": text ?? NSNull()]); case .failure(let e): r.fail(e) } }
@@ -154,7 +154,7 @@ import WebKit
       Task { await Notes.later(list); r.ok(["exact": true]) }
     case "notify.clear": Notes.clear(a.text("tag")); r.ok()
     case "look":
-      guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "Unbekannte Ansicht.") }
+      guard let look = Look(rawValue: try a.need("mode")) else { throw Fail("args", "unknown look") }
       Look.current = look; r.ok()
     case "symbol":
       // Eine Rückfrage zeigt iOS bei jedem Wechsel, deshalb nur, wenn sich etwas ändert
@@ -165,7 +165,7 @@ import WebKit
     case "safe.open": let sealed: String = try a.need("sealed"); keys(r) { ["text": try Safe.open(sealed)] }
     case "safe.forget": keys(r) { try Safe.forget(); return [:] }
     case "background": radio.keep = try a.need("on"); r.ok()
-    default: throw Fail("unknown", "Unbekannter Aufruf: \(method)")
+    default: throw Fail("unknown", "unknown call: \(method)")
     }
   }
 }

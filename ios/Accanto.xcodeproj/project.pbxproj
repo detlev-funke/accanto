@@ -91,11 +91,39 @@
 				LastUpgradeCheck = 2600;
 			};
 			buildConfigurationList = ACCA00000000000000000040 /* Build configuration list for PBXProject "Accanto" */;
-			developmentRegion = de;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				de,
 				en,
+				be,
+				bg,
+				ca,
+				cs,
+				da,
+				de,
+				el,
+				es,
+				et,
+				fi,
+				fr,
+				hr,
+				hu,
+				it,
+				lt,
+				lv,
+				mk,
+				nb,
+				nl,
+				pl,
+				pt,
+				ro,
+				ru,
+				sk,
+				sl,
+				sq,
+				sv,
+				tr,
+				uk,
 				Base,
 			);
 			mainGroup = ACCA00000000000000000001;

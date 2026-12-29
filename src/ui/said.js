@@ -8,7 +8,7 @@ import { guard } from './parts.js';
 import { highlight } from './richtext.js';
 
 const CHOICE = 'accanto-text-sprache', LONG = 600; // Zeichen; längere Texte sind erst einmal eingeklappt
-const WHY = { nothing: tk('Darin war nichts zu verstehen.'), denied: tk('Accanto darf die Spracherkennung gerade nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), mic: tk('Android verlangt dafür das Recht für das Mikrofon. Erlaube es in den Einstellungen deines Handys.'), broken: tk('Diese Aufnahme kann dein Gerät nicht abspielen'), failed: tk('Das hat nicht geklappt') };
+const WHY = { nothing: tk('Nothing could be made out.'), denied: tk('Accanto can’t use speech recognition right now. Allow it in your phone’s settings.'), mic: tk('Android requires the microphone permission for this. Allow it in your phone’s settings.'), broken: tk('Your device can’t play this recording'), failed: tk('That didn’t work') };
 const jobs = new Map(), folds = new Map(), draws = new WeakMap(); // Nachricht → Auftrag, auf- oder zugeklappt; Knoten → zeichnen
 let able, asking, turn = Promise.resolve(); // able: was das Gerät kann, null = nichts; turn: eine Aufnahme nach der anderen
 
@@ -42,7 +42,7 @@ function pick(ctx, msg) {
   const now = chosen(), s = sheet(h('div', { class: 'rows' }, able.langs.toSorted((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), lang())).map(l => h('button', { type: 'button', class: 'row', 'aria-pressed': String(l === now), onclick: () => {
     try { localStorage.setItem(CHOICE, base(l.id)); } catch { /* gesperrt */ }
     s.close(); redraw(); write(ctx, msg);
-  } }, h('span', { class: 'grow' }, nameOf(l.id), l.state === 'missing' && h('span', { class: 'block muted small' }, t('Sprachpaket fehlt noch'))), l === now && icon('check')))), { title: t('Sprache der Aufnahme') });
+  } }, h('span', { class: 'grow' }, nameOf(l.id), l.state === 'missing' && h('span', { class: 'block muted small' }, t('Language pack not installed yet'))), l === now && icon('check')))), { title: t('Language of the recording') });
 }
 
 // --- Aufträge ---
@@ -93,9 +93,9 @@ async function load(ctx, msg, job) {
 }
 function reason({ why, language }) {
   const names = { language: nameOf(language.id) };
-  if (why === 'lang') return able.load ? t('Für {language} fehlt noch das Sprachpaket.', names) : t('Für {language} fehlt noch das Sprachpaket. Es kommt mit der Diktierfunktion, in den Einstellungen unter „Tastatur“.', names);
-  if (why === 'later') return t('Das Sprachpaket für {language} wird im Hintergrund geladen. Versuch es gleich noch einmal.', names);
-  if (why === 'load') return t('Das Sprachpaket ließ sich nicht laden.');
+  if (why === 'lang') return able.load ? t('The language pack for {language} is still missing.', names) : t('The language pack for {language} is still missing. It comes with Dictation, in Settings under “Keyboard”.', names);
+  if (why === 'later') return t('The language pack for {language} is downloading in the background. Try again in a moment.', names);
+  if (why === 'load') return t('Couldn’t download the language pack.');
   return t(WHY[why]);
 }
 
@@ -103,26 +103,26 @@ function reason({ why, language }) {
 export function saidNode(msg, view) {
   const { ctx } = view, el = h('div', { class: 'said', 'data-of': msg.id });
   const small = (label, onclick, props) => h('button', { type: 'button', class: 'said-btn', onclick, ...props }, label);
-  const tongue = () => able.langs.length > 1 && small([base(chosen().id).toUpperCase(), icon('down')], () => pick(ctx, msg), { 'aria-label': t('Sprache der Aufnahme: {language}', { language: nameOf(chosen().id) }) });
+  const tongue = () => able.langs.length > 1 && small([base(chosen().id).toUpperCase(), icon('down')], () => pick(ctx, msg), { 'aria-label': t('Language of the recording: {language}', { language: nameOf(chosen().id) }) });
   let shown, parts;
   const draw = () => {
     const job = jobs.get(msg.id);
     if (job && !job.why) {
       // Nur die Texte tauschen, damit „Abbrechen“ unter dem Finger bleibt
-      if (shown !== job) { shown = job; parts = { text: h('p', { class: 'said-text' }), state: h('span', { class: 'grow' }) }; el.replaceChildren(parts.text, h('div', { class: 'said-foot' }, parts.state, small(t('Abbrechen'), () => stopWriting(msg.id)))); }
+      if (shown !== job) { shown = job; parts = { text: h('p', { class: 'said-text' }), state: h('span', { class: 'grow' }) }; el.replaceChildren(parts.text, h('div', { class: 'said-foot' }, parts.state, small(t('Cancel'), () => stopWriting(msg.id)))); }
       parts.text.textContent = job.text; parts.text.hidden = !job.text;
-      const what = job.loading ? t('Sprachpaket wird geladen …') : t('Wird zu Text …');
-      parts.state.textContent = job.at === null ? what : `${what} ${t('{n} %', { n: Math.round(job.at * 100) })}`;
+      const what = job.loading ? t('Downloading language pack…') : t('Turning into text…');
+      parts.state.textContent = job.at === null ? what : `${what} ${t('{n}%', { n: Math.round(job.at * 100) })}`;
       return;
     }
     shown = null;
-    if (job) return el.replaceChildren(h('div', { class: 'said-why' }, h('p', { role: 'status' }, reason(job)), iconBtn('close', t('Schließen'), () => stopWriting(msg.id), { class: 'said-icon' })), h('div', { class: 'said-foot' },
-      ['lang', 'load'].includes(job.why) && able.load ? small(t('Sprachpaket laden'), () => load(ctx, msg, job)) : small(t('Nochmal versuchen'), () => write(ctx, msg)), tongue()));
-    if (!msg.said) return el.replaceChildren(...(able ? [h('div', { class: 'said-foot' }, small(t('Als Text'), () => write(ctx, msg)), tongue())] : []));
+    if (job) return el.replaceChildren(h('div', { class: 'said-why' }, h('p', { role: 'status' }, reason(job)), iconBtn('close', t('Close'), () => stopWriting(msg.id), { class: 'said-icon' })), h('div', { class: 'said-foot' },
+      ['lang', 'load'].includes(job.why) && able.load ? small(t('Download language pack'), () => load(ctx, msg, job)) : small(t('Try again'), () => write(ctx, msg)), tongue()));
+    if (!msg.said) return el.replaceChildren(...(able ? [h('div', { class: 'said-foot' }, small(t('As text'), () => write(ctx, msg)), tongue())] : []));
     const open = view.query && matchRanges(msg.said, view.query).length > 0 || (folds.get(msg.id) ?? msg.said.length <= LONG);
     el.replaceChildren(...[open && h('p', { class: 'said-text' }, highlight(msg.said, view.query)), h('div', { class: 'said-foot' },
-      small([open ? t('Einklappen') : t('Text zeigen'), icon('down')], () => { folds.set(msg.id, !open); draw(); el.querySelector('.said-btn').focus({ preventScroll: true }); }, { 'aria-expanded': String(open) }), open && h('span', { class: 'grow' }),
-      open && able && tongue(), open && iconBtn('copy', t('Text kopieren'), guard(() => copyText(msg.said)), { class: 'said-icon' }))].filter(Boolean));
+      small([open ? t('Collapse') : t('Show text'), icon('down')], () => { folds.set(msg.id, !open); draw(); el.querySelector('.said-btn').focus({ preventScroll: true }); }, { 'aria-expanded': String(open) }), open && h('span', { class: 'grow' }),
+      open && able && tongue(), open && iconBtn('copy', t('Copy text'), guard(() => copyText(msg.said)), { class: 'said-icon' }))].filter(Boolean));
   };
   draws.set(el, draw); if (able === undefined) look(ctx); draw();
   return el;

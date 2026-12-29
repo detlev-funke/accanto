@@ -35,7 +35,7 @@ test('Zwei Geräte, Prüfung, Suche, Sicherung; kein Kontakt und kein Server lie
   const id = await a.addHealth('case', { name: '  Migräne ' }), step = await a.addHealth('step', { of: id, name: 'Triptan 50 mg', at: undefined }); await until(() => b.health()[0]?.steps.length === 1, 'da');
   await Promise.all([a.saveHealth(id, { level: 7 }), b.saveHealth(id, { note: 'Wetterwechsel' }), b.addHealth('step', { of: id, name: 'Ruhe' })]); // gleichzeitig: nichts geht verloren
   for (const m of [a, b]) await until(() => { const x = m.health()[0]; return x.level === 7 && x.note === 'Wetterwechsel' && x.steps.length === 2; }, 'zusammen');
-  await assert.rejects(a.addHealth('case', { name: ' ' }), /Namen/); await assert.rejects(a.saveHealth(id, { to: t0 - 999 }), /vor dem Beginn/); await assert.rejects(a.saveHealth(id, { to: t0 + 9999 }), /Zukunft/); await assert.rejects(a.saveHealth(id, { at: NaN }), /Uhrzeit/);
+  await assert.rejects(a.addHealth('case', { name: ' ' }), /name/); await assert.rejects(a.saveHealth(id, { to: t0 - 999 }), /before the start/); await assert.rejects(a.saveHealth(id, { to: t0 + 9999 }), /in the future/); await assert.rejects(a.saveHealth(id, { at: NaN }), /time isn’t right/);
   await a.saveHealth(id, { at: t0 - 3600, to: t0 }); await a.saveHealth(step, { help: 'yes', level: 99 }); assert.equal(a.health()[0].steps.find(x => x.id === step).help, 'yes');
   assert.equal((await a.search('triptan')).health.length, 1); assert.deepEqual(backup.check('health', a.rows.health.get(id)), a.rows.health.get(id));
   assert.equal(k.health().length, 0); assert.ok(![...srv.events.values()].some(e => /Migr|Triptan|health/.test(JSON.stringify(e))));

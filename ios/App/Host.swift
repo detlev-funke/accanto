@@ -68,7 +68,7 @@ import CoreBluetooth
     }
     func receive(_ p: Bytes) {
       let hello = p.count >= 12 && p[0] == Link.HELLO
-      if hello, let c = conn, !c.link.greeted(by: p) { c.link.close("Die Gegenseite hat neu begonnen.", polite: false) } // die frische Begrüßung zählt
+      if hello, let c = conn, !c.link.greeted(by: p) { c.link.close("other side started over", polite: false) } // die frische Begrüßung zählt
       if hello, conn == nil { packet = nil; free = true; conn = host.radio.accept(self) }
       if let conn { conn.link.receive(self, p) } else if !p.isEmpty, p[0] != Link.BYE, packet == nil { send([Link.BYE]) } // sonst sendet sie ins Leere weiter
     }

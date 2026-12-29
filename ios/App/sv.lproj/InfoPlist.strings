@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto hittar dina kontakter i närheten och skickar meddelanden direkt från telefon till telefon.";
+NSCameraUsageDescription = "Med kameran skannar du inbjudningar, tar bilder att skicka och visar dig i videosamtal.";
+NSMicrophoneUsageDescription = "Accanto använder mikrofonen bara medan du spelar in ett röstmeddelande eller är i ett samtal.";
+NSSpeechRecognitionUsageDescription = "Med det här skriver din iPhone ut röstmeddelanden som text. Det sker på enheten.";
+NSPhotoLibraryUsageDescription = "Accanto sparar mottagna bilder bland dina bilder och visar dem därifrån. Begränsad åtkomst räcker.";
+NSLocationWhenInUseUsageDescription = "Du ser dig själv och dina vänner på kartan när du delar din plats, eller ungefär hur långt ifrån varandra ni är.";
+Freunde = "Med en ungefärlig plats hittar man ingen i trängseln.";

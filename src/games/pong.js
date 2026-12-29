@@ -51,10 +51,10 @@ function judge(claims) {
   const [a, b] = claims, given = claims.filter(Boolean), score = given.find(c => c.score)?.score ?? null;
   const won = (winner, reason) => ({ winner, reason, score });
   if (!given.length) return null;
-  if (a?.loser === 0 && b?.loser === 1) return { ...won(null, 'Zwei verschiedene Ergebnisse'), score: null }; // beide wollen verloren haben
-  for (const p of [0, 1]) if (claims[p]?.loser === p) return { ...won(1 - p, claims[p].score ? 'Zu Ende gespielt' : 'aufgegeben'), score: same(claims[p].score, claims[1 - p]?.score) };
-  if (given.every(c => c.absage)) return won(null, 'Abgesagt');
-  return given.length === 2 ? { ...won(null, 'Zwei verschiedene Ergebnisse'), score: null } : null; // nur ein Sieger hat sich gemeldet: offen
+  if (a?.loser === 0 && b?.loser === 1) return { ...won(null, 'Two different results'), score: null }; // beide wollen verloren haben
+  for (const p of [0, 1]) if (claims[p]?.loser === p) return { ...won(1 - p, claims[p].score ? 'Finished' : 'resigned'), score: same(claims[p].score, claims[1 - p]?.score) };
+  if (given.every(c => c.absage)) return won(null, 'Called off');
+  return given.length === 2 ? { ...won(null, 'Two different results'), score: null } : null; // nur ein Sieger hat sich gemeldet: offen
 }
 
 export default {

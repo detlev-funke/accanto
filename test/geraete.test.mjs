@@ -9,7 +9,7 @@ const vault = s => [...s.events.values()].filter(e => e.kind === 30078), wraps =
 const swept = m => until(() => !m.leftovers.length && m.waking() !== 'Ablage wird gelöscht', 'aufgeräumt');
 const PNG = { bytes: new Uint8Array(3000).fill(7), mime: 'image/png', w: 10, h: 10 }, TON = { bytes: new Uint8Array(2000).fill(3), mime: 'audio/mp4', duration: 2 };
 
-suite('Mehrere Geräte', { concurrency: true }, () => {
+suite('Multiple devices', { concurrency: true }, () => {
   test('Neues Konto: nichts davon verlässt das Gerät, auch keine Notiz und keine Datei darin', async () => {
     const s = await startServer({ port: 0 }), a = await user(s, 'Anna', { devices: false }), b = await user(s, 'Ben', { devices: false }), me = a.me.pubkey;
     assert.equal(a.devices, false); await connect(a, b); const before = wraps(s), files = s.blobs.size;

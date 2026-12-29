@@ -43,7 +43,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Aufbau ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Nachricht im Thread {tag}', { tag }) : t('Nachricht'), placeholder: tag ? t('In #{tag} schreiben', { tag }) : t('Nachricht'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
   const tips = createTagTips({ field, load: () => m.usedTags(conv.id), own: tag, changed: () => { grow(); typed(); } });
   /** Was hier entsteht, geht nur mit, wenn ich diese Person live mitlesen lasse. */
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
@@ -55,17 +55,17 @@ export function createComposer({ ctx, conv, tag, on }) {
   let drawerKind = null, panel;
   // Tippen auf die Knöpfe soll die Tastatur nicht schließen.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
-  const clipBtn = iconBtn('clip', t('Bild, Datei, Spiel oder Standort anhängen'), () => attach(), keep);
-  const emojiBtn = iconBtn('smile', t('Emojis'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
-  const styleBtn = iconBtn('style', t('Stil dieser Nachricht'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
-  const liveBtn = !conv.group && !conv.notes && iconBtn('live', t('Live mittippen'), guard(async () => { await toggleLive(ctx, conv.id); showLive(); if (m.livesTo(conv.id)) typed(); }), { 'aria-pressed': 'false' });
+  const clipBtn = iconBtn('clip', t('Attach picture, file, game or location'), () => attach(), keep);
+  const emojiBtn = iconBtn('smile', t('Emoji'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
+  const styleBtn = iconBtn('style', t('Style for this message'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
+  const liveBtn = !conv.group && !conv.notes && iconBtn('live', t('Live typing'), guard(async () => { await toggleLive(ctx, conv.id); showLive(); if (m.livesTo(conv.id)) typed(); }), { 'aria-pressed': 'false' });
   function showLive() { live.draw(); if (!liveBtn) return; const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); }
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
-  const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Bilder auswählen'), onchange: () => picked(images, addFiles) });
+  const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Choose photos'), onchange: () => picked(images, addFiles) });
   // Android erreicht die Kamera über die Hülle (Requests.java), sonst öffnet sie der Browser selbst
-  const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Foto aufnehmen'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
-  const cameraBtn = touch.matches && iconBtn('camera', t('Foto aufnehmen'), () => { choosing = true; camera.click(); }, keep);
-  const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Dateien auswählen'), onchange: () => picked(files, sendFiles) });
+  const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Take a photo'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
+  const cameraBtn = touch.matches && iconBtn('camera', t('Take a photo'), () => { choosing = true; camera.click(); }, keep);
+  const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, liveBtn), sendBtn);
@@ -84,7 +84,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     if (sendBtn.dataset.mode === mode) return;
     sendBtn.dataset.mode = mode;
     sendBtn.replaceChildren(icon(mode));
-    sendBtn.setAttribute('aria-label', { check: t('Änderung speichern'), send: t('Senden'), mic: t('Sprachnachricht aufnehmen') }[mode]);
+    sendBtn.setAttribute('aria-label', { check: t('Save changes'), send: t('Send'), mic: t('Record a voice message') }[mode]);
     sendBtn.title = sendBtn.getAttribute('aria-label');
   }
   function toggleDrawer(kind) {
@@ -106,10 +106,10 @@ export function createComposer({ ctx, conv, tag, on }) {
   function setContext() {
     const msg = editing ?? (replyTo && m.message(replyTo));
     context.hidden = !msg && !about; showLive();
-    if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('Es geht um')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Bezug entfernen'), cancelContext));
+    if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('About')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Remove topic'), cancelContext));
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
-      h('div', { class: 'grow' }, h('b', {}, editing ? t('Nachricht bearbeiten') : msg.mine ? t('Antwort an dich') : t('Antwort an {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
-      iconBtn('close', editing ? t('Bearbeiten abbrechen') : t('Antwort verwerfen'), cancelContext));
+      h('div', { class: 'grow' }, h('b', {}, editing ? t('Edit message') : msg.mine ? t('Reply to yourself') : t('Reply to {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
+      iconBtn('close', editing ? t('Stop editing') : t('Discard reply'), cancelContext));
   }
   function cancelContext() { if (editing) stopEditing(); else { replyTo = about = null; setContext(); } field.focus(); }
   function reply(msg) { stopEditing(); replyTo = msg.id; about = null; setContext(); field.focus(); }
@@ -130,14 +130,14 @@ export function createComposer({ ctx, conv, tag, on }) {
       await m.plan(conv.id, { at, silent, text: outgoing(), style, replyTo, about, thread: tag });
       tips.hide(); restore(null); if (m.livesTo(conv.id)) m.typing(conv.id, false);
       if (conv.notes) platform.native?.allowNotify().catch(() => {});
-      toast(t('Geplant: {time}', { time: planTime(at) }));
+      toast(t('Scheduled: {time}', { time: planTime(at) }));
     } });
   }
   async function send({ silent } = {}) {
     const text = outgoing();
     if (editing) {
       const msg = editing;
-      if (!text) return toast(t('Zum Entfernen kannst du die Nachricht löschen'));
+      if (!text) return toast(t('To remove the message, just delete it'));
       try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(t(e.message)); }
       return;
     }
@@ -156,9 +156,9 @@ export function createComposer({ ctx, conv, tag, on }) {
   });
 
   // --- Anhänge ---
-  const attach = () => menuSheet([{ icon: 'image', label: t('Bilder'), run: () => images.click() }, { icon: 'file', label: t('Datei'), run: () => files.click() },
-    m.isContact(conv.id) && { icon: 'game', label: t('Spiel'), run: () => pickGame(m, conv.id, () => on.sent()) },
-    m.canFind(conv.id) && { icon: 'find', label: t('Live-Standort'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Anhängen') });
+  const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() },
+    m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
+    m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs, silent) {
@@ -170,7 +170,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   function addFiles(list, { photo } = {}) {
     stopEditing();
     const pics = list.filter(isImage), rest = list.filter(f => !isImage(f));
-    const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Datei senden?', '{n} Dateien senden?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Senden') }).then(ok => ok && sendFiles(rest)); };
+    const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Send file?', 'Send {n} files?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), ok: t('Send') }).then(ok => ok && sendFiles(rest)); };
     if (pics.length) choosing = true;
     if (pics.length) openImageSheet(ctx, pics, (chosen, encode, quality, silent) => {
       choosing = false;
@@ -196,8 +196,8 @@ export function createComposer({ ctx, conv, tag, on }) {
     stopAudio();
     const me = recorder = {}, meter = h('div', { class: 'meter', 'aria-hidden': 'true' }), time = h('span', { class: 'rec-time', role: 'timer' }, '0:00');
     const finish = () => { clearInterval(me.timer); recorder = null; recording.hidden = true; row.hidden = false; };
-    const drop = iconBtn('trash', t('Aufnahme verwerfen'), () => { finish(); me.rec?.cancel(); field.focus(); });
-    const done = h('button', { type: 'button', class: 'send', 'aria-label': t('Sprachnachricht senden'), title: t('Sprachnachricht senden'), disabled: true, onclick: () => ready() }, icon('send'));
+    const drop = iconBtn('trash', t('Discard recording'), () => { finish(); me.rec?.cancel(); field.focus(); });
+    const done = h('button', { type: 'button', class: 'send', 'aria-label': t('Send voice message'), title: t('Send voice message'), disabled: true, onclick: () => ready() }, icon('send'));
     const ready = async silent => {
       finish();
       try {
@@ -206,9 +206,9 @@ export function createComposer({ ctx, conv, tag, on }) {
       } catch (e) { toast(t(e.message)); }
     };
     onHold(done, () => !done.disabled && !!menuSheet([silentItem(() => ready(true))]));
-    const hold = iconBtn('pause', t('Anhalten'), () => {
+    const hold = iconBtn('pause', t('Pause'), () => {
       if (me.rec.paused) me.rec.resume(); else me.rec.pause();
-      const { paused } = me.rec, label = paused ? t('Weiter aufnehmen') : t('Anhalten');
+      const { paused } = me.rec, label = paused ? t('Continue recording') : t('Pause');
       recording.classList.toggle('paused', paused); hold.replaceChildren(icon(paused ? 'mic' : 'pause')); hold.title = label; hold.setAttribute('aria-label', label);
     }, { disabled: true });
     me.cancel = () => { finish(); me.rec?.cancel(); };

@@ -19,7 +19,7 @@ export async function decryptFile(data, key, nonce) {
 }
 
 const authHeader = (sign, action, hash) => `Nostr ${toBase64(utf8ToBytes(JSON.stringify(sign({
-  kind: 24242, content: action === 'upload' ? 'Datei hochladen' : 'Datei löschen', tags: [['t', action], ['x', hash], ['expiration', String(now() + 600)]],
+  kind: 24242, content: action === 'upload' ? 'Upload file' : 'Delete file', tags: [['t', action], ['x', hash], ['expiration', String(now() + 600)]],
 }))))}`;
 
 // XMLHttpRequest, weil fetch keinen Upload-Fortschritt kennt.
@@ -31,7 +31,7 @@ function put(url, headers, body, onProgress) {
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total);
     xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText, reason: xhr.getResponseHeader('x-reason') });
-    xhr.onerror = xhr.ontimeout = () => reject(new Error('nicht erreichbar'));
+    xhr.onerror = xhr.ontimeout = () => reject(new Error('not reachable'));
     xhr.send(body);
   });
 }
@@ -43,13 +43,13 @@ export async function upload(servers, data, signFor, onProgress) {
   for (const server of servers) {
     try {
       const res = await put(`${server}/upload`, { Authorization: authHeader(sign, 'upload', hash), 'Content-Type': 'application/octet-stream', 'X-SHA-256': hash }, data, onProgress);
-      if (res.status < 200 || res.status > 299) throw new Error(res.reason || `Fehler ${res.status}`);
+      if (res.status < 200 || res.status > 299) throw new Error(res.reason || `error ${res.status}`);
       const blob = JSON.parse(res.text);
-      if (blob.sha256 !== hash || !safeUrl(blob.url)) throw new Error('hat die Datei verändert');
+      if (blob.sha256 !== hash || !safeUrl(blob.url)) throw new Error('changed the file');
       return { url: blob.url, hash };
     } catch (e) { errors.push(`${new URL(server).host}: ${e.message}`); }
   }
-  throw new Error(`Hochladen fehlgeschlagen (${errors.join('; ') || 'kein Server eingestellt'})`);
+  throw new Error(`Upload failed (${errors.join('; ') || 'no server set up'})`);
 }
 
 export async function removeBlob(url, hash, sign) {
@@ -66,9 +66,9 @@ export const passing = error => Object.assign(error, { passing: true });
 /** Holt die verschlüsselten Bytes, höchstens max. */
 export async function fetchRaw(url, max = Infinity) {
   let res;
-  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' }); } catch { throw passing(new Error('Datei-Server nicht erreichbar')); }
-  if (!res.ok) throw Object.assign(new Error(res.status === 404 ? 'Die Datei liegt nicht mehr auf dem Server' : `Server-Fehler ${res.status}`), { missing: res.status === 404 });
-  const large = () => new Error('Die Datei ist größer als angekündigt');
+  try { res = await fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store' }); } catch { throw passing(new Error('Couldn’t reach the file server')); }
+  if (!res.ok) throw Object.assign(new Error(res.status === 404 ? 'The file is no longer on the server' : `Server error ${res.status}`), { missing: res.status === 404 });
+  const large = () => new Error('The file is larger than announced');
   if (Number(res.headers.get('content-length')) > max) { res.body?.cancel().catch(() => {}); throw large(); }
   const data = new Uint8Array(await res.arrayBuffer());
   if (data.length > max) throw large();
@@ -76,8 +76,8 @@ export async function fetchRaw(url, max = Infinity) {
 }
 /** Prüft und entschlüsselt, egal auf welchem Weg die Bytes kamen. */
 export async function unpack({ x, key, nonce }, data) {
-  if (x && await sha256Hex(data) !== x) throw new Error('Datei beschädigt oder verändert');
-  try { return await decryptFile(data, key, nonce); } catch { throw new Error('Datei lässt sich nicht entschlüsseln'); }
+  if (x && await sha256Hex(data) !== x) throw new Error('The file is damaged or was changed');
+  try { return await decryptFile(data, key, nonce); } catch { throw new Error('Couldn’t decrypt the file'); }
 }
 
 /** Nur https (und localhost zum Entwickeln). */

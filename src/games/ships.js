@@ -42,7 +42,7 @@ function shorten(fleet) {
 export const validFleet = fleet => shorten(fleet) !== null;
 export function encodeFleet(fleet) {
   const text = shorten(fleet);
-  if (text === null) throw new Error('Ungültige Flotte');
+  if (text === null) throw new Error('Invalid fleet');
   return text;
 }
 /** null, wenn die Flotte ungültig oder nicht genau so geschrieben ist wie von encodeFleet */
@@ -67,7 +67,7 @@ export function randomFleet(rnd = Math.random) {
 // --- Festlegen und Aufdecken ---
 const SALT = '[A-Za-z0-9+/=_-]{16,128}', FIELD = '[a-j](?:10|[1-9])', SHIP = `${FIELD}[hv][2-5]`;
 const seal = (text, salt) => bytesToHex(sha256(utf8ToBytes(`${salt}|${text}`)));
-const checkSalt = salt => { if (typeof salt !== 'string' || !new RegExp(`^${SALT}$`).test(salt)) throw new Error('Ungültiges Salt'); return salt; };
+const checkSalt = salt => { if (typeof salt !== 'string' || !new RegExp(`^${SALT}$`).test(salt)) throw new Error('Invalid salt'); return salt; };
 /** salt: 16–128 Zeichen aus Hex, Base64 oder Base64url, zufällig und geheim bis zum Aufdecken */
 export const commit = (fleet, salt) => seal(encodeFleet(fleet), checkSalt(salt));
 export const reveal = (fleet, salt) => `zeig ${checkSalt(salt)} ${encodeFleet(fleet)}`;
@@ -86,10 +86,10 @@ export function answer(state, player, fleet, salt) {
 }
 /** Was an der Aufdeckung nicht stimmt, sonst null */
 function lie(hash, salt, text, shots) {
-  if (seal(text, salt) !== hash) return 'Geschummelt: Flotte passt nicht zur Festlegung';
+  if (seal(text, salt) !== hash) return 'Cheated: the fleet isn’t the one placed at the start';
   const fleet = decodeFleet(text);
-  if (!fleet) return 'Geschummelt: ungültige Flotte';
-  return shots.every((s, n) => s.result === truth(fleet, shots, n)) ? null : 'Geschummelt: falsche Antwort';
+  if (!fleet) return 'Cheated: invalid fleet';
+  return shots.every((s, n) => s.result === truth(fleet, shots, n)) ? null : 'Cheated: false answer';
 }
 
 // --- Was sich schon ohne Aufdeckung ausschließen lässt ---
@@ -126,7 +126,7 @@ const NEXT = new RegExp(`^(wasser|treffer|versenkt) (${FIELD})$`), SHOW = new Re
 const put = (pair, player, value) => pair.map((x, i) => i === player ? value : x);
 
 export default {
-  id: 'ships', title: 'Schiffe versenken',
+  id: 'ships', title: 'Battleship',
   start: () => ({ turn: 0, over: null, phase: 'flotte', shots: [[], []], hash: [null, null], geheim: [null, null], fleets: [null, null] }),
   /** Mögliche Zielfelder, die Antwort gehört noch davor */
   moves: (state, player) => state.phase !== 'schuss' || player !== state.turn ? [] : CELLS.filter(c => !state.shots[player].some(s => s.cell === c)),
@@ -154,6 +154,6 @@ export default {
     }
     const cheat = lie(state.hash[player], salt, text, list), shown = { ...next, shots: put(shots, other, list), fleets: put(state.fleets, player, decodeFleet(text)) };
     if (cheat) return { ...shown, phase: 'vorbei', over: { winner: other, reason: cheat } };
-    return phase === 'schuss' ? { ...shown, phase: 'zeig' } : { ...shown, phase: 'vorbei', over: { winner: player, reason: 'Flotte versenkt' } };
+    return phase === 'schuss' ? { ...shown, phase: 'zeig' } : { ...shown, phase: 'vorbei', over: { winner: player, reason: 'Fleet sunk' } };
   },
 };

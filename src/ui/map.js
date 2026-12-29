@@ -16,7 +16,7 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
   const canvas = h('canvas', { 'aria-hidden': 'true' }), ctx = canvas.getContext('2d', { alpha: false }), pins = h('div', { class: 'map-pins' }), probe = h('i', { hidden: true });
   const bar = h('span', { class: 'map-scale', 'aria-hidden': 'true' }), out = (href, text) => still ? h('span', {}, text) : h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
   const credits = h('small', { class: 'map-credits' }, out('https://openfreemap.org', 'OpenFreeMap'), ' ', out('https://www.openmaptiles.org/', '© OpenMapTiles'), ' ', out('https://www.openstreetmap.org/copyright', '© OpenStreetMap'));
-  const el = h('div', { class: `map ${still ? 'still' : ''}`, role: still ? 'img' : 'application', 'aria-label': label || t('Landkarte'), ...(!still && { tabindex: '0' }) }, canvas, pins, bar, credits, probe);
+  const el = h('div', { class: `map ${still ? 'still' : ''}`, role: still ? 'img' : 'application', 'aria-label': label || t('Map'), ...(!still && { tabindex: '0' }) }, canvas, pins, bar, credits, probe);
   const edge = still ? 0 : EDGE, dots = new Map();
   let width = 0, height = 0, cam = null, shot = null, colors = null, family = '', dirty = true, follow = true, glide = null, held = false, seen = !still, request = 0, cost = 0, last = 0, before = 0, closed = false;
   const store = supply(() => { dirty = true; soon(); });

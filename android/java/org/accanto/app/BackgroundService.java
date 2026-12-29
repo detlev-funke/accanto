@@ -42,7 +42,7 @@ public final class BackgroundService extends Service {
     if (!on) { if (running != null) { if (busy()) running.show(); else running.stop(); } return; } // startet er gerade noch, endet er gleich danach: stopService ließe die App dann abstürzen
     if (running != null && before) return;
     try { c.startForegroundService(new Intent(c, BackgroundService.class)); }
-    catch (IllegalStateException e) { throw new Bridge.Fail("background", "Das geht nur, solange die App offen ist."); }
+    catch (IllegalStateException e) { throw new Bridge.Fail("background", "This only works while the app is open."); }
   }
 
   /** Die Texte der Daueranzeige haben sich geändert. */

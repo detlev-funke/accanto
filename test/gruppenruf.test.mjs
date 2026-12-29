@@ -23,7 +23,7 @@ describe('Gruppenanrufe', () => {
     c.phone.join(id, 'G', media()); await net.until(() => mesh(a, b, c)); assert.ok(Math.abs(c.phone.view().since - a.phone.view().since) < 2000, 'eine Dauer für alle');
     a.phone.hangup(); await net.run(500); assert.ok(mesh(b, c)); assert.deepEqual(d.phone.inside(id).sort(), ['B', 'C']); await net.run(5000); const mine = c.phone.call.media.audio;
     b.phone.hangup(); await net.run(500); assert.equal(why(c), 'end'); assert.equal(mine.readyState, 'ended'); assert.equal(d.phone.running('G'), null); const last = net.notes.filter(x => x.who === 'C').at(-1).x; assert.equal(last.on, true); assert.ok(last.secs >= 65);
-    await net.run(1000); assert.throws(() => { d.phone.join(id, 'G', media()); d.phone.join(id, 'G', media()); }, /telefonierst/); await net.run(12_000); assert.equal(why(d), 'end', 'da war niemand mehr');
+    await net.run(1000); assert.throws(() => { d.phone.join(id, 'G', media()); d.phone.join(id, 'G', media()); }, /already on a call/); await net.run(12_000); assert.equal(why(d), 'end', 'da war niemand mehr');
     // Wer ging, darf wiederkommen
     const next = await talk(net, a, b, c); c.phone.hangup(); await net.run(3000); assert.ok(mesh(a, b)); c.phone.clear(); c.phone.join(next, 'G', media()); await net.until(() => mesh(a, b, c));
   });
@@ -62,7 +62,7 @@ describe('Gruppenanrufe', () => {
   });
 
   test('Höchstens fünf: Die sechste Person erfährt es, auch wenn zwei um den letzten Platz laufen', async () => {
-    const [net, ...all] = setup('ABCDEF'), five = all.slice(0, 5), f = all[5], id = await talk(net, ...five); assert.equal(at(f), 'ring'); assert.equal(f.phone.accept(media()), false); assert.equal(why(f), 'full'); await net.run(5000); assert.throws(() => f.phone.join(id, 'G', media()), /voll/); assert.equal(net.pcs.filter(p => p.connectionState === 'connected').length, 20);
+    const [net, ...all] = setup('ABCDEF'), five = all.slice(0, 5), f = all[5], id = await talk(net, ...five); assert.equal(at(f), 'ring'); assert.equal(f.phone.accept(media()), false); assert.equal(why(f), 'full'); await net.run(5000); assert.throws(() => f.phone.join(id, 'G', media()), /is full/); assert.equal(net.pcs.filter(p => p.connectionState === 'connected').length, 20);
     for (let round = 0; round < 6; round++) {
       let seed = round + 3; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647, [net, ...all] = setup('ABCDEF'), id = await talk(net, ...all.slice(0, 4)); net.lag = () => 20 + chance() * 250; await net.run(50_000);
       for (const x of all.slice(4)) x.phone.join(id, 'G', media()); await net.run(9000); const out = all.filter(x => why(x) === 'full'); assert.equal(out.length, 1, `Runde ${round}`); assert.ok(out[0] === all[4] || out[0] === all[5]); assert.ok(mesh(...all.filter(x => x !== out[0])), `Runde ${round}`);

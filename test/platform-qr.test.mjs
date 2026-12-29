@@ -22,5 +22,5 @@ test('QR-Matrizen entsprechen den geprüften Referenzen', () => {
 });
 
 test('zu lange Texte werden abgelehnt', () => {
-  assert.throws(() => qrMatrix('x'.repeat(413)), /zu lang/);
+  assert.throws(() => qrMatrix('x'.repeat(413)), /too long/);
 });

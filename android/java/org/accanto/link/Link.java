@@ -100,7 +100,7 @@ public final class Link {
   // ---- Senden ----
 
   public void send(byte[] data, Done done) {
-    if (closed) { done.done("Die Verbindung ist zu."); return; }
+    if (closed) { done.done("connection closed"); return; }
     if (data.length == 0 || data.length > MAX_FRAME) { done.done("Der Rahmen ist leer oder zu groß."); return; }
     if (queue.size() >= MAX_FRAMES || end - una + data.length > MAX_WAITING) { done.done("Es warten zu viele Rahmen."); return; }
     Out o = new Out(data, end, done);
@@ -193,7 +193,7 @@ public final class Link {
     long now = heardAt = clock.getAsLong();
     switch (p[0]) {
       case HELLO: greet(p); break;
-      case BYE: dismissed = true; close("Die Gegenseite hat aufgelegt.", false); return;
+      case BYE: dismissed = true; close("other side hung up", false); return;
       case PING: pongDue = true; break;
       case PONG: probeUntil = 0; break;
       case WANT: if (up && out) owner.load(true); break;
@@ -207,7 +207,7 @@ public final class Link {
 
   private void greet(byte[] p) {
     if (p.length < 12 || p[1] < 1) { close("Die Gegenseite spricht eine andere Fassung.", true); return; }
-    if (!greetedBy(p)) { close("Die Gegenseite hat neu begonnen.", false); return; }
+    if (!greetedBy(p)) { close("other side started over", false); return; }
     if (!out) helloDue = true;
     if (up) return;
     peerHello = Arrays.copyOf(p, 12);
@@ -238,7 +238,7 @@ public final class Link {
         if (headLen < 4) continue;
         headLen = 0;
         need = (head[0] & 255) << 24 | (head[1] & 255) << 16 | (head[2] & 255) << 8 | head[3] & 255;
-        if (need < 1 || need > MAX_FRAME) { close("Die Gegenseite schickt ungültige Rahmen.", true); return; }
+        if (need < 1 || need > MAX_FRAME) { close("other side sends invalid frames", true); return; }
         have = 0; body = new byte[Math.min(need, 4096)];
         continue;
       }

@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto randa tavo kontaktus netoliese ir siunčia žinutes tiesiai iš telefono į telefoną.";
+NSCameraUsageDescription = "Kamera nuskaitai kvietimus, fotografuoji siųsti ir rodaisi vaizdo skambučiuose.";
+NSMicrophoneUsageDescription = "Accanto naudoja mikrofoną tik tada, kai įrašai balso žinutę ar kalbi telefonu.";
+NSSpeechRecognitionUsageDescription = "Taip iPhone paverčia balso žinutes tekstu. Tai vyksta įrenginyje.";
+NSPhotoLibraryUsageDescription = "Accanto įrašo gautus paveikslėlius į tavo nuotraukas ir rodo juos iš ten. Užtenka ribotos prieigos.";
+NSLocationWhenInUseUsageDescription = "Kai bendrini vietą, žemėlapyje matai save ir draugus arba maždaug, kaip toli esate vieni nuo kitų.";
+Freunde = "Pagal apytikslę vietą minioje nieko nerasi.";

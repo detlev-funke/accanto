@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto gjen kontaktet e tua afër dhe dërgon mesazhe drejtpërdrejt nga telefoni në telefon.";
+NSCameraUsageDescription = "Me kamerën skanon ftesa, bën foto për t’i dërguar dhe shfaqesh në videothirrje.";
+NSMicrophoneUsageDescription = "Accanto e përdor mikrofonin vetëm kur regjistron një mesazh zanor ose je në telefonatë.";
+NSSpeechRecognitionUsageDescription = "Me këtë iPhone i kthen mesazhet zanore në tekst. Kjo ndodh në pajisje.";
+NSPhotoLibraryUsageDescription = "Accanto i ruan fotot e marra te fotot e tua dhe i shfaq prej andej. Mjafton qasja e kufizuar.";
+NSLocationWhenInUseUsageDescription = "Kur ndan vendndodhjen, sheh në hartë veten dhe miqtë, ose afërsisht sa larg jeni nga njëri-tjetri.";
+Freunde = "Me një vendndodhje të përafërt nuk gjendet askush në turmë.";

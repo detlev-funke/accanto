@@ -18,7 +18,7 @@ export function render(root, { id }, ctx) {
   async function draw() {
     const mine = ++token, conv = m.conversation(id);
     if (!conv && m.movedTo(id)) return ctx.go(`info/${m.movedTo(id)}`, { replace: true });
-    if (!conv) return root.replaceChildren(topBar(ctx, t('Info')), page(h('div', { class: 'empty' }, h('p', {}, t('Dieses Gespräch gibt es nicht mehr.')))));
+    if (!conv) return root.replaceChildren(topBar(ctx, t('Info')), page(h('div', { class: 'empty' }, h('p', {}, t('This conversation no longer exists.')))));
     const [messages, ...counts] = await Promise.all([m.messages(id), ...['image', 'link', 'file', 'audio'].map(type => m.media({ conv: id, type }))]);
     if (mine !== token) return;
     const [images, links, files, audio] = [counts[0].length, counts[1].reduce((n, x) => n + x.links.length, 0), counts[2].length, counts[3].length];
@@ -27,35 +27,35 @@ export function render(root, { id }, ctx) {
     const link = (href, name, label, count) => h('a', { class: 'row', href }, icon(name), h('span', { class: 'grow ellipsis' }, label), h('span', { class: 'muted' }, num(count)));
 
     root.replaceChildren(topBar(ctx, t('Info')), page(
-      h('div', { class: 'person' }, bigAvatar(ctx, id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'Mitglied', 'Mitglieder'))),
+      h('div', { class: 'person' }, bigAvatar(ctx, id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'member', 'members'))),
       conv.group && rename(conv),
       !conv.group && !notes && loves(ctx, id, conv.name, { state, few: 5 }),
       h('div', { class: 'rows' },
-        !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('Kontakt ansehen'))),
-        m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Zusammen spielen'))),
+        !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'))),
+        m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Play together'))),
         !notes && conv.accepted && muteRow(ctx, id, draw),
         conv.group && conv.accepted && faceForRow(ctx, id, conv.name), conv.group && conv.accepted && colorRow(ctx, id, draw),
-        h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('In diesem Chat suchen'))),
-        h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('Verlauf nach Monaten'))),
-        link(`#/media/image/${id}`, 'image', t('Bilder'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
-        link(`#/media/file/${id}`, 'file', t('Dateien'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
+        h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('Search this chat'))),
+        h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
+        link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
+        link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),
-      conv.group && section(t('Mitglieder'), h('div', { class: 'rows' },
-        h('div', { class: 'row' }, avatar(m.me.pubkey, m.displayName(m.me.pubkey), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(m.me.pubkey)), h('span', { class: 'muted small' }, t('Du'))),
+      conv.group && section(t('Members'), h('div', { class: 'rows' },
+        h('div', { class: 'row' }, avatar(m.me.pubkey, m.displayName(m.me.pubkey), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(m.me.pubkey)), h('span', { class: 'muted small' }, t('You'))),
         conv.peers.map(p => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${p}` }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p))),
-          !m.contact(p) && (m.asked(p) ? h('span', { class: 'muted small asked' }, t('Angefragt')) : h('button', { class: 'btn small', onclick: guard(async () => { await m.askMember(p); draw(); toast(t('{name} bekommt deine Anfrage', { name: m.displayName(p) })); }) }, t('Anfragen'))))))),
+          !m.contact(p) && (m.asked(p) ? h('span', { class: 'muted small asked' }, t('Requested')) : h('button', { class: 'btn small', onclick: guard(async () => { await m.askMember(p); draw(); toast(t('{name} will get your request', { name: m.displayName(p) })); }) }, t('Add|Contact'))))))),
       h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: guard(async () => {
-        if (!await confirmSheet(conv.group ? { title: t('Gruppe verlassen?'), text: t('Der Verlauf verschwindet auf allen deinen Geräten, und du bekommst nichts mehr aus der Gruppe. Zurück kommst du nur über eine neue Gruppe.'), ok: t('Verlassen'), danger: true }
-          : { title: t('Chat bei dir löschen?'), text: t('Der Verlauf verschwindet nur auf diesem Gerät. Bei den anderen bleibt alles, wie es ist.'), ok: t('Löschen'), danger: true })) return;
+        if (!await confirmSheet(conv.group ? { title: t('Leave this group?'), text: t('The history disappears from all your devices and you won’t get anything from the group anymore. The only way back is a new group.'), ok: t('Leave'), danger: true }
+          : { title: t('Delete this chat for you?'), text: t('The history only disappears from this device. Nothing changes for anyone else.'), ok: t('Delete'), danger: true })) return;
         await m.deleteConversation(id); go('', { replace: true });
-      }) }, icon('trash'), h('span', { class: 'grow' }, conv.group ? t('Gruppe verlassen') : t('Chat bei mir löschen'))))));
+      }) }, icon('trash'), h('span', { class: 'grow' }, conv.group ? t('Leave group') : t('Delete chat for me'))))));
   }
   function rename(conv) {
-    const field = h('input', { class: 'input', maxLength: 60, required: true, autocomplete: 'off', value: conv.name, 'aria-label': t('Name der Gruppe') });
-    const save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
+    const field = h('input', { class: 'input', maxLength: 60, required: true, autocomplete: 'off', value: conv.name, 'aria-label': t('Group name') });
+    const save = h('button', { class: 'btn', disabled: true }, t('Save'));
     field.addEventListener('input', () => { save.disabled = !field.value.trim() || field.value.trim() === conv.name; });
-    return h('form', { class: 'field', onsubmit: guard(async () => { await m.renameGroup(id, field.value); draw(); toast(t('Name gespeichert')); }) },
-      h('span', {}, t('Name der Gruppe')), h('div', { class: 'inline' }, field, save));
+    return h('form', { class: 'field', onsubmit: guard(async () => { await m.renameGroup(id, field.value); draw(); toast(t('Name saved')); }) },
+      h('span', {}, t('Group name')), h('div', { class: 'inline' }, field, save));
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;

@@ -18,7 +18,7 @@ export async function scale(blob, { w, h, side, square = false }) {
   const canvas = globalThis.OffscreenCanvas ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height });
   canvas.getContext('2d').drawImage(bitmap, (width - bitmap.width) / 2, (height - bitmap.height) / 2); bitmap.close();
   if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
-  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Bild zu groß')), type, quality));
+  return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Photo too large')), type, quality));
 }
 
 let worker, broken = false, running = null;

@@ -41,7 +41,7 @@ describe('Messenger', { concurrency: true }, () => {
     assert.deepEqual(a2.conversations().map(c => [c.id, c.name, c.accepted]), [[toB, 'Ben', false]]); assert.equal(a2.isContact(toB), false);
     assert.deepEqual(a2.invites().map(i => [i.label, i.joined]), [['Stammtisch', 1]]);
     await a2.acceptConversation(toB); await until(() => !b.conversation(toA).waiting, 'angenommen'); assert.equal(b.theirName(toA), 'Anna');
-    await assert.rejects(a2.join(invite), /eigene/);
+    await assert.rejects(a2.join(invite), /your own/);
   });
 
   test('Ohne gültige Einladung kommt nichts durch', async () => {
@@ -107,7 +107,7 @@ describe('Messenger', { concurrency: true }, () => {
     const voice = await a.sendFile(toB, { bytes, mime: 'audio/mp4', duration: 4.2, waveform: [0, 50, 100] });
     const v = await got(b, voice.id); assert.deepEqual([v.type, v.file.duration, v.file.waveform], ['audio', 4.2, [0, 50, 100]]);
     assert.equal((await b.media({ type: 'image' })).length, 1); assert.equal((await b.media({ type: 'audio' })).length, 1);
-    s.blobs.set(m.file.x, Buffer.from(blob).fill(1, 0, 4)); await assert.rejects(b.fetchFile(m), /beschädigt/);
+    s.blobs.set(m.file.x, Buffer.from(blob).fill(1, 0, 4)); await assert.rejects(b.fetchFile(m), /damaged/);
     await a.remove(img.id, { everyone: true }); await got(b, img.id, x => x.deleted && !x.file);
     await until(() => !s.blobs.has(m.file.x), 'Datei gelöscht');
   });
@@ -188,7 +188,7 @@ describe('Messenger', { concurrency: true }, () => {
   });
 
   test('Notizen an mich erreichen das andere Gerät', async () => {
-    const a = await user(s, 'Anna'), a2 = await user(s, '', { nsec: a.me.nsec }), m = await a.send(a.me.pubkey, { text: 'Milch' }); await got(a, m.id, x => x.status === 'sent'); await got(a2, m.id); assert.equal(a2.conversations()[0].name, 'Notizen an mich');
+    const a = await user(s, 'Anna'), a2 = await user(s, '', { nsec: a.me.nsec }), m = await a.send(a.me.pubkey, { text: 'Milch' }); await got(a, m.id, x => x.status === 'sent'); await got(a2, m.id); assert.equal(a2.conversations()[0].name, 'Notes to self');
   });
 
   test('Nur bei mir löschen übersteht erneutes Nachladen', async () => {
@@ -285,7 +285,7 @@ describe('Robustheit', { concurrency: true }, () => {
 
   test('Anmelden ohne erreichbaren Server scheitert, statt ein leeres Konto anzulegen', async () => {
     const [s] = await servers(1), a = await user(s, 'Anna'), { nsec } = a.me; a.stop(); await s.close();
-    const m = await new Messenger({ store: new MemoryStore(), defaults: { relays: [s.relay], blossom: [] } }).start(); await assert.rejects(m.importAccount(nsec), /erreichbar/); assert.equal(m.me, null); m.stop();
+    const m = await new Messenger({ store: new MemoryStore(), defaults: { relays: [s.relay], blossom: [] } }).start(); await assert.rejects(m.importAccount(nsec), /reach any server/); assert.equal(m.me, null); m.stop();
   });
 
   test('Neues Gerät verarbeitet die alte Anfrage vor dem Kontakt: Er bleibt angenommen', async () => {

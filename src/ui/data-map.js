@@ -15,14 +15,14 @@ export const box = (kind, sign, title, items, foot) => h('div', { class: `map-bo
 
 /** devices: ob „Mehrere Geräte“ an ist; undefined, solange es noch keinen Schlüssel gibt */
 export function dataMap(devices) {
-  const state = devices === undefined ? t('Nur wenn du „Mehrere Geräte“ einschaltest') : devices ? t('„Mehrere Geräte“ ist bei dir an') : t('Leer, denn „Mehrere Geräte“ ist bei dir aus');
+  const state = devices === undefined ? t('Only if you turn on “Multiple devices”') : devices ? t('“Multiple devices” is on for you') : t('Empty, because “Multiple devices” is off for you');
   return h('figure', { class: 'data-map' },
-    box('here', 'lock', t('Dieses Gerät'), [['key', t('Geheimer Schlüssel')], ['user', t('Kontakte und Verlauf')], ['diary', t('To-dos, Tagebuch und Notizen')]]),
-    way('one', t('Hier wird verschlossen'), 'lock'),
-    box('net', 'globe', t('Server im Netz'), [['send', t('Nachrichten in Umschlägen'), t('Mit Ablaufdatum, voreingestellt sind zwei Wochen')], ['file', t('Bilder und Dateien, verschlüsselt')], ['diary', t('Ablage für deine Geräte, verschlüsselt'), state, !devices]], t('Die Server heben auf und reichen weiter. Öffnen können sie nichts.')),
+    box('here', 'lock', t('This device'), [['key', t('Secret key')], ['user', t('Contacts and history')], ['diary', t('To-dos, diary and notes')]]),
+    way('one', t('Sealed here'), 'lock'),
+    box('net', 'globe', t('Servers on the internet'), [['send', t('Messages in envelopes'), t('With an expiry date, two weeks by default')], ['file', t('Photos and files, encrypted')], ['diary', t('Storage for your devices, encrypted'), state, !devices]], t('The servers store things and pass them on. They can’t open anything.')),
     way('split'),
     h('div', { class: 'map-pair' },
-      box('them', 'users', t('Deine Kontakte'), null, t('Öffnen Umschläge und Dateien mit dem Schlüssel, den nur ihr teilt.')),
-      box(devices ? 'mine' : 'mine off', 'key', t('Deine anderen Geräte'), null, t('Öffnen auch deine Ablage, weil sie deinen geheimen Schlüssel haben.'))),
-    h('figcaption', { class: 'muted small' }, t('Wo deine Daten liegen und wer sie öffnen kann')));
+      box('them', 'users', t('Your contacts'), null, t('Open envelopes and files with the key that only you share.')),
+      box(devices ? 'mine' : 'mine off', 'key', t('Your other devices'), null, t('Can also open your storage, because they have your secret key.'))),
+    h('figcaption', { class: 'muted small' }, t('Where your data is and who can open it')));
 }

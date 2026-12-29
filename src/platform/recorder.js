@@ -6,16 +6,16 @@ const BARS = 48;
 
 /** onLevel bekommt laufend den Pegel (0..1), in der Pause nicht. */
 export async function startRecording({ onLevel } = {}) {
-  if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) throw new Error('Dein Browser kann keinen Ton aufnehmen.');
+  if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) throw new Error('Your browser can’t record audio.');
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
     throw new Error({
-      NotAllowedError: 'Accanto darf dein Mikrofon nicht benutzen. Erlaube es in den Einstellungen deines Browsers.',
-      NotFoundError: 'Es wurde kein Mikrofon gefunden.',
-      NotReadableError: 'Das Mikrofon wird gerade von einer anderen App benutzt.',
-    }[e.name] ?? 'Das Mikrofon lässt sich nicht öffnen.', { cause: e });
+      NotAllowedError: 'Accanto isn’t allowed to use your microphone. Allow it in your browser’s settings.',
+      NotFoundError: 'No microphone found.',
+      NotReadableError: 'Another app is using the microphone right now.',
+    }[e.name] ?? 'Couldn’t open the microphone.', { cause: e });
   }
 
   let audio, timer;
@@ -33,7 +33,7 @@ export async function startRecording({ onLevel } = {}) {
     const done = new Promise((resolve, reject) => {
       rec.onstart = () => { since = performance.now(); };
       rec.ondataavailable = e => chunks.push(e.data);
-      rec.onerror = e => reject(new Error('Die Aufnahme wurde unterbrochen.', { cause: e.error }));
+      rec.onerror = e => reject(new Error('The recording was interrupted.', { cause: e.error }));
       rec.onstop = resolve; // auch, wenn das Mikrofon mittendrin verschwindet
     }).finally(() => { hold(); release(); });
     done.catch(() => {}); // der Fehler kommt beim stop() an
@@ -66,14 +66,14 @@ export async function startRecording({ onLevel } = {}) {
         const mime = (rec.mimeType || mimeType || chunks[0]?.type || 'audio/webm').split(';')[0];
         const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
         const duration = Math.round(length() / 100) / 10;
-        if (!bytes.length || duration < 0.3) throw new Error('Die Aufnahme ist zu kurz.');
+        if (!bytes.length || duration < 0.3) throw new Error('The recording is too short.');
         return { bytes, mime, duration, waveform: toWaveform(levels) };
       },
       cancel() { finish(); release(); },
     };
   } catch (e) {
     release();
-    throw new Error('Die Aufnahme lässt sich nicht starten.', { cause: e });
+    throw new Error('Couldn’t start recording.', { cause: e });
   }
 }
 

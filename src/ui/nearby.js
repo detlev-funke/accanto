@@ -8,20 +8,20 @@ import { every, guard, live } from './parts.js';
 export function nearbyPanel(ctx) {
   const { m, platform: { native } } = ctx, rows = new Map();
   const dot = h('span', { class: 'nearby-dot', 'aria-hidden': 'true' }), title = h('span'), count = h('span', { class: 'badge', hidden: true }), status = h('p', { class: 'small muted', role: 'status' });
-  const stop = h('button', { class: 'btn', onclick: guard(async () => { await m.leaveFire(); draw(); }) }, t('Beenden'));
-  const times = timeChips(ctx, t('Sichtbar werden für'), () => { draw(); stop.focus(); }), problem = h('p', { class: 'nearby-trouble small', role: 'alert', hidden: true });
-  const list = h('ul', { class: 'nearby-list', 'aria-label': t('Neue Leute in der Nähe') });
-  const none = h('p', { class: 'small muted nearby-text' }, h('strong', { class: 'block' }, t('Noch niemand Neues da')), t('Sobald sich in deiner Nähe jemand sichtbar macht, steht das hier. Das kann ein wenig dauern.'));
-  const secret = h('p', { class: 'small muted nearby-text' }, t('Die andere Person erfährt davon nur, wenn sie dir auch zuwinkt.'));
-  const tell = h('a', { class: 'small nearby-text nearby-tell', href: '#/favorites' }, t('Sag, wofür du brennst, dann seht ihr, was euch verbindet.'));
-  const fireIcon = iconBtn('star', t('Lagerfeuer'), () => ctx.go('fire')); fireIcon.replaceChildren(sign('flame'));
-  const asFire = h('a', { class: 'fire-card lit', href: '#/fire' }, h('span', { class: 'fire-card-sign' }, sign('flame')), h('strong', { class: 'grow' }, t('Als Lagerfeuer ansehen')), icon('next'));
+  const stop = h('button', { class: 'btn', onclick: guard(async () => { await m.leaveFire(); draw(); }) }, t('Stop|Visibility'));
+  const times = timeChips(ctx, t('Become visible for'), () => { draw(); stop.focus(); }), problem = h('p', { class: 'nearby-trouble small', role: 'alert', hidden: true });
+  const list = h('ul', { class: 'nearby-list', 'aria-label': t('New people nearby') });
+  const none = h('p', { class: 'small muted nearby-text' }, h('strong', { class: 'block' }, t('No one new here yet')), t('As soon as someone nearby becomes visible, they’ll show up here. That can take a little while.'));
+  const secret = h('p', { class: 'small muted nearby-text' }, t('They only find out if they wave to you too.'));
+  const tell = h('a', { class: 'small nearby-text nearby-tell', href: '#/favorites' }, t('Say what you’re into and you’ll both see what you share.'));
+  const fireIcon = iconBtn('star', t('Campfire'), () => ctx.go('fire')); fireIcon.replaceChildren(sign('flame'));
+  const asFire = h('a', { class: 'fire-card lit', href: '#/fire' }, h('span', { class: 'fire-card-sign' }, sign('flame')), h('strong', { class: 'grow' }, t('View as a campfire')), icon('next'));
   let peek = false; // ohne Bluetooth nur für jetzt aufgeklappt
   const fold = h('button', { type: 'button', class: 'nearby-title', 'aria-controls': 'nearby-body', onclick: () => {
     if (silent()) { peek = !peek; draw(); } else m.setSettings({ nearbyOpen: !m.settings.nearbyOpen }).catch(e => toast(t(e.message)));
   } }, dot, title, count, icon('down'));
   const body = h('div', { id: 'nearby-body' }, times, problem, list, none, secret, tell, asFire);
-  const el = h('section', { class: 'nearby', 'aria-label': t('Neue Leute in der Nähe') }, h('div', { class: 'nearby-head' }, h('div', { class: 'grow' }, h('h2', {}, fold), status), fireIcon, stop), body);
+  const el = h('section', { class: 'nearby', 'aria-label': t('New people nearby') }, h('div', { class: 'nearby-head' }, h('div', { class: 'grow' }, h('h2', {}, fold), status), fireIcon, stop), body);
   const silent = () => ['off', 'denied'].includes(native.radio.state);
 
   function row(p) {
@@ -33,9 +33,9 @@ export function nearbyPanel(ctx) {
     }) }, sign('hand'), word);
     return { el: h('li', {}, h('button', { class: 'row', onclick: () => sparkSheet(ctx, p.id, true) }, h('span', { class: 'avatar small plain' }, icon('user')), h('span', { class: 'grow' }, name, sub), icon('next')), wave), draw(q) {
         const both = q.topics.filter(x => x.both), others = q.topics.filter(x => !x.both); // Genaues schlägt Grobes
-        set(name, both.length ? topicNames(both, 4) : q.areas.map(a => areaNames([a])).join(' · ') || t('Jemand in der Nähe'));
-        set(sub, [distance(q.heat), others.length > 0 && (both.length ? t('brennt auch für {topics}', { topics: topicNames(others, 3, ', ') }) : t('brennt für {topics}', { topics: topicNames(others, 3, ', ') })), capital(speaks(q.languages))].filter(Boolean).join(' · '));
-        set(word, q.heart ? t('Zugewunken') : t('Zuwinken')); wave.setAttribute('aria-pressed', String(!!q.heart));
+        set(name, both.length ? topicNames(both, 4) : q.areas.map(a => areaNames([a])).join(' · ') || t('Someone nearby'));
+        set(sub, [distance(q.heat), others.length > 0 && (both.length ? t('also loves {topics}', { topics: topicNames(others, 3, ', ') }) : t('loves {topics}', { topics: topicNames(others, 3, ', ') })), capital(speaks(q.languages))].filter(Boolean).join(' · '));
+        set(word, q.heart ? t('Waved') : t('Wave')); wave.setAttribute('aria-pressed', String(!!q.heart));
       } };
   }
   function draw() {
@@ -44,9 +44,9 @@ export function nearbyPanel(ctx) {
     el.hidden = native.radio.state === 'unsupported';
     el.classList.toggle('on', on && !mute); el.classList.toggle('folded', !open);
     fold.setAttribute('aria-expanded', String(open)); body.hidden = !open;
-    set(title, on && !mute ? t('Du bist sichtbar') : t('Neue Leute in der Nähe'));
+    set(title, on && !mute ? t('You’re visible') : t('New people nearby'));
     count.hidden = open || !people.length; set(count, String(people.length));
-    set(status, mute ? native.radio.state === 'off' ? t('Bluetooth ist aus') : t('Bluetooth ist nicht erlaubt') : on ? t('Noch {time}', { time: timeLeft(fire) }) : open ? t('Fremde sehen deinen Namen nicht.') : ''); status.hidden = !status.textContent;
+    set(status, mute ? native.radio.state === 'off' ? t('Bluetooth is off') : t('Bluetooth isn’t allowed') : on ? t('{time} left', { time: timeLeft(fire) }) : open ? t('Strangers don’t see your name.') : ''); status.hidden = !status.textContent;
     const focus = document.activeElement === stop; stop.hidden = !on || !open; times.hidden = on; if (focus && !on && open) times.querySelector('button').focus();
     problem.hidden = !why; if (why) set(problem, why);
     for (const [id, r] of rows) if (!people.some(p => p.id === id)) { r.el.remove(); rows.delete(id); }

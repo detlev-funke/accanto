@@ -206,7 +206,7 @@ public final class LinkTest {
       p.b.link.receive(p.ba, new byte[]{Link.DATA, 0, 0, 0, 0, 0x7f, -1, -1, -1});
       check(p.b.closes == 1, "noch offen");
       p.w.run(1000);
-      check(p.a.closes == 1 && p.a.reason.contains("aufgelegt"), "Gegenseite weiß nichts: " + p.a.reason);
+      check(p.a.closes == 1 && p.a.reason.contains("hung up"), "Gegenseite weiß nichts: " + p.a.reason);
     });
 
     test("Unsinn bringt nichts zum Absturz", () -> {

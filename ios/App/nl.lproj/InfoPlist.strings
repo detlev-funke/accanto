@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto vindt je contacten in de buurt en stuurt berichten rechtstreeks van telefoon naar telefoon.";
+NSCameraUsageDescription = "Met de camera scan je uitnodigingen, maak je foto’s om te sturen en laat je jezelf zien in videogesprekken.";
+NSMicrophoneUsageDescription = "Accanto gebruikt de microfoon alleen terwijl je een spraakbericht opneemt of belt.";
+NSSpeechRecognitionUsageDescription = "Hiermee schrijft je iPhone spraakberichten uit als tekst. Dat gebeurt op het apparaat.";
+NSPhotoLibraryUsageDescription = "Accanto bewaart ontvangen afbeeldingen in je foto’s en toont ze van daaruit. Beperkte toegang is genoeg.";
+NSLocationWhenInUseUsageDescription = "Je ziet jezelf en je vrienden op de kaart als je je locatie deelt, of ongeveer hoe ver jullie van elkaar zijn.";
+Freunde = "Met een geschatte locatie vind je niemand in de drukte.";

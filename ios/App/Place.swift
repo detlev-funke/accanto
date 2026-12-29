@@ -36,7 +36,7 @@ import UIKit
     manager.desiredAccuracy = rough ? kCLLocationAccuracyThreeKilometers : kCLLocationAccuracyBest
     Task {
       let on = await Task.detached { CLLocationManager.locationServicesEnabled() }.value // kann dauern, deshalb nebenher
-      if !on { return then(.failure(Fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen unter „Datenschutz & Sicherheit“ ein."))) }
+      if !on { return then(.failure(Fail("off", "Your location is turned off. Turn it on in your device settings."))) }
       if self.manager.authorizationStatus == .notDetermined { self.asked.append(then); return self.manager.requestWhenInUseAuthorization() }
       self.begin(then, fresh: false)
     }

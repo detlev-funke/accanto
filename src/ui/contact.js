@@ -1,13 +1,14 @@
 // Ein Kontakt: umbenennen, schreiben, blockieren, entfernen. Auch für Leute, die ich nur aus einer Gruppe kenne.
 import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
-import { confirmSheet, fmtDay, fmtTime, h, icon, toast } from './dom.js';
+import { confirmSheet, fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { bigAvatar, faceForRow, faceRows } from './faces.js';
 import { loves } from './favorites.js';
 import { pickGame } from './game.js';
 import { t, tn } from './lang.js';
 import { liveRow } from './drafts.js';
 import { muteRow } from './notices.js';
+import { shotsRow } from './shots.js';
 import { colorRow } from './tint.js';
 import { guard, live, page, topBar } from './parts.js';
 
@@ -15,8 +16,8 @@ import { guard, live, page, topBar } from './parts.js';
 function metLines(m, id) {
   const { since, at, n } = m.meetings(id), here = m.near?.around(id);
   return [
-    since > 0 && (m.contact(id)?.spark ? t('Kennengelernt am Lagerfeuer: {day}', { day: fmtDay(since) }) : t('Kennengelernt: {day}', { day: fmtDay(since) })),
-    n > 0 && [here ? t('Gerade in deiner Nähe') : t('Zuletzt in deiner Nähe: {when}', { when: `${fmtDay(at)}, ${fmtTime(at)}` }), n > 1 && ` · ${tn(n, '{n} Begegnung', '{n} Begegnungen')}`],
+    since > 0 && (m.contact(id)?.spark ? t('Met at the campfire: {day}', { day: fmtDay(since) }) : t('Met: {day}', { day: fmtDay(since) })),
+    n > 0 && [here ? t('Near you right now') : t('Last near you: {when}', { when: `${fmtDay(at)}, ${fmtTime(at)}` }), n > 1 && ` · ${tn(n, '{n} encounter', '{n} encounters')}`],
   ].filter(Boolean);
 }
 
@@ -26,39 +27,40 @@ export function render(root, { pubkey }, ctx) {
   const draw = () => {
     const to = !m.contact(pubkey) && m.movedTo(pubkey);
     if (to) return go(`contact/${to}`, { replace: true });
-    if (!/^[0-9a-f]{64}$/.test(pubkey) || pubkey === m.me.pubkey || !(m.contact(pubkey) || m.theirName(pubkey))) return root.replaceChildren(topBar(ctx, t('Kontakt')), page(h('div', { class: 'empty' }, h('p', {}, t('Diesen Kontakt gibt es nicht.')))));
+    if (!/^[0-9a-f]{64}$/.test(pubkey) || pubkey === m.me.pubkey || !(m.contact(pubkey) || m.theirName(pubkey))) return root.replaceChildren(topBar(ctx, t('Contact')), page(h('div', { class: 'empty' }, h('p', {}, t('This contact doesn’t exist.')))));
     const contact = m.contact(pubkey), status = contact?.status, name = m.displayName(pubkey), profile = m.theirName(pubkey);
-    const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: contact?.name ?? '', placeholder: profile || t('Name'), 'aria-label': t('Name bei dir') });
-    const save = h('button', { class: 'btn', disabled: true }, t('Speichern'));
+    const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: contact?.name ?? '', placeholder: profile || t('Name'), 'aria-label': t('Your name for them') });
+    const save = h('button', { class: 'btn', disabled: true }, t('Save'));
     field.addEventListener('input', () => { save.disabled = field.value.trim() === (contact?.name ?? ''); });
-    root.replaceChildren(topBar(ctx, t('Kontakt')), page(
+    root.replaceChildren(topBar(ctx, t('Contact')), page(
       h('div', { class: 'person' }, bigAvatar(ctx, pubkey, name), h('h2', {}, name),
-        profile && profile !== name && h('p', { class: 'muted small' }, t('Nennt sich „{name}“', { name: profile })),
-        status === 'blocked' ? h('p', { class: 'danger small' }, t('Blockiert – Nachrichten kommen nicht an')) : !status && h('p', { class: 'muted small' }, t('Nicht in deinen Kontakten')),
+        profile && profile !== name && h('p', { class: 'muted small' }, t('Goes by “{name}”', { name: profile })),
+        status === 'blocked' ? h('p', { class: 'danger small' }, t('Blocked – their messages won’t reach you')) : !status && h('p', { class: 'muted small' }, t('Not in your contacts')),
         status === 'contact' && metLines(m, pubkey).map(line => h('p', { class: 'muted small' }, line)),
         farText(m, pubkey) && h('p', { class: 'muted small' }, farText(m, pubkey)),
-        status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Nur über Bluetooth, nur auf diesem Gerät. Im Chat könnt ihr die Nostr-Kontakte austauschen.'))),
-      (status === 'contact' || status === 'request') && h('button', { class: 'btn primary wide', onclick: () => go(`chat/${pubkey}`) }, icon('send'), t('Nachricht schreiben')),
-      callButtons(ctx, pubkey),
-      status === 'contact' && h('button', { class: 'btn wide', onclick: () => pickGame(m, pubkey, () => go(`chat/${pubkey}`)) }, icon('game'), t('Zusammen spielen')),
+        status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Bluetooth only, on this device only. You can exchange Nostr contacts in the chat.'))),
+      (status === 'contact' || status === 'request') && h('div', { class: 'quick' },
+        iconBtn('send', t('Write a message'), () => go(`chat/${pubkey}`), { class: 'icon-btn first' }), callButtons(ctx, pubkey),
+        status === 'contact' && iconBtn('game', t('Play together'), () => pickGame(m, pubkey, () => go(`chat/${pubkey}`)))),
+      status === 'contact' && shotsRow(ctx, pubkey),
       loves(ctx, pubkey, name, { state }),
-      status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name gespeichert')); }) },
-        h('span', {}, t('Name bei dir')), h('div', { class: 'inline' }, field, save)),
+      status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name saved')); }) },
+        h('span', {}, t('Your name for them')), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },
         status === 'contact' && [faceForRow(ctx, pubkey, name), faceRows(ctx, pubkey, name)],
         status === 'contact' && muteRow(ctx, pubkey, draw),
         status === 'contact' && liveRow(ctx, pubkey, name),
         status === 'contact' && colorRow(ctx, pubkey, draw),
         status === 'contact' && !m.nearOnly(pubkey) && areaRows(ctx, pubkey, name),
-        !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} bekommt deine Anfrage', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Noch einmal anfragen'), h('span', { class: 'block muted small' }, t('Deine Anfrage ist unterwegs'))] : t('Als Kontakt anfragen')))),
+        !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} will get your request', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Ask again'), h('span', { class: 'block muted small' }, t('Your request is on its way'))] : t('Send contact request')))),
         status === 'blocked'
-          ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, t('Nicht mehr blockieren'), h('span', { class: 'block muted small' }, t('Auch Nachrichten aus der Zwischenzeit können dann erscheinen'))))
+          ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, t('Unblock'), h('span', { class: 'block muted small' }, t('Messages sent in the meantime may show up too'))))
           : h('button', { class: 'row danger', onclick: guard(async () => {
-            if (await confirmSheet({ title: t('{name} blockieren?', { name }), text: t('Neue Nachrichten von dieser Person kommen nicht mehr an, auch nicht in gemeinsamen Gruppen. Sie erfährt davon nichts.'), ok: t('Blockieren'), danger: true })) { await m.block(pubkey); go('', { replace: true }); }
-          }) }, icon('block'), h('span', { class: 'grow' }, t('Blockieren'))),
+            if (await confirmSheet({ title: t('Block {name}?', { name }), text: t('New messages from this person won’t reach you anymore, not even in groups you share. They won’t be told.'), ok: t('Block'), danger: true })) { await m.block(pubkey); go('', { replace: true }); }
+          }) }, icon('block'), h('span', { class: 'grow' }, t('Block'))),
         status === 'contact' && h('button', { class: 'row danger', onclick: guard(async () => {
-          if (await confirmSheet({ title: t('{name} entfernen?', { name }), text: t('Die Verbindung und der Verlauf werden auf allen deinen Geräten gelöscht. Die Person erreicht dich nicht mehr und erfährt nichts davon. Wieder verbinden könnt ihr euch nur mit einer Einladung.'), ok: t('Entfernen'), danger: true })) { await m.removeContact(pubkey); go('', { replace: true }); }
-        }) }, icon('trash'), h('span', { class: 'grow' }, t('Kontakt entfernen'))))));
+          if (await confirmSheet({ title: t('Remove {name}?', { name }), text: t('The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.'), ok: t('Remove'), danger: true })) { await m.removeContact(pubkey); go('', { replace: true }); }
+        }) }, icon('trash'), h('span', { class: 'grow' }, t('Remove contact'))))));
   };
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;

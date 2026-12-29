@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto îți găsește contactele din apropiere și trimite mesaje direct de la telefon la telefon.";
+NSCameraUsageDescription = "Cu camera scanezi invitații, faci poze de trimis și te arăți în apelurile video.";
+NSMicrophoneUsageDescription = "Accanto folosește microfonul doar cât înregistrezi un mesaj vocal sau ești într-un apel.";
+NSSpeechRecognitionUsageDescription = "Cu asta, iPhone-ul tău transformă mesajele vocale în text. Se întâmplă pe dispozitiv.";
+NSPhotoLibraryUsageDescription = "Accanto salvează imaginile primite în pozele tale și le afișează de acolo. Accesul limitat este suficient.";
+NSLocationWhenInUseUsageDescription = "Te vezi pe hartă împreună cu prietenii când îți partajezi locația, sau aflați cam cât de departe sunteți.";
+Freunde = "Cu o locație aproximativă nu găsești pe nimeni în mulțime.";

@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Az Accanto megtalálja a közelben lévő ismerőseidet, és közvetlenül telefonról telefonra küldi az üzeneteket.";
+NSCameraUsageDescription = "A kamerával meghívókat olvasol be, elküldhető képeket készítesz, és megmutatod magad a videóhívásokban.";
+NSMicrophoneUsageDescription = "Az Accanto csak akkor használja a mikrofont, amikor hangüzenetet rögzítesz vagy hívásban vagy.";
+NSSpeechRecognitionUsageDescription = "Ezzel az iPhone-od szöveggé alakítja a hangüzeneteket. Ez a készüléken történik.";
+NSPhotoLibraryUsageDescription = "Az Accanto a kapott képeket a fotóid közé menti, és onnan mutatja meg. A korlátozott hozzáférés elég.";
+NSLocationWhenInUseUsageDescription = "Ha megosztod a helyzeted, a térképen látod magad és a barátaidat, vagy nagyjából azt, milyen messze vagytok egymástól.";
+Freunde = "Hozzávetőleges helyzettel senkit sem lehet megtalálni a tömegben.";

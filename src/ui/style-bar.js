@@ -18,15 +18,15 @@ function sample(text, style, own) {
 }
 
 /** text(): was gerade im Feld steht. Liefert {el, set(style), refresh()}; refresh nach jeder Eingabe. */
-export function createStyleBar({ m, onChange, text = () => '', label = t('Stil der nächsten Nachricht') }) {
+export function createStyleBar({ m, onChange, text = () => '', label = t('Style for the next message') }) {
   let now = base('klar'), open = false;
   // Eigene Versionen gelten je Stil. „Klar“ merkt sich keine: Es ist der Ruhezustand nach jedem Senden.
   const version = id => id === 'klar' ? base(id) : { ...base(id), ...cleanStyle({ id, ...m.settings.styleTweaks[id] }) };
-  const probe = max => { const s = text().replace(/\s+/g, ' ').trim(), cut = s.slice(0, max).toWellFormed(); return cut.length < s.length ? `${cut.trimEnd()}…` : s || t('So klingt das'); };
+  const probe = max => { const s = text().replace(/\s+/g, ' ').trim(), cut = s.slice(0, max).toWellFormed(); return cut.length < s.length ? `${cut.trimEnd()}…` : s || t('Sounds like this'); };
 
   // --- Drei Auswahlen nebeneinander ---
   const choice = (title, run) => { const value = h('b', { class: 'style-value ellipsis' }); return { value, el: h('button', { type: 'button', class: 'style-pick', 'aria-haspopup': 'dialog', onclick: run }, h('span', {}, title, icon('down')), value) }; };
-  const mood = choice(t('Gefühl'), chooseMood), font = choice(t('Schrift'), chooseFont), deco = choice(t('Dekoration'), chooseDeco);
+  const mood = choice(t('Mood|Style'), chooseMood), font = choice(t('Font'), chooseFont), deco = choice(t('Decoration'), chooseDeco);
   const preview = h('div', { class: 'style-preview', 'aria-hidden': 'true' });
 
   function list(title, items, on) {
@@ -35,11 +35,11 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Stil d
   }
   function chooseMood() {
     const all = probe(60), start = all.slice(0, 13).replace(/\s+\S*$/, '').toWellFormed(), words = all.length > 13 ? `${start}…` : all; // eine Zeile, möglichst ganze Wörter
-    list(t('Gefühl'), MOODS.map(x => { const first = x.id === 'klassik' ? 'mittelerde' : stylesOf(x.id)[0].id; return { id: x.id, name: t(x.label), title: t(x.label), show: sample(words, { id: first }), run: () => x.id !== styleOf(now.id).mood && pick(stylesOf(x.id)[0].id) }; }), styleOf(now.id).mood);
+    list(t('Mood|Style'), MOODS.map(x => { const first = x.id === 'klassik' ? 'mittelerde' : stylesOf(x.id)[0].id; return { id: x.id, name: t(x.label), title: t(x.label), show: sample(words, { id: first }), run: () => x.id !== styleOf(now.id).mood && pick(stylesOf(x.id)[0].id) }; }), styleOf(now.id).mood);
   }
   function chooseFont() {
     const words = probe(40);
-    list(t('Schrift'), stylesOf(styleOf(now.id).mood).map(s => ({ id: s.id, name: nameOf(s), note: nameOf(s), show: sample(words, { ...version(s.id), size: SIZE.standard }), run: () => pick(s.id) })), now.id);
+    list(t('Font'), stylesOf(styleOf(now.id).mood).map(s => ({ id: s.id, name: nameOf(s), note: nameOf(s), show: sample(words, { ...version(s.id), size: SIZE.standard }), run: () => pick(s.id) })), now.id);
   }
   function chooseDeco() {
     const box = h('div', { class: 'deco-preview' });
@@ -48,32 +48,32 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Stil d
       tweak({ deco: DECOS.filter(x => on.has(x.id)).map(x => x.id) }); draw();
     } }, h('span', { class: 'sample-box' }), h('span', {}, t(d.label)));
     const tiles = DECOS.map(tile), group = (title, edge) => [h('h3', {}, title), h('div', { class: 'deco-tiles', role: 'group', 'aria-label': title }, tiles.filter((_, i) => !!DECOS[i].edge === edge))];
-    const none = h('button', { type: 'button', class: 'btn', onclick: () => { tweak({ deco: [] }); draw(); } }, t('Alle abwählen'));
+    const none = h('button', { type: 'button', class: 'btn', onclick: () => { tweak({ deco: [] }); draw(); } }, t('Clear all'));
     function draw() {
       const full = (now.deco?.length ?? 0) >= MAX_DECOS;
       box.replaceChildren(sample(probe(70), now, true)); none.disabled = !now.deco?.length;
       for (const x of tiles) {
         const on = !!now.deco?.includes(x.dataset.id);
         x.setAttribute('aria-pressed', String(on)); x.disabled = full && !on;
-        x.firstChild.replaceChildren(sample(t('Hallo'), { ...now, size: SIZE.min, deco: [x.dataset.id] }));
+        x.firstChild.replaceChildren(sample(t('Hello'), { ...now, size: SIZE.min, deco: [x.dataset.id] }));
       }
     }
     draw();
-    const s = sheet(h('div', { class: 'stack' }, box, h('p', { class: 'muted small' }, t('Bis zu {n} lassen sich kombinieren.', { n: MAX_DECOS })), group(t('Rand'), true), group(t('Muster'), false),
-      h('div', { class: 'deco-end' }, none, h('button', { type: 'button', class: 'btn primary', onclick: () => s.close() }, t('Fertig')))), { title: t('Dekoration') });
+    const s = sheet(h('div', { class: 'stack' }, box, h('p', { class: 'muted small' }, t('You can combine up to {n}.', { n: MAX_DECOS })), group(t('Border'), true), group(t('Pattern'), false),
+      h('div', { class: 'deco-end' }, none, h('button', { type: 'button', class: 'btn primary', onclick: () => s.close() }, t('Done')))), { title: t('Decoration') });
   }
 
   // --- Anpassen ---
-  const adjust = iconBtn('sliders', t('Anpassen'), () => { open = !open; show(); }, { 'aria-expanded': 'false' });
-  const size = h('input', { type: 'range', min: String(SIZE.min), max: String(SIZE.max), step: String(SIZE.step), 'aria-label': t('Schriftgröße'), oninput: () => tweak({ size: Number(size.value) }, false), onchange: () => tweak({ size: Number(size.value) }) });
+  const adjust = iconBtn('sliders', t('Adjust'), () => { open = !open; show(); }, { 'aria-expanded': 'false' });
+  const size = h('input', { type: 'range', min: String(SIZE.min), max: String(SIZE.max), step: String(SIZE.step), 'aria-label': t('Text size'), oninput: () => tweak({ size: Number(size.value) }, false), onchange: () => tweak({ size: Number(size.value) }) });
   const sizeLabel = h('output', {}), inkLabel = h('output', {}), paperLabel = h('output', {});
   const swatches = (items, field, cls) => items.map(x => h('button', { type: 'button', 'data-id': x.id, 'aria-label': t(x.label), title: t(x.label), onclick: () => tweak({ [field]: x.id }) }));
   const inks = h('div', {}, swatches(INKS, 'ink')), papers = h('div', { class: 'swatches papers' }, swatches(PAPERS, 'paper'));
-  const reset = h('button', { type: 'button', class: 'btn', onclick: () => tweak({ deco: undefined, ...base(now.id) }) }, icon('retry'), t('Zurücksetzen'));
+  const reset = h('button', { type: 'button', class: 'btn', onclick: () => tweak({ deco: undefined, ...base(now.id) }) }, icon('retry'), t('Reset'));
   const panel = h('div', { class: 'style-panel' },
-    h('div', { class: 'style-field' }, h('span', {}, t('Größe')), sizeLabel, size),
-    h('div', { class: 'style-field' }, h('span', {}, t('Tinte')), inkLabel, inks),
-    h('div', { class: 'style-field' }, h('span', {}, t('Papier')), paperLabel, papers), reset);
+    h('div', { class: 'style-field' }, h('span', {}, t('Size')), sizeLabel, size),
+    h('div', { class: 'style-field' }, h('span', {}, t('Ink')), inkLabel, inks),
+    h('div', { class: 'style-field' }, h('span', {}, t('Paper')), paperLabel, papers), reset);
   const el = h('div', { class: 'style-bar' }, preview, h('div', { class: 'style-picks', role: 'group', 'aria-label': label }, mood.el, font.el, deco.el, adjust), panel);
 
   /** Das Eingabefeld zeigt Schrift und Farben; tanzende Buchstaben und Dekorationen sieht man erst hier. */
@@ -84,9 +84,9 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Stil d
   function show() {
     const s = styleOf(now.id), n = now.deco?.length ?? 0, own = s.paper === 'stil';
     mood.value.textContent = labelOf(MOODS, s.mood); font.value.textContent = nameOf(s);
-    deco.value.textContent = n > 1 ? tn(n, '{n} gewählt', '{n} gewählt') : n ? labelOf(DECOS, now.deco[0]) : t('Keine');
+    deco.value.textContent = n > 1 ? tn(n, '{n} selected', '{n} selected|Decorations') : n ? labelOf(DECOS, now.deco[0]) : t('None');
     panel.hidden = !open; adjust.setAttribute('aria-expanded', String(open));
-    size.value = now.size; sizeLabel.textContent = t('{n} %', { n: now.size });
+    size.value = now.size; sizeLabel.textContent = t('{n}%', { n: now.size });
     inkLabel.textContent = labelOf(INKS, now.ink); paperLabel.textContent = labelOf(PAPERS, now.paper);
     inks.className = `swatches inks msg-style s-${s.id} ink-${now.ink} paper-${now.paper}`; // Tinten sehen auf dunklem Papier anders aus
     for (const [box, field] of [[inks, 'ink'], [papers, 'paper']]) for (const b of box.children) {

@@ -1,22 +1,42 @@
-// Sprache der Oberfläche. Quelle ist Deutsch: Der deutsche Satz steht im Code und ist zugleich der Schlüssel in src/lang/<id>.js.
-// Neue Sprache: Datei in src/lang (Kopf von en.js lesen), Zeile in LANGS, Eintrag in sw.js. `node dev/lang.mjs` zeigt, was noch fehlt.
-// Gleicher Text, andere Bedeutung: Zusatz hinter einem Strich, etwa t('Dame|Figur'). Er wird nie angezeigt.
+// Sprache der Oberfläche. Quelle ist Englisch: Der englische Satz steht im Code und ist zugleich der Schlüssel in src/lang/<id>.js.
+// Neue Sprache und Ton: docs/SPRACHEN.md. `node dev/lang.mjs` zeigt, was noch fehlt.
+// Gleicher Text, andere Bedeutung: Zusatz hinter einem Strich, etwa t('Queen|Chess'). Er wird nie angezeigt.
 // t() gilt erst nach loadLang(), also nicht beim Laden eines Moduls aufrufen; dort hält tk() den Satz nur fest.
 
 /** Sprachen mit ihrem eigenen Namen, in dieser Reihenfolge zur Auswahl. */
 export const LANGS = [
+  { id: 'ca', name: 'Català' },
+  { id: 'cs', name: 'Čeština' },
+  { id: 'da', name: 'Dansk' },
   { id: 'de', name: 'Deutsch' },
+  { id: 'et', name: 'Eesti' },
   { id: 'en', name: 'English' },
   { id: 'es', name: 'Español' },
   { id: 'fr', name: 'Français' },
+  { id: 'hr', name: 'Hrvatski' },
   { id: 'it', name: 'Italiano' },
+  { id: 'lv', name: 'Latviešu' },
+  { id: 'lt', name: 'Lietuvių' },
+  { id: 'hu', name: 'Magyar' },
   { id: 'nl', name: 'Nederlands' },
+  { id: 'nb', name: 'Norsk bokmål' },
   { id: 'pl', name: 'Polski' },
   { id: 'pt', name: 'Português' },
+  { id: 'ro', name: 'Română' },
+  { id: 'sq', name: 'Shqip' },
+  { id: 'sk', name: 'Slovenčina' },
+  { id: 'sl', name: 'Slovenščina' },
+  { id: 'fi', name: 'Suomi' },
+  { id: 'sv', name: 'Svenska' },
   { id: 'tr', name: 'Türkçe' },
+  { id: 'el', name: 'Ελληνικά' },
+  { id: 'be', name: 'Беларуская' },
+  { id: 'bg', name: 'Български' },
+  { id: 'mk', name: 'Македонски' },
+  { id: 'ru', name: 'Русский' },
   { id: 'uk', name: 'Українська' },
 ];
-const SOURCE = 'de', FALLBACK = 'en', KEY = 'accanto-sprache';
+const SOURCE = 'en', FALLBACK = SOURCE, KEY = 'accanto-sprache';
 const RTL = /^(ar|fa|he|ur)\b/;
 
 let now = SOURCE, region = SOURCE, dict = {}, patterns = [], rules = new Intl.PluralRules(SOURCE), cache = new Map();
@@ -48,7 +68,7 @@ export function setLang(id) {
 export async function loadLang(id = chosenLang() ?? deviceLang()) {
   dict = id === SOURCE ? {} : (await import(`../lang/${id}.js`)).default;
   now = id; rules = new Intl.PluralRules(id); cache = new Map();
-  region = id === SOURCE ? id : regional(id);
+  region = regional(id);
   patterns = Object.keys(dict).filter(k => k.includes('{1}')).sort((a, b) => b.length - a.length)
     .map(key => ({ key, re: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)')}$`, 's') }));
   if (globalThis.document) Object.assign(document.documentElement, { lang: id, dir: RTL.test(id) ? 'rtl' : 'ltr' });
@@ -70,20 +90,20 @@ const fill = (text, vars) => text.split(/\{(\w+)\}/).map((part, i) => {
   return typeof value === 'number' ? num(value) : value ?? '';
 }).filter(part => part !== '');
 
-/** Übersetzt einen deutschen Satz. Auch für Fehlertexte aus core und platform: t(e.message). */
+/** Übersetzt einen englischen Satz. Auch für Fehlertexte aus core und platform: t(e.message). */
 export const t = (key, vars = {}) => tx(key, vars).join('');
-/** Wie t, liefert aber Teile fürs DOM: tx('Du und {name} habt …', { name: h('strong', {}, name) }) */
+/** Wie t, liefert aber Teile fürs DOM: tx('You and {name} …', { name: h('strong', {}, name) }) */
 export function tx(key, vars = {}) {
   key = String(key ?? '');
   if (Object.hasOwn(dict, key)) return fill(dict[key], vars);
   for (const { key: known, re } of patterns) {
     const found = key.match(re);
-    // Eingesetztes kann selbst wieder Meldungen enthalten: „Hochladen fehlgeschlagen (a.de: nicht erreichbar; …)“
+    // Eingesetztes kann selbst wieder Meldungen enthalten: „Upload failed (a.de: unreachable; …)“
     if (found) return fill(dict[known], Object.fromEntries(found.slice(1).map((s, i) => [i + 1, s.split(/(; |: )/).map(p => t(p)).join('')])));
   }
   return fill(plain(key), vars);
 }
-/** Mehrzahl: tn(3, 'eine Nachricht', '{n} Nachrichten'). Im Wörterbuch steht unter dem zweiten Satz je Form einer: { one, few, many, other }. */
+/** Mehrzahl: tn(3, 'one message', '{n} messages'). Im Wörterbuch steht unter dem zweiten Satz je Form einer: { one, few, many, other }. */
 export const tn = (n, one, many, vars = {}) => tnx(n, one, many, vars).join('');
 export function tnx(n, one, many, vars = {}) {
   const form = rules.select(n), known = Object.hasOwn(dict, many) && dict[many];

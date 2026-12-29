@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto najde tvoje stike v bližini in pošilja sporočila neposredno s telefona na telefon.";
+NSCameraUsageDescription = "S kamero skeniraš vabila, posnameš slike za pošiljanje in se pokažeš v videoklicih.";
+NSMicrophoneUsageDescription = "Accanto uporablja mikrofon samo, ko snemaš glasovno sporočilo ali si v klicu.";
+NSSpeechRecognitionUsageDescription = "S tem iPhone zapiše glasovna sporočila kot besedilo. To se zgodi v napravi.";
+NSPhotoLibraryUsageDescription = "Accanto shrani prejete slike med tvoje fotografije in jih od tam prikazuje. Omejen dostop zadošča.";
+NSLocationWhenInUseUsageDescription = "Ko deliš lokacijo, vidiš na zemljevidu sebe in prijatelje ali približno, kako daleč narazen ste.";
+Freunde = "S približno lokacijo v gneči ni mogoče najti nikogar.";

@@ -88,7 +88,7 @@ final class Host {
     void receive(byte[] p) {
       Radio.trace("Empfang", p.length == 0 ? "leer" : p[0] + "/" + p.length);
       boolean hello = p.length >= 12 && p[0] == Link.HELLO;
-      if (hello && conn != null && !conn.link.greetedBy(p)) conn.link.close("Die Gegenseite hat neu begonnen.", false); // die frische Begrüßung zählt
+      if (hello && conn != null && !conn.link.greetedBy(p)) conn.link.close("other side started over", false); // die frische Begrüßung zählt
       if (hello && conn == null) conn = radio.accept(this);
       if (conn != null) conn.link.receive(this, p);
       else if (p.length > 0 && p[0] != Link.BYE && packet == null) send(new byte[]{Link.BYE}); // sonst sendet sie ins Leere weiter

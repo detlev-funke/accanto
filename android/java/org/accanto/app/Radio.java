@@ -107,7 +107,7 @@ final class Radio {
     context.registerReceiver(new BroadcastReceiver() {
       @Override public void onReceive(Context c, Intent i) {
         if (WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) { guard(() -> shaken("WLAN " + i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1))); return; }
-        guard(() -> { if (!on()) { parked = null; down("Bluetooth ist aus."); } converge(); });
+        guard(() -> { if (!on()) { parked = null; down("Bluetooth is off."); } converge(); });
       }
     }, f, null, h);
     context.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
@@ -124,7 +124,7 @@ final class Radio {
   void guard(Task t) {
     try { t.run(); } catch (Exception e) {
       Trail.note("Funk", "Funkaufruf abgelehnt: " + e.getClass().getSimpleName());
-      if (!ready()) down("Der Funk ist nicht mehr erlaubt oder aus.");
+      if (!ready()) down("radio off or no longer allowed");
       report();
     }
   }
@@ -169,7 +169,7 @@ final class Radio {
 
   void start(String newId, Result<String> r) { post(() -> { id = newId; seen.retell(); r.ok(state()); eagerUntil = now() + ROUSED; converge(); }); }
   void rotate(String newId, Result<String> r) {
-    post(() -> { if (id == null) { r.fail("stopped", "Der Funk läuft nicht."); return; } id = newId; r.ok(state()); converge(); });
+    post(() -> { if (id == null) { r.fail("stopped", "radio not running"); return; } id = newId; r.ok(state()); converge(); });
   }
   /** Die Seite schläft: Kennung selbst wechseln, sonst wäre das Handy verfolgbar. */
   void turn() { post(() -> { if (id == null) return; byte[] b = new byte[ID_LENGTH]; random.nextBytes(b); id = Hex.encode(b); converge(); }); }
@@ -182,17 +182,17 @@ final class Radio {
   private boolean eager() { return visible || burning || !dials.isEmpty() || now() < eagerUntil; }
   /** Es tut sich etwas: eine Weile wieder schnell sein. */
   private void rouse() { boolean calm = !eager(); eagerUntil = now() + ROUSED; if (calm && id != null) converge(); }
-  void stop(Runnable done) { post(() -> { id = null; burning = false; park(); down("Der Funk wurde beendet."); report(); if (done != null) done.run(); }); }
+  void stop(Runnable done) { post(() -> { id = null; burning = false; park(); down("radio stopped"); report(); if (done != null) done.run(); }); }
   void visible(boolean on) { post(() -> { visible = on; seen.calm = !on; eagerUntil = now() + ROUSED; if (id != null) later(3_000, this::converge); }); }
   void refresh() { post(this::converge); }
 
   void connect(String target, Result<Integer> r) {
     post(() -> {
-      if (id == null || !ready()) { r.fail("stopped", "Der Funk läuft nicht."); return; }
+      if (id == null || !ready()) { r.fail("stopped", "radio not running"); return; }
       for (Conn c : conns) if (target.equals(c.id) && c.announced) { r.ok(c.number); return; }
       for (Dial d : dials) if (target.equals(d.id)) { d.results.add(r); return; }
-      if (seen.device(target, now()) == null) { r.fail("unseen", "Das Gerät ist gerade nicht in der Nähe."); return; }
-      if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "Es sind schon zu viele Verbindungen offen."); return; }
+      if (seen.device(target, now()) == null) { r.fail("unseen", "device not nearby"); return; }
+      if (conns.size() + dials.size() >= MAX_LINKS) { r.fail("full", "too many connections"); return; }
       wake.acquire(DIAL_TIME); rouse();
       Dial d = new Dial(target); d.results.add(r); dials.add(d);
       if (dials.size() == 1) d.attempt(); else dials.peek().letPass();
@@ -201,7 +201,7 @@ final class Radio {
   void send(int link, byte[] data, Result<Object> r) {
     post(() -> {
       Conn c = find(link);
-      if (c == null) { r.fail("closed", "Die Verbindung ist zu."); return; }
+      if (c == null) { r.fail("closed", "connection closed"); return; }
       stayAwake(); soon();
       c.link.send(data, e -> { if (e == null) r.ok(null); else r.fail(c.link.isClosed() ? "closed" : "refused", e); });
     });
@@ -219,7 +219,7 @@ final class Radio {
     report();
     if (id == null) return;
     h.postDelayed(converging, eager() ? CONVERGE_EVERY : CALM_EVERY);
-    if (!ready()) { down("Der Funk ist aus."); return; }
+    if (!ready()) { down("radio off"); return; }
     if (now() < quietUntil) { h.removeCallbacks(converging); h.postDelayed(converging, quietUntil - now()); return; }
     if (host == null || host.failed()) { if (host != null) host.close(); host = new Host(this, context); }
     if (pipes == null || pipes.dead) pipes = Pipe.listen(this, adapter);
@@ -384,7 +384,7 @@ final class Radio {
 
     void attempt() {
       if (over || dials.peek() != this || central != null || waiting != 0) return;
-      if (until == 0) { until = now() + DIAL_TIME; later(DIAL_TIME, () -> fail("timeout", "Das Gerät antwortet nicht.")); }
+      if (until == 0) { until = now() + DIAL_TIME; later(DIAL_TIME, () -> fail("timeout", "device not answering")); }
       if (fresh()) { call(); return; }
       // Die gemerkte Adresse kann tot sein. Nach einem Fehlschlag oder wenn sie alt ist, erst das nächste Signal abwarten.
       long turn = waiting = ++waits;
@@ -393,7 +393,7 @@ final class Radio {
         waiting = 0;
         if (tries == 0) { call(); return; }
         seen.forget(id); // wirbt nicht mehr: Platz machen, beim nächsten Signal geht es sofort weiter
-        fail("unseen", "Das Gerät ist nicht mehr in der Nähe.");
+        fail("unseen", "device no longer nearby");
       });
       letPass();
     }
@@ -417,7 +417,7 @@ final class Radio {
     private void call() {
       if (over) return;
       BluetoothDevice d = seen.device(id, now());
-      if (d == null) { fail("unseen", "Das Gerät ist nicht mehr in der Nähe."); return; }
+      if (d == null) { fail("unseen", "device no longer nearby"); return; }
       tries++; triedAt = Radio.this.now();
       Trail.note("Funk", "Anwahl " + tries + " an " + id.substring(0, 4) + ", Signal vor " + (triedAt - seen.at(id)) + " ms");
       central = new Central(Radio.this, d, this);
@@ -441,13 +441,13 @@ final class Radio {
     }
     void up() { over = true; dials.remove(this); for (Result<Integer> r : results) r.ok(conn.number); next(); }
     /** Drüben wurde mitten im Aufbau aufgelegt: Platz machen, sonst blockiert die Anwahl bis zur Frist alle anderen. */
-    void refused() { central = null; conn = null; fail("unseen", "Die Gegenseite hat aufgelegt."); }
+    void refused() { central = null; conn = null; fail("unseen", "other side hung up"); }
     /** Fehler 133 & Co. sind bei Android alltäglich: mit neuem Client und etwas Zufall (falls beide einander anwählen) noch einmal. */
     void lost(int status) {
       if (over) return;
       Trail.note("Funk", "Anwahl " + tries + " gescheitert: " + status);
       central = null; conn = null;
-      if (tries < 4 && until - now() > 2_500) later(300 + random.nextInt(900), this::attempt); else fail("failed", "Das Gerät ist nicht erreichbar (" + status + ").");
+      if (tries < 4 && until - now() > 2_500) later(300 + random.nextInt(900), this::attempt); else fail("failed", "device unreachable (" + status + ")");
     }
     void fail(String code, String message) {
       if (over) return;

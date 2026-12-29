@@ -57,7 +57,7 @@ function follow(board, path) {
 }
 
 export default {
-  id: 'dame', title: 'Dame',
+  id: 'dame', title: 'Checkers',
   start: () => ({ turn: 0, over: null, board: FIELDS.map(i => (i + (i >> 3)) & 1 ? null : i < 24 ? 'w' : i > 39 ? 'b' : null), last: null, quiet: 0, seen: [] }),
   moves({ over, turn, board }, player) {
     if (over || player !== turn) return [];
@@ -75,10 +75,10 @@ export default {
 
     const turn = 1 - player, quiet = jump || !isKing(p) ? 0 : state.quiet + 1, key = `${board.map(q => q ?? '-').join('')} ${turn}`;
     const seen = quiet ? [...state.seen, key] : [key], left = mine(board, turn);
-    const over = !left.length ? { winner: player, reason: 'Alle Steine geschlagen' }
-      : !left.some(i => steps(board, i).length) && !mustJump(board, turn) ? { winner: player, reason: 'Kein Zug mehr möglich' }
-      : seen.filter(k => k === key).length > 2 ? { winner: null, reason: 'Dreifache Wiederholung' }
-      : quiet >= 50 ? { winner: null, reason: '25 Züge ohne Fortschritt' } : null;
+    const over = !left.length ? { winner: player, reason: 'All pieces captured' }
+      : !left.some(i => steps(board, i).length) && !mustJump(board, turn) ? { winner: player, reason: 'No moves left' }
+      : seen.filter(k => k === key).length > 2 ? { winner: null, reason: 'Threefold repetition' }
+      : quiet >= 50 ? { winner: null, reason: '25 moves without progress' } : null;
     return { turn, over, board, last: path, quiet, seen };
   },
 };

@@ -17,7 +17,7 @@ export function pickTags(all, word, skip = []) {
 
 /** load() → alle Hashtags, die passendsten zuerst; own: der Thread, in dem geschrieben wird; changed(): Text wurde ergänzt */
 export function createTagTips({ field, load, own, changed }) {
-  const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': t('Hashtags zur Auswahl'), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
+  const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': t('Hashtags to choose from'), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
   let all = null, at = null, shown = [], now = -1, shut = null;
   field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', list.id);
   function mark(i) {
@@ -43,7 +43,7 @@ export function createTagTips({ field, load, own, changed }) {
     if (next.join() === shown.join() && !list.hidden) return;
     shown = next; list.hidden = false;
     list.replaceChildren(...shown.map((tag, i) => h('button', { type: 'button', role: 'option', id: `${list.id}-${i}`, class: 'chip thread', tabIndex: -1, 'aria-selected': 'false', onpointerdown: e => e.preventDefault(), onclick: () => take(tag) }, icon('hash'), h('span', { class: 'ellipsis' }, tag))));
-    list.scrollLeft = 0; mark(-1); said.textContent = tn(shown.length, '{n} Hashtag zur Auswahl', '{n} Hashtags zur Auswahl');
+    list.scrollLeft = 0; mark(-1); said.textContent = tn(shown.length, '{n} hashtag to choose from', '{n} hashtags to choose from');
   }
   /** true: Die Taste galt den Vorschlägen. */
   function key(e) {

@@ -214,9 +214,9 @@ final class Shell {
     try { (window != null ? window : app).startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
   }
   void share(String text) throws Bridge.Fail {
-    if (!start(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))) throw new Bridge.Fail("failed", "Teilen hat nicht geklappt.");
+    if (!start(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))) throw new Bridge.Fail("failed", "Couldn’t share that");
   }
-  void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Teilen hat nicht geklappt."); }
+  void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }
   /** „Stopp“ in der Daueranzeige: Schläft die Seite, hört auch die Hülle auf zuzuhören. Beim nächsten Öffnen startet sie neu. */
   void stopped() {
@@ -317,13 +317,13 @@ final class Shell {
   private void place(Radio.Result<Object> r) {
     boolean ok = place.permitted();
     place.again();
-    if (ok && !place.on()) { r.fail("off", "Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Handys ein."); return; }
+    if (ok && !place.on()) { r.fail("off", "Your location is turned off. Turn it on in your device settings."); return; }
     r.ok(Bridge.json("ok", ok, "blocked", !ok && blocked(Place.ROUGH)));
   }
 
   void startSpeech(String job, String lang, Radio.Result<Object> r) {
     speech.want(job);
-    ask(Speech.RIGHTS, ok -> { if (ok) speech.start(job, lang, r); else r.fail("mic", "Accanto darf das Mikrofon nicht benutzen."); });
+    ask(Speech.RIGHTS, ok -> { if (ok) speech.start(job, lang, r); else r.fail("mic", "Accanto isn’t allowed to use your microphone. Allow it in your phone’s settings."); });
   }
 
   void permitNotes(Radio.Result<Object> r) {

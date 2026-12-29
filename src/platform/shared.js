@@ -15,17 +15,17 @@ async function fromWorker(id) {
 async function fromShell(id) {
   const told = await native.shared(id);
   if (!told) return null;
-  if (told.files.some(f => f.size > MAX)) throw new Error('Die Datei ist zu groß.');
+  if (told.files.some(f => f.size > MAX)) throw new Error('The file is too large.');
   const files = [];
   for (const [i, { name, mime }] of told.files.entries()) { // nacheinander, es können viele sein
     const blob = await native.sharedFile(id, i);
-    if (!blob) throw new Error('Das Geteilte lässt sich nicht lesen. Versuch es noch einmal.');
-    if (blob.size > MAX) throw new Error('Die Datei ist zu groß.');
+    if (!blob) throw new Error('What you shared can’t be read. Try again.');
+    if (blob.size > MAX) throw new Error('The file is too large.');
     files.push(new File([blob], name || nameFor(mime), { type: mime }));
   }
   return { text: told.text, files };
 }
-const nameFor = mime => { const [kind, end] = mime.split('/'), ext = /^[a-z0-9]{2,5}$/.test(end) ? `.${end.replace('jpeg', 'jpg')}` : ''; return `${{ image: 'Bild', audio: 'Audio', video: 'Video' }[kind] ?? 'Datei'}${ext}`; };
+const nameFor = mime => { const [kind, end] = mime.split('/'), ext = /^[a-z0-9]{2,5}$/.test(end) ? `.${end.replace('jpeg', 'jpg')}` : ''; return `${{ image: 'Photo', audio: 'Audio', video: 'Video' }[kind] ?? 'File'}${ext}`; };
 
 /** null, wenn nichts (mehr) da ist */
 export async function shared(id) {

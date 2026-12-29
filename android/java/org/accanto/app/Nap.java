@@ -54,7 +54,7 @@ final class Nap implements Ears.Owner {
   /** Mithören, die Seite ist noch wach. near: Für jemanden wartet etwas, das über Funk hinausginge. Antwortet, sobald alle Relays geantwortet oder versagt haben. */
   void listen(List<String> relays, List<String> filters, String slow, long minutes, boolean near, Radio.Result<Object> r) {
     awake();
-    if (shell.isVisible() || !BackgroundService.isRunning()) { r.fail("busy", "Die App ist gerade offen."); return; }
+    if (shell.isVisible() || !BackgroundService.isRunning()) { r.fail("busy", "app is open"); return; }
     asked = r; this.near = near; longest = minutes * 60_000;
     Trail.note("Schlaf", "hört mit an " + relays.size() + " Servern");
     Ears e = ears = new Ears(relays, filters, slow, this, () -> System.currentTimeMillis() / 1000);
@@ -64,7 +64,7 @@ final class Nap implements Ears.Owner {
   @Override public void ready(int live) { main.post(() -> { Radio.Result<Object> r = asked; asked = null; if (r != null) r.ok(Bridge.json("live", live)); }); }
 
   void sleep(String path) throws Bridge.Fail {
-    if (ears == null || ears.stirred() || shell.isVisible() || !BackgroundService.isRunning() || !shell.isOpen()) { Trail.note("Schlaf", "doch nicht: es ist gerade etwas los"); awake(); throw new Bridge.Fail("busy", "Es ist gerade etwas los."); }
+    if (ears == null || ears.stirred() || shell.isVisible() || !BackgroundService.isRunning() || !shell.isOpen()) { Trail.note("Schlaf", "doch nicht: es ist gerade etwas los"); awake(); throw new Bridge.Fail("busy", "busy right now"); }
     asleep = true; missed = false; since = SystemClock.elapsedRealtime(); slowAt = 0;
     Trail.note("Schlaf", "Seite schläft");
     shell.bridge.sleep();

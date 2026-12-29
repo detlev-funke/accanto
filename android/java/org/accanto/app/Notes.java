@@ -24,13 +24,13 @@ final class Notes {
     return m;
   }
   private static void channels(Context c, NotificationManager m) {
-    NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Nachrichten"), NotificationManager.IMPORTANCE_HIGH);
-    NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Im Hintergrund erreichbar"), NotificationManager.IMPORTANCE_LOW);
+    NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Messages"), NotificationManager.IMPORTANCE_HIGH);
+    NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Reachable in the background"), NotificationManager.IMPORTANCE_LOW);
     b.setShowBadge(false);
-    NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Anrufe"), NotificationManager.IMPORTANCE_HIGH);
+    NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Calls"), NotificationManager.IMPORTANCE_HIGH);
     x.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
     x.enableVibration(true); x.setVibrationPattern(new long[]{0, 600, 400, 600, 1000});
-    NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Lautlose Nachrichten"), NotificationManager.IMPORTANCE_LOW);
+    NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Silent messages"), NotificationManager.IMPORTANCE_LOW);
     m.createNotificationChannel(s); m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
   }
   /** Gibt es die Kanäle schon, ändert Android nur ihren Namen. */
@@ -71,14 +71,14 @@ final class Notes {
   /** Ab Android 13 lässt sie sich wegwischen, der Dienst läuft weiter. Davor hält Android sie fest, dort führt ein Knopf zum Abschalten dieser Anzeige. */
   static Notification background(Context c) {
     manager(c);
-    if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Anruf läuft")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
-    if (BackgroundService.isSharing()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "sharing", "Du teilst deinen Standort")).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
-    Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto ist erreichbar")).setContentText(Memo.word(c, "text", "Nachrichten kommen auch im Hintergrund an."))
-        .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stopp"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
+    if (BackgroundService.isTalking()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "talking", "Call in progress")).setOngoing(true).setCategory(Notification.CATEGORY_CALL).build();
+    if (BackgroundService.isSharing()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "sharing", "You’re sharing your location")).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
+    Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto is reachable")).setContentText(Memo.word(c, "text", "Messages arrive in the background too."))
+        .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Stop"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
         .setCategory(Notification.CATEGORY_SERVICE);
     if (Build.VERSION.SDK_INT < 33) {
       Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-      b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Ausblenden"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());
+      b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Hide"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());
     }
     return b.build();
   }

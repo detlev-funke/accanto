@@ -6,41 +6,45 @@ import { page, section, topBar } from './parts.js';
 
 // Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
 const NEWS = [
-  { id: 5, title: tk('Schreib mit Gefühl'), items: [
-    ['style', tk('Neue Schriften nach Gefühl'), tk('Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.')],
-    ['star', tk('Ränder und Muster'), tk('Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.')],
-    ['info', tk('Gefühle in Worten'), tk('Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.'), 'settings/look'],
-    ['settings', tk('Aufgeräumte Einstellungen'), tk('Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.'), 'settings'],
+  { id: 6, title: tk('Thirty languages'), items: [
+    ['globe', tk('Accanto in your language'), tk('Accanto now speaks thirty languages and starts in the one your device uses. You can pick another at the top of the settings.'), 'settings'],
+    ['image', tk('Arrange status photos'), tk('Your status photos now have their own page. Drag them into the order you want your contacts to see.'), 'status'],
   ] },
-  { id: 4, title: tk('Später senden und Tagebuch'), items: [
-    ['pulse', tk('Gesundheitstagebuch'), tk('Halte Migräne und anderes mit einem Tippen fest, dazu, was du genommen hast und ob es half. Die Auswertung kannst du zum Arzttermin mitnehmen.'), 'health'],
-    ['clock', tk('Nachrichten planen'), tk('Halte den Senden-Knopf gedrückt und such eine Zeit aus. In deinen Notizen wird daraus eine Erinnerung.')],
-    ['mute', tk('Lautlos senden'), tk('Auch das steckt hinter dem gedrückten Senden-Knopf: Die Nachricht kommt ohne Ton an, auch Bilder und Aufnahmen.')],
-    ['diary', tk('Fragen fürs Tagebuch'), tk('Statt frei zu schreiben, kannst du ein paar Fragen beantworten, etwa nach drei guten Dingen. Auf Wunsch erinnert dich Accanto jeden Tag daran.'), 'diary'],
-    ['live', tk('Live mittippen'), tk('Der Schalter dafür steht jetzt direkt unter dem Eingabefeld. Dein Kontakt sieht dann schon beim Schreiben, was du tippst.')],
-    ['download', tk('Neue Versionen ohne Umweg'), tk('Gibt es eine neue Version, steht das auf dem Startbildschirm. Zwei Tipps, und sie ist installiert. Abschalten kannst du das in den Einstellungen.'), 'settings', true],
+  { id: 5, title: tk('Write with feeling'), items: [
+    ['style', tk('New fonts by mood'), tk('In a message’s style area, first pick a mood, then a font to go with it. There are 35 new ones, from cheerful to creepy.')],
+    ['star', tk('Borders and patterns'), tk('Decorate your message with flower vines, confetti, flames and more. You can combine up to five decorations.')],
+    ['info', tk('Moods in words'), tk('Tap a message to see which mood is meant. If you read everything in plain type, it appears in italics before the text.'), 'settings/look'],
+    ['settings', tk('Tidier settings'), tk('They are now split into small pages. Your profile and “About Accanto” have their own buttons at the top of the start screen.'), 'settings'],
   ] },
-  { id: 3, title: tk('Teilen und flüssigere Bilder'), items: [
-    ['share', tk('Aus anderen Apps teilen'), tk('Tippe in einer anderen App auf „Teilen“, wähle Accanto und dann den Chat. Das geht mit Text, Links, Bildern und Dateien. In den Einstellungen kannst du deine letzten Chats gleich mit anbieten.'), 'settings', true],
-    ['search', tk('Suche nach Zeit'), tk('Heute, diese Woche oder ein eigener Zeitraum, auch ohne Suchwort. Treffer lassen sich zum Kopieren auswählen.'), 'search'],
-    ['mic', tk('Sprachnachrichten'), tk('Beim Aufnehmen gibt es eine Pause. Auch lange Aufnahmen werden jetzt vollständig zu Text, wo dein Gerät das kann.')],
-    ['image', tk('Bilder ohne Ruckeln'), tk('Große Fotos halten Chat und Vollbildansicht nicht mehr auf.')],
+  { id: 4, title: tk('Send later, and the diary'), items: [
+    ['pulse', tk('Health diary'), tk('Log a migraine or anything else with one tap, plus what you took and whether it helped. You can take the summary along to your doctor.'), 'health'],
+    ['clock', tk('Schedule messages'), tk('Press and hold the send button and pick a time. In your notes it becomes a reminder.')],
+    ['mute', tk('Send silently'), tk('This is behind the send button too, when you press and hold it: the message arrives without a sound, and so do pictures and recordings.')],
+    ['diary', tk('Questions for your diary'), tk('Instead of writing freely, you can answer a few questions, for example about three good things. If you like, Accanto reminds you every day.'), 'diary'],
+    ['live', tk('Live typing'), tk('You’ll now find the switch right below the text field. Your contact then sees what you type while you’re writing.')],
+    ['download', tk('New versions made easy'), tk('When there’s a new version, you’ll see it on the start screen. Two taps and it’s installed. You can turn this off in the settings.'), 'settings', true],
   ] },
-  { id: 2, title: tk('Farben, Tags und Wegspur'), items: [
-    ['user', tk('Dein Symbol, deine Farben'), tk('Zwei Menschen Schulter an Schulter, in zwölf Farbkombinationen. Du findest sie in den Einstellungen unter „Aussehen und Sprache“.'), 'settings'],
-    ['find', tk('Wegspur beim Live-Standort'), tk('Auf der Karte siehst du jetzt auch, welchen Weg ihr genommen habt, solange ihr teilt.')],
-    ['calendar', tk('Verlauf nach Monaten'), tk('Im Menü eines Chats siehst du, wann ihr wie viel geschrieben habt. Ein Tipp springt dorthin.')],
-    ['hash', tk('Tags mit Unterthemen'), tk('#politik/china ordnet sich unter #politik ein. Die Kachel „Tags“ zeigt alle auf einen Blick.'), 'tags'],
-    ['flip', tk('Kamera wechseln für alle'), tk('Im Videoanruf kann jetzt auch die angerufene Person zwischen vorderer und hinterer Kamera wechseln.')],
-    ['check', tk('Weniger Akku im Hintergrund'), tk('Accanto hält weniger Verbindungen offen und schläft nach einer Nachricht schneller wieder ein.'), null, true],
+  { id: 3, title: tk('Sharing and smoother pictures'), items: [
+    ['share', tk('Share from other apps'), tk('Tap “Share” in another app, choose Accanto and then the chat. This works with text, links, pictures and files. In the settings you can also offer your recent chats right there.'), 'settings', true],
+    ['search', tk('Search by time'), tk('Today, this week or your own range, even without a search word. You can select which results to copy.'), 'search'],
+    ['mic', tk('Voice messages'), tk('You can pause while recording. Long recordings now turn into text completely, where your device supports it.')],
+    ['image', tk('Pictures without stutter'), tk('Large photos no longer hold up the chat or the full-screen view.')],
   ] },
-  { id: 1, title: tk('Anrufe und Live-Standort'), items: [
-    ['phone', tk('Sprach- und Videoanrufe'), tk('Zu zweit und in Gruppen bis fünf Personen, direkt von Gerät zu Gerät.')],
-    ['map', tk('Live-Standort'), tk('Seht auf einer Karte, wo ihr gerade seid, so lange und so oft, wie du es einstellst.')],
-    ['trash', tk('Nachrichten zurücknehmen'), tk('Beim Löschen kannst du sie verschwinden lassen, ohne dass ein Hinweis stehen bleibt.')],
-    ['image', tk('Profil- und Statusbilder'), tk('Kontakte sehen sie erst, wenn du es ihnen erlaubst.'), 'settings'],
-    ['game', tk('Pong und Vier gewinnt'), tk('Pong läuft in Echtzeit. Alle Spiele stehen unter der Kachel „Spiele“.'), 'games'],
-    ['share', tk('Mehrere Geräte'), tk('Auf Wunsch gleichen sich deine Geräte ab, auch nach langer Pause.'), 'settings'],
+  { id: 2, title: tk('Colours, tags and trails'), items: [
+    ['user', tk('Your icon, your colours'), tk('Two people shoulder to shoulder, in twelve colour combinations. You’ll find them in the settings under “Look”.'), 'settings'],
+    ['find', tk('Trails for live location'), tk('The map now also shows the way you have come, for as long as you share.')],
+    ['calendar', tk('History by month'), tk('A chat’s menu shows how much you wrote and when. One tap takes you there.')],
+    ['hash', tk('Tags with subtopics'), tk('#politics/china sits under #politics. The “Tags” tile shows them all at a glance.'), 'tags'],
+    ['flip', tk('Everyone can switch cameras'), tk('In a video call, the person being called can now switch between front and back camera too.')],
+    ['check', tk('Less battery in the background'), tk('Accanto keeps fewer connections open and goes back to sleep faster after a message.'), null, true],
+  ] },
+  { id: 1, title: tk('Calls and live location'), items: [
+    ['phone', tk('Voice and video calls'), tk('One to one and in groups of up to five, directly from device to device.')],
+    ['map', tk('Live location'), tk('See on a map where you all are right now, for as long and as often as you choose.')],
+    ['trash', tk('Taking messages back'), tk('When deleting, you can make them disappear without a notice staying behind.')],
+    ['image', tk('Profile and status pictures'), tk('Contacts only see them once you allow it.'), 'settings'],
+    ['game', tk('Pong and Four in a Row'), tk('Pong runs in real time. All games are under the “Games” tile.'), 'games'],
+    ['share', tk('Multiple devices'), tk('If you like, your devices keep each other up to date, even after a long break.'), 'settings'],
   ] },
 ];
 const KEY = 'accanto-neues';
@@ -50,8 +54,8 @@ const unread = () => { try { return !(Number(localStorage.getItem(KEY)) >= NEWS[
 
 /** Einmal nach einem Update auf dem Startbildschirm; Ansehen und Schließen erledigen es. */
 export function newsRow() {
-  const el = h('div', { class: 'notice news-row', hidden: !unread() }, h('a', { href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('Neu in Accanto'), h('span', { class: 'block small' }, t(NEWS[0].title)))),
-    iconBtn('close', t('Schließen'), () => { readNews(); el.hidden = true; }));
+  const el = h('div', { class: 'notice news-row', hidden: !unread() }, h('a', { href: '#/news' }, icon('star'), h('span', { class: 'grow' }, t('New in Accanto'), h('span', { class: 'block small' }, t(NEWS[0].title)))),
+    iconBtn('close', t('Close'), () => { readNews(); el.hidden = true; }));
   return { el, draw: () => { el.hidden = !unread(); } };
 }
 
@@ -59,5 +63,5 @@ export function render(root, _params, ctx) {
   const { native } = ctx.platform;
   readNews();
   const row = ([sign, title, text, path, app]) => (!app || native) && h(path ? 'a' : 'div', { class: 'row news-item', ...(path && { href: `#/${path}` }) }, icon(sign), h('span', { class: 'grow' }, h('b', { class: 'block' }, t(title)), h('span', { class: 'block muted small' }, t(text))), path && icon('next'));
-  root.append(topBar(ctx, t('Neuigkeiten')), page(NEWS.map(n => section(t(n.title), h('div', { class: 'rows' }, n.items.map(row).filter(Boolean)))), h('p', { class: 'muted small' }, version(ctx))));
+  root.append(topBar(ctx, t('What’s new')), page(NEWS.map(n => section(t(n.title), h('div', { class: 'rows' }, n.items.map(row).filter(Boolean)))), h('p', { class: 'muted small' }, version(ctx))));
 }

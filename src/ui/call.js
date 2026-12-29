@@ -10,20 +10,19 @@ let ui = null; // { show, busy } nach startCalls
 /** Anruf beginnen. Läuft mit dieser Person schon etwas, dahin zurück. */
 const call = (ctx, id, video) => guard(async () => {
   if (ctx.m.phone.busy) return ui.show();
-  if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('Der Anruf ist voll.'));
+  if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('The call is full.'));
   const { problem, ...media } = await openMedia(video), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // währenddessen kann einer begonnen haben
   if (now?.state === 'ring' && now.conv === id) await ctx.m.acceptCall(media); else if (open) await ctx.m.joinCall(open, media, video); else await ctx.m.startCall(id, media, video);
   if (problem) toast(t(problem), 5000);
 });
 export const askCall = (ctx, id) => ctx.m.phone.busy ? ui.show() : ctx.m.phone.running(id) ? menuSheet([
-  { icon: 'video', label: t('Mit Video'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Nur Ton'), run: call(ctx, id, false) },
-], { title: t('Beim Anruf dazukommen') }) : menuSheet([
-  { icon: 'video', label: t('Videoanruf'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Sprachanruf'), run: call(ctx, id, false) },
-], { title: t('{name} anrufen', { name: called(ctx.m, id) }) });
+  { icon: 'video', label: t('With video'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Sound only'), run: call(ctx, id, false) },
+], { title: t('Join the call') }) : menuSheet([
+  { icon: 'video', label: t('Video call'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Voice call'), run: call(ctx, id, false) },
+], { title: t('Call {name}', { name: called(ctx.m, id) }) });
 const called = (m, id) => m.groupCreator(id) ? m.conversation(id).name : m.displayName(id);
 /** Knöpfe auf der Kontaktseite */
-export const callButtons = (ctx, id) => ctx.m.canCall(id) && h('div', { class: 'actions' },
-  h('button', { class: 'btn', onclick: call(ctx, id, false) }, icon('phone'), t('Anrufen')), h('button', { class: 'btn', onclick: call(ctx, id, true) }, icon('video'), t('Videoanruf')));
+export const callButtons = (ctx, id) => ctx.m.canCall(id) && [iconBtn('phone', t('Call|Verb'), call(ctx, id, false)), iconBtn('video', t('Video call'), call(ctx, id, true))];
 
 /** Der Anruf im Verlauf; Antippen ruft zurück. */
 export function callCard(msg, { m, ctx }) {
@@ -34,8 +33,8 @@ export function callCard(msg, { m, ctx }) {
 
 /** Warum es vorbei ist, in einem Satz; leer, wenn man es ohnehin weiß. */
 const farewell = (why, name) => ({
-  no: t('{name} kann gerade nicht.', { name }), busy: t('{name} telefoniert gerade.', { name }), none: t('{name} geht nicht ran.', { name }), other: t('Auf einem anderen Gerät beantwortet.'),
-  path: t('Keine Verbindung möglich. Damit es klappt, muss mindestens eine Person im WLAN sein.'), lost: t('Die Verbindung ist abgerissen.'), end: t('Anruf beendet'), full: t('Der Anruf ist voll.'), alone: t('Niemand ist dazugekommen.'),
+  no: t('{name} can’t talk right now.', { name }), busy: t('{name} is on another call.', { name }), none: t('{name} isn’t answering.', { name }), other: t('Answered on another device.'),
+  path: t('No connection possible. For it to work, at least one person has to be on Wi-Fi.'), lost: t('The connection was lost.'), end: t('Call ended'), full: t('The call is full.'), alone: t('Nobody joined.'),
 }[why] ?? '');
 
 export function startCalls(ctx) {
@@ -52,17 +51,17 @@ export function startCalls(ctx) {
     if (track) node.play?.().catch(() => {});
   };
   function tile(id, own = false) {
-    const video = h('video', { autoplay: true, playsInline: true, muted: true, 'aria-hidden': 'true' }), audio = h('audio', { autoplay: true }), sign = h('span', { class: 'call-quiet', hidden: true }, icon('micOff', t('Mikrofon ist aus')));
+    const video = h('video', { autoplay: true, playsInline: true, muted: true, 'aria-hidden': 'true' }), audio = h('audio', { autoplay: true }), sign = h('span', { class: 'call-quiet', hidden: true }, icon('micOff', t('Microphone is off')));
     video.addEventListener('resize', () => video.classList.toggle('whole', (video.videoWidth > video.videoHeight) !== (video.clientWidth > video.clientHeight)));
-    const text = h('span', { class: 'ellipsis' }, own ? t('Du') : name(id)), how = h('span', { class: 'call-how' }), box = h('div', { class: 'call-tile' }, video, !own && audio, avatar(id, own ? m.me.name : name(id)), h('p', { class: 'call-tag' }, text, how), sign);
-    return { box, video, own, update(p, note = '') { how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('Keine Verbindung') : t('Wird verbunden …'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
+    const text = h('span', { class: 'ellipsis' }, own ? t('You') : name(id)), how = h('span', { class: 'call-how' }), box = h('div', { class: 'call-tile' }, video, !own && audio, avatar(id, own ? m.me.name : name(id)), h('p', { class: 'call-tag' }, text, how), sign);
+    return { box, video, own, update(p, note = '') { how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('No connection') : t('Connecting…'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
   }
 
   // --- Der Bildschirm ---
   function build() {
-    const front = h('header', { class: 'call-head' }), stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Dein Bild') });
-    const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Anruf') });
-    const small = iconBtn('down', t('Anruf verkleinern'), () => el.close()), more = iconBtn('info', t('Verbindungsdaten'), () => inform(!info), { 'aria-pressed': 'false' });
+    const front = h('header', { class: 'call-head' }), stage = h('div', { class: 'call-stage' }), me = h('video', { class: 'call-me', autoplay: true, playsInline: true, muted: true, 'aria-label': t('Your video') });
+    const title = h('h1', { class: 'ellipsis', id: 'call-name', tabIndex: -1, autofocus: true }), line = h('p', { class: 'call-line' }), say = h('p', { class: 'visually-hidden', role: 'status' }), keys = h('div', { class: 'call-keys', role: 'group', 'aria-label': t('Call') });
+    const small = iconBtn('down', t('Minimize call'), () => el.close()), more = iconBtn('info', t('Connection details'), () => inform(!info), { 'aria-pressed': 'false' });
     el = h('dialog', { class: 'call', 'aria-labelledby': 'call-name' }, stage, front, me, say, keys);
     front.append(small, h('div', { class: 'grow' }, title, line), more);
     el.addEventListener('close', () => draw());
@@ -90,15 +89,15 @@ export function startCalls(ctx) {
 
   const status = v => {
     const p = v.people.find(x => x.up) ?? v.people[0];
-    if (v.state === 'link' && v.since) return t('Verbindung wird wiederhergestellt …');
-    return v.state === 'ring' ? `${v.group ? `${name(v.from)} · ` : ''}${v.video ? t('Videoanruf') : t('Sprachanruf')}` : v.state === 'call' ? v.there ? t('Es klingelt …') : t('Wird angerufen …') : v.state === 'link' ? t('Wird verbunden …') : p && !p.up ? t('Verbindung wird wiederhergestellt …') : '';
+    if (v.state === 'link' && v.since) return t('Reconnecting…');
+    return v.state === 'ring' ? `${v.group ? `${name(v.from)} · ` : ''}${v.video ? t('Video call') : t('Voice call')}` : v.state === 'call' ? v.there ? t('Ringing…') : t('Calling…') : v.state === 'link' ? t('Connecting…') : p && !p.up ? t('Reconnecting…') : '';
   };
   const time = v => v.since ? fmtDuration(Math.floor((Date.now() - v.since) / 1000)) : '';
 
   function keysOf(v) {
-    if (v.state === 'ring') return [key('hangup', t('Ablehnen'), hangup, { kind: 'no', text: t('Ablehnen') }), ...(v.video ? [true, false] : [false, true]).map((video, i) => key(video ? 'video' : 'phone', video ? t('Mit Video annehmen') : t('Nur mit Ton annehmen'), accept(video), { kind: i ? '' : 'yes', text: video ? t('Mit Video') : t('Nur Ton') }))];
-    return [key(v.a ? 'mic' : 'micOff', t('Mikrofon'), () => phone().mute(phone().view().a), { on: v.a }), key(v.v ? 'video' : 'videoOff', t('Kamera'), camera, { on: v.v }),
-      v.v && many > 1 && key('flip', t('Kamera wechseln'), flip), key('hangup', t('Auflegen'), hangup, { kind: 'no' })].filter(Boolean);
+    if (v.state === 'ring') return [key('hangup', t('Decline'), hangup, { kind: 'no', text: t('Decline') }), ...(v.video ? [true, false] : [false, true]).map((video, i) => key(video ? 'video' : 'phone', video ? t('Answer with video') : t('Answer with sound only'), accept(video), { kind: i ? '' : 'yes', text: video ? t('With video') : t('Sound only') }))];
+    return [key(v.a ? 'mic' : 'micOff', t('Microphone'), () => phone().mute(phone().view().a), { on: v.a }), key(v.v ? 'video' : 'videoOff', t('Camera'), camera, { on: v.v }),
+      v.v && many > 1 && key('flip', t('Switch camera'), flip), key('hangup', t('Hang up'), hangup, { kind: 'no' })].filter(Boolean);
   }
   function draw() {
     const v = phone().view();
@@ -109,11 +108,11 @@ export function startCalls(ctx) {
     for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id), info && crowd ? fmtMs(v.meter?.people.get(id)?.rtt ?? null) : ''); }
     if (crowd) el.stage.append(tiles.get(m.me.pubkey).box === el.stage.lastChild ? '' : tiles.get(m.me.pubkey).box); el.stage.dataset.count = people.length; el.classList.toggle('crowd', crowd); el.classList.toggle('named', v.group && v.people.length > 0); listen(crowd && el.open);
     el.classList.toggle('seeing', [...tiles.values()].some(x => x.box.classList.contains('seen'))); el.dataset.state = v.state;
-    el.titleEl.textContent = v.state === 'ring' ? t('{name} ruft an', { name: name(v.conv) }) : name(v.conv);
+    el.titleEl.textContent = v.state === 'ring' ? t('{name} is calling', { name: name(v.conv) }) : name(v.conv);
     el.line.textContent = line || time(v); el.line.classList.toggle('counting', !line);
-    const news = v.group && there ? [...v.people.filter(p => p.was && !there.has(p.id)).map(p => t('{name} ist dabei', { name: name(p.id) })), ...[...there].filter(id => !v.people.some(p => p.id === id)).map(id => t('{name} ist gegangen', { name: name(id) }))].join(' ') : '';
+    const news = v.group && there ? [...v.people.filter(p => p.was && !there.has(p.id)).map(p => t('{name} joined', { name: name(p.id) })), ...[...there].filter(id => !v.people.some(p => p.id === id)).map(id => t('{name} left', { name: name(id) }))].join(' ') : '';
     if (v.group) there = new Set(v.people.filter(p => p.was).map(p => p.id));
-    const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : t('Verbunden')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
+    const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : t('Connected')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
     for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => phone().ended(x);
     if (lens !== (v.media.video ?? null)) { lens = v.media.video ?? null; if (lens) count(); } // erst mit Zugriff nennt das Gerät alle Kameras
     attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video || crowd; tiles.get(m.me.pubkey)?.video.classList.toggle('mirror', facing === 'user'); el.me.classList.toggle('mirror', facing === 'user');
@@ -124,8 +123,8 @@ export function startCalls(ctx) {
     // Leiste, solange der Bildschirm zu ist
     if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
     if (!el.open) {
-      if (!bar.firstChild) bar.append(h('button', { type: 'button', class: 'call-back', onclick: show }, icon('phone'), h('span', { class: 'grow ellipsis' }), h('span', { class: 'call-time' })), iconBtn('hangup', t('Auflegen'), hangup));
-      const [, text, secs] = bar.firstChild.children; text.textContent = v.state === 'ring' ? t('{name} ruft an', { name: name(v.conv) }) : t('Zurück zum Anruf mit {name}', { name: name(v.conv) }); secs.textContent = time(v);
+      if (!bar.firstChild) bar.append(h('button', { type: 'button', class: 'call-back', onclick: show }, icon('phone'), h('span', { class: 'grow ellipsis' }), h('span', { class: 'call-time' })), iconBtn('hangup', t('Hang up'), hangup));
+      const [, text, secs] = bar.firstChild.children; text.textContent = v.state === 'ring' ? t('{name} is calling', { name: name(v.conv) }) : t('Back to the call with {name}', { name: name(v.conv) }); secs.textContent = time(v);
     }
     ring(v); keepOn(v.state !== 'ring'); clock ||= setInterval(draw, 1000);
   }

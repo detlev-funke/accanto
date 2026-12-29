@@ -13,10 +13,10 @@ test('Alle Texte der Oberfläche gehen durchs Wörterbuch', () => assert.deepEqu
 
 test('Jede Sprache in LANGS hat genau ein Wörterbuch', () => {
   const files = readdirSync(new URL('../src/lang/', import.meta.url)).map(f => f.replace('.js', '')).sort();
-  assert.deepEqual(files, LANGS.map(l => l.id).filter(id => id !== 'de').sort());
+  assert.deepEqual(files, LANGS.map(l => l.id).filter(id => id !== 'en').sort());
 });
 
-for (const { id, name } of LANGS) if (id !== 'de') test(`${name}: vollständig und richtig`, async () => {
+for (const { id, name } of LANGS) if (id !== 'en') test(`${name}: vollständig und richtig`, async () => {
   assert.deepEqual(check(id, (await import(`../src/lang/${id}.js`)).default, found), { missing: [], extra: [], wrong: [] });
 });
 
@@ -35,26 +35,27 @@ test('Sprache des Geräts: erste, die es gibt, sonst Englisch', () => {
     assert.equal(deviceLang(wishes, some), id, wishes.join());
 });
 
-test('Deutsch bleibt, wie es im Code steht', async () => {
-  await loadLang('de');
-  assert.equal(t('Du an {chat}', { chat: '{name}' }), 'Du an {name}');
-  assert.equal(t('Dame|Figur'), 'Dame');
+test('Englisch bleibt, wie es im Code steht', async () => {
+  await loadLang('en');
+  assert.equal(t('Hi {chat}', { chat: '{name}' }), 'Hi {name}');
+  assert.equal(t('Queen|Chess'), 'Queen');
   assert.equal(t('a|b'), 'a|b');
-  assert.equal(tn(1, 'eine Nachricht', '{n} Nachrichten'), 'eine Nachricht');
-  assert.equal(tn(1200, 'eine Nachricht', '{n} Nachrichten'), '1.200 Nachrichten');
-  assert.equal(languageName('de'), 'Deutsch');
+  assert.equal(tn(1, 'one message', '{n} messages'), 'one message');
+  assert.equal(tn(1200, 'one message', '{n} messages'), '1,200 messages');
+  assert.equal(languageName('de'), 'German');
 });
 
-test('Englisch: Einsetzen, Mehrzahl, Fehlertexte', async () => {
-  await loadLang('en');
+test('Deutsch: Einsetzen, Mehrzahl, Fehlertexte', async () => {
+  await loadLang('de');
   const node = { knoten: true };
-  assert.deepEqual(tx('{name} blockieren?', { name: node }), ['Block ', node, '?']);
-  assert.equal(tn(1, '{n} Mitglied', '{n} Mitglieder'), '1 member');
-  assert.equal(tnx(2, '{n} Mitglied', '{n} Mitglieder').join(''), '2 members');
-  assert.equal(t('Server-Fehler 500'), 'Server error 500');
-  assert.equal(t('Hochladen fehlgeschlagen (a.de: nicht erreichbar; b.de: Fehler 413)'), 'Upload failed (a.de: unreachable; b.de: error 413)');
-  assert.equal(t('Kein Eintrag'), 'Kein Eintrag');
-  assert.equal(num(1200), '1,200');
+  assert.deepEqual(tx('Block {name}?', { name: node }), [node, ' blockieren?']);
+  assert.equal(tn(1, '{n} member', '{n} members'), '1 Mitglied');
+  assert.equal(tnx(2, '{n} member', '{n} members').join(''), '2 Mitglieder');
+  assert.equal(t('Server error 500'), 'Server-Fehler 500');
+  assert.equal(t('Upload failed (a.de: not reachable; b.de: error 413)'), 'Hochladen fehlgeschlagen (a.de: nicht erreichbar; b.de: Fehler 413)');
+  assert.equal(t('No such entry here'), 'No such entry here');
+  assert.equal(num(1200), '1.200');
+  assert.equal(languageName('de'), 'Deutsch');
 });
 
 test('Interessen: gleiche id in jeder Sprache, gespeichert wird nie Übersetztes', async () => {
@@ -70,5 +71,5 @@ test('Interessen: gleiche id in jeder Sprache, gespeichert wird nie Übersetztes
     assert.ok(LANGUAGES.every(l => languageName(l.id)));
   }
   await loadLang('en');
-  assert.deepEqual([interestName('Klettern'), interestName('Murmeln'), interestName({ id: 'murmeln', text: 'Murmeln' }), languageName('de')], ['Climbing', 'Murmeln', 'Murmeln', 'German']);
+  assert.deepEqual([interestName('Climbing'), interestName('Murmeln'), interestName({ id: 'murmeln', text: 'Murmeln' }), languageName('de')], ['Climbing', 'Murmeln', 'Murmeln', 'German']);
 });

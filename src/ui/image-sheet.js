@@ -49,9 +49,9 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
   function show() {
     strip.classList.toggle('single', list.length === 1);
     strip.replaceChildren(...list.map((f, i) => {
-      const img = h('img', { src: urls.get(f), alt: t('Vorschau {n}: {name}', { n: i + 1, name: f.name || t('Bild') }) });
-      img.onerror = () => img.replaceWith(h('span', { class: 'no-preview' }, icon('image'), f.name || t('Bild')));
-      return h('div', {}, img, list.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Bild {n} entfernen', { n: i + 1 }), onclick: () => { list = list.filter(x => x !== f); show(); } }, icon('close')));
+      const img = h('img', { src: urls.get(f), alt: t('Preview {n}: {name}', { n: i + 1, name: f.name || t('Photo') }) });
+      img.onerror = () => img.replaceWith(h('span', { class: 'no-preview' }, icon('image'), f.name || t('Photo')));
+      return h('div', {}, img, list.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Remove photo {n}', { n: i + 1 }), onclick: () => { list = list.filter(x => x !== f); show(); } }, icon('close')));
     }));
     update();
   }
@@ -59,21 +59,21 @@ export function openImageSheet({ m, platform }, files, onSend, onClose) {
     for (const o of options) {
       const { size, error } = sizeOf(o.q.id);
       o.input.checked = o.q.id === quality; o.input.disabled = !!error;
-      o.size.textContent = error ? t('geht hier nicht') : size ? fmtSize(size) : t('rechnet …');
+      o.size.textContent = error ? t('not possible') : size ? fmtSize(size) : t('working…');
     }
     const { error } = sizeOf(quality), lost = platform.QUALITIES.map(q => sizeOf(q.id).error).find(e => e?.unreadable);
     send.disabled = !!lost; if (lost) { choices.hidden = true; hint.textContent = t(lost.message); return; }
     if (error && quality !== 'original') { quality = 'original'; return update(); }
     choices.hidden = !still();
-    hint.textContent = !still() ? t('Bewegt, {size}', { size: fmtSize(list.reduce((n, f) => n + f.size, 0)) }) : [t(platform.QUALITIES.find(q => q.id === quality).hint), moving.size > 0 && t('Bewegte Bilder bleiben, wie sie sind.')].filter(Boolean).join('. ').replace('..', '.');
-    send.textContent = list.length === 1 && list[0].type === 'image/gif' ? t('GIF senden') : tn(list.length, 'Bild senden', '{n} Bilder senden');
+    hint.textContent = !still() ? t('Animated, {size}', { size: fmtSize(list.reduce((n, f) => n + f.size, 0)) }) : [t(platform.QUALITIES.find(q => q.id === quality).hint), moving.size > 0 && t('Animated pictures stay as they are.')].filter(Boolean).join('. ').replace('..', '.');
+    send.textContent = list.length === 1 && list[0].type === 'image/gif' ? t('Send GIF') : tn(list.length, 'Send photo', 'Send {n} photos');
   }
 
   const s = sheet(h('div', { class: 'stack' }, strip, choices, hint, send), {
-    title: list.length > 1 ? t('Bilder senden') : t('Bild senden'),
+    title: list.length > 1 ? t('Send photos') : t('Send photo'),
     onclose: () => { closed = true; if (!sent) onClose?.(); urls.forEach(u => setTimeout(() => URL.revokeObjectURL(u), 1000)); },
   });
-  choices.append(h('legend', { class: 'muted small' }, list.length > 1 ? t('Qualität für alle Bilder') : t('Qualität')), ...options.map(o => o.el));
+  choices.append(h('legend', { class: 'muted small' }, list.length > 1 ? t('Quality for all photos') : t('Quality')), ...options.map(o => o.el));
   show();
   // Die gewählte Stufe zuerst, damit sie beim Senden meist schon fertig ist.
   (async () => {

@@ -207,7 +207,7 @@ export class Phone {
   // --- Anrufen und angerufen werden ---
   /** media: { audio, video } Spuren von Mikrofon und Kamera; sie gehören ab jetzt dem Anruf und werden mit ihm beendet. */
   async start(conv, media, video = !!media.video) {
-    if (this.busy) throw new Error('Du telefonierst gerade schon.');
+    if (this.busy) throw new Error('You’re already on a call.');
     const call = this.#open({ conv, media, video, group: this.io.many(conv), out: true, s: session(true), j: this.io.now() });
     this.changed();
     try { call.id = await this.io.invite(conv, { video, s: call.s }); } catch (e) { this.#over(call, 'error', { quiet: true }); throw e; }
@@ -266,8 +266,8 @@ export class Phone {
   // --- Gruppen ---
   /** Zu einem laufenden Gruppenanruf dazukommen */
   join(id, conv, media, video = !!media.video) {
-    if (this.busy) throw new Error('Du telefonierst gerade schon.');
-    if (this.#full(id)) throw new Error('Der Anruf ist voll.');
+    if (this.busy) throw new Error('You’re already on a call.');
+    if (this.#full(id)) throw new Error('The call is full.');
     this.#past.delete(id);
     this.#enter(this.#open({ id, conv, media, video, group: true, out: false, s: session() }));
   }

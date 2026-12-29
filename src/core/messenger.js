@@ -45,7 +45,7 @@ export const KEEPS = [7, 14, 30, 90, 0]; // Tage, die Server Umschläge aufheben
 const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // Grundlagen, auf die auch jemand nach langer Pause noch angewiesen ist; was nachgeschickt wird, falls es bis zum Ablauf niemand abgeholt hat
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // gleichen sich zwischen den eigenen Geräten ab; JOTS (Notizbuch und Bilder) in einer zweiten Ablage, die nicht jedes Mal ganz geholt wird
 const RECENT = 200, SPARE = 100, REST = 60_000; // so viele Nachrichten je Gespräch bleiben wach, so viele dürfen dazukommen, so lange bleibt Geladenes
-const NOT_NEAR = 'Nicht in der Nähe';
+const NOT_NEAR = 'Not nearby';
 const MAX_SAID = 60_000; // Zeichen, gut eine Stunde Sprache; steht auch in backup.js
 const OWN = ':ich', SHOTS = ':status', PIC_AGAIN = 60_000; // Bilder: Zusatz an der Kennung für das, was ich mir selbst ausgesucht habe; so oft höchstens dasselbe noch einmal
 const ME = 'ich', DEVICES = 'geraete', AUTO = 1; // AUTO: Zeitstempel für Vermutungen, jede echte Angabe gewinnt
@@ -138,8 +138,8 @@ export class Messenger extends EventTarget {
     this.#emit('account');
   }
   #vacant() {
-    if (this.restoring) throw new Error('Deine Sicherung wird gerade eingespielt.');
-    if (this.me) throw new Error('Accanto ist auf diesem Gerät schon eingerichtet.');
+    if (this.restoring) throw new Error('Your backup is being restored right now.');
+    if (this.me) throw new Error('Accanto is already set up on this device.');
   }
 
   async createAccount(name) {
@@ -155,7 +155,7 @@ export class Messenger extends EventTarget {
     const sk = nostr.decodeSecret(nsec), vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
     this.stopped = false;
     const answers = await Promise.allSettled(this.defaults.relays.map(url => this.#relay(url).query(filter, 5000)));
-    if (answers.every(a => a.status === 'rejected')) throw new Error('Gerade ist kein Server erreichbar. Versuch es gleich noch einmal.');
+    if (answers.every(a => a.status === 'rejected')) throw new Error('Couldn’t reach any server just now. Try again in a moment.');
     const found = answers.flatMap(a => a.value ?? []).flatMap(e => vault.open(e) ?? []).filter(x => x.table === 'self').map(x => x.row);
     await this.#enter(sk, true);
     if (found.length) await this.#keep('self', found.reduce(rows.merge));
@@ -223,20 +223,20 @@ export class Messenger extends EventTarget {
   async setSettings(patch) {
     const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, ...local } = patch, mine = {};
     if (relays) { 
-      mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('Mindestens ein Relay wird gebraucht');
-      if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('Diese Relay-Adresse ist zu lang');
+      mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('You need at least one relay');
+      if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('This relay address is too long');
       mine.former = await this.#formerRelays(mine.relays);
     }
     if (servers) mine.blossom = uniq(servers.map(s => {
       const url = blossom.safeUrl(/^https?:/.test(s.trim()) ? s.trim() : `https://${s.trim()}`);
-      if (!url) throw new Error('Datei-Server müssen mit https:// beginnen');
+      if (!url) throw new Error('File servers have to start with https://');
       return url.replace(/\/$/, '');
     }));
     // Server für Anrufe: leer heißt keiner
-    if (stun !== undefined && (mine.stun = stun.trim() && iceUrl(stun, 'stun')) === null) throw new Error('Das ist keine STUN-Adresse, zum Beispiel stun.example.org:3478');
+    if (stun !== undefined && (mine.stun = stun.trim() && iceUrl(stun, 'stun')) === null) throw new Error('That isn’t a STUN address, for example stun.example.org:3478');
     if (turn !== undefined) {
       const url = turn && iceUrl(turn.url, 'turn');
-      if (turn && !url) throw new Error('Das ist keine TURN-Adresse, zum Beispiel turn.example.org:3478');
+      if (turn && !url) throw new Error('That isn’t a TURN address, for example turn.example.org:3478');
       mine.turn = turn && { url, name: printable(turn.name).slice(0, 200), pass: String(turn.pass ?? '').slice(0, 500) };
     }
     Object.assign(this.settings, local);
@@ -260,8 +260,8 @@ export class Messenger extends EventTarget {
   /** Ohne id: neu. Liefert die id. */
   async saveFavorite({ id = bytesToHex(randomBytes(8)), ...fields }) {
     const [item] = cleanLikes([fields]), old = this.favorites();
-    if (!printable(fields.title).trim()) throw new Error('Es fehlt noch ein Name');
-    if (!item) throw new Error('Such dir noch eine Kategorie aus');
+    if (!printable(fields.title).trim()) throw new Error('It still needs a name');
+    if (!item) throw new Error('Pick a category too');
     await this.#change('favorites', id, { status: 'open', ...item, ...(!old.some(f => f.id === id) && { created: nostr.now() }) });
     const { doubts = [] } = this.settings, { topic } = item;
     if (doubts.some(d => d.id === topic.id)) await this.setSettings({ doubts: doubts.filter(d => d.id !== topic.id) }); // was ich liebe, muss mir niemand mehr schmackhaft machen
@@ -279,13 +279,13 @@ export class Messenger extends EventTarget {
   /** from: aus welcher Nachricht. Steht sie schon offen auf der Liste, kommt sie nicht noch einmal dazu. */
   async addTodo({ text, from = null }) {
     const clean = jots.cleanTodo(text), same = from && this.todos().find(x => !x.done && x.from?.id === from.id);
-    if (!clean) throw new Error('Schreib erst auf, was zu tun ist');
+    if (!clean) throw new Error('Write down what needs doing first');
     if (same) return same.id;
     const id = bytesToHex(randomBytes(8)), top = this.#top();
     await this.#change('todos', id, { text: clean, done: 0, top, created: nostr.now(), from: from && { conv: from.conv, id: from.id } });
     return id;
   }
-  async saveTodo(id, text) { const clean = jots.cleanTodo(text); if (!clean) throw new Error('Schreib erst auf, was zu tun ist'); await this.#change('todos', id, { text: clean }); }
+  async saveTodo(id, text) { const clean = jots.cleanTodo(text); if (!clean) throw new Error('Write down what needs doing first'); await this.#change('todos', id, { text: clean }); }
   async tickTodo(id, on) { await this.#change('todos', id, { done: on ? nostr.now() : 0 }); }
   async raiseTodo(id) { await this.#change('todos', id, { top: this.#top() }); }
   async removeTodo(id) { await this.#change('todos', id, { text: '', from: null }); }
@@ -299,8 +299,8 @@ export class Messenger extends EventTarget {
   /** Ohne id: neu. version: Fassung, die beim Öffnen dastand; kam inzwischen eine andere vom anderen Gerät, bleibt die als eigener Eintrag. Liefert den Eintrag. */
   async saveDiary({ id = bytesToHex(randomBytes(8)), version, ...fields }) {
     const entry = jots.cleanEntry(fields), row = this.rows.diary.get(id), old = row?.entry;
-    if (!entry.text) throw new Error('Zum Entfernen kannst du den Eintrag löschen');
-    if (!jots.fits(entry.text)) throw new Error('Mehr passt nicht in einen Eintrag');
+    if (!entry.text) throw new Error('To remove it, you can delete the entry');
+    if (!jots.fits(entry.text)) throw new Error('No more fits into one entry');
     if (old?.text && version !== undefined && version !== row.at.entry && old.text !== entry.text) await this.#rescue(id, old);
     if (!old?.text || ['day', 'text', 'style', 'form', 'cuts'].some(k => JSON.stringify(old[k] ?? null) !== JSON.stringify(entry[k] ?? null))) await this.#change('diary', id, { entry: { ...entry, created: old?.created ?? nostr.now(), past: this.#past(row) } });
     if (entry.day === jots.dayOf()) await this.#plan?.written();
@@ -661,7 +661,7 @@ export class Messenger extends EventTarget {
   /** Einladung annehmen (invite aus decodeInvite). Schreiben geht sofort, auch wenn der andere offline ist. */
   async join(invite, name, guest = nostr.generateKey()) {
     const { pubkey } = invite, row = this.contact(pubkey), own = cleanName(name), key = this.#key(channel.joinKey(guest, invite), nostr.now());
-    if (pubkey === this.me.pubkey) throw new Error('Das ist deine eigene Einladung');
+    if (pubkey === this.me.pubkey) throw new Error('That’s your own invite');
     const linked = cleanRelays(invite.relays), relays = linked.length ? linked : this.defaults.relays;
     if (!row) await this.#change('contacts', pubkey, { theirs: cleanName(invite.name), relays, met: false }, { ts: this.rows.contacts.has(pubkey) ? undefined : AUTO });
     await this.#change('contacts', pubkey, { status: 'contact', ...(own && { name: own }) }, { key: { ...key, relays } });
@@ -767,7 +767,7 @@ export class Messenger extends EventTarget {
   }
 
   // --- Kontakte ---
-  contacts() { return [...this.rows.contacts.values()].filter(c => c.status === 'contact').sort((a, b) => this.displayName(a.id).localeCompare(this.displayName(b.id), 'de')); }
+  contacts() { return [...this.rows.contacts.values()].filter(c => c.status === 'contact').sort((a, b) => this.displayName(a.id).localeCompare(this.displayName(b.id))); }
   blocked() { return [...this.rows.contacts.values()].filter(c => c.status === 'blocked'); }
   contact(pubkey) { return alive(this.rows.contacts.get(pubkey)); }
   isContact(pubkey) { return this.contact(pubkey)?.status === 'contact'; }
@@ -778,7 +778,7 @@ export class Messenger extends EventTarget {
     for (const g of this.rows.groups.values()) { const name = alive(g) && (g._intro?.[pubkey]?.name || g.members.find(m => m.pubkey === pubkey)?.name); if (name) return name; }
     return '';
   }
-  displayName(pubkey) { return pubkey === this.me?.pubkey ? this.me.name || 'Ich' : this.contact(pubkey)?.name || this.theirName(pubkey) || 'Ohne Namen'; }
+  displayName(pubkey) { return pubkey === this.me?.pubkey ? this.me.name || 'Me' : this.contact(pubkey)?.name || this.theirName(pubkey) || 'Unnamed'; }
   // Stummschalten: gilt auf allen eigenen Geräten, Nachrichten kommen weiter an
   mutedUntil(conv) { const until = (this.#group(conv) ?? this.contact(conv))?.muted ?? 0; return until > nostr.now() ? until : 0; }
   isMuted(conv) { return !!this.mutedUntil(conv); }
@@ -821,7 +821,7 @@ export class Messenger extends EventTarget {
   }
   #setPic(id, bytes) {
     const data = bytes ? toBase64(bytes) : '';
-    if (bytes && !openPicture(data)) throw new Error('Dieses Bild kann Accanto nicht verwenden.');
+    if (bytes && !openPicture(data)) throw new Error('Accanto can’t use this picture.');
     return this.#change('pics', id, { pic: { data, at: Math.max(nostr.now(), (this.rows.pics.get(id)?.pic?.at ?? 0) + 1) } });
   }
   /** Mein Bild, fertig verkleinert; null entfernt es. Wer es sehen darf, bekommt die neue Fassung. */
@@ -904,14 +904,14 @@ export class Messenger extends EventTarget {
   get #myShots() { return this.rows.pics.get(this.me.pubkey + SHOTS)?.status?.list ?? []; }
   async #setShots(change) {
     const id = this.me.pubkey + SHOTS, list = change(this.#myShots);
-    if (!cleanShots(list)) throw new Error('Dieses Bild kann Accanto nicht verwenden.');
+    if (!cleanShots(list)) throw new Error('Accanto can’t use this picture.');
     await this.#change('pics', id, { status: { list, at: Math.max(nostr.now(), (this.rows.pics.get(id)?.status?.at ?? 0) + 1) } });
     for (const { id: conv } of this.contacts()) await this.#tellPics(conv);
   }
   /** Fertig verkleinertes Bild, dazu eine winzige Vorschau (Base64) */
   async addShot({ bytes, w, h, thumb = '', text = '' }) {
-    if (!openShot(bytes)) throw new Error('Dieses Bild kann Accanto nicht verwenden.');
-    if (this.#myShots.length >= MAX_SHOTS) throw new Error('Du hast schon zehn Statusbilder. Entferne erst eins.');
+    if (!openShot(bytes)) throw new Error('Accanto can’t use this picture.');
+    if (this.#myShots.length >= MAX_SHOTS) throw new Error('You already have 15 status photos. Remove one first.');
     const { me } = this, { data, key, nonce } = await blossom.encryptFile(bytes), x = await blossom.sha256Hex(data);
     await this.store.put('blobs', { id: x, data });
     if (this.me !== me) throw new Error('Abgemeldet');
@@ -920,6 +920,8 @@ export class Messenger extends EventTarget {
     this.#uploadLate(); return x;
   }
   captionShot(x, text) { return this.#setShots(list => list.map(s => s.x === x ? { ...s, text: caption(text) } : s)); }
+  /** In dieser Reihenfolge sehen es auch die Kontakte; to: neuer Platz ab 0 */
+  moveShot(x, to) { return this.#setShots(list => { const shot = list.find(s => s.x === x), rest = list.filter(s => s.x !== x); return shot ? rest.toSpliced(to, 0, shot) : list; }); }
   async removeShot(x) {
     const shot = this.#myShots.find(s => s.x === x);
     if (shot) { await this.#setShots(list => list.filter(s => s.x !== x)); this.#removeFile(x, shot.url ? [shot.url] : []); }
@@ -932,9 +934,9 @@ export class Messenger extends EventTarget {
   /** Das Bild selbst, nur zum Ansehen: Es wird nirgends abgelegt. */
   async fetchShot(id, x) {
     const s = this.shots(id).find(s => s.x === x);
-    if (!s) throw new Error('Dieses Bild gibt es nicht mehr.');
+    if (!s) throw new Error('This photo no longer exists.');
     const file = { ...s, url: s.url || null, max: MAX_SHOT + 16 }, msg = { conv: id, from: id, ts: s.ts, file }, bytes = file.url && !this.blobs.some(b => b.id === x) ? await this.fetchFile(msg) : await this.#nearFetch(msg), found = openShot(bytes);
-    if (!found) throw new Error('Dieses Bild lässt sich nicht anzeigen.');
+    if (!found) throw new Error('Couldn’t show this photo.');
     return { bytes, mime: found.mime };
   }
   /** Braucht jemand meine Statusbilder von einem Server? */
@@ -1121,7 +1123,7 @@ export class Messenger extends EventTarget {
     // Ein neuer Zug holt die Partie nach oben.
     const list = this.#list(id).filter(m => !m.gone), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
-      id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Gruppe' : id === this.me.pubkey ? 'Notizen an mich' : this.displayName(id),
+      id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Group' : id === this.me.pubkey ? 'Notes to self' : this.displayName(id),
       last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length,
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // hat meine erste Nachricht noch nicht angenommen
@@ -1131,7 +1133,7 @@ export class Messenger extends EventTarget {
   conversations() {
     const ids = [...this.rows.contacts.values()].filter(c => ['contact', 'request'].includes(c.status)).concat([...this.rows.groups.values()].filter(g => this.#wanted(g))).map(r => r.id);
     if (this.#list(this.me.pubkey).some(m => !m.gone)) ids.push(this.me.pubkey);
-    return ids.map(id => this.conversation(id)).sort((a, b) => b.ts - a.ts || a.name.localeCompare(b.name, 'de'));
+    return ids.map(id => this.conversation(id)).sort((a, b) => b.ts - a.ts || a.name.localeCompare(b.name));
   }
   async acceptConversation(id) {
     this.#receiptSoon(id);
@@ -1179,8 +1181,8 @@ export class Messenger extends EventTarget {
   // --- Gruppen: ein gemeinsames Geheimnis, das der Ersteller jedem Mitglied im jeweiligen Paar-Kanal gibt ---
   async createGroup(pubkeys, name) {
     const peers = uniq(pubkeys).filter(p => this.isContact(p) && !this.nearOnly(p));
-    if (peers.length < 2) throw new Error('Eine Gruppe braucht mindestens zwei Kontakte');
-    if (peers.length >= MAX_MEMBERS) throw new Error(`Höchstens ${MAX_MEMBERS} Mitglieder`);
+    if (peers.length < 2) throw new Error('A group needs at least two contacts');
+    if (peers.length >= MAX_MEMBERS) throw new Error(`${MAX_MEMBERS} members at most`);
     const nonce = channel.newSecret(), id = channel.groupId(this.me.pubkey, nonce), usual = this.defaults.relays.join();
     // Nur wie sich die Leute selbst nennen: Mein eigener Name für sie geht niemanden etwas an.
     const members = [this.me.pubkey, ...peers].map(pubkey => {
@@ -1188,7 +1190,7 @@ export class Messenger extends EventTarget {
       return { pubkey, name: pubkey === this.me.pubkey ? this.me.name : this.theirName(pubkey), ...(relays.join() !== usual && { relays }) };
     });
     const group = { nonce, key: bytesToHex(randomBytes(32)), name: cleanName(name) || members.map(m => m.name).filter(Boolean).join(', ').slice(0, 60), members };
-    if (size(group) > 35_000) throw new Error('Die Gruppe ist zu groß');
+    if (size(group) > 35_000) throw new Error('The group is too big');
     await this.#change('groups', id, { ...group, creator: this.me.pubkey, status: 'open', accepted: true, created: nostr.now() });
     for (const p of peers) await this.#dispatch(p, { kind: GROUP, content: JSON.stringify(group) });
     return id;
@@ -1204,7 +1206,7 @@ export class Messenger extends EventTarget {
   }
   async renameGroup(id, name) {
     const title = cleanName(name);
-    if (!title) throw new Error('Die Gruppe braucht einen Namen');
+    if (!title) throw new Error('The group needs a name');
     const event = await this.#dispatch(id, { kind: TITLE, content: title, created_at: Math.max(nostr.now(), (this.#group(id)?.at.name ?? 0) + 1) });
     await this.#change('groups', id, { name: title }, { ts: event.created_at });
   }
@@ -1481,13 +1483,13 @@ export class Messenger extends EventTarget {
     return g ? this.#small(conv) && g.members.some(m => m.pubkey !== this.me.pubkey && this.contact(m.pubkey)?.status !== 'blocked') : this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv));
   }
   async startCall(conv, media, video) {
-    if (!this.canCall(conv)) { for (const t of Object.values(media)) t?.stop(); throw new Error('Anrufen geht nur mit Kontakten, die dich angenommen haben.'); }
+    if (!this.canCall(conv)) { for (const t of Object.values(media)) t?.stop(); throw new Error('You can only call contacts who have accepted you.'); }
     try { await this.phone.start(conv, media, video); } catch (e) { for (const t of Object.values(media)) t?.stop(); throw e; }
   }
   /** Zu einem Gruppenanruf, der schon läuft */
   async joinCall(id, media, video) {
     const msg = this.message(id);
-    try { if (!this.canCall(msg?.conv)) throw new Error('Diesen Anruf gibt es nicht mehr.'); this.phone.join(id, msg.conv, media, video); } catch (e) { for (const t of Object.values(media)) t?.stop(); throw e; }
+    try { if (!this.canCall(msg?.conv)) throw new Error('This call is no longer there.'); this.phone.join(id, msg.conv, media, video); } catch (e) { for (const t of Object.values(media)) t?.stop(); throw e; }
     await this.markSeen(id);
   }
   async acceptCall(media) { const { id } = this.phone.call ?? {}; if (this.phone.accept(media)) await this.markSeen(id); else for (const t of Object.values(media)) t?.stop(); }
@@ -1511,7 +1513,7 @@ export class Messenger extends EventTarget {
   finding() { return this.#finder?.active() ?? []; }
   /** Teilt meinen Ort für minutes mit allen im Gespräch, die auch teilen oder zusehen. Lädt ein, wenn hier noch keine Einladung läuft. */
   async startFind(conv, minutes) {
-    if (!this.canFind(conv)) throw new Error('Den Live-Standort kannst du mit Kontakten und in Gruppen bis 20 Leuten teilen');
+    if (!this.canFind(conv)) throw new Error('You can share your live location with contacts and in groups of up to 20 people');
     const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now, now);
     this.#locator().start(conv, until, this.settings.livePace);
     if (!this.openFind(conv)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
@@ -1545,7 +1547,7 @@ export class Messenger extends EventTarget {
   // --- Entfernung: Mein grober Ort (geo.js, region) geht nur an Kontakte, bei denen ich es eingeschaltet habe, und nur von diesem Gerät ---
   sharesArea(pubkey) { return this.isContact(pubkey) && !!this.contact(pubkey)._area; }
   async shareArea(pubkey, on) {
-    if (!this.isContact(pubkey) || this.nearOnly(pubkey)) throw new Error('Das geht erst, wenn ihr eure Nostr-Kontakte ausgetauscht habt');
+    if (!this.isContact(pubkey) || this.nearOnly(pubkey)) throw new Error('This only works once you’ve exchanged Nostr contacts');
     if (on === this.sharesArea(pubkey)) return;
     await this.#keep('contacts', { ...this.contact(pubkey), _area: on ? { at: 0 } : undefined });
     if (on) await this.#sendArea(pubkey); else await this.#postArea(pubkey, '');
@@ -1584,7 +1586,7 @@ export class Messenger extends EventTarget {
 
   // --- Spiele: Die Einladung ist eine Nachricht, jeder Zug eine Nachricht dazu ---
   async invitePlay(conv, game) {
-    if (!Object.hasOwn(GAMES, game) || !this.isContact(conv)) throw new Error('Spielen kannst du mit deinen Kontakten');
+    if (!Object.hasOwn(GAMES, game) || !this.isContact(conv)) throw new Error('You can play with your contacts');
     return this.#post(conv, { kind: GAME, content: JSON.stringify({ game }), tags: [] });
   }
   /** { id, game, engine, conv, players: [beginnt, hat eingeladen], me: 0|1, state, moves, last, turn: Bin ich dran?, over }; null, wenn es das Spiel hier nicht gibt. */
@@ -1606,8 +1608,8 @@ export class Messenger extends EventTarget {
   }
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(id);
-    if (g && !this.isContact(g.conv)) throw new Error('Nimm zuerst die Anfrage an, dann könnt ihr spielen');
-    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move))) throw new Error('Dieser Zug geht gerade nicht');
+    if (g && !this.isContact(g.conv)) throw new Error('Accept the request first, then you can play');
+    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move))) throw new Error('You can’t make that move right now');
     await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
   }
@@ -1764,9 +1766,9 @@ export class Messenger extends EventTarget {
   /** Signiert, bindet an das Gespräch und stellt zu. */
   async #dispatch(conv, { tags = [], ...template }, onsigned) {
     const target = this.#channel(conv);
-    if (!target) throw new Error('Gespräch nicht gefunden');
+    if (!target) throw new Error('Conversation not found');
     const event = this.#sign({ ...template, tags: [target.bind, ...tags] }, conv);
-    if (utf8ToBytes(JSON.stringify(event)).length > 40_000) throw new Error(template.kind === GROUP ? 'Die Gruppe ist zu groß' : 'Die Nachricht ist zu lang');
+    if (utf8ToBytes(JSON.stringify(event)).length > 40_000) throw new Error(template.kind === GROUP ? 'The group is too big' : 'The message is too long');
     const via = this.contact(conv) ? target.legs.map(l => l.id) : undefined, entry = { id: event.id, conv, event, via };
     // Erst die Warteschlange, dann die Anzeige: Geht die App dazwischen aus, wird trotzdem gesendet und beim Start angezeigt.
     await this.#enqueue(entry, () => onsigned?.(event, via));
@@ -1953,7 +1955,7 @@ export class Messenger extends EventTarget {
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   /** album: gemeinsames Merkmal zusammen verschickter Bilder (album.js); saved: Verweis, falls genau diese Datei schon in der Galerie liegt */
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, about, silent, album, saved: there }, onProgress) {
-    if (!this.#channel(convId)) throw new Error('Gespräch nicht gefunden');
+    if (!this.#channel(convId)) throw new Error('Conversation not found');
     const enc = await blossom.encryptFile(bytes);
     const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
@@ -1976,7 +1978,7 @@ export class Messenger extends EventTarget {
   }
   async edit(id, { text, style }) {
     await this.#msg(id); const msg = this.message(id);
-    if (!msg?.mine || msg.kind !== 'text' || msg.deleted) throw new Error('Diese Nachricht lässt sich nicht bearbeiten');
+    if (!msg?.mine || msg.kind !== 'text' || msg.deleted) throw new Error('This message can’t be edited');
     const inline = extractTags(msg.text), styleTag = styleToTag(cleanStyle(style));
     const tags = uniq([...extractTags(text), ...msg.tags.filter(t => !inline.includes(t))]); // Thread der Nachricht bleibt
     await this.#sendOp(msg, EDIT, text, [['e', id], ...(styleTag ? [styleTag] : []), ...tags.map(t => ['t', t])]);
@@ -1993,7 +1995,7 @@ export class Messenger extends EventTarget {
     await this.#msg(id); const msg = this.message(id);
     if (!msg) return;
     if (everyone) {
-      if (!msg.mine) throw new Error('Nur eigene Nachrichten lassen sich für alle löschen');
+      if (!msg.mine) throw new Error('You can only delete your own messages for everyone');
       const { file } = msg, waiting = this.outbox.get(id);
       // Auch die Kopie an die eigenen anderen Geräte zählt.
       const reached = !waiting || !!waiting.done?.length || !!msg.got || !!this.recent.get(id)?.sent;
@@ -2224,16 +2226,16 @@ export class Messenger extends EventTarget {
   #nearGetNow(x, link) {
     if (!this.near?.peers().some(l => l.link === link)) return Promise.reject(blossom.passing(new Error(NOT_NEAR)));
     return new Promise((resolve, reject) => {
-      const key = `${link} ${x}`, parts = this.#halves.get(x) ?? [], torn = 'Die Übertragung in der Nähe ist abgerissen'; let size = parts.reduce((n, p) => n + p.length, 0), timer;
+      const key = `${link} ${x}`, parts = this.#halves.get(x) ?? [], torn = 'The nearby transfer was cut off'; let size = parts.reduce((n, p) => n + p.length, 0), timer;
       this.#halves.delete(x);
       const keep = () => { if (!parts.length || size > MAX_BLOB / 10) return; this.#halves.set(x, parts); if (this.#halves.size > 3) this.#halves.delete(this.#halves.keys().next().value); }; // nach einem Abriss dort weitermachen
       const end = (fn, value) => { clearTimeout(timer); this.#fetches.delete(key); fn(value); }, wait = () => { clearTimeout(timer); timer = setTimeout(() => { keep(); end(reject, blossom.passing(new Error(torn))); }, 30_000); timer.unref?.(); };
       this.#fetches.set(key, (head, body) => {
         if (!head) keep();
-        if (!head || head.t === 'none') return end(reject, head ? new Error('Die Datei ist auch in der Nähe nicht mehr da') : blossom.passing(new Error(torn)));
+        if (!head || head.t === 'none') return end(reject, head ? new Error('The file isn’t available nearby anymore either') : blossom.passing(new Error(torn)));
         if (head.i === 0 && parts.length) { parts.length = 0; size = 0; }
         size += body.length;
-        if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('Die Übertragung in der Nähe ist fehlerhaft'));
+        if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('The nearby transfer went wrong'));
         parts.push(body); wait();
         if (parts.length === head.n) end(resolve, concatBytes(...parts));
       });
@@ -2247,7 +2249,7 @@ export class Messenger extends EventTarget {
   fire() { return this.#fire?.view() ?? { on: false, until: 0, burn: 0, people: [] }; }
   async lightFire() {
     if (this.#fire) return this.feedFire();
-    if (!this.radio) throw new Error('Das Lagerfeuer gibt es nur in der Android-App');
+    if (!this.radio) throw new Error('The campfire is only in the Android app');
     this.burning = true;
     try { await this.#nearSwitch(); } catch (e) { this.burning = false; throw e; }
     if (this.#fire || !this.near) return;

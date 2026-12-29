@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto troba els teus contactes a prop i envia missatges directament de mòbil a mòbil.";
+NSCameraUsageDescription = "Amb la càmera escaneges invitacions, fas fotos per enviar i et mostres a les videotrucades.";
+NSMicrophoneUsageDescription = "Accanto només fa servir el micròfon mentre graves un missatge de veu o ets en una trucada.";
+NSSpeechRecognitionUsageDescription = "Amb això el teu iPhone passa a text els missatges de veu. Es fa al mateix dispositiu.";
+NSPhotoLibraryUsageDescription = "Accanto desa les imatges rebudes a les teves fotos i les mostra des d’allà. N’hi ha prou amb l’accés limitat.";
+NSLocationWhenInUseUsageDescription = "Et veus a tu i les teves amistats al mapa quan comparteixes la ubicació, o més o menys a quina distància sou.";
+Freunde = "Amb una ubicació aproximada no es troba ningú enmig de la gentada.";

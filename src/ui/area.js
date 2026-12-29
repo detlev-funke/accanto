@@ -11,8 +11,8 @@ export function farText(m, id) {
   const x = m.distanceTo(id);
   if (!x || x.distance === null) return '';
   const old = x.at < Date.now() / 1000 - OLD;
-  if (x.distance < SAME) return old ? t('zuletzt in derselben Gegend') : t('in derselben Gegend');
-  return old ? t('zuletzt etwa {distance} entfernt', { distance: km(x.distance) }) : t('etwa {distance} entfernt', { distance: km(x.distance) });
+  if (x.distance < SAME) return old ? t('last seen in the same area') : t('in the same area');
+  return old ? t('last about {distance} away', { distance: km(x.distance) }) : t('about {distance} away', { distance: km(x.distance) });
 }
 
 let last = 0, running = null, refused = false;
@@ -33,8 +33,8 @@ export function watchArea(ctx) {
 }
 /** Nach dem Einschalten gleich orten; sagt, woran es hängt. */
 async function first(ctx) {
-  try { if (!await locate(ctx, true)) toast(t('Gerade ist kein Standort zu bekommen. Accanto versucht es später wieder.'), 5000); return true; } catch (e) {
-    toast(e.code === 'off' ? t('Dein Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Geräts ein.') : t('Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts.'), 6000); return false;
+  try { if (!await locate(ctx, true)) toast(t('No location available right now. Accanto will try again later.'), 5000); return true; } catch (e) {
+    toast(e.code === 'off' ? t('Your location is turned off. Turn it on in your device settings.') : t('Accanto isn’t allowed to see your location. Allow it in your device settings.'), 6000); return false;
   }
 }
 
@@ -47,7 +47,7 @@ export function areaRows(ctx, id, name) {
   }) });
   return [
     x && x.distance === null && h('button', { class: 'row', onclick: guard(async () => { await m.setSettings({ distance: true }); if (!await first(ctx)) await m.setSettings({ distance: false }); }) }, icon('find'),
-      h('span', { class: 'grow' }, t('Entfernung anzeigen'), h('span', { class: 'block muted small' }, t('{name} teilt den groben Ort mit dir. Zum Vergleichen braucht Accanto deinen, er bleibt auf diesem Gerät.', { name })))),
-    h('label', { class: 'row toggle' }, icon('find'), h('span', { class: 'grow' }, t('Groben Ort teilen'), h('span', { class: 'block muted small' }, t('{name} sieht dann, wie weit ihr ungefähr voneinander entfernt seid. Geteilt wird nur die Gegend, auf etwa 10 km genau, solange du Accanto benutzt.', { name }))), box),
+      h('span', { class: 'grow' }, t('Show distance'), h('span', { class: 'block muted small' }, t('{name} shares their rough location with you. To compare, Accanto needs yours. It stays on this device.', { name })))),
+    h('label', { class: 'row toggle' }, icon('find'), h('span', { class: 'grow' }, t('Share rough location'), h('span', { class: 'block muted small' }, t('{name} can then see roughly how far apart you are. Only the area is shared, accurate to about 10 km, while you use Accanto.', { name }))), box),
   ];
 }

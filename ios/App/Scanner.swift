@@ -15,12 +15,12 @@ import UIKit
     view.backgroundColor = .black
     picture.videoGravity = .resizeAspectFill
     view.layer.addSublayer(picture)
-    let close = UIButton(configuration: .filled(), primaryAction: UIAction(title: NSLocalizedString("Abbrechen", comment: "")) { [weak self] _ in self?.end(.success(nil)) })
+    let close = UIButton(configuration: .filled(), primaryAction: UIAction(title: NSLocalizedString("Cancel", comment: "")) { [weak self] _ in self?.end(.success(nil)) })
     close.configuration?.cornerStyle = .capsule; close.configuration?.baseBackgroundColor = .white; close.configuration?.baseForegroundColor = .black
     close.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(close)
     NSLayoutConstraint.activate([close.centerXAnchor.constraint(equalTo: view.centerXAnchor), close.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24), close.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)])
-    Task { if await AVCaptureDevice.requestAccess(for: .video) { self.begin() } else { self.end(.failure(Fail("denied", "Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys."))) } }
+    Task { if await AVCaptureDevice.requestAccess(for: .video) { self.begin() } else { self.end(.failure(Fail("denied", "Accanto isn’t allowed to use your camera. Allow it in your phone’s settings."))) } }
   }
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
@@ -32,10 +32,10 @@ import UIKit
   private func begin() {
     let output = AVCaptureMetadataOutput()
     guard then != nil, let camera = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input), session.canAddOutput(output) else {
-      return end(.failure(Fail("failed", "Es wurde keine Kamera gefunden.")))
+      return end(.failure(Fail("failed", "No camera found.")))
     }
     session.addInput(input); session.addOutput(output)
-    guard output.availableMetadataObjectTypes.contains(.qr) else { return end(.failure(Fail("failed", "Die Kamera kann keine Codes lesen."))) }
+    guard output.availableMetadataObjectTypes.contains(.qr) else { return end(.failure(Fail("failed", "Couldn’t open the camera."))) }
     output.metadataObjectTypes = [.qr]
     output.setMetadataObjectsDelegate(self, queue: .main)
     let session = session

@@ -11,7 +11,7 @@ Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe zu zweit · 
 auf Wunsch mehrere Geräte mit einem Schlüssel (Kontakte, Gruppen, To-dos, Tagebuch und Notizen gleichen sich verschlüsselt ab).
 
 **Live-Standort:** Teile für eine begrenzte Zeit, wo du bist. Der Chat sieht dich live auf der Karte oder im Kompass, in dem Takt, den du einstellst. Dauerhaft kannst du einzelnen Kontakten deine ungefähre Gegend zeigen, dann steht dort „etwa 500 km entfernt“.
-**Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Türkisch, Ukrainisch.
+**Dreißig Sprachen:** Albanisch, Belarussisch, Bulgarisch, Dänisch, Deutsch, Englisch, Estnisch, Finnisch, Französisch, Griechisch, Italienisch, Katalanisch, Kroatisch, Lettisch, Litauisch, Mazedonisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch, Rumänisch, Russisch, Schwedisch, Slowakisch, Slowenisch, Spanisch, Tschechisch, Türkisch, Ukrainisch, Ungarisch. Accanto startet in der Sprache des Geräts. Mitmachen: [docs/SPRACHEN.md](docs/SPRACHEN.md).
 
 **In der Android-App außerdem:** Chatten über Bluetooth ohne Internet und Menschen in der Nähe finden: Mach dich auf dem Startbildschirm für eine Weile sichtbar, dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am Lagerfeuer.
 Ihr seht nur, welche groben Bereiche wie Musik oder Sport ihr teilt, und lernt euch erst kennen, wenn beide winken. Dann schreibt ihr euch über Bluetooth, und erst wenn beide es im Chat antippen, tauscht ihr eure Nostr-Kontakte aus. Wer mag, zeigt seine genauen Kategorien schon vorher allen in der Nähe. Wofür du brennst, Tätigkeiten, Orte, Bücher, sammelst du auf einer Liste, die nur deine Kontakte sehen.

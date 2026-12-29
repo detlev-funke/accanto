@@ -6,7 +6,7 @@ import { t, tn } from './lang.js';
 import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
-import { galleryChanged, guard, langName, live, page, pickLang, section, settingToggle, topBar, unlockGallery } from './parts.js';
+import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
 import { keepName, serversPage } from './servers.js';
 
 // Der Browser bietet die Installation früh an, meist bevor jemand die Einstellungen öffnet.
@@ -14,18 +14,18 @@ let installPrompt = null, onInstallable = () => {};
 globalThis.addEventListener?.('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; onInstallable(); });
 globalThis.addEventListener?.('appinstalled', () => { installPrompt = null; onInstallable(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
-const trouble = state => ({ off: t('Bluetooth ist ausgeschaltet.'), denied: t('Accanto darf Bluetooth nicht benutzen.'), unsupported: t('Dieses Gerät kann kein Bluetooth, wie Accanto es braucht.') })[state];
+const trouble = state => ({ off: t('Bluetooth is off.'), denied: t('Accanto isn’t allowed to use Bluetooth.'), unsupported: t('This device doesn’t have the kind of Bluetooth Accanto needs.') })[state];
 
 /** Adresse → { icon, title, shown: gibt es das hier?, later: steht das erst kurz nach dem Start fest?, now: Stand in einer Zeile, page: ctx → { body, off } } */
 const PARTS = {
-  keys: { icon: 'key', title: () => t('Schlüssel und Sicherung'), now: ({ m }) => m.devices ? t('Auf mehreren Geräten') : t('Nur auf diesem Gerät'), page: keysPage },
-  notes: { icon: 'bell', title: () => t('Benachrichtigungen'), shown: ({ platform }) => !!platform.native, now: ({ m: { settings: s } }) => !s.notes ? t('Aus') : s.noteText ? t('An, mit Text') : t('An, ohne Text'), page: notesPage },
-  near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth und Hintergrund') : t('Bluetooth'), shown: ({ platform }) => !!platform.native, now: nearNow, page: nearPage },
-  privacy: { icon: 'lock', title: () => t('Privatsphäre'), now: ({ m }) => m.settings.receipts ? t('Lesebestätigungen an') : t('Lesebestätigungen aus'), page: privacyPage },
-  look: { icon: 'style', title: () => t('Aussehen und Sprache'), now: () => `${lookName()}, ${langName()}`, page: lookPage },
-  images: { icon: 'image', title: () => t('Bilder'), now: imagesNow, page: imagesPage },
-  servers: { icon: 'globe', title: () => t('Server'), now: ({ m }) => { const all = m.relays(); return all.some(r => r.connected) ? `${tn(all.length, '{n} Relay', '{n} Relays')}, ${keepName(m.settings.keep)}` : t('Nicht verbunden'); }, page: serversPage },
-  install: { icon: 'download', title: () => t('App installieren'), shown: ({ platform }) => !platform.native && !standalone(), now: ({ platform }) => appFits(platform) ? t('Für Android oder als Webseite') : t('Startet dann vom Startbildschirm'), page: installPage },
+  keys: { icon: 'key', title: () => t('Key and backup'), now: ({ m }) => m.devices ? t('On several devices') : t('Only on this device'), page: keysPage },
+  notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: ({ m: { settings: s } }) => !s.notes ? t('Off') : s.noteText ? t('On, with text') : t('On, without text'), page: notesPage },
+  near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ({ platform }) => !!platform.native, now: nearNow, page: nearPage },
+  privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
+  look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
+  images: { icon: 'image', title: () => t('Photos'), now: imagesNow, page: imagesPage },
+  servers: { icon: 'globe', title: () => t('Servers'), now: ({ m }) => { const all = m.relays(); return all.some(r => r.connected) ? `${tn(all.length, '{n} relay', '{n} relays')}, ${keepName(m.settings.keep)}` : t('Not connected'); }, page: serversPage },
+  install: { icon: 'download', title: () => t('Install the app'), shown: ({ platform }) => !platform.native && !standalone(), now: ({ platform }) => appFits(platform) ? t('For Android or as a web app') : t('Then opens from your home screen'), page: installPage },
   updates: { icon: 'download', title: () => t('Updates'), shown: ({ platform: { native } }) => !!(native?.staysAwake && native.updates), later: ({ platform: { native } }) => !!native?.staysAwake, now: ({ platform }) => updateState(platform.native), page: updatesPage },
 };
 
@@ -49,7 +49,7 @@ function overview(root, ctx) {
     } };
   });
   const draw = () => { if (m.me) for (const row of rows) row.draw(); };
-  root.append(topBar(ctx, t('Einstellungen')), page(h('div', { class: 'rows' }, rows.map(row => row.el))));
+  root.append(topBar(ctx, t('Settings')), page(langSelect(), h('div', { class: 'rows' }, rows.map(row => row.el))));
   draw(); onInstallable = draw;
   window.addEventListener('gallerychange', draw);
   const offs = [live(ctx, ['settings', 'relays', 'account'], draw), native && native.radio.watch(draw), native && watchUpdates(draw)];
@@ -59,15 +59,15 @@ function overview(root, ctx) {
 function notesPage({ m, platform }) {
   const toggle = settingToggle(m);
   return { body: [h('div', { class: 'rows' },
-    toggle('notes', t('Neues melden'), t('Einzelne Chats kannst du beim Kontakt oder in der Gruppe stummschalten.'), on => on && platform.native.allowNotify()),
-    toggle('noteText', t('Text in der Meldung zeigen'), t('Ausgeschaltet steht dort nur, von wem etwas kam.')),
-    toggle('noteNew', t('Neue Leute in der Nähe'), t('Meldet sich, wenn jemand auftaucht, während du sichtbar bist und die App im Hintergrund läuft.')))] };
+    toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
+    toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
+    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.')))] };
 }
 
 function nearNow({ m: { settings: s }, platform: { native } }) {
   const why = s.near && trouble(native.radio.state);
-  if (why || !native.staysAwake) return why || (s.near ? t('An') : t('Aus'));
-  return s.near ? s.background ? t('Beides an') : t('Nur Bluetooth an') : s.background ? t('Nur Hintergrund an') : t('Beides aus');
+  if (why || !native.staysAwake) return why || (s.near ? t('On') : t('Off'));
+  return s.near ? s.background ? t('Both on') : t('Only Bluetooth on') : s.background ? t('Only background on') : t('Both off');
 }
 function nearPage(ctx) {
   const { m, platform } = ctx, box = h('div', { class: 'stack' });
@@ -75,11 +75,11 @@ function nearPage(ctx) {
     const { native } = platform, { state } = native.radio, on = m.settings.near;
     const change = (key, label, hint, run) => { const box = h('input', { type: 'checkbox', role: 'switch', checked: !!m.settings[key], onchange: async () => { try { await run(box.checked); } catch (e) { toast(t(e.message)); } drawNative(); } }); return h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box); };
     box.replaceChildren(h('div', { class: 'rows' },
-      change('near', t('Über Bluetooth chatten'), t('Seid ihr nah beieinander, gehen Nachrichten direkt von Handy zu Handy, auch ohne Internet. Fremde sehen nur eine Zufallszahl, die etwa alle 15 Minuten wechselt.'), async want => {
-        if (want && !await native.radio.permit()) throw new Error(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'));
+      change('near', t('Chat over Bluetooth'), t('When you’re close together, messages go straight from phone to phone, even without internet. Strangers only see a random number that changes about every 15 minutes.'), async want => {
+        if (want && !await native.radio.permit()) throw new Error(t('Accanto needs Bluetooth for this. Please turn it on and allow access.'));
         await m.setSettings({ near: want });
       }),
-      native.staysAwake && change('background', t('Im Hintergrund erreichbar'), t('Accanto läuft weiter, wenn du es schließt, und meldet neue Nachrichten. Das kostet etwas Akku, und Android zeigt dafür dauerhaft einen Hinweis.'), async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); }) || ''),
+      native.staysAwake && change('background', t('Reachable in the background'), t('Accanto keeps running when you close it and tells you about new messages. It uses a little battery, and Android shows a permanent notice for it.'), async want => { if (want) await native.allowNotify(); await native.background(want); await m.setSettings({ background: want }); }) || ''),
       on && trouble(state) ? h('p', { class: 'danger small' }, trouble(state)) : '');
   }
   drawNative();
@@ -92,31 +92,30 @@ function privacyPage(ctx) {
   function drawBlocked() {
     const list = m.blocked();
     blocked.hidden = !list.length;
-    blocked.replaceChildren(section(t('Blockiert'), h('div', { class: 'rows' }, list.map(c => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${c.id}` }, h('span', { class: 'grow ellipsis' }, m.displayName(c.id))),
-      h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.id)) }, t('Entsperren')))))));
+    blocked.replaceChildren(section(t('Blocked'), h('div', { class: 'rows' }, list.map(c => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${c.id}` }, h('span', { class: 'grow ellipsis' }, m.displayName(c.id))),
+      h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.id)) }, t('Unblock')))))));
   }
 
   drawBlocked();
   return { off: live(ctx, ['contacts'], drawBlocked), body: [h('div', { class: 'rows' },
-      toggle('receipts', t('Lesebestätigungen'), t('Ihr seht gegenseitig, wenn eine Nachricht gelesen ist. Ausgeschaltet siehst du es auch bei anderen nicht. Gilt auf allen deinen Geräten.')),
-      toggle('typing', t('„Tippt gerade“'), t('Ihr seht gegenseitig, wenn jemand schreibt. Das wird nirgends gespeichert.')),
-      toggle('distance', t('Entfernung anzeigen'), t('Nutzt deinen groben Ort nur auf diesem Gerät, wenn Kontakte ihren mit dir teilen. Ob du deinen teilst, entscheidest du bei jedem Kontakt einzeln.')),
-      platform.native?.staysAwake && toggle('shareChats', t('Letzte Chats beim Teilen'), t('Teilst du etwas aus einer anderen App, stehen deine vier letzten Chats gleich mit im Menü. Android kennt dafür ihre Namen und Bilder.'))), blocked] };
+      toggle('receipts', t('Read receipts'), t('You both see when a message has been read. If you turn this off, you won’t see it from others either. Applies to all your devices.')),
+      toggle('typing', t('“Typing”'), t('You both see when the other is typing. This isn’t stored anywhere.')),
+      toggle('distance', t('Show distance'), t('Uses your rough location on this device only, when contacts share theirs with you. You decide for each contact whether to share yours.')),
+      platform.native?.staysAwake && toggle('shareChats', t('Recent chats when sharing'), t('When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.'))), blocked] };
 }
 
 function lookPage(ctx) {
   const { m, platform } = ctx, toggle = settingToggle(m), looks = h('span', { class: 'block muted small' }, lookName());
   return { body: [h('div', { class: 'rows' },
-      h('button', { class: 'row', onclick: pickLang }, icon('globe'), h('span', { class: 'grow' }, t('Sprache'), h('span', { class: 'block muted small' }, langName()))),
-      h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Hell oder dunkel'), looks)),
-      h('div', { class: 'symbol-row' }, h('span', { class: 'block' }, t('Farbe des Symbols'), h('span', { class: 'block muted small' }, platform.native ? t('So zeigt sich Accanto auf deinem Startbildschirm.') : t('Ist Accanto schon auf deinem Startbildschirm, kann dort das alte Symbol bleiben.'))), symbolPicker(platform)),
-      toggle('plainStyles', t('Alles in klarer Schrift'), t('Zeigt Nachrichten ohne ihre Schriftstile. Ein gewähltes Gefühl steht dann kursiv davor.')),
-      toggle('emoticons', t('Emoticons umwandeln'), t('Macht aus :) beim Schreiben ein Emoji.')))] };
+      h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Light or dark'), looks)),
+      h('div', { class: 'symbol-row' }, h('span', { class: 'block' }, t('Icon colour'), h('span', { class: 'block muted small' }, platform.native ? t('This is how Accanto looks on your home screen.') : t('If Accanto is already on your home screen, the old icon may stay there.'))), symbolPicker(platform)),
+      toggle('plainStyles', t('Plain text everywhere'), t('Shows messages without their font styles. A chosen mood then appears in italics before the text.')),
+      toggle('emoticons', t('Convert emoticons'), t('Turns :) into an emoji as you write.')))] };
 }
 
 async function imagesNow({ m, platform }) {
   const quality = t(platform.QUALITIES.find(q => q.id === m.settings.imageQuality)?.label ?? ''), state = platform.gallery.own ? 'ready' : await platform.gallery.state();
-  return state === 'unsupported' ? quality : state === 'ready' ? t('{quality}, Galerie verbunden', { quality }) : t('{quality}, Galerie nicht verbunden', { quality });
+  return state === 'unsupported' ? quality : state === 'ready' ? t('{quality}, gallery connected', { quality }) : t('{quality}, gallery not connected', { quality });
 }
 function imagesPage(ctx) {
   const { m, platform } = ctx, box = h('div', { class: 'stack' });
@@ -125,23 +124,23 @@ function imagesPage(ctx) {
     h('input', { type: 'radio', name: 'quality', checked: m.settings.imageQuality === q.id, onchange: () => m.setSettings({ imageQuality: q.id }).catch(e => toast(t(e.message))) }), h('span', { class: 'tick' }, icon('check'))));
 
   async function drawGallery() {
-    if (platform.gallery.own) return box.replaceChildren(h('p', { class: 'state-ok' }, icon('check'), t('Bilder von deinen Kontakten landen in deiner Galerie, im Album „Accanto“.')));
+    if (platform.gallery.own) return box.replaceChildren(h('p', { class: 'state-ok' }, icon('check'), t('Photos from your contacts go to your gallery, in the “Accanto” album.')));
     const { gallery } = platform, state = await gallery.state();
-    const choose = label => h('button', { class: 'btn wide', onclick: guard(async () => { if (await gallery.choose()) { ctx.saveOpenImages(); toast(t('Empfangene Bilder landen jetzt in deiner Galerie')); } galleryChanged(); }) }, icon('image'), label);
+    const choose = label => h('button', { class: 'btn wide', onclick: guard(async () => { if (await gallery.choose()) { ctx.saveOpenImages(); toast(t('Photos you receive now go to your gallery')); } galleryChanged(); }) }, icon('image'), label);
     const say = text => h('p', { class: 'muted small' }, text);
     box.replaceChildren(...{
-      unsupported: () => [say(t('Dieser Browser lässt Webseiten nicht von selbst in die Galerie speichern. Öffne ein Bild und tippe auf „Sichern“, um es zu behalten.'))],
-      none: () => [say(t('Bilder von deinen Kontakten können direkt in einem Ordner deines Geräts landen, zum Beispiel „Bilder/Accanto“. Leg ihn im nächsten Schritt an und wähle ihn aus.')), choose(t('Ordner wählen'))],
-      locked: () => [say(t('Der Browser hat die Freigabe für deinen Ordner vergessen.')), h('button', { class: 'btn primary wide', onclick: guard(() => unlockGallery(ctx)) }, t('Wieder freigeben')), choose(t('Anderen Ordner wählen'))],
-      ready: () => [h('p', { class: 'state-ok' }, icon('check'), t('Bilder von deinen Kontakten landen in deinem Ordner.')), choose(t('Anderen Ordner wählen'))],
+      unsupported: () => [say(t('This browser doesn’t let websites save to your gallery on their own. Open a photo and tap “Save” to keep it.'))],
+      none: () => [say(t('Photos from your contacts can go straight to a folder on your device, such as “Pictures/Accanto”. Create it in the next step and select it.')), choose(t('Choose folder'))],
+      locked: () => [say(t('The browser has forgotten the permission for your folder.')), h('button', { class: 'btn primary wide', onclick: guard(() => unlockGallery(ctx)) }, t('Allow again')), choose(t('Choose another folder'))],
+      ready: () => [h('p', { class: 'state-ok' }, icon('check'), t('Photos from your contacts go to your folder.')), choose(t('Choose another folder'))],
     }[state]());
   }
 
   drawGallery();
   window.addEventListener('gallerychange', drawGallery);
   return { off: () => window.removeEventListener('gallerychange', drawGallery), body: [
-    section(t('Galerie'), box),
-    section(t('Bildqualität beim Senden'), h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, t('Beim Verschicken kannst du sie für jedes Bild ändern.')))] };
+    section(t('Gallery'), box),
+    section(t('Photo quality when sending'), h('div', { class: 'rows' }, quality), h('p', { class: 'muted small' }, t('You can change it for each photo as you send it.')))] };
 }
 
 function installPage(ctx) {
@@ -149,11 +148,11 @@ function installPage(ctx) {
   function drawInstall() {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const say = text => h('p', { class: 'muted small' }, text);
-    const app = appFits(platform) ? [say(t('Die Android-App meldet neue Nachrichten im Hintergrund und kann Bluetooth-Chat.')), h('button', { class: 'btn wide', onclick: () => chooseApp(ctx) }, icon('download'), t('Android-App'))] : [];
-    box.replaceChildren(...app, ...(standalone() ? [h('p', { class: 'state-ok' }, icon('check'), t('Accanto ist auf diesem Gerät installiert.'))]
-      : installPrompt ? [say(t('Dann startet Accanto vom Startbildschirm wie jede andere App.')), h('button', { class: 'btn wide', onclick: guard(async () => { await installPrompt.prompt(); installPrompt = null; drawInstall(); }) }, icon('download'), t('Zum Startbildschirm hinzufügen'))]
-        : ios ? [say(t('Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Das lohnt sich: Safari löscht die Daten von Webseiten, die du länger nicht besuchst. Melde dich in der installierten App mit deinem geheimen Schlüssel an.'))]
-          : [say(t('Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.'))]));
+    const app = appFits(platform) ? [say(t('The Android app notifies you of new messages in the background and can do Bluetooth chat.')), h('button', { class: 'btn wide', onclick: () => chooseApp(ctx) }, icon('download'), t('Android app'))] : [];
+    box.replaceChildren(...app, ...(standalone() ? [h('p', { class: 'state-ok' }, icon('check'), t('Accanto is installed on this device.'))]
+      : installPrompt ? [say(t('Then you can open Accanto from your home screen like any other app.')), h('button', { class: 'btn wide', onclick: guard(async () => { await installPrompt.prompt(); installPrompt = null; drawInstall(); }) }, icon('download'), t('Add to home screen'))]
+        : ios ? [say(t('In Safari, tap “Share” and then “Add to Home Screen”. It’s worth it: Safari deletes the data of websites you haven’t visited in a while. Then sign in to the installed app with your secret key.'))]
+          : [say(t('Open your browser’s menu and choose “Install app” or “Add to home screen”.'))]));
   }
   drawInstall(); onInstallable = drawInstall;
   return { body: [box], off: () => { onInstallable = () => {}; } };
@@ -161,5 +160,5 @@ function installPage(ctx) {
 
 function updatesPage(ctx) {
   const toggle = settingToggle(ctx.m), update = updateButton(ctx);
-  return { body: [h('div', { class: 'rows' }, toggle('updates', t('Nach Updates sehen'), t('Accanto fragt dafür höchstens einmal am Tag bei GitHub nach. Installiert wird nur, was du bestätigst.')), update.el)], off: update.off };
+  return { body: [h('div', { class: 'rows' }, toggle('updates', t('Check for updates'), t('Accanto asks GitHub at most once a day. Only what you confirm gets installed.')), update.el)], off: update.off };
 }

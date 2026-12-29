@@ -103,7 +103,7 @@ final class Speech {
 
   /** Lässt Android ein Sprachpaket laden. → „ready“ oder „later“ */
   void load(String lang, Radio.Result<Object> r) {
-    if (able()) packet(lang, r); else r.fail("failed", "Das geht auf diesem Gerät nicht.");
+    if (able()) packet(lang, r); else r.fail("failed", "not available on this device");
   }
   @TargetApi(33)
   private void packet(String lang, Radio.Result<Object> r) {
@@ -112,7 +112,7 @@ final class Speech {
     Shell.Then<String> done = state -> {
       if (over[0]) return;
       over[0] = true; s.destroy();
-      if (state == null) r.fail("failed", "Das Sprachpaket ließ sich nicht laden."); else r.ok(Bridge.json("state", state));
+      if (state == null) r.fail("failed", "Couldn’t download the language pack."); else r.ok(Bridge.json("state", state));
     };
     if (Build.VERSION.SDK_INT < 34) { s.triggerModelDownload(intent(lang)); main.postDelayed(() -> done.run("later"), ANSWER); return; } // ohne Rückmeldung
     main.postDelayed(() -> done.run("later"), over, LOAD);
@@ -129,9 +129,9 @@ final class Speech {
   /** Erst vormerken, dann nach dem Recht fragen: Währenddessen kann der Auftrag schon wieder abgesagt sein. */
   void want(String job) { stop(null); wanted = job; }
   void start(String job, String lang, Radio.Result<Object> r) {
-    if (!job.equals(wanted)) { r.fail("stopped", "Abgebrochen."); return; }
-    if (!able()) { r.fail("failed", "Das geht auf diesem Gerät nicht."); return; }
-    try { run = new Run(job, lang); } catch (IOException | ErrnoException e) { r.fail("failed", "Das hat nicht geklappt."); return; }
+    if (!job.equals(wanted)) { r.fail("stopped", "cancelled"); return; }
+    if (!able()) { r.fail("failed", "not available on this device"); return; }
+    try { run = new Run(job, lang); } catch (IOException | ErrnoException e) { r.fail("failed", "That didn’t work"); return; }
     run.listen(); r.ok(null);
   }
   /** Bestätigt erst, wenn alles in der Leitung ist. */
@@ -139,7 +139,7 @@ final class Speech {
   void end(String job, Radio.Result<Object> r) { if (known(job, r)) run.end(r); }
   private boolean known(String job, Radio.Result<Object> r) {
     if (run != null && run.job.equals(job)) return true;
-    r.fail("stopped", "Abgebrochen."); return false;
+    r.fail("stopped", "cancelled"); return false;
   }
   /** @param job null: was auch immer gerade läuft */
   void stop(String job) {
@@ -191,7 +191,7 @@ final class Speech {
     void feed(byte[] pcm, Radio.Result<Object> r) {
       pipe.execute(() -> {
         boolean ok = write(pcm);
-        main.post(() -> { if (!ok) { if (over == null) fail("failed"); r.fail(over, "Das hat nicht geklappt."); return; } if (!listening && over == null) next(); r.ok(null); });
+        main.post(() -> { if (!ok) { if (over == null) fail("failed"); r.fail(over, "That didn’t work"); return; } if (!listening && over == null) next(); r.ok(null); });
       });
     }
     private boolean write(byte[] pcm) {
@@ -206,7 +206,7 @@ final class Speech {
       } catch (ErrnoException | IOException e) { return false; }
     }
     void end(Radio.Result<Object> r) {
-      if (over != null) { r.fail(over, "Das hat nicht geklappt."); return; } // inzwischen gescheitert
+      if (over != null) { r.fail(over, "That didn’t work"); return; } // inzwischen gescheitert
       then = r;
       pipe.execute(() -> { shut(out); main.post(() -> { closed = true; sign = System.nanoTime(); if (!listening && over == null) next(); }); });
     }
@@ -227,7 +227,7 @@ final class Speech {
     void fail(String code) {
       if (over != null) return;
       over = code; clean();
-      if (then != null) { then.fail(code, "Das hat nicht geklappt."); then = null; }
+      if (then != null) { then.fail(code, "That didn’t work"); then = null; }
     }
     private void clean() { quiet(); pipe.execute(() -> { shut(out); shut(in); }); } // nach dem letzten Schreiben
     private void shut(ParcelFileDescriptor f) { try { f.close(); } catch (IOException e) { Log.w("Accanto", "Leitung schließt nicht"); } }

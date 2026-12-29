@@ -11,6 +11,8 @@ import { LANGS } from '../src/ui/lang.js';
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
 const files = dir => readdirSync(new URL(dir, root)).filter(f => f.endsWith('.js')).map(f => `${dir}${f}`);
 
+const inside = (dir, end) => readdirSync(new URL(dir, root), { recursive: true }).filter(f => f.endsWith(end)).map(f => `${dir}${f.replaceAll('\\', '/')}`);
+
 // --- Quelltext lesen ---
 /** Alle Texte einer Datei: [{ start, end, value }]. Kommentare und reguläre Ausdrücke zählen nicht. In Schablonen wird ${…} zu {1}, {2} …; Texte darin folgen einzeln. */
 export function literals(code) {
@@ -79,8 +81,8 @@ export function collect() {
         if (x) { used.add(x); add(x.value, at(m.index)); if (code[x.start] === '`') problems.push(`${at(m.index)}: ${m[1]} braucht einen festen Satz mit {platzhalter}`); } else if (/\?.*:/s.test(code.slice(list[0].start, list[0].end)) && /'/.test(code.slice(list[0].start, list[0].end)) && !/tk\(/.test(code.slice(list[0].start, list[0].end))) problems.push(`${at(m.index)}: Auswahl außerhalb von ${m[1]}(…) treffen`);
       }
     }
-    // Vergessenes: Texte, die nach deutschen Sätzen aussehen, aber nirgends übersetzt werden
-    if (!file.endsWith('/lang.js')) for (const x of texts) if (!used.has(x) && looksGerman(x.value) && !/(console\.\w+|\blog)\([^\n;]*$/.test(code.slice(0, x.start))) problems.push(`${at(x.start)}: nicht übersetzt: „${x.value.slice(0, 60)}“`);
+    // Vergessenes: Texte, die nach Sätzen aussehen, aber nirgends übersetzt werden
+    if (!file.endsWith('/lang.js')) for (const x of texts) if (!used.has(x) && looksLikeText(x.value) && !/(console\.\w+|\blog)\([^\n;]*$/.test(code.slice(0, x.start))) problems.push(`${at(x.start)}: nicht übersetzt: „${x.value.slice(0, 60)}“`);
     for (const m of code.matchAll(/(?<!\bt\()\b(?:e|err|error)\.message\b/g)) if (!/console\.\w+\([^\n;]*$/.test(code.slice(0, m.index))) problems.push(`${at(m.index)}: Fehlertext ohne t(…)`);
   }
   // Fehler aus core, platform und den Spielen. Ein einzelnes Wort gehört zum Protokoll und erscheint nirgends.
@@ -95,20 +97,24 @@ export function collect() {
     }
     for (const x of texts) if (/(reason: |draw\()$/.test(code.slice(0, x.start)) || (file.includes('/games/') && /^\p{Lu}.*\p{Ll}/u.test(x.value) && !/Error\($/.test(code.slice(0, x.start)))) add(x.value, at(x.start));
   }
+  // Meldungen der Android- und der iPhone-Hülle: ganze Sätze sieht man, Kleingeschriebenes steht nur im Protokoll
+  for (const file of [...inside('android/java/', '.java'), ...inside('ios/App/', '.swift')]) for (const m of read(file).matchAll(/\b[Ff]ail\((?:"\w+"|\w+), "(\p{Lu}[^"\\]*)"/gu)) add(m[1], file);
   for (const x of [...STYLES, ...MOODS, ...DECOS, ...COLORS, ...INKS, ...PAPERS, ...QUALITIES]) for (const s of [x.label, x.hint]) if (s) add(s, 'Kataloge');
   for (const g of Object.values(GAMES)) add(g.title, 'src/games');
   for (const c of CATALOG) { add(c.group, 'src/core/interests.js'); add(c.text, 'src/core/interests.js'); }
-  for (const { g } of JSON.parse(read('src/data/emoji-de.json'))) add(g, 'src/data/emoji-de.json');
+  for (const { g } of JSON.parse(read('src/data/emoji-en.json'))) add(g, 'src/data/emoji-en.json');
   for (const { text } of LANGUAGES) add(text, 'src/core/interests.js');
   for (const key of keys.keys()) if (plurals.has(key)) problems.push(`„${key}“ gibt es mit und ohne Mehrzahl`);
   return { keys, plurals, problems };
 }
-const looksGerman = s => /[äöüßÄÖÜ„“]/.test(s) || (/^\p{Lu}\p{Ll}{2,}([ .,!?:–-]|$)/u.test(s) && !/^(Accanto|Enter|Escape|Tab|Files|Status)\b/.test(s)) || /\b(der|die|das|und|nicht|von|dein|deine|mit)\b/.test(s);
+const looksLikeText = s => /[äöüßÄÖÜ„“’]/.test(s) || (/^\p{Lu}\p{Ll}{2,}([ .,!?:–-]|$)/u.test(s) && !/^(Accanto|Enter|Escape|Tab|Files|Status|Backspace|Arrow\w+|Home|End|Delete)\b/.test(s)) || /\b(the|and|not|your|with|this|you)\b [a-z]/.test(s);
 
 // --- Wörterbuch prüfen ---
+/** Ziffern im Satz, ohne Trenner für Tausender und Nachkommastellen */
+const digits = s => String(s).replace(/\{\w+\}/g, ' ').replace(/(\d)[.,\u00a0\u202f ’](?=\d)/g, '$1').match(/\d+/g) ?? [];
 const holes = s => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
 /** Nicht nötig: reine Zeichen wie „{n} MB“ und Sprachnamen, die das Gerät selbst kennt */
-const optional = key => !/\p{Ll}/u.test(key.replace(/\{\w+\}/g, '')) || (spoken.has(key) && key !== 'Deutsche Gebärdensprache');
+const optional = key => !/\p{Ll}/u.test(key.replace(/\{\w+\}/g, '')) || (spoken.has(key) && key !== 'German Sign Language');
 const spoken = new Set(LANGUAGES.map(l => l.text));
 
 /** → { missing, extra, wrong } für ein Wörterbuch */
@@ -119,6 +125,7 @@ export function check(id, dict, { keys, plurals } = collect()) {
     if (typeof text !== 'string' || !text.trim()) return wrong.push(`„${key}“: kein Text`);
     if (text !== text.trim()) wrong.push(`„${key}“: Leerzeichen am Rand`);
     const a = holes(key), b = holes(text);
+    const lost = digits(key).filter(n => !digits(text).includes(n)); if (lost.length) wrong.push(`„${key}“: Zahl ${lost.join(', ')} fehlt`);
     if (a.some(x => !b.includes(x) && !(loose && x === 'n')) || b.some(x => !a.includes(x))) wrong.push(`„${key}“: Platzhalter {${a.join('}, {')}} erwartet, {${b.join('}, {')}} gefunden`);
   };
   for (const key of keys.keys()) if (!Object.hasOwn(dict, key)) { if (!optional(key)) missing.push(key); } else fits(key, dict[key]);
@@ -148,7 +155,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.log(`${found.keys.size + found.plurals.size} Sätze, davon ${found.plurals.size} mit Mehrzahl`);
     for (const p of found.problems) console.log(`  Code: ${p}`);
     for (const { id, name } of LANGS) {
-      if (id === 'de' || (only && id !== only)) continue;
+      if (id === 'en' || (only && id !== only)) continue;
       const file = new URL(`src/lang/${id}.js`, root);
       if (!existsSync(file)) { console.log(`${name}: src/lang/${id}.js fehlt`); continue; }
       const r = check(id, (await import(file)).default, found);

@@ -15,7 +15,7 @@ const { subtle } = globalThis.crypto;
 const MAGIC = utf8ToBytes('accanto-sicherung'), VERSION = 1, ROUNDS = 1_000_000, MIN_ROUNDS = 600_000, MAX_ROUNDS = 10_000_000, SALT = 16, PROBE = 8, NONCE = 12;
 const HEAD = MAGIC.length + 2 + 4 + SALT + PROBE + NONCE, BATCH = 500, MAX_LINE = 1_000_000, MAX_TOTAL = 2_000_000_000;
 export const MIN_PASSWORD = 10;
-const BROKEN = 'Die Datei ist beschädigt oder unvollständig.', HALF = 'halb';
+const BROKEN = 'The file is damaged or incomplete.', HALF = 'halb';
 
 // --- Beschreibung der Zeilen. Jede Prüfung liefert den geprüften Wert oder BAD. ---
 const BAD = Symbol('ungültig');
@@ -147,7 +147,7 @@ async function* linesFrom(store, odd) {
 
 /** Alles in eine Datei. Wirft, wenn das Kennwort zu kurz ist. */
 export async function pack(store, password) {
-  if (password.length < MIN_PASSWORD) throw new Error('Das Kennwort braucht mindestens 10 Zeichen.');
+  if (password.length < MIN_PASSWORD) throw new Error('The password needs at least 10 characters.');
   await store.settled?.();
   const salt = randomBytes(SALT), nonce = randomBytes(NONCE), rounds = new Uint8Array(4), odd = new Set();
   new DataView(rounds.buffer).setUint32(0, ROUNDS);
@@ -159,18 +159,18 @@ export async function pack(store, password) {
 
 // --- Einspielen ---
 async function open(bytes, password) {
-  if (bytes.length < MAGIC.length || MAGIC.some((b, i) => bytes[i] !== b)) throw new Error('Das ist keine Sicherung von Accanto.');
-  if (bytes[MAGIC.length] > VERSION) throw new Error('Diese Sicherung stammt aus einer neueren Fassung von Accanto. Aktualisiere die App und versuch es noch einmal.');
+  if (bytes.length < MAGIC.length || MAGIC.some((b, i) => bytes[i] !== b)) throw new Error('This isn’t an Accanto backup.');
+  if (bytes[MAGIC.length] > VERSION) throw new Error('This backup comes from a newer version of Accanto. Update the app and try again.');
   if (bytes.length < HEAD + 16) throw new Error(BROKEN);
   let at = MAGIC.length + 1;
   const cut = n => bytes.slice(at, at += n), [packed] = cut(1), rounds = new DataView(cut(4).buffer).getUint32(0), salt = cut(SALT), probe = cut(PROBE), nonce = cut(NONCE);
   if (rounds < MIN_ROUNDS || rounds > MAX_ROUNDS || packed > 1) throw new Error(BROKEN);
   const own = await keyOf(password, salt, rounds);
-  if (own.probe.some((b, i) => b !== probe[i])) throw new Error('Das Kennwort stimmt nicht.');
+  if (own.probe.some((b, i) => b !== probe[i])) throw new Error('The password is wrong.');
   let body;
   try { body = await subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: bytes.subarray(0, HEAD) }, own.key, bytes.subarray(HEAD)); } catch { throw new Error(BROKEN); }
   const stream = new Response(body).body;
-  if (packed && !gzip) throw new Error('Dieser Browser ist zu alt für die Sicherung.');
+  if (packed && !gzip) throw new Error('This browser is too old for backups.');
   return packed ? stream.pipeThrough(new DecompressionStream('gzip')) : stream;
 }
 async function* linesOf(stream) {
@@ -219,6 +219,6 @@ export async function unpack(store, bytes, password) {
     await store.delete('kv', HALF);
   } catch (e) {
     await store.clear().catch(() => {});
-    throw new Error(e?.name === 'QuotaExceededError' ? 'Auf deinem Gerät ist kein Platz mehr.' : BROKEN, { cause: e });
+    throw new Error(e?.name === 'QuotaExceededError' ? 'Your device is out of space.' : BROKEN, { cause: e });
   }
 }

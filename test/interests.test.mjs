@@ -13,10 +13,10 @@ test('Katalog und Sprachen: ids und Texte eindeutig, jeder Eintrag findet sich s
 });
 
 test('toInterest führt Schreibweisen zusammen', () => {
-  for (const text of ['  klettern ', 'KLETTERN', 'Klet\u00ADtern', 'Ｋlettern']) assert.deepEqual(toInterest(text), { id: 'climbing', text: 'Klettern' });
-  assert.equal(toInterest('fussball').id, 'football');
+  for (const text of ['  climbing ', 'CLIMBING', 'Climb\u00ADing', 'Ｃlimbing']) assert.deepEqual(toInterest(text), { id: 'climbing', text: 'Climbing' });
+  assert.equal(toInterest('BOARD-GAMES').id, 'board-games');
   assert.equal(toInterest('science  fiction').id, 'science-fiction');
-  assert.equal(toInterest('Ga\u0308rtnern').id, 'gardening');
+  assert.equal(toInterest('Cafe\u0301').id, toInterest('Café').id);
   assert.deepEqual(toInterest(' Rhabarber \n Kuchen'), { id: 'x:rhabarber kuchen', text: 'Rhabarber Kuchen' });
   assert.notEqual(toInterest('Drücken').id, toInterest('Drucken').id);
   for (const text of ['', '  \n', '-', null, undefined]) assert.equal(toInterest(text), null);
@@ -26,17 +26,17 @@ test('toInterest führt Schreibweisen zusammen', () => {
 test('suggest: Wortanfang zuerst, Gewähltes fehlt', () => {
   const texts = (...args) => suggest(...args).map(c => c.text);
   assert.equal(texts('ba')[0], 'Basketball');
-  assert.ok(texts('spiele', [], 20).includes('Brettspiele'));
-  const back = texts('back', [], 20);
-  assert.ok(back.indexOf('Backen') < back.indexOf('Brot backen'));
-  assert.ok(!texts('klet', [{ id: 'climbing' }]).includes('Klettern') && !texts('klet', ['climbing']).includes('Klettern'));
+  assert.ok(texts('games', [], 20).includes('Board games'));
+  const back = texts('ba', [], 20);
+  assert.ok(back.indexOf('Baking') < back.indexOf('Bread baking'));
+  assert.ok(!texts('climb', [{ id: 'climbing' }]).includes('Climbing') && !texts('climb', ['climbing']).includes('Climbing'));
   assert.equal(suggest('e', [], 5).length, 5);
   assert.deepEqual(suggest(' '), []);
-  assert.deepEqual(suggest('türk', [], 8, LANGUAGES).map(l => l.id), ['tr']);
+  assert.deepEqual(suggest('turk', [], 8, LANGUAGES).map(l => l.id), ['tr']);
 });
 
 test('Kategorie aus dem Namen erraten, sonst die allgemeinen', () => {
-  const ids = title => guess(title).map(c => c.id); assert.deepEqual(ids('Schach im Park').slice(0, 2), ['chess', 'books']); assert.equal(ids('Science-Fiction-Abend')[0], 'science-fiction'); assert.deepEqual(ids('Schachtel'), ids('')); assert.deepEqual(ids(''), ['books', 'music', 'places', 'sports', 'films', 'food', 'travelling', 'games']);
+  const ids = title => guess(title).map(c => c.id); assert.deepEqual(ids('Chess in the park').slice(0, 2), ['chess', 'books']); assert.equal(ids('Science-Fiction night')[0], 'science-fiction'); assert.deepEqual(ids('Chessboard'), ids('')); assert.deepEqual(ids(''), ['books', 'music', 'places', 'sports', 'films', 'food', 'travelling', 'games']);
 });
 
 test('Vor dem Herz nur grobe Bereiche; freie Einträge kommen nicht vor', () => {

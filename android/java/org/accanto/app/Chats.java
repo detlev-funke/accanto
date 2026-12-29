@@ -30,10 +30,10 @@ final class Chats {
     for (int i = 0; i < Math.min(list.length(), MOST); i++) {
       JSONObject o = list.getJSONObject(i);
       String id = o.getString("id"), name = o.getString("name").trim();
-      if (!valid(id) || name.isEmpty()) throw new Bridge.Fail("args", "Unbekannter Chat.");
+      if (!valid(id) || name.isEmpty()) throw new Bridge.Fail("args", "unknown chat");
       byte[] d = Base64.decode(o.getString("icon"), Base64.DEFAULT);
       Bitmap icon = BitmapFactory.decodeByteArray(d, 0, d.length);
-      if (icon == null || icon.getWidth() > 512 || icon.getHeight() > 512) throw new Bridge.Fail("args", "Das Bild ist nicht lesbar.");
+      if (icon == null || icon.getWidth() > 512 || icon.getHeight() > 512) throw new Bridge.Fail("args", "picture not readable");
       Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra(Notes.PATH, "to/" + id);
       all.add(new ShortcutInfo.Builder(c, id).setShortLabel(name.length() > 40 ? name.substring(0, 40) : name).setIcon(Icon.createWithAdaptiveBitmap(icon))
           .setIntent(open).setCategories(Set.of(CHAT)).setLongLived(true).setRank(i).build());

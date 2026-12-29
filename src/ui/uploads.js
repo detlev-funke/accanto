@@ -55,7 +55,7 @@ function drop(entry) {
 }
 
 function cell(entry) {
-  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Hochladen'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), img = h('img', { alt: '', src: entry.url });
+  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Uploading'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), img = h('img', { alt: '', src: entry.url });
   img.onerror = () => img.replaceWith(icon('image'));
   const el = h('div', { class: 'album-picture' }, img, bar);
   entry.show = ({ progress = 0, error }) => {
@@ -67,10 +67,10 @@ function cell(entry) {
   return el;
 }
 function node(ctx, entry) {
-  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Hochladen'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), note = h('div', { class: 'upload-note' });
+  const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Uploading'), 'aria-valuemin': '0', 'aria-valuemax': '100' }), note = h('div', { class: 'upload-note' });
   const parts = {
     image: () => { const box = imageBox(h('div', { class: 'image' }), entry.w, entry.h), img = h('img', { alt: '', src: entry.url }); img.onload = () => imageBox(box, img.naturalWidth, img.naturalHeight); img.onerror = () => img.replaceWith(icon('image')); box.append(img); return box; },
-    audio: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('mic')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, t('Sprachnachricht')), h('div', { class: 'file-info' }, fmtDuration(entry.duration)))),
+    audio: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('mic')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, t('Voice message')), h('div', { class: 'file-info' }, fmtDuration(entry.duration)))),
     file: () => h('div', { class: 'file' }, h('span', { class: 'file-sign' }, icon('file')), h('div', { class: 'grow' }, h('div', { class: 'file-name' }, entry.label), h('div', { class: 'file-info' }, fmtSize(entry.size)))),
     text: () => h('div', { class: 'msg-text' }, entry.label),
   };
@@ -81,8 +81,8 @@ function node(ctx, entry) {
     bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     box.classList.toggle('upload-failed', !!error);
     note.replaceChildren(...(error ? [h('p', {}, icon('warn'), error), h('div', { class: 'upload-actions' },
-      h('button', { type: 'button', class: 'chip', onclick: () => run(ctx, entry) }, icon('retry'), t('Wiederholen')),
-      h('button', { type: 'button', class: 'chip', onclick: () => drop(entry) }, t('Verwerfen')))] : [icon('clock', t('Wird gesendet'))]));
+      h('button', { type: 'button', class: 'chip', onclick: () => run(ctx, entry) }, icon('retry'), t('Retry')),
+      h('button', { type: 'button', class: 'chip', onclick: () => drop(entry) }, t('Discard')))] : [icon('clock', t('Sending'))]));
   };
   return h('div', { class: 'msg own first last upload' }, h('div', { class: 'msg-line' }, box));
 }

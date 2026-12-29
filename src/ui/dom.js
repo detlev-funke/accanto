@@ -34,7 +34,7 @@ const ICONS = {
   more: 'M12 5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM12 11.1a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8zM12 17.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z', reply: 'M9.5 7L4.5 12l5 5M5 12h8.5a6 6 0 0 1 6 6v.5', edit: 'M5 19l.8-3.8L16 5l3 3L8.8 18.2 5 19z',
   trash: 'M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7', copy: 'M9 9h10v10.5H9zM15 9V4.5H5V15h4', retry: 'M19 12a7 7 0 1 1-2-5l2 2M19 5v4h-4',
   user: 'M12 4.5a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4zM4.8 19.5a7.2 6 0 0 1 14.4 0', users: 'M9 5.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM3 19a6 5.2 0 0 1 12 0M16 6a3 3 0 0 1 0 5.8M17.5 14.3A5.3 5 0 0 1 21 19',
-  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  grip: 'M5 9h14M5 15h14', sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   settings: 'M10.5 5.3L10.8 2.8L13.2 2.8L13.5 5.3A6.9 6.9 0 0 1 15.7 6.2L17.6 4.6L19.4 6.4L17.8 8.3A6.9 6.9 0 0 1 18.7 10.5L21.2 10.8L21.2 13.2L18.7 13.5A6.9 6.9 0 0 1 17.8 15.7L19.4 17.6L17.6 19.4L15.7 17.8A6.9 6.9 0 0 1 13.5 18.7L13.2 21.2L10.8 21.2L10.5 18.7A6.9 6.9 0 0 1 8.3 17.8L6.4 19.4L4.6 17.6L6.2 15.7A6.9 6.9 0 0 1 5.3 13.5L2.8 13.2L2.8 10.8L5.3 10.5A6.9 6.9 0 0 1 6.2 8.3L4.6 6.4L6.4 4.6L8.3 6.2A6.9 6.9 0 0 1 10.5 5.3ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z',
   share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', download: 'M12 4v11M8 11.5l4 4 4-4M5 20h14', play: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13',
   hash: 'M9.5 4.5l-2 15M16.5 4.5l-2 15M4.5 9.5h15.5M4 14.5h15.5', down: 'M6 9.5l6 6 6-6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.5V12l3 2', warn: 'M12 4.5L21 19.5H3zM12 10v4.5M12 17h.01',
@@ -68,7 +68,7 @@ export const iconBtn = (name, label, onclick, props = {}) => h('button', { type:
 export function sheet(content, { title, onclose } = {}) {
   const el = h('dialog', { class: 'sheet' });
   const close = () => el.close();
-  el.append(title ? h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('close', t('Schließen'), close)) : '', content);
+  el.append(title ? h('div', { class: 'sheet-head' }, h('h2', {}, title), iconBtn('close', t('Close'), close)) : '', content);
   el.addEventListener('click', e => { if (e.target === el) close(); });
   el.addEventListener('close', () => { el.remove(); onclose?.(); });
   document.body.append(el);
@@ -82,7 +82,7 @@ export function confirmSheet({ title, text, ok = 'OK', danger = false }) {
     let result = false;
     const s = sheet(h('div', { class: 'stack' }, text && h('p', { class: 'muted' }, text),
       h('button', { class: `btn wide ${danger ? 'danger' : 'primary'}`, onclick: () => { result = true; s.close(); } }, ok),
-      h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title, onclose: () => resolve(result) });
+      h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title, onclose: () => resolve(result) });
   });
 }
 
@@ -117,7 +117,7 @@ function paintFace(el) {
   const { face, letters } = el.dataset, url = faceOf(face), img = el.querySelector('img');
   if ('ring' in el.dataset) {
     const fresh = isFresh(face); el.classList.toggle('fresh', fresh);
-    for (const [k, v] of Object.entries(fresh ? { role: 'img', 'aria-label': t('Neue Statusbilder') } : { 'aria-hidden': 'true' })) el.setAttribute(k, v);
+    for (const [k, v] of Object.entries(fresh ? { role: 'img', 'aria-label': t('New status photos') } : { 'aria-hidden': 'true' })) el.setAttribute(k, v);
     for (const k of fresh ? ['aria-hidden'] : ['role', 'aria-label']) el.removeAttribute(k);
   }
   if ((img?.src ?? '') === url && el.childNodes.length) return;
@@ -151,9 +151,9 @@ export const fmtTime = fmt({ timeStyle: 'short' });
 const fmtWeekday = ts => capital(date(ts, { weekday: 'long' })), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
 const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
 export const fmtMonth = fmt({ month: 'long', year: 'numeric' }), fmtShortMonth = fmt({ month: 'short' });
-export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Heute') : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
+export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Today') : d === 1 ? t('Yesterday') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
 /** Für Listen: heute Uhrzeit, sonst Tag. */
-export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? t('Gestern') : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
+export const fmtWhen = ts => { const d = dayDiff(ts); return d <= 0 ? fmtTime(ts) : d === 1 ? t('Yesterday') : d < 7 ? fmtWeekday(ts) : fmtShort(ts); };
 export const fmtSize = b => b < 1000 ? t('{n} B', { n: b }) : b < 1e6 ? t('{n} KB', { n: Math.round(b / 1000) }) : t('{n} MB', { n: num(b / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
 export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -161,52 +161,52 @@ export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 6
 export function gameStatus(m, g) {
   const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
   if (g.engine.live) return liveStatus(m, g, other);
-  if (g.over) return g.over.winner === null ? t('Unentschieden') : g.over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name: other });
-  if (g.state.phase === 'zeig') return t('Letzter Abgleich läuft');
-  return g.turn ? t('Du bist dran') : t('{name} ist dran', { name: other });
+  if (g.over) return g.over.winner === null ? t('Draw') : g.over.winner === g.me ? t('You won') : t('{name} won', { name: other });
+  if (g.state.phase === 'zeig') return t('Final check in progress');
+  return g.turn ? t('Your turn') : t('{name}’s turn', { name: other });
 }
 
 /** Was im Verlauf bei einem Anruf steht: { title, note, missed } */
 export function callText(msg, m) {
-  const { how = '', video, secs = 0, people } = msg.call ?? {}, title = video ? t('Videoanruf') : t('Anruf'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
+  const { how = '', video, secs = 0, people } = msg.call ?? {}, title = video ? t('Video call') : t('Call'), now = m?.phone.view(), live = now?.id === msg.id && now.state !== 'over';
   if (m?.groupCreator(msg.conv)) {
-    const inside = m.phone.inside(msg.id), names = ids => list([...ids.filter(id => id !== m.me.pubkey).map(id => m.displayName(id).split(' ')[0]), ...(ids.includes(m.me.pubkey) ? [t('du')] : [])]), missed = !msg.mine && !people?.includes(m.me.pubkey) && how !== 'no' && how !== 'same';
-    if (live && now.state === 'call' && !inside.length) return { title, note: t('Es klingelt …') };
-    if (inside.length || (live && now.state !== 'ring')) return { title, live: true, note: `${t('Läuft gerade')} · ${names([...inside, ...(live && now.state !== 'ring' ? [m.me.pubkey] : [])])}` };
-    if (live) return { title, note: t('Es klingelt …') };
-    if (how === 'same') return { title, note: t('Ihr habt euch gleichzeitig angerufen') };
-    const note = people?.length > 1 ? [secs && fmtDuration(secs), names(people), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') : how === 'no' ? t('Abgelehnt') : msg.mine ? t('Keine Antwort') : '';
-    return missed ? { title: video ? t('Verpasster Videoanruf') : t('Verpasster Anruf'), note, missed: true } : { title, note };
+    const inside = m.phone.inside(msg.id), names = ids => list([...ids.filter(id => id !== m.me.pubkey).map(id => m.displayName(id).split(' ')[0]), ...(ids.includes(m.me.pubkey) ? [t('you')] : [])]), missed = !msg.mine && !people?.includes(m.me.pubkey) && how !== 'no' && how !== 'same';
+    if (live && now.state === 'call' && !inside.length) return { title, note: t('Ringing…') };
+    if (inside.length || (live && now.state !== 'ring')) return { title, live: true, note: `${t('In progress')} · ${names([...inside, ...(live && now.state !== 'ring' ? [m.me.pubkey] : [])])}` };
+    if (live) return { title, note: t('Ringing…') };
+    if (how === 'same') return { title, note: t('You called each other at the same time') };
+    const note = people?.length > 1 ? [secs && fmtDuration(secs), names(people), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') : how === 'no' ? t('Declined') : msg.mine ? t('No answer') : '';
+    return missed ? { title: video ? t('Missed video call') : t('Missed call'), note, missed: true } : { title, note };
   }
-  if (live) return { title, note: now.state === 'ring' || now.state === 'call' ? t('Es klingelt …') : t('Läuft gerade') };
+  if (live) return { title, note: now.state === 'ring' || now.state === 'call' ? t('Ringing…') : t('In progress') };
   if (how === 'end') return { title, note: [fmtDuration(secs), msg.data && fmtSize(msg.data.up + msg.data.down)].filter(Boolean).join(' · ') };
-  if (how === 'same') return { title, note: t('Ihr habt euch gleichzeitig angerufen') };
-  if (how === 'lost') return { title, note: t('Keine Verbindung') };
-  if (how === 'no') return { title, note: t('Abgelehnt') };
-  if (how === 'on') return { title, note: t('Angenommen') };
-  if (msg.mine) return { title, note: how === 'busy' ? t('Besetzt') : t('Keine Antwort') };
-  return { title: video ? t('Verpasster Videoanruf') : t('Verpasster Anruf'), note: how === 'busy' && t('Du hast gerade telefoniert'), missed: true };
+  if (how === 'same') return { title, note: t('You called each other at the same time') };
+  if (how === 'lost') return { title, note: t('No connection') };
+  if (how === 'no') return { title, note: t('Declined') };
+  if (how === 'on') return { title, note: t('Answered') };
+  if (msg.mine) return { title, note: how === 'busy' ? t('Busy') : t('No answer') };
+  return { title: video ? t('Missed video call') : t('Missed call'), note: how === 'busy' && t('You were on another call'), missed: true };
 }
 /** Punktestand aus Sicht eines Spielers */
 export const points = (score, player) => `${score[player]}\u2009:\u2009${score[1 - player]}`;
 function liveStatus(m, g, name) {
   const { over, state: { score } } = g, stand = text => over.score ? `${text} · ${points(over.score, over.winner)}` : text;
-  if (over) return over.winner === null ? t(over.reason) : stand(over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name }));
-  if (score) return g.turn ? t('{name} meldet {score}. Stimmt das?', { name, score: points(score, 1 - g.me) }) : t('{name} muss {score} noch bestätigen', { name, score: points(score, g.me) });
-  return m.awaits(g.id) ? t('{name} ist auf dem Spielfeld', { name }) : t('Noch nicht gespielt');
+  if (over) return over.winner === null ? t(over.reason) : stand(over.winner === g.me ? t('You won') : t('{name} won', { name }));
+  if (score) return g.turn ? t('{name} reports {score}. Is that right?', { name, score: points(score, 1 - g.me) }) : t('{name} still has to confirm {score}', { name, score: points(score, g.me) });
+  return m.awaits(g.id) ? t('{name} is on the court', { name }) : t('Not played yet');
 }
 
 /** Textzeile für eine Nachricht (Liste, Benachrichtigung). n: wie viele Bilder zusammen verschickt wurden */
 export function preview(msg, m, n = 1) {
   if (!msg) return '';
-  if (msg.deleted) return t('Nachricht gelöscht');
-  if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Spiel')}`; }
-  if (msg.type === 'love') return `⭐ ${t('Brennt jetzt für {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
-  if (msg.type === 'find') return `📍 ${t('Live-Standort')}`;
+  if (msg.deleted) return t('Message deleted');
+  if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Game')}`; }
+  if (msg.type === 'love') return `⭐ ${t('Now also loves {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
+  if (msg.type === 'find') return `📍 ${t('Live location')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
-  return { image: `📷 ${n > 1 ? tn(n, '{n} Bild', '{n} Bilder') : t('Bild')}`, audio: `🎤 ${t('Sprachnachricht')}`, file: `📎 ${msg.file?.name || t('Datei')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
+  return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
 }
 
-export async function copyText(text, what = t('Kopiert')) {
-  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast(t('Kopieren hat nicht geklappt')); }
+export async function copyText(text, what = t('Copied')) {
+  try { await navigator.clipboard.writeText(text); toast(what); } catch { toast(t('Couldn’t copy that')); }
 }

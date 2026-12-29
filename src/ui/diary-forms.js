@@ -2,14 +2,14 @@
 // Kennungen und die Reihenfolge der Fragen bleiben, sonst stünden alte Antworten unter falschen Fragen.
 import { tk } from './lang.js';
 
-export const MOODS = [['😄', tk('Sehr gut')], ['🙂', tk('Gut')], ['😐', tk('Mittel')], ['🙁', tk('Nicht gut')], ['😢', tk('Schlecht')]];
+export const MOODS = [['😄', tk('Very good')], ['🙂', tk('Good')], ['😐', tk('So-so')], ['🙁', tk('Not good')], ['😢', tk('Bad')]];
 export const FORMS = [
-  { id: 'dank', name: tk('Drei gute Dinge'), parts: [tk('Das hat gutgetan'), tk('Das ist mir gelungen'), tk('Dafür bin ich dankbar')] },
-  { id: 'rueck', name: tk('Rückblick'), parts: [tk('Was war schön?'), tk('Was war schwer?'), tk('Was nehme ich mit?')] },
-  { id: 'stimmung', name: tk('Stimmung'), mood: true, parts: [tk('Wie geht es dir?'), tk('Was hat dazu beigetragen?'), tk('Was würde dir guttun?')] },
-  { id: 'morgen', name: tk('Blick nach vorn'), parts: [tk('Worauf freust du dich?'), tk('Was ist dir wichtig?'), tk('Was darf liegen bleiben?')] },
-  { id: 'menschen', name: tk('Begegnungen'), parts: [tk('Wem bist du begegnet?'), tk('Was hat dich berührt?'), tk('Bei wem möchtest du dich melden?')] },
-  { id: 'satz', name: tk('Ein Satz'), parts: [tk('Der Tag in einem Satz')] },
+  { id: 'dank', name: tk('Three good things'), parts: [tk('This did me good'), tk('I managed this'), tk('I’m grateful for this')] },
+  { id: 'rueck', name: tk('Looking back'), parts: [tk('What was nice?'), tk('What was hard?'), tk('What do I take from it?')] },
+  { id: 'stimmung', name: tk('Mood'), mood: true, parts: [tk('How are you?'), tk('What contributed to it?'), tk('What would do you good?')] },
+  { id: 'morgen', name: tk('Looking ahead'), parts: [tk('What are you looking forward to?'), tk('What matters to you?'), tk('What can wait?')] },
+  { id: 'menschen', name: tk('Encounters'), parts: [tk('Who did you meet?'), tk('What touched you?'), tk('Who would you like to get in touch with?')] },
+  { id: 'satz', name: tk('One sentence'), parts: [tk('The day in one sentence')] },
 ];
 export const formOf = id => FORMS.find(f => f.id === id) ?? null;
 const isMood = x => MOODS.some(([sign]) => sign === x);

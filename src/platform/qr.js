@@ -16,7 +16,7 @@ const MASKS = [
 export function qrMatrix(text) {
   const data = new TextEncoder().encode(text);
   const version = BLOCKS.findIndex((_, i) => data.length <= capacity(i + 1)) + 1;
-  if (!version) throw new Error('Der Text ist zu lang für einen QR-Code.');
+  if (!version) throw new Error('The text is too long for a QR code.');
   const { grid, fixed } = frame(version);
   placeData(grid, fixed, withEcc(version, toCodewords(version, data)));
   let best, bestScore = Infinity;
@@ -189,7 +189,7 @@ export function qrSvg(text) {
   };
   let d = '';
   grid.forEach((row, y) => row.forEach((dark, x) => { if (dark) d += `M${x + QUIET} ${y + QUIET}h1v1h-1z`; }));
-  return node('svg', { viewBox: `0 0 ${full} ${full}`, 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR-Code' },
+  return node('svg', { viewBox: `0 0 ${full} ${full}`, 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR code' },
     node('rect', { width: full, height: full, fill: '#fff' }), node('path', { d, fill: '#000' }));
 }
 
@@ -213,9 +213,9 @@ export async function scan(video, signal) {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
   } catch (e) {
     throw new Error({
-      NotAllowedError: 'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Browsers.',
-      NotFoundError: 'Es wurde keine Kamera gefunden.',
-    }[e.name] ?? 'Die Kamera lässt sich nicht öffnen.', { cause: e });
+      NotAllowedError: 'Accanto isn’t allowed to use your camera. Allow it in your browser’s settings.',
+      NotFoundError: 'No camera found.',
+    }[e.name] ?? 'Couldn’t open the camera.', { cause: e });
   }
   try {
     signal?.throwIfAborted();

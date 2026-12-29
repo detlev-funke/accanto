@@ -56,7 +56,7 @@ describe('Anrufe', () => {
     const net = new Net(), a = net.device('A'), b = net.device('B'), c = net.device('C');
     await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(b) === 'on');
     await c.phone.start('B', media()); await net.run(500); assert.equal(why(c), 'busy'); assert.equal(at(b), 'on'); assert.equal(b.phone.view().conv, 'A'); assert.deepEqual(net.notes.filter(n => n.x.s === 'busy').map(n => n.who), ['B']);
-    await assert.rejects(a.phone.start('C', media()), /schon/);
+    await assert.rejects(a.phone.start('C', media()), /already/);
   });
 
   test('Alte, künftige und wiederholte Einladungen klingeln nicht', async () => {

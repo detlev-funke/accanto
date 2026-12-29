@@ -56,7 +56,7 @@ describe('Anrufe durch den Messenger', { concurrency: 4 }, () => {
     const x = await user(s, 'Xaver'), old = b.msgs.size; await inject(s, x, K, invite()); await inject(s, a, K, invite({ tags: [['p', x.me.pubkey]] })); await pause(400); assert.equal(rang, 0); assert.equal(b.msgs.size, old, 'fremder Absender, fremder Empfänger'); // Xaver kennt sogar das Geheimnis
     const ring = nostr.signEvent(invite(), nostr.decodeSecret(a.me.nsec)); await inject(s, a, K, ring); await until(() => at(b) === 'ring', 'eine echte klingelt'); b.phone.hangup(); await until(() => why(b) === 'no', 'aus'); rang = 0; await inject(s, a, K, ring); await pause(400); assert.equal(rang, 0, 'dieselbe noch einmal, neu verpackt');
     // Noch nicht angenommen: kein Klingeln, und anrufen geht auch nicht
-    const c = await user(s, 'Cem'); wire(c); await c.join(channel.decodeInvite(b.inviteCode(await b.newInvite('')))); await until(() => b.contact(c.me.pubkey), 'Anfrage'); assert.ok(!c.canCall(toB)); await assert.rejects(c.startCall(toB, media()), /angenommen/);
+    const c = await user(s, 'Cem'); wire(c); await c.join(channel.decodeInvite(b.inviteCode(await b.newInvite('')))); await until(() => b.contact(c.me.pubkey), 'Anfrage'); assert.ok(!c.canCall(toB)); await assert.rejects(c.startCall(toB, media()), /accepted you/);
     await inject(s, c, secretOf(c, toB), invite({ tags: [['p', toB]] })); await until(() => last(b, c.me.pubkey)?.type === 'call', 'liegt in der Anfrage'); assert.equal(rang, 0);
     await b.block(fromA); await inject(s, a, K, invite({ created_at: nostr.now() })); await pause(400); assert.equal(rang, 0); assert.ok(!b.canCall(fromA)); [a, b, c, x].forEach(m => m.stop()); await s.close();
   });

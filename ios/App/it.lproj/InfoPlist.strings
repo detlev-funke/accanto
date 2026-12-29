@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto trova i tuoi contatti vicini e invia i messaggi direttamente da telefono a telefono.";
+NSCameraUsageDescription = "Con la fotocamera scansioni inviti, scatti foto da inviare e ti mostri nelle videochiamate.";
+NSMicrophoneUsageDescription = "Accanto usa il microfono solo mentre registri un messaggio vocale o sei in chiamata.";
+NSSpeechRecognitionUsageDescription = "Il tuo iPhone lo usa per trascrivere i messaggi vocali. Avviene sul dispositivo.";
+NSPhotoLibraryUsageDescription = "Accanto salva le immagini ricevute nelle tue foto e le mostra da lì. Basta l’accesso limitato.";
+NSLocationWhenInUseUsageDescription = "Vedi te e le tue amicizie sulla mappa quando condividi la posizione, oppure più o meno quanto siete distanti.";
+Freunde = "Con una posizione approssimativa non si trova nessuno tra la folla.";

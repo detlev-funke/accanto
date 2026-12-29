@@ -31,12 +31,12 @@ import Speech
   }
   private func begin(_ job: String, _ lang: String, _ allowed: Bool, _ then: Answer<Void>) {
     if wanted != job { return then(.failure(Self.stopped)) }
-    if !allowed { return then(.failure(Fail("denied", "Accanto darf die Spracherkennung nicht benutzen."))) }
-    guard let r = Self.recognizer(lang) else { return then(.failure(Fail("lang", "Das Sprachpaket fehlt."))) }
+    if !allowed { return then(.failure(Fail("denied", "Accanto can’t use speech recognition right now. Allow it in your phone’s settings."))) }
+    guard let r = Self.recognizer(lang) else { return then(.failure(Fail("lang", "language pack missing"))) }
     run = Run(r) { [weak self] in self?.events?.speech(job, $0) }
     then(.success(()))
   }
-  private static let stopped = Fail("stopped", "Abgebrochen.")
+  private static let stopped = Fail("stopped", "cancelled")
   private func known(_ job: String) throws -> Run { if let run, wanted == job { return run }; throw Self.stopped }
   /// Bestätigt erst, wenn wieder Platz ist.
   func feed(_ job: String, _ pcm: Data, _ then: @escaping Answer<Void>) throws { try known(job).feed(pcm, then) }
@@ -84,7 +84,7 @@ import Speech
     /// iOS meldet sich manchmal gar nicht.
     private func watch() {
       timer?.invalidate()
-      timer = Timer.scheduledTimer(withTimeInterval: Dictation.silent, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.broken(Fail("failed", "Das hat nicht geklappt.")) } }
+      timer = Timer.scheduledTimer(withTimeInterval: Dictation.silent, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.broken(Fail("failed", "That didn’t work")) } }
     }
 
     private func listen() {
@@ -125,8 +125,8 @@ import Speech
   nonisolated private static func reason(_ e: NSError) -> Fail? {
     switch (e.domain, e.code) {
     case ("kAFAssistantErrorDomain", 1110): return nil
-    case ("kLSRErrorDomain", 102), ("kLSRErrorDomain", 201): return Fail("lang", "Das Sprachpaket fehlt.") // 201: Diktierfunktion aus
-    default: return Fail("failed", "Das hat nicht geklappt.")
+    case ("kLSRErrorDomain", 102), ("kLSRErrorDomain", 201): return Fail("lang", "language pack missing") // 201: Diktierfunktion aus
+    default: return Fail("failed", "That didn’t work")
     }
   }
 }

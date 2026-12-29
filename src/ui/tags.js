@@ -6,7 +6,7 @@ import { live, page, topBar } from './parts.js';
 import { resetSearch } from './search.js';
 
 const NAMES = 3, WIDTH = 280, EDGE = 8, GAP = 6, FIND = 9;
-const label = x => tn(x.n, 'Thread {tag}, {n} Nachricht', 'Thread {tag}, {n} Nachrichten', { tag: x.tag });
+const label = x => tn(x.n, 'Thread {tag}, {n} message', 'Thread {tag}, {n} messages', { tag: x.tag });
 /** Der Baum als Liste von A bis Z, jedes Unterthema unter seinem Thema: [[Knoten, Tiefe, Thema darüber]] */
 const flat = (nodes, depth = 0, above = null) => nodes.toSorted((a, b) => compare(a.name, b.name)).flatMap(x => [[x, depth, above], ...flat(x.sub, depth + 1, x)]);
 
@@ -15,7 +15,7 @@ export const tagChips = (tree, open, sign = '#') => tree.flatMap(x => {
   const chip = h('button', { type: 'button', class: 'chip thread', 'aria-label': label(x) }, `${sign}${x.name}`, h('span', { class: 'thread-count' }, num(x.n)), x.sub.length > 0 && icon('down'));
   if (!x.sub.length) { chip.addEventListener('click', () => open(x.tag)); return [chip]; }
   const item = (y, depth) => h('button', { type: 'button', class: 'row', vars: { '--depth': depth }, 'aria-label': label(y), onclick: () => { box.hidePopover(); open(y.tag); } },
-    h('span', { class: 'grow ellipsis' }, depth ? y.name : t('Alles in #{tag}', { tag: x.tag })), h('span', { class: 'muted small' }, num(y.n)));
+    h('span', { class: 'grow ellipsis' }, depth ? y.name : t('Everything in #{tag}', { tag: x.tag })), h('span', { class: 'muted small' }, num(y.n)));
   const box = h('div', { class: 'tag-drop', popover: 'auto' }, item(x, 0), flat(x.sub, 1).map(y => item(...y)));
   box.addEventListener('beforetoggle', e => {
     if (e.newState !== 'open') return;
@@ -30,7 +30,7 @@ export const tagChips = (tree, open, sign = '#') => tree.flatMap(x => {
 export function render(root, _params, ctx) {
   const { m, go } = ctx;
   let rows = [], dead = false;
-  const field = h('input', { class: 'input', type: 'search', placeholder: t('Tag suchen'), 'aria-label': t('Tag suchen'), autocomplete: 'off', autocapitalize: 'off', hidden: true, oninput: show });
+  const field = h('input', { class: 'input', type: 'search', placeholder: t('Search tags'), 'aria-label': t('Search tags'), autocomplete: 'off', autocapitalize: 'off', hidden: true, oninput: show });
   const list = h('div', { class: 'rows tag-list' }), empty = h('div', { class: 'empty', hidden: true });
   root.append(topBar(ctx, t('Tags')), page(field, list, empty));
 
@@ -40,14 +40,14 @@ export function render(root, _params, ctx) {
     const chats = [...x.convs].sort((a, b) => b[1] - a[1]);
     if (chats.length === 1) return thread(chats[0][0], x.tag);
     const row = (sign, name, n, run) => h('button', { type: 'button', class: 'row', onclick: () => { s.close(); run(); } }, sign, h('span', { class: 'grow ellipsis' }, name), h('span', { class: 'muted small' }, num(n)));
-    const s = sheet(h('div', { class: 'rows' }, row(h('span', { class: 'avatar sm plain' }, icon('search')), t('Alle Chats'), x.n, () => { resetSearch({ query: `#${x.tag}` }); go('search'); }),
+    const s = sheet(h('div', { class: 'rows' }, row(h('span', { class: 'avatar sm plain' }, icon('search')), t('All chats'), x.n, () => { resetSearch({ query: `#${x.tag}` }); go('search'); }),
       chats.map(([id, n]) => { const c = m.conversation(id); return row(avatar(id, c.name, { group: c.group, notes: c.notes, small: true }), c.name, n, () => thread(id, x.tag)); })), { title: `#${x.tag}` });
   }
   function show() {
     const q = normalize(field.value.trim().replace(/^#/, '')), fits = x => normalize(x.tag).includes(q) || x.sub.some(fits);
     let n = 0; for (const [x, el] of rows) if (!(el.hidden = !fits(x))) n++;
     empty.hidden = n > 0;
-    empty.replaceChildren(h('p', {}, rows.length ? t('Nichts gefunden für „{query}“.', { query: field.value.trim() }) : t('Noch keine Tags. Schreib zum Beispiel #urlaub in eine Nachricht. Mit einem Schrägstrich ordnest du ein Unterthema ein: #urlaub/italien')));
+    empty.replaceChildren(h('p', {}, rows.length ? t('Nothing found for “{query}”.', { query: field.value.trim() }) : t('No tags yet. For example, write #holiday in a message. A slash puts a subtopic under it: #holiday/italy')));
   }
   async function draw() {
     const tree = await m.allTags();

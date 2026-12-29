@@ -41,7 +41,7 @@ export async function run(samples, lang, { onText, onProgress, signal }) {
 
 /** Lädt ein Sprachpaket; das macht das Betriebssystem oder der Browser. → 'ready' oder 'later' (kommt irgendwann, ohne Bescheid) */
 export async function load(lang, onProgress) {
-  if (!native) return await api.install({ langs: [lang], processLocally: true }) ? 'ready' : Promise.reject(new Error('Das Sprachpaket ließ sich nicht laden.'));
+  if (!native) return await api.install({ langs: [lang], processLocally: true }) ? 'ready' : Promise.reject(new Error('Couldn’t download the language pack.'));
   loading = onProgress;
   try { return (await native.speech('load', { lang })).state; } finally { loading = null; }
 }

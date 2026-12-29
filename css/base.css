@@ -31,6 +31,7 @@
 :root[data-look=light] { color-scheme: light; } :root[data-look=dark] { color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+:root:is(:lang(be), :lang(bg), :lang(el), :lang(mk), :lang(ru), :lang(uk)) { --display: var(--body); } /* Bricolage kennt nur lateinische Buchstaben */
 body { font: 16px/1.4 var(--body); color: var(--ink); background: var(--bg); }
 h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; letter-spacing: -.01em; }
 h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; } h3 { font-size: 1rem; }
@@ -104,3 +105,4 @@ dialog.sheet .stack { display: grid; gap: 14px; }
 
 /* Android hält die Seite im Hintergrund für sichtbar (src/platform/native.js): nichts bewegen, solange niemand hinsieht */
 .unseen *, .unseen *::before, .unseen *::after { animation-play-state: paused !important; }
+.lang-select { display: flex; align-items: center; gap: 12px; width: 100%; } .lang-select > .icon { flex: none; color: var(--brand); } .lang-select .input { flex: 1; min-width: 0; min-height: 48px; }

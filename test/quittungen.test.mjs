@@ -57,7 +57,7 @@ test('„Tippt gerade“: erscheint live, verschwindet mit der Nachricht, wird n
 
 describe('Partien', { concurrency: 3 }, () => {
   test('Tic-Tac-Toe zu zweit und auf dem Zweitgerät; Unerlaubtes wird abgelehnt', async () => {
-    const s = await server(), [a, b, toB, fromA] = await pair(s), g = await a.invitePlay(toB, 'ttt'); await got(b, g.id); assert.equal(b.game(g.id).turn, true); assert.equal(a.game(g.id).turn, false); await assert.rejects(a.playMove(g.id, '0'), /geht gerade nicht/); await b.markRead(fromA);
+    const s = await server(), [a, b, toB, fromA] = await pair(s), g = await a.invitePlay(toB, 'ttt'); await got(b, g.id); assert.equal(b.game(g.id).turn, true); assert.equal(a.game(g.id).turn, false); await assert.rejects(a.playMove(g.id, '0'), /can’t make that move/); await b.markRead(fromA);
     const step = async (x, y, move) => { await x.playMove(g.id, move); const n = x.game(g.id).moves.length; await until(() => y.game(g.id).moves.length === n, `Zug ${n}`); };
     await step(b, a, '4'); assert.equal(a.conversation(toB).unread, 1); await assert.rejects(a.playMove(g.id, '4')); await step(a, b, '0'); await step(b, a, '1'); await step(a, b, '2'); await step(b, a, '7');
     for (const m of [a, b]) assert.deepEqual([m.game(g.id).over.winner, m.game(g.id).turn], [0, false]); await assert.rejects(a.playMove(g.id, '8'));
@@ -65,13 +65,13 @@ describe('Partien', { concurrency: 3 }, () => {
   });
 
   test('Vier gewinnt über das Relay: Ungültiges vom Gegenüber zählt nicht, beide sehen denselben Sieg', async () => {
-    const s = await server(), [a, b, toB, fromA] = await pair(s), g = await a.invitePlay(toB, 'vier'), K = secretOf(a, toB); await got(b, g.id); await assert.rejects(a.playMove(g.id, '3'), /geht gerade nicht/);
+    const s = await server(), [a, b, toB, fromA] = await pair(s), g = await a.invitePlay(toB, 'vier'), K = secretOf(a, toB); await got(b, g.id); await assert.rejects(a.playMove(g.id, '3'), /can’t make that move/);
     const step = async (x, y, move) => { await x.playMove(g.id, move); const n = x.game(g.id).moves.length; await until(() => y.game(g.id).moves.length === n, `Zug ${n}`); };
     for (const move of ['7', '-1', '03', 'vier']) { await assert.rejects(b.playMove(g.id, move)); await inject(s, b, K, { kind: 1018, content: move, tags: [['p', fromA], ['e', g.id], ['prev', g.id]] }); }
     await pause(200); assert.equal(a.game(g.id).moves.length, 0); assert.equal(a.game(g.id).turn, false);
     for (const [i, move] of ['3', '3', '4', '4', '5', '5'].entries()) await step(...(i % 2 ? [a, b] : [b, a]), move);
     await step(b, a, '2');
-    for (const m of [a, b]) { const { over, turn, state } = m.game(g.id); assert.deepEqual([over, turn, state.line], [{ winner: 0, reason: 'Vier in einer Reihe' }, false, [37, 38, 39, 40]]); }
+    for (const m of [a, b]) { const { over, turn, state } = m.game(g.id); assert.deepEqual([over, turn, state.line], [{ winner: 0, reason: 'Four in a row' }, false, [37, 38, 39, 40]]); }
     assert.deepEqual(a.game(g.id).state, b.game(g.id).state); await assert.rejects(a.playMove(g.id, '0')); await done(s, a, b);
   });
 
@@ -126,7 +126,7 @@ describe('Aus der Prüfung', { concurrency: 5 }, () => {
   });
 
   test('In Anfragen und mit Blockierten wird nicht gespielt; blockierte Gruppenmitglieder erfahren nichts', async () => {
-    const s = await server(), a = await user(s, 'Anna'), b = await user(s, 'Ben'), c = await user(s, 'Cem'); await b.join(await link(a)); const fromA = a.me.pubkey, g = await b.invitePlay(fromA, 'ttt'); await got(a, g.id); await assert.rejects(a.playMove(g.id, '4'), /zuerst die Anfrage/);
+    const s = await server(), a = await user(s, 'Anna'), b = await user(s, 'Ben'), c = await user(s, 'Cem'); await b.join(await link(a)); const fromA = a.me.pubkey, g = await b.invitePlay(fromA, 'ttt'); await got(a, g.id); await assert.rejects(a.playMove(g.id, '4'), /request first/);
     await a.acceptConversation(b.me.pubkey); await connect(a, c); const id = await a.createGroup([b.me.pubkey, c.me.pubkey], 'G'); await until(() => c.conversation(id), 'Gruppe'); const m = await c.send(id, { text: 'hier' }); await got(a, m.id); await got(b, m.id); await a.block(c.me.pubkey); await a.markRead(id); a.typing(id); await b.markRead(id); await got(c, m.id, x => x.got?.[b.me.pubkey]); await settled();
     assert.notEqual(c.message(m.id).got[fromA], 2); assert.ok(!c.conversation(id).typing.includes(fromA)); await done(s, a, b, c);
   });

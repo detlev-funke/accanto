@@ -19,13 +19,13 @@ function row(board, cell) {
 }
 
 export default {
-  id: 'vier', title: 'Vier gewinnt',
+  id: 'vier', title: 'Four in a Row',
   start: () => ({ turn: 0, over: null, board: Array(COLUMNS * ROWS).fill(null), line: null, last: null }),
   moves,
   play(state, player, move) {
     if (!moves(state, player).includes(move)) return null;
     const cell = drop(state.board, Number(move)), board = state.board.map((p, i) => i === cell ? player : p), line = row(board, cell);
-    const over = line ? { winner: player, reason: 'Vier in einer Reihe' } : board.includes(null) ? null : { winner: null, reason: 'Unentschieden' };
+    const over = line ? { winner: player, reason: 'Four in a row' } : board.includes(null) ? null : { winner: null, reason: 'Draw' };
     return { turn: 1 - player, over, board, line, last: [cell] };
   },
 };

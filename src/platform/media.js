@@ -3,19 +3,19 @@
 const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 const picture = facing => ({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: facing });
 const MIC = {
-  NotAllowedError: 'Accanto darf dein Mikrofon nicht benutzen. Erlaube es in den Einstellungen deines Browsers.',
-  NotFoundError: 'Es wurde kein Mikrofon gefunden.',
-  NotReadableError: 'Das Mikrofon wird gerade von einer anderen App benutzt.',
+  NotAllowedError: 'Accanto isn’t allowed to use your microphone. Allow it in your browser’s settings.',
+  NotFoundError: 'No microphone found.',
+  NotReadableError: 'Another app is using the microphone right now.',
 }, CAMERA = {
-  NotAllowedError: 'Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Browsers.',
-  NotFoundError: 'Es wurde keine Kamera gefunden.',
+  NotAllowedError: 'Accanto isn’t allowed to use your camera. Allow it in your browser’s settings.',
+  NotFoundError: 'No camera found.',
 };
 const open = async (want, texts, other) => {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Anrufe gehen in diesem Browser nicht.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Calls don’t work in this browser.');
   try { return await navigator.mediaDevices.getUserMedia(want); } catch (e) { throw new Error(texts[e.name] ?? other, { cause: e }); }
 };
-const mic = () => open({ audio: SOUND }, MIC, 'Das Mikrofon lässt sich nicht öffnen.');
-export const openCamera = async (facing = 'user') => (await open({ video: picture(facing) }, CAMERA, 'Die Kamera lässt sich nicht öffnen.')).getVideoTracks()[0];
+const mic = () => open({ audio: SOUND }, MIC, 'Couldn’t open the microphone.');
+export const openCamera = async (facing = 'user') => (await open({ video: picture(facing) }, CAMERA, 'Couldn’t open the camera.')).getVideoTracks()[0];
 /** { audio, video, problem }: Ohne Kamera geht es trotzdem, dann sagt problem, warum. Ohne Mikrofon nicht. */
 export async function openMedia(video) {
   if (video) try { const [audio, picture] = await both(); return { audio, video: picture }; } catch { /* einzeln versuchen, dann ist klar, woran es liegt */ }
@@ -23,7 +23,7 @@ export async function openMedia(video) {
   if (!video) return { audio, video: null };
   try { return { audio, video: await openCamera() }; } catch (e) { return { audio, video: null, problem: e.message }; }
 }
-async function both() { const s = await open({ audio: SOUND, video: picture('user') }, {}, 'Die Kamera lässt sich nicht öffnen.'); return [s.getAudioTracks()[0], s.getVideoTracks()[0]]; }
+async function both() { const s = await open({ audio: SOUND, video: picture('user') }, {}, 'Couldn’t open the camera.'); return [s.getAudioTracks()[0], s.getVideoTracks()[0]]; }
 export const cameras = async () => (await navigator.mediaDevices?.enumerateDevices?.().catch(() => []) ?? []).filter(d => d.kind === 'videoinput').length;
 
 // [Tonhöhe, Beginn, Länge] in Sekunden; danach von vorn

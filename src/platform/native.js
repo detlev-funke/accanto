@@ -15,7 +15,7 @@ if (bridge) globalThis.accantoEvent = text => {
   if (e.t !== 'result') return emit(e);
   const w = waiting.get(e.id);
   waiting.delete(e.id);
-  if (e.ok) w?.resolve(e.value); else w?.reject(Object.assign(new Error(e.error || 'Das hat nicht geklappt'), { code: e.code }));
+  if (e.ok) w?.resolve(e.value); else w?.reject(Object.assign(new Error(e.error || 'That didn’t work'), { code: e.code }));
 };
 
 /** Funkgerät für near.js. Ist Bluetooth aus oder nicht erlaubt, wartet es still und legt los, sobald es geht. */
@@ -86,7 +86,7 @@ export const native = bridge ? {
   /** Was die Hülle auch dann anzeigt, wenn keine Seite läuft, in der gewählten Sprache */
   words: words => call('words', words),
   /** Android: fn(Datei oder null) für ein GIF oder Bild, das jemand in der Tastatur aussucht */
-  onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Bild'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
+  onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Photo'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
   /** Android: diese Chats [{ id, name, icon: PNG als Base64 }] im Teilen-Menü anbieten, siehe ui/shortcuts.js */
   chats: list => call('chats', { list }),
@@ -137,7 +137,7 @@ export const nativeGallery = {
   async read(uri) {
     const res = await fetch(`galerie?uri=${encodeURIComponent(uri)}`);
     if (res.status === 404) return null; // gelöscht
-    if (!res.ok) throw new Error('Das hat nicht geklappt');
+    if (!res.ok) throw new Error('That didn’t work');
     return res.blob();
   },
 };

@@ -71,10 +71,10 @@ function settle({ board, turn, castle, ep, quiet, last, seen }) {
   const key = `${board.map(p => p ?? '-').join('')} ${turn} ${castle} ${ep ?? ''}`;
   const state = { turn, over: null, board, check: inCheck(board, turn), last, castle, ep, quiet, seen: quiet ? [...seen, key] : [key] };
   const draw = reason => ({ winner: null, reason });
-  if (!FIELDS.some(i => targets(state, i).length)) state.over = state.check ? { winner: 1 - turn, reason: 'Matt' } : draw('Patt');
-  else if (barren(board)) state.over = draw('Zu wenig Material');
-  else if (state.seen.filter(k => k === key).length > 2) state.over = draw('Dreifache Wiederholung');
-  else if (quiet >= 100) state.over = draw('50-Züge-Regel');
+  if (!FIELDS.some(i => targets(state, i).length)) state.over = state.check ? { winner: 1 - turn, reason: 'Checkmate' } : draw('Stalemate');
+  else if (barren(board)) state.over = draw('Not enough pieces');
+  else if (state.seen.filter(k => k === key).length > 2) state.over = draw('Threefold repetition');
+  else if (quiet >= 100) state.over = draw('Fifty-move rule');
   return state;
 }
 
@@ -88,7 +88,7 @@ export function fromFen(fen) {
 const RIGHTS = { 0: /Q/, 4: /[KQ]/g, 7: /K/, 56: /q/, 60: /[kq]/g, 63: /k/ };
 
 export default {
-  id: 'chess', title: 'Schach',
+  id: 'chess', title: 'Chess',
   start: () => fromFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0'),
   moves: (state, player) => state.over || player !== state.turn ? [] : FIELDS.flatMap(from => targets(state, from).flatMap(to =>
     (promotes(state.board, from, to) ? ['q', 'r', 'b', 'n'] : ['']).map(promo => square(from) + square(to) + promo))),

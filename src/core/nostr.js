@@ -49,7 +49,7 @@ function regroup(data, from, to, pad) {
     acc = (acc << from | v) & 0xfff; bits += from;
     while (bits >= to) { bits -= to; out.push(acc >> bits & (1 << to) - 1); }
   }
-  if (pad) { if (bits) out.push(acc << to - bits & (1 << to) - 1); } else if (bits >= from || (acc << to - bits & (1 << to) - 1)) throw new Error('Ungültiger Schlüssel');
+  if (pad) { if (bits) out.push(acc << to - bits & (1 << to) - 1); } else if (bits >= from || (acc << to - bits & (1 << to) - 1)) throw new Error('Invalid key');
   return out;
 }
 function bech32Encode(hrp, bytes) {
@@ -59,9 +59,9 @@ function bech32Encode(hrp, bytes) {
 }
 function bech32Decode(str) {
   const s = str.toLowerCase(), pos = s.lastIndexOf('1');
-  if (pos < 1 || (str !== s && str !== str.toUpperCase())) throw new Error('Ungültiger Schlüssel');
+  if (pos < 1 || (str !== s && str !== str.toUpperCase())) throw new Error('Invalid key');
   const hrp = s.slice(0, pos), data = [...s.slice(pos + 1)].map(c => CHARSET.indexOf(c));
-  if (data.includes(-1) || data.length < 6 || polymod([...expandHrp(hrp), ...data]) !== 1) throw new Error('Ungültiger Schlüssel – bitte prüfe auf Tippfehler');
+  if (data.includes(-1) || data.length < 6 || polymod([...expandHrp(hrp), ...data]) !== 1) throw new Error('Invalid key – please check for typos');
   return { hrp, bytes: Uint8Array.from(regroup(data.slice(0, -6), 5, 8, false)) };
 }
 export const nsecEncode = sk => bech32Encode('nsec', sk);
@@ -70,10 +70,10 @@ export function decodeSecret(str) {
   const s = str.trim();
   const sk = isHex64(s) ? hexToBytes(s) : (() => {
     const { hrp, bytes } = bech32Decode(s);
-    if (hrp !== 'nsec' || bytes.length !== 32) throw new Error('Das ist kein geheimer Schlüssel (nsec…)');
+    if (hrp !== 'nsec' || bytes.length !== 32) throw new Error('That’s not a secret key (nsec…)');
     return bytes;
   })();
-  if (!secp256k1.utils.isValidSecretKey(sk)) throw new Error('Ungültiger geheimer Schlüssel');
+  if (!secp256k1.utils.isValidSecretKey(sk)) throw new Error('Invalid secret key');
   return sk;
 }
 
@@ -94,7 +94,7 @@ export function paddedLength(len) {
 }
 export function encrypt44(plaintext, key, nonce = randomBytes(32)) {
   const text = utf8ToBytes(plaintext);
-  if (text.length < 1 || text.length > 65535) throw new Error('Nachricht zu lang');
+  if (text.length < 1 || text.length > 65535) throw new Error('Message too long');
   const padded = new Uint8Array(2 + paddedLength(text.length));
   padded[0] = text.length >> 8; padded[1] = text.length & 255; padded.set(text, 2);
   const { chachaKey, chachaNonce, hmacKey } = messageKeys(key, nonce);
@@ -102,16 +102,16 @@ export function encrypt44(plaintext, key, nonce = randomBytes(32)) {
   return toBase64(concatBytes(Uint8Array.of(2), nonce, ciphertext, hmac(sha256, hmacKey, concatBytes(nonce, ciphertext))));
 }
 export function decrypt44(payload, key) {
-  if (payload.length < 132 || payload.length > 87472) throw new Error('Ungültige Länge');
+  if (payload.length < 132 || payload.length > 87472) throw new Error('Invalid length');
   const data = fromBase64(payload);
-  if (data[0] !== 2 || data.length < 99) throw new Error('Unbekannte Verschlüsselung');
+  if (data[0] !== 2 || data.length < 99) throw new Error('Unknown encryption');
   const nonce = data.subarray(1, 33), ciphertext = data.subarray(33, -32), mac = data.subarray(-32);
   const { chachaKey, chachaNonce, hmacKey } = messageKeys(key, nonce);
   const expected = hmac(sha256, hmacKey, concatBytes(nonce, ciphertext));
-  if (expected.reduce((diff, b, i) => diff | b ^ mac[i], 0) !== 0) throw new Error('Prüfsumme falsch');
+  if (expected.reduce((diff, b, i) => diff | b ^ mac[i], 0) !== 0) throw new Error('Checksum doesn’t match');
   const padded = chacha20(chachaKey, chachaNonce, ciphertext);
   const len = padded[0] << 8 | padded[1];
-  if (len < 1 || padded.length !== 2 + paddedLength(len)) throw new Error('Ungültiges Padding');
+  if (len < 1 || padded.length !== 2 + paddedLength(len)) throw new Error('Invalid padding');
   return bytesToUtf8(padded.subarray(2, 2 + len));
 }
 

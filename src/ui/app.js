@@ -38,6 +38,7 @@ import * as media from './media.js';
 import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as profile from './profile.js';
+import * as shots from './shots.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
@@ -73,7 +74,7 @@ const ROUTES = [
   [/^health(?:\/(\w+))?$/, health, ['id']],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings(?:\/(\w+))?$/, settings, ['part']],
-  [/^profile$/, profile, []],
+  [/^profile$/, profile, []], [/^status$/, shots, []],
   [/^about$/, about, []],
   [/^news$/, news, []],
   [/^feedback$/, feedback, []],
@@ -111,7 +112,7 @@ function route() {
     return;
   }
   app.dataset.pane = 'list';
-  main.append(h('div', { class: 'empty welcome' }, h('p', {}, t('Wähle links ein Gespräch aus.'))));
+  main.append(h('div', { class: 'empty welcome' }, h('p', {}, t('Pick a conversation on the left.'))));
 }
 
 function updateBadge() {
@@ -121,13 +122,14 @@ function updateBadge() {
 }
 
 async function start() {
-  await loadLang().catch(e => console.error('Sprache', e)); // dann eben deutsch
-  list.setAttribute('aria-label', t('Gespräche'));
+  await loadLang().catch(e => console.error('Sprache', e)); // dann eben englisch
+  list.setAttribute('aria-label', t('Conversations'));
+  list.setAttribute('aria-label', t('Conversations'));
   // Zwei offene Fenster würden sich beim Speichern in die Quere kommen: nur eines arbeitet.
   if (navigator.locks) {
     // In der nativen Hülle gibt es nur ein Fenster: Dort geht höchstens gerade die vorige Seite schlafen
     const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !ctx.platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
-    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto ist schon offen')), h('p', {}, t('Schließ das andere Fenster und lade neu.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Neu laden')))); app.dataset.pane = 'main'; return; }
+    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto is already open')), h('p', {}, t('Close the other window and reload.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Reload')))); app.dataset.pane = 'main'; return; }
   }
   let store = await IdbStore.open();
   if (ctx.platform.native) {
@@ -166,20 +168,20 @@ async function startNative(native) {
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // im Hintergrund sind die Pausen lang
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
-  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('Das Bild aus der Tastatur lässt sich nicht lesen')));
-  native.on('camera', () => toast(t('Accanto darf deine Kamera nicht benutzen. Erlaube es in den Einstellungen deines Handys.'), 5000));
+  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));
+  native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
   startNotices(ctx, native, up); startPlanned(ctx, up); startShortcuts(ctx, native);
   up.then(() => startUpdates(ctx, native)).catch(() => {});
   // „Stopp“ in der Daueranzeige, vielleicht als gar keine Seite lief. Erst merken, dann der Hülle sagen, dass es angekommen ist
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stopp', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto ist erreichbar'), text: t('Nachrichten kommen auch im Hintergrund an.'), stop: t('Stopp'), hide: t('Ausblenden'), messages: t('Nachrichten'), silent: t('Lautlose Nachrichten'), background: t('Im Hintergrund erreichbar'), calls: t('Anrufe'), talking: t('Anruf läuft'), sharing: t('Du teilst deinen Standort') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Stop'), hide: t('Hide'), messages: t('Messages'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {
     if (!native.visible || document.hidden) return; // dann meldet es notices.js
     if (e.type === 'sparked') fire.celebrate(ctx, e);
-    if (e.type === 'swap' && open() !== e.conv) toast(t('{name} möchte die Nostr-Kontakte austauschen. Dann schreibt ihr euch auch übers Internet.', { name: m.displayName(e.conv) }), 5000);
+    if (e.type === 'swap' && open() !== e.conv) toast(t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: m.displayName(e.conv) }), 5000);
   });
   m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
   if ((await up).debug) { startTrail(native.log); watchState(m); }
@@ -192,5 +194,5 @@ async function startNative(native) {
 start().catch(e => {
   console.error(e);
   app.dataset.pane = 'main';
-  main.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, t('Accanto konnte nicht starten')), h('p', {}, t(e.message)), h('button', { class: 'btn', onclick: () => location.reload() }, t('Neu laden'))));
+  main.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, t('Accanto couldn’t start')), h('p', {}, t(e.message)), h('button', { class: 'btn', onclick: () => location.reload() }, t('Reload'))));
 });

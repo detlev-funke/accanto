@@ -17,7 +17,7 @@ export class Relay {
     this.connecting = new Promise((resolve, reject) => {
       const ws = this.ws = new WebSocket(this.url);
       const timer = setTimeout(() => this.#drop(ws), 10_000);
-      this.abort = () => { clearTimeout(timer); reject(new Error(`${this.url} nicht erreichbar`)); };
+      this.abort = () => { clearTimeout(timer); reject(new Error(`${this.url} is unreachable`)); };
       ws.onopen = () => {
         clearTimeout(timer);
         this.connecting = null; this.retryDelay = 1000; this.challenge = this.authed = null;
@@ -36,7 +36,7 @@ export class Relay {
     this.ws = null; ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
     try { ws.close(); } catch { /* war schon zu */ }
     this.abort?.(); this.connecting = null;
-    for (const p of this.pending.values()) p.done({ ok: false, reason: 'Verbindung verloren' });
+    for (const p of this.pending.values()) p.done({ ok: false, reason: 'Connection lost' });
     if (!this.persistent) for (const [id, sub] of this.subs) { this.subs.delete(id); sub.onclosed?.(); }
     if (this.persistent && !this.closed) {
       this.retryTimer = setTimeout(() => this.connect().catch(() => {}), this.retryDelay);
@@ -89,7 +89,7 @@ export class Relay {
   #request(msg, event, ms = 10_000) {
     return new Promise(resolve => {
       const done = result => { clearTimeout(timer); this.pending.delete(event.id); resolve(result); };
-      const timer = setTimeout(() => done({ ok: false, reason: 'Zeitüberschreitung' }), ms);
+      const timer = setTimeout(() => done({ ok: false, reason: 'Timed out' }), ms);
       this.pending.set(event.id, { event, done });
       this.#send(msg);
     });
@@ -113,9 +113,9 @@ export class Relay {
     return new Promise((resolve, reject) => {
       const events = []; let timer;
       const finish = err => { clearTimeout(timer); stop(); err ? reject(err) : resolve(events); };
-      const wait = () => { clearTimeout(timer); timer = setTimeout(() => finish(new Error(`${this.url}: Zeitüberschreitung`)), ms); };
+      const wait = () => { clearTimeout(timer); timer = setTimeout(() => finish(new Error(`${this.url}: timed out`)), ms); };
       wait();
-      const stop = this.subscribe(filter, { onevent: e => { wait(); events.push(e); onevent?.(e); }, oneose: () => finish(), onclosed: r => finish(new Error(r || 'Abfrage abgelehnt')) });
+      const stop = this.subscribe(filter, { onevent: e => { wait(); events.push(e); onevent?.(e); }, oneose: () => finish(), onclosed: r => finish(new Error(r || 'Request declined')) });
     });
   }
 }
@@ -123,9 +123,9 @@ export class Relay {
 export function normalizeRelayUrl(input) {
   let s = input.trim();
   if (!/^[a-z]+:\/\//i.test(s)) s = `wss://${s}`;
-  if (/\s/.test(s) || !URL.canParse(s)) throw new Error('Das ist keine gültige Relay-Adresse');
+  if (/\s/.test(s) || !URL.canParse(s)) throw new Error('That’s not a valid relay address');
   const url = new URL(s);
   const local = ['localhost', '127.0.0.1'].includes(url.hostname);
-  if (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) throw new Error('Relays müssen mit wss:// beginnen');
+  if (url.protocol !== 'wss:' && !(local && url.protocol === 'ws:')) throw new Error('Relays have to start with wss://');
   return url.href.replace(/\/$/, '');
 }

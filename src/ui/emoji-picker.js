@@ -5,7 +5,7 @@ import { lang, t } from './lang.js';
 import { plural } from './parts.js';
 
 const KEY = 'accanto-emoji';
-const NAMES = ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'uk']; // Namen und Suchwörter gibt es in diesen Sprachen, sonst englisch (dev/build-emoji.mjs)
+const NAMES = ['da', 'de', 'en', 'es', 'et', 'fi', 'fr', 'hu', 'it', 'lt', 'nb', 'nl', 'pl', 'pt', 'ru', 'sv', 'uk']; // Namen und Suchwörter gibt es in diesen Sprachen, sonst englisch (dev/build-emoji.mjs)
 let data;
 const load = () => data ??= fetch(new URL(`../data/emoji-${NAMES.includes(lang()) ? lang() : 'en'}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`Status ${r.status}`); return r.json(); })
   .then(groups => groups.map(({ g, e }) => ({ name: t(g), items: e.map(([emoji, text]) => ({ emoji, text, find: normalize(text) })) })))
@@ -26,21 +26,21 @@ function find(groups, query) {
 
 /** Tafel zum Einbetten; onPick(emoji) je Auswahl. */
 export function emojiPanel(onPick) {
-  const body = h('div', { class: 'emoji-body' }), tabs = h('div', { class: 'emoji-tabs chips', role: 'group', 'aria-label': t('Kategorien') });
-  const input = h('input', { class: 'input', type: 'search', placeholder: t('Emoji suchen'), 'aria-label': t('Emoji suchen'), autocomplete: 'off', enterkeyhint: 'search' });
+  const body = h('div', { class: 'emoji-body' }), tabs = h('div', { class: 'emoji-tabs chips', role: 'group', 'aria-label': t('Categories') });
+  const input = h('input', { class: 'input', type: 'search', placeholder: t('Search emoji'), 'aria-label': t('Search emoji'), autocomplete: 'off', enterkeyhint: 'search' });
   const key = ({ emoji, text }, i) => h('button', { type: 'button', tabindex: i ? '-1' : '0', 'data-emoji': emoji, 'aria-label': text ? `${emoji} ${text.split(' ').slice(0, 4).join(' ')}` : emoji, title: text ?? null }, emoji);
   const section = (name, items) => h('section', { 'aria-label': name }, h('h3', {}, name), h('div', { class: 'emoji-grid' }, items.map(key)));
 
   const show = async () => {
     let groups;
-    try { groups = await load(); } catch { body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, t('Die Emojis ließen sich nicht laden.')), h('button', { type: 'button', class: 'btn', onclick: show }, icon('retry'), t('Nochmal')))); return; }
+    try { groups = await load(); } catch { body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, t('Couldn’t load the emoji.')), h('button', { type: 'button', class: 'btn', onclick: show }, icon('retry'), t('Try again')))); return; }
     const query = input.value.trim();
     tabs.hidden = !!query;
     if (query) {
       const hits = find(groups, query).slice(0, 120);
-      return body.replaceChildren(hits.length ? section(plural(hits.length, 'Treffer', 'Treffer'), hits) : h('p', { class: 'empty' }, t('Kein Emoji zu „{query}“.', { query })));
+      return body.replaceChildren(hits.length ? section(plural(hits.length, 'result', 'results'), hits) : h('p', { class: 'empty' }, t('No emoji for “{query}”.', { query })));
     }
-    const last = recent(), sections = [...(last.length ? [[t('Zuletzt'), last.map(emoji => ({ emoji }))]] : []), ...groups.map(g => [g.name, g.items])].map(([n, items]) => section(n, items));
+    const last = recent(), sections = [...(last.length ? [[t('Recent'), last.map(emoji => ({ emoji }))]] : []), ...groups.map(g => [g.name, g.items])].map(([n, items]) => section(n, items));
     body.replaceChildren(...sections);
     tabs.replaceChildren(...sections.map(s => h('button', { type: 'button', class: 'chip', onclick: () => { body.scrollTop = s.offsetTop - body.offsetTop; } }, s.getAttribute('aria-label'))));
   };

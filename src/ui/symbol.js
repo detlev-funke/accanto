@@ -4,7 +4,7 @@ import { t, tk } from './lang.js';
 import { logo } from './parts.js';
 
 const KEY = 'accanto-symbol';
-export const SYMBOLS = { pflaume: tk('Pflaume'), nacht: tk('Nachtblau'), petrol: tk('Petrol'), wald: tk('Waldgrün'), terrakotta: tk('Terrakotta'), schwarz: tk('Schwarz-Weiß'), pink: tk('Pink'), orange: tk('Orange'), gelb: tk('Sonnengelb'), tuerkis: tk('Türkis'), rose: tk('Rosé'), hell: tk('Hell') };
+export const SYMBOLS = { pflaume: tk('Plum'), nacht: tk('Midnight blue'), petrol: tk('Teal'), wald: tk('Forest green'), terrakotta: tk('Terracotta'), schwarz: tk('Black and white'), pink: tk('Pink'), orange: tk('Orange'), gelb: tk('Sunny yellow'), tuerkis: tk('Turquoise'), rose: tk('Rosé'), hell: tk('Light') };
 const chosen = () => { const id = document.documentElement.dataset.symbol; return Object.hasOwn(SYMBOLS, id ?? '') ? id : 'pflaume'; };
 /** Nach jedem Start noch einmal, falls die Hülle nicht dazu kam. Sie tut nichts, wenn es schon stimmt. */
 export const tellSymbol = native => native?.symbol(chosen()).catch(e => console.warn('Symbol', e.message));
@@ -20,5 +20,5 @@ export function symbolPicker({ native }) {
     native?.symbol(id).catch(e => toast(t(e.message)));
   }
   draw();
-  return h('div', { class: 'symbol-pick', role: 'group', 'aria-label': t('Farbe des Symbols') }, buttons);
+  return h('div', { class: 'symbol-pick', role: 'group', 'aria-label': t('Icon colour') }, buttons);
 }

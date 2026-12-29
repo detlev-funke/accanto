@@ -8,34 +8,34 @@ import { live, section } from './parts.js';
 export function keysPage(ctx) {
   const { m } = ctx, devices = devicesSection(ctx, () => showSecret(m));
   return { off: live(ctx, ['settings', 'account', 'sync'], () => m.me && devices.draw()), body: [
-    section(t('Mein Schlüssel'), h('p', { class: 'muted small' }, t('Der geheime Schlüssel ist dein Zugang. Ohne ihn kommst du nicht mehr hinein, und niemand kann ihn ersetzen.')),
+    section(t('My key'), h('p', { class: 'muted small' }, t('The secret key is your way in. Without it you can’t get back in, and nobody can replace it.')),
       h('div', { class: 'rows' },
-        h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Geheimen Schlüssel sichern'))))),
-    section(t('Sicherung'), h('p', { class: 'muted small' }, t('Schlüssel, Kontakte, Verlauf und Einstellungen in einer Datei, mit einem Kennwort verschlüsselt. Bilder und Dateien sind nicht dabei.')),
-      h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Alles in eine Datei sichern'))))),
+        h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Back up secret key'))))),
+    section(t('Backup'), h('p', { class: 'muted small' }, t('Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.')),
+      h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Back up everything to a file'))))),
     devices.el,
-    h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, t('Abmelden')))),
+    h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, t('Sign out')))),
   ] };
 }
 
 async function showSecret(m) {
-  if (!await confirmSheet({ title: t('Geheimen Schlüssel zeigen?'), text: t('Wer ihn hat, kann alles lesen und in deinem Namen schreiben. Achte darauf, dass dir niemand zusieht.'), ok: t('Schlüssel zeigen') })) return;
+  if (!await confirmSheet({ title: t('Show your secret key?'), text: t('Anyone who has it can read everything and write as you. Make sure no one’s looking.'), ok: t('Show key') })) return;
   sheet(h('div', { class: 'stack' }, h('p', { class: 'secret mono' }, m.me.nsec),
-    h('button', { class: 'btn primary wide', onclick: () => copyText(m.me.nsec, t('Geheimer Schlüssel kopiert')) }, icon('copy'), t('Kopieren')),
-    h('p', { class: 'muted small' }, t('Am besten hebst du ihn in einem Passwort-Manager auf. Schick ihn niemandem, auch nicht dem Support einer App.'))), { title: t('Dein geheimer Schlüssel') });
+    h('button', { class: 'btn primary wide', onclick: () => copyText(m.me.nsec, t('Secret key copied')) }, icon('copy'), t('Copy')),
+    h('p', { class: 'muted small' }, t('A password manager is the best place for it. Never send it to anyone, not even an app’s support team.'))), { title: t('Your secret key') });
 }
 
 function logout(ctx) {
   const { m } = ctx;
   const s = sheet(h('div', { class: 'stack' },
-    h('p', {}, m.devices ? t('Kontakte und Verlauf werden von diesem Gerät gelöscht. Mit deinem geheimen Schlüssel holst du sie wieder, soweit sie noch auf den Servern oder deinen anderen Geräten liegen. Ohne ihn ist alles für immer verloren.')
-      : t('Kontakte, Verlauf und Notizen gibt es nur auf diesem Gerät, und hier werden sie gelöscht. Nur mit einer Sicherung bekommst du sie wieder, der geheime Schlüssel allein reicht dafür nicht.')),
-    !m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); openBackup(ctx); } }, icon('download'), t('Erst alles sichern')),
-    m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); showSecret(m); } }, icon('key'), t('Erst Schlüssel sichern')),
+    h('p', {}, m.devices ? t('Contacts and history are deleted from this device. With your secret key you can get them back, as far as they’re still on the servers or your other devices. Without it, everything is lost forever.')
+      : t('Contacts, history and notes exist only on this device, and they’re deleted here. Only a backup brings them back, the secret key alone isn’t enough.')),
+    !m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); openBackup(ctx); } }, icon('download'), t('Back up everything first')),
+    m.devices && h('button', { class: 'btn primary wide', onclick: () => { s.close(); showSecret(m); } }, icon('key'), t('Back up key first')),
     h('button', { class: 'btn danger wide', onclick: async () => {
       s.close();
-      if (!await confirmSheet({ title: t('Wirklich abmelden?'), text: m.devices ? t('Hast du deinen geheimen Schlüssel gesichert? Das lässt sich nicht rückgängig machen.') : t('Hast du eine Sicherung angelegt? Das lässt sich nicht rückgängig machen.'), ok: t('Ja, abmelden und löschen'), danger: true })) return;
+      if (!await confirmSheet({ title: t('Really sign out?'), text: m.devices ? t('Have you backed up your secret key? This can’t be undone.') : t('Have you made a backup? This can’t be undone.'), ok: t('Yes, sign out and delete'), danger: true })) return;
       ctx.go('', { replace: true });
       await m.logout();
-    } }, m.devices ? t('Schlüssel ist gesichert, abmelden') : t('Alles ist gesichert, abmelden'))), { title: t('Abmelden') });
+    } }, m.devices ? t('Key is backed up, sign out') : t('Everything is backed up, sign out'))), { title: t('Sign out') });
 }

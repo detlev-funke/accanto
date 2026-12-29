@@ -10,13 +10,13 @@ const cleanName = s => clip(s, NAME_MAX).replace(/\s+/g, ' ');
 /** Nur bekannte Felder. at und to in Sekunden, to 0: läuft noch; level 0: keine Angabe; help '': noch offen */
 export function cleanHealth({ name, at, to, level, note, help }, old, now) {
   const out = {};
-  if (name !== undefined) { out.name = cleanName(name); if (!out.name) throw new Error('Gib dem Eintrag einen Namen'); }
+  if (name !== undefined) { out.name = cleanName(name); if (!out.name) throw new Error('Give the entry a name'); }
   if (at !== undefined) out.begin = Math.floor(at);
   if (to !== undefined) out.to = Math.floor(to);
   const from = out.begin ?? old?.begin, end = out.to ?? old?.to ?? 0;
-  if (!Number.isFinite(from) || !Number.isFinite(end)) throw new Error('Diese Uhrzeit stimmt nicht');
-  if (from > now + 60 || end > now + 60) throw new Error('Das liegt in der Zukunft');
-  if (end && end < from) throw new Error('Das Ende liegt vor dem Beginn');
+  if (!Number.isFinite(from) || !Number.isFinite(end)) throw new Error('That time isn’t right');
+  if (from > now + 60 || end > now + 60) throw new Error('That’s in the future');
+  if (end && end < from) throw new Error('The end is before the start');
   if (level !== undefined) out.level = Math.min(LEVELS, Math.max(0, Math.round(level) || 0));
   if (note !== undefined) out.note = clip(note, NOTE_MAX);
   if (help !== undefined) out.help = HELPS.includes(help) ? help : '';

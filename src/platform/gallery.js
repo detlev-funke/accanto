@@ -14,7 +14,7 @@ const folder = () => folderStore('readonly', s => s.get('galerie'));
 
 async function openFolder() {
   const dir = await folder();
-  if (await dir?.queryPermission(RW) !== 'granted') throw new Error('Der Galerie-Ordner ist nicht freigegeben.');
+  if (await dir?.queryPermission(RW) !== 'granted') throw new Error('Accanto doesn’t have access to the gallery folder.');
   return dir;
 }
 
@@ -66,9 +66,9 @@ export const gallery = {
         return free;
       } catch (e) {
         throw new Error({
-          NotFoundError: 'Der Galerie-Ordner ist nicht mehr da. Wähle ihn neu aus.',
-          QuotaExceededError: 'Auf deinem Gerät ist kein Platz mehr.',
-        }[e.name] ?? 'Das Bild konnte nicht in den Galerie-Ordner gespeichert werden.', { cause: e });
+          NotFoundError: 'The gallery folder is gone. Please choose it again.',
+          QuotaExceededError: 'Your device is out of space.',
+        }[e.name] ?? 'Couldn’t save the photo to the gallery folder.', { cause: e });
       }
     });
   },

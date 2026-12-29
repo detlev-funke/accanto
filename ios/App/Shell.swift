@@ -67,7 +67,7 @@ import WebKit
   func share(_ text: String) { window?.present(UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true) }
 
   func scan(_ then: @escaping Answer<String?>) {
-    guard let window, scanner == nil else { return then(.failure(Fail("failed", "Die Kamera lässt sich nicht öffnen."))) }
+    guard let window, scanner == nil else { return then(.failure(Fail("failed", "Couldn’t open the camera."))) }
     let s = Scanner(then)
     scanner = s
     window.present(s, animated: true)

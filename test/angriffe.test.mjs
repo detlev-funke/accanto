@@ -162,7 +162,7 @@ describe('Angriffe und Pannen', { concurrency: 4 }, () => {
   test('Zu große Gruppe hinterlässt nichts', async () => {
     const [s] = await servers(1), [a, b, toB] = await pair(s); // 98 Kontakte ohne echte Gegenseite
     const many = Array.from({ length: 98 }, () => nostr.getPublicKey(nostr.generateKey())); for (const id of many) a.rows.contacts.set(id, { id, v: 1, at: {}, status: 'contact', relays: Array.from({ length: 3 }, (_, i) => `wss://${i}.example/${'a'.repeat(170)}`) });
-    await assert.rejects(a.createGroup([toB, ...many], 'Alle'), /zu groß/); assert.equal(a.conversations().filter(c => c.group).length, 0); await done([a, b], [s]);
+    await assert.rejects(a.createGroup([toB, ...many], 'Alle'), /too big/); assert.equal(a.conversations().filter(c => c.group).length, 0); await done([a, b], [s]);
   });
 });
 

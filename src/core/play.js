@@ -15,7 +15,7 @@ export function replay(engine, id, players, moves) {
     let best = null;
     const list = (next.get(last) ?? []).filter(m => m.move === RESIGN || players[state.turn] === m.from);
     for (const m of list.sort((a, b) => rank(a) - rank(b) || a.ts - b.ts || (a.id < b.id ? -1 : 1)).slice(0, TRIES)) {
-      const player = players.indexOf(m.from), after = m.move === RESIGN ? { ...state, over: { winner: 1 - player, reason: 'aufgegeben' } } : engine.play(state, player, m.move);
+      const player = players.indexOf(m.from), after = m.move === RESIGN ? { ...state, over: { winner: 1 - player, reason: 'resigned' } } : engine.play(state, player, m.move);
       if (after) { best = { m, player, after }; break; }
     }
     if (!best) break;

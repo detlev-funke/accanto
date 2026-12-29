@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto pronalazi tvoje kontakte u blizini i šalje poruke izravno s mobitela na mobitel.";
+NSCameraUsageDescription = "Kamerom skeniraš pozivnice, snimaš slike za slanje i pokazuješ se u videopozivima.";
+NSMicrophoneUsageDescription = "Accanto koristi mikrofon samo dok snimaš glasovnu poruku ili razgovaraš.";
+NSSpeechRecognitionUsageDescription = "Time tvoj iPhone pretvara glasovne poruke u tekst. To se događa na uređaju.";
+NSPhotoLibraryUsageDescription = "Accanto sprema primljene slike u tvoje fotografije i odande ih prikazuje. Ograničen pristup je dovoljan.";
+NSLocationWhenInUseUsageDescription = "Vidiš sebe i prijatelje na karti kad dijeliš lokaciju, ili otprilike koliko ste udaljeni.";
+Freunde = "S približnom lokacijom nikoga se ne može naći u gužvi.";

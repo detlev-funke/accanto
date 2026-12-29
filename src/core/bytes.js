@@ -19,7 +19,7 @@ export function fromBase64(str) {
   let acc = 0, bits = 0, o = 0;
   for (let i = 0; i < end; i++) {
     const c = str.charCodeAt(i), v = c < 128 ? B64_INV[c] : 255;
-    if (v === 255) throw new Error('Ungültiges Base64');
+    if (v === 255) throw new Error('Invalid Base64');
     acc = (acc << 6 | v) & 0xffffff; bits += 6;
     if (bits >= 8) { bits -= 8; out[o++] = acc >> bits & 255; }
   }

@@ -1,0 +1,7 @@
+NSBluetoothAlwaysUsageDescription = "Accanto nájde tvoje kontakty v okolí a posiela správy priamo z telefónu do telefónu.";
+NSCameraUsageDescription = "Fotoaparátom skenuješ pozvánky, robíš fotky na odoslanie a ukazuješ sa vo videohovoroch.";
+NSMicrophoneUsageDescription = "Accanto používa mikrofón, len keď nahrávaš hlasovú správu alebo telefonuješ.";
+NSSpeechRecognitionUsageDescription = "Vďaka tomu iPhone prepíše hlasové správy na text. Deje sa to v zariadení.";
+NSPhotoLibraryUsageDescription = "Accanto ukladá prijaté obrázky do tvojich fotiek a zobrazuje ich odtiaľ. Obmedzený prístup stačí.";
+NSLocationWhenInUseUsageDescription = "Keď zdieľaš polohu, vidíš na mape seba aj svojich priateľov, alebo zhruba, ako ďaleko od seba ste.";
+Freunde = "S približnou polohou nikoho v dave nenájdeš.";

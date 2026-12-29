@@ -9,7 +9,7 @@ export function render(root, { id }, ctx) {
   async function draw() {
     const mine = ++token, conv = m.conversation(id);
     if (!conv && m.movedTo(id)) return ctx.go(`months/${m.movedTo(id)}`, { replace: true });
-    if (!conv) return root.replaceChildren(topBar(ctx, t('Verlauf')), page(h('div', { class: 'empty' }, h('p', {}, t('Dieses Gespräch gibt es nicht mehr.')))));
+    if (!conv) return root.replaceChildren(topBar(ctx, t('History')), page(h('div', { class: 'empty' }, h('p', {}, t('This conversation no longer exists.')))));
     const years = new Map(), list = (await m.messages(id)).filter(x => !x.deleted && x.type !== 'love');
     if (mine !== token) return;
     for (const msg of list) {
@@ -20,12 +20,12 @@ export function render(root, { id }, ctx) {
     const cell = (year, x, i) => {
       const ts = new Date(year, i, 15) / 1000, name = h('span', {}, fmtShortMonth(ts));
       if (!x) return h('li', { class: 'month' }, h('b', {}, '–'), name);
-      return h('li', {}, h('button', { type: 'button', class: 'month', vars: { '--much': (x.n / most).toFixed(3) }, 'aria-label': `${fmtMonth(ts)}, ${plural(x.n, 'Nachricht', 'Nachrichten')}`, onclick: () => ctx.go(`chat/${id}/m/${x.first.id}`) }, h('b', {}, num(x.n)), name));
+      return h('li', {}, h('button', { type: 'button', class: 'month', vars: { '--much': (x.n / most).toFixed(3) }, 'aria-label': `${fmtMonth(ts)}, ${plural(x.n, 'message', 'messages')}`, onclick: () => ctx.go(`chat/${id}/m/${x.first.id}`) }, h('b', {}, num(x.n)), name));
     };
-    root.replaceChildren(topBar(ctx, conv.group || conv.peers[0] === m.me.pubkey ? conv.name : t('Verlauf mit {name}', { name: conv.name })), page(
-      all.map(([year, months]) => h('section', { class: 'year' }, h('h2', {}, String(year), h('span', { class: 'muted small' }, plural(months.reduce((n, x) => n + (x?.n ?? 0), 0), 'Nachricht', 'Nachrichten'))),
+    root.replaceChildren(topBar(ctx, conv.group || conv.peers[0] === m.me.pubkey ? conv.name : t('History with {name}', { name: conv.name })), page(
+      all.map(([year, months]) => h('section', { class: 'year' }, h('h2', {}, String(year), h('span', { class: 'muted small' }, plural(months.reduce((n, x) => n + (x?.n ?? 0), 0), 'message', 'messages'))),
         h('ul', { class: 'months' }, months.slice(0, year === now.getFullYear() ? Math.max(now.getMonth(), months.findLastIndex(Boolean)) + 1 : 12).map((x, i) => cell(year, x, i))))),
-      all.length > 0 ? h('p', { class: 'muted small center' }, t('Tippe auf einen Monat, um im Chat dorthin zu springen.')) : h('div', { class: 'empty' }, h('p', {}, t('Hier gibt es noch keine Nachrichten.')))));
+      all.length > 0 ? h('p', { class: 'muted small center' }, t('Tap a month to jump there in the chat.')) : h('div', { class: 'empty' }, h('p', {}, t('There are no messages here yet.')))));
   }
   draw();
   const off = live(ctx, ['message', 'conversations'], draw, 1000);

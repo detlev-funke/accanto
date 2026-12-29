@@ -39,7 +39,7 @@ final class Gallery {
       return uri.toString();
     } catch (Exception e) {
       if (uri != null) r.delete(uri, null, null);
-      throw new Bridge.Fail("storage", "Die Datei ließ sich nicht speichern. Ist noch Platz frei?");
+      throw new Bridge.Fail("storage", "Couldn’t save that. Is there enough space left on your device?");
     }
   }
 

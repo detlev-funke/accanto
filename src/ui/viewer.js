@@ -14,18 +14,18 @@ export function openViewer(ctx, messages, index = 0, own) {
   const { m } = ctx, slides = new Map();
   let zoom = { s: 1, x: 0, y: 0 }, busy = false;
   const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('p', { class: 'viewer-note', 'aria-live': 'polite' });
-  const prev = iconBtn('back', t('Vorheriges Bild'), () => step(-1)), next = iconBtn('back', t('Nächstes Bild'), () => step(1));
+  const prev = iconBtn('back', t('Previous photo'), () => step(-1)), next = iconBtn('back', t('Next photo'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
   // Nur wenn noch etwas zu tun ist: Empfangenes liegt meist schon in der Galerie, Eigenes kommt von dort.
-  const save = h('button', { class: 'icon-btn', 'aria-label': t('In der Galerie sichern'), title: t('In der Galerie sichern'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
+  const save = h('button', { class: 'icon-btn', 'aria-label': t('Save to gallery'), title: t('Save to gallery'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
   const showSave = () => { const msg = messages[index]; save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
-  const el = h('dialog', { class: 'viewer', 'aria-label': t('Bildansicht') }, track,
-    h('header', { class: 'bar' }, iconBtn('close', t('Schließen'), () => el.close()), h('div', { class: 'title' }, title, when),
+  const el = h('dialog', { class: 'viewer', 'aria-label': t('Photo viewer') }, track,
+    h('header', { class: 'bar' }, iconBtn('close', t('Close'), () => el.close()), h('div', { class: 'title' }, title, when),
       save),
-    prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Im Chat zeigen'))));
+    prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Show in chat'))));
 
   const picture = (msg, src, less) => {
-    const img = h('img', { alt: (own ? own.note(msg) : msg.file.name) || t('Bild'), draggable: false, decoding: 'async', class: less ? 'less' : '' });
+    const img = h('img', { alt: (own ? own.note(msg) : msg.file.name) || t('Photo'), draggable: false, decoding: 'async', class: less ? 'less' : '' });
     img.onload = () => img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); img.src = src;
     return img;
   };
@@ -42,14 +42,14 @@ export function openViewer(ctx, messages, index = 0, own) {
     const load = async () => {
       const early = own?.preview(msg), there = !own && readyUrl(msg, BUBBLE), current = messages[index] === msg;
       if (there) fig.replaceChildren(picture(msg, there, true)); // aus dem Chat schon da, gleich wird es schärfer
-      else fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Lädt …'))].filter(Boolean));
+      else fig.replaceChildren(...[early && h('img', { class: 'viewer-early', src: early, alt: '', draggable: false, width: msg.w, height: msg.h }), h('p', {}, t('Loading…'))].filter(Boolean));
       try {
         const url = await (own ? own.load(msg) : imageUrl(ctx, msg, screenSide(), current)), img = picture(msg, url, !own && url !== await fileUrl(ctx, msg));
         await img.decode(); if (!fig.dataset.sharp) fig.replaceChildren(img); showSave();
-      } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Dieses Bild lässt sich nicht anzeigen.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Noch einmal versuchen'))); }
+      } catch (e) { fig.replaceChildren(h('p', {}, e.name === 'EncodingError' ? t('Couldn’t show this photo.') : t(e.message)), h('button', { class: 'btn', onclick: load }, t('Try again'))); }
     };
     if (own || mayLoad(ctx, msg)) load();
-    else fig.replaceChildren(h('p', {}, t('Dieses Bild kommt von jemandem, den du nicht kennst.')), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, t('Bild laden')));
+    else fig.replaceChildren(h('p', {}, t('This photo is from someone you don’t know.')), h('button', { class: 'btn', onclick: () => { allowLoad(msg); load(); } }, t('Load photo')));
     return fig;
   }
   function show() {
@@ -59,8 +59,8 @@ export function openViewer(ctx, messages, index = 0, own) {
     for (const old of [...track.children]) if (!figs.includes(old)) old.remove();
     for (const fig of figs) if (fig.parentNode !== track) track.append(fig); // was schon da ist, bleibt stehen, sonst müsste es neu gezeichnet werden
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
-    title.textContent = own ? own.title(msg) : msg.mine ? t('Du') : m.displayName(msg.from);
-    when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} von {max}', { n: index + 1, max: messages.length })}` : ''}`;
+    title.textContent = own ? own.title(msg) : msg.mine ? t('You') : m.displayName(msg.from);
+    when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} of {max}', { n: index + 1, max: messages.length })}` : ''}`;
     if (own) { note.textContent = own.note(msg) ?? ''; note.hidden = !note.textContent; own.shown(msg); }
     showSave(); prev.hidden = index === 0; next.hidden = index === messages.length - 1;
   }

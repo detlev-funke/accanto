@@ -1,8 +1,8 @@
 {
   "name": "Accanto",
   "short_name": "Accanto",
-  "description": "Privat schreiben über Nostr – mit eigenen Schriftstilen und Hashtag-Threads.",
-  "lang": "de",
+  "description": "Private chat over Nostr, with your own type styles and hashtag threads.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "../../",
   "scope": "../../",

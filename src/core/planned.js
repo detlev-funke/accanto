@@ -31,20 +31,20 @@ export class Planned {
   async #put(row) { this.#rows.set(row.id, row); await this.env.store.put('planned', row); }
   async #drop(id) { this.#rows.delete(id); await this.env.store.delete('planned', id); }
   #when(at) {
-    if (!Number.isFinite(at) || at <= this.env.now()) throw new Error('Dieser Zeitpunkt ist schon vorbei');
-    if (at > this.env.now() + AHEAD) throw new Error('So weit im Voraus geht es nicht');
+    if (!Number.isFinite(at) || at <= this.env.now()) throw new Error('That time has already passed');
+    if (at > this.env.now() + AHEAD) throw new Error('That’s too far ahead');
     return Math.floor(at);
   }
   #text(text) {
     text = String(text ?? '').trim();
-    if (!text) throw new Error('Schreib erst die Nachricht');
-    if (utf8ToBytes(JSON.stringify(text)).length > MAX_BYTES) throw new Error('Die Nachricht ist zu lang');
+    if (!text) throw new Error('Write the message first');
+    if (utf8ToBytes(JSON.stringify(text)).length > MAX_BYTES) throw new Error('The message is too long');
     return text;
   }
   async add(conv, { at, text, style, replyTo, thread, about, silent }) {
     text = this.#text(text);
-    if (this.#rows.size >= MAX) throw new Error('Mehr lässt sich nicht planen');
-    if (!this.env.exists(conv)) throw new Error('Gespräch nicht gefunden');
+    if (this.#rows.size >= MAX) throw new Error('You can’t schedule any more');
+    if (!this.env.exists(conv)) throw new Error('Conversation not found');
     const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), replyTo: replyTo ?? null, thread: thread ?? null, about: about ?? null, silent: !!silent, created: this.env.now() };
     await this.#put(row); this.#tell(row); this.run();
     return row;

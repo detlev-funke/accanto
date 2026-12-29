@@ -21,7 +21,7 @@ export function render(root, { id }, ctx) {
   const { m } = ctx, canvas = h('canvas', { class: 'pong-field', 'aria-hidden': 'true' }), pen = canvas.getContext('2d');
   const inks = ['me', 'foe', 'ball', 'line'].map(x => h('i', { class: `ink-${x}`, 'aria-hidden': 'true' }));
   const score = h('div', { class: 'pong-score', 'aria-hidden': 'true' }), said = h('p', { class: 'visually-hidden', role: 'status' }), over = h('div', { class: 'pong-over' });
-  const stage = h('div', { class: 'pong-stage', role: 'group', 'aria-label': t('Pong-Spielfeld') }, canvas, over, ...inks), bar = h('div');
+  const stage = h('div', { class: 'pong-stage', role: 'group', 'aria-label': t('Pong court') }, canvas, over, ...inks), bar = h('div');
   root.append(bar, h('div', { class: 'pong-page' }, score, stage, said));
   let match = null, frame = 0, dead = false, colors = {}, wide = 0, high = 0, shown = '', lastK = -1, trail = [], flash = -1e9, last = 0;
   const keys = new Set(), name = () => m.displayName(m.game(id)?.conv).split(' ')[0];
@@ -40,49 +40,49 @@ export function render(root, { id }, ctx) {
     ctx.go(`chat/${g.conv}`, { replace: true });
   });
   const again = guard(async () => { const g = m.game(id); ctx.go(`game/${await meet(m, g.conv)}`, { replace: true }); });
-  const resign = async () => { if (await confirmSheet({ title: t('Partie aufgeben?'), text: t('Damit gewinnt die andere Person.'), ok: t('Aufgeben'), danger: true })) stop('aufgeben')(); };
+  const resign = async () => { if (await confirmSheet({ title: t('Resign this game?'), text: t('The other person wins.'), ok: t('Resign'), danger: true })) stop('aufgeben')(); };
   function head() {
     const g = m.game(id), title = t('Pong');
-    bar.replaceChildren(h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), ctx.back), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title), g && h('div', { class: 'small muted ellipsis' }, t('mit {name}', { name: m.displayName(g.conv) }))),
-      g && iconBtn('more', t('Mehr'), () => menuSheet([{ icon: 'reply', label: t('Zum Chat'), run: () => ctx.go(`chat/${g.conv}`) },
-        !m.game(id)?.over && (match?.playing ? { icon: 'close', label: t('Aufgeben'), danger: true, run: resign } : { icon: 'close', label: t('Einladung zurückziehen'), danger: true, run: stop('absage') })], { title }))));
+    bar.replaceChildren(h('header', { class: 'bar' }, iconBtn('back', t('Back'), ctx.back), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title), g && h('div', { class: 'small muted ellipsis' }, t('with {name}', { name: m.displayName(g.conv) }))),
+      g && iconBtn('more', t('More'), () => menuSheet([{ icon: 'reply', label: t('Go to chat'), run: () => ctx.go(`chat/${g.conv}`) },
+        !m.game(id)?.over && (match?.playing ? { icon: 'close', label: t('Resign'), danger: true, run: resign } : { icon: 'close', label: t('Withdraw invitation'), danger: true, run: stop('absage') })], { title }))));
   }
 
   // --- Text über dem Feld ---
   function layer() {
     const g = m.game(id), v = match?.view();
-    if (!g) return ['weg', () => [h('p', {}, t('Dieses Spiel gibt es hier nicht mehr.'))]];
+    if (!g) return ['weg', () => [h('p', {}, t('This game isn’t here anymore.'))]];
     if (!document.hidden) m.markSeen(id);
     const who = name(), mine = g.over ? g.over.score && points(g.over.score, g.me) : v?.phase === 'fertig' && points(v.score, 0), next = m.plays().find(x => x.conv === g.conv && unplayed(x) && x.id !== id && !m.message(x.id).mine);
     if (g.over || v?.phase === 'fertig') return [`fertig ${g.over?.winner} ${mine} ${next?.id}`, () => [
-      mine && h('p', { class: 'pong-result' }, mine), h('h2', {}, g.over ? g.over.winner === null ? t(g.over.reason) : g.over.winner === g.me ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name: who }) : v.score[0] > v.score[1] ? t('Du hast gewonnen') : t('{name} hat gewonnen', { name: who })),
-      g.over?.reason === 'aufgegeben' && h('p', { class: 'muted' }, t('aufgegeben')),
-      next && h('p', { class: 'muted' }, t('{name} möchte noch eine Partie.', { name: who })), h('button', { class: 'btn primary', onclick: again }, next ? t('Mitspielen') : t('Noch eine Partie')), chat(g)]];
+      mine && h('p', { class: 'pong-result' }, mine), h('h2', {}, g.over ? g.over.winner === null ? t(g.over.reason) : g.over.winner === g.me ? t('You won') : t('{name} won', { name: who }) : v.score[0] > v.score[1] ? t('You won') : t('{name} won', { name: who })),
+      g.over?.reason === 'resigned' && h('p', { class: 'muted' }, t('resigned')),
+      next && h('p', { class: 'muted' }, t('{name} wants another game.', { name: who })), h('button', { class: 'btn primary', onclick: again }, next ? t('Join in') : t('Play again')), chat(g)]];
     if (g.state.score) return [`offen ${g.turn}`, () => [h('p', { class: 'pong-result' }, points(g.state.score, g.me)), h('p', {}, gameStatus(m, g)),
-      g.turn ? h('div', { class: 'pong-ask' }, h('button', { class: 'btn primary', onclick: guard(() => m.playMove(id, `ergebnis ${g.state.score.join(':')}`)) }, t('Stimmt')), h('button', { class: 'btn', onclick: guard(() => m.playMove(id, 'anders')) }, t('Stimmt nicht'))) : chat(g)]];
-    if (!v) return ['zu', () => [h('p', {}, t('Spielen könnt ihr, sobald ihr Kontakte seid.'))]];
-    if (v.phase === 'woanders') return ['woanders', () => [h('p', {}, t('Du bist gerade mit einem anderen Gerät auf dem Spielfeld.'))]];
+      g.turn ? h('div', { class: 'pong-ask' }, h('button', { class: 'btn primary', onclick: guard(() => m.playMove(id, `ergebnis ${g.state.score.join(':')}`)) }, t('That’s right')), h('button', { class: 'btn', onclick: guard(() => m.playMove(id, 'anders')) }, t('That’s wrong'))) : chat(g)]];
+    if (!v) return ['zu', () => [h('p', {}, t('You can play once you are contacts.'))]];
+    if (v.phase === 'woanders') return ['woanders', () => [h('p', {}, t('You are on the court with another device right now.'))]];
     if (v.phase === 'warten') return [`warten ${v.here} ${v.note}`, () => [
-      v.note && h('p', {}, v.note === 'ende' ? t('{name} hat die Partie beendet. Sie zählt nicht.', { name: who }) : t('Die Verbindung war zu lange weg. Die Partie zählt nicht.')),
-      h('div', { class: 'pong-who' }, place(m.me.pubkey, t('Du'), true), place(g.conv, who, v.here)),
-      h('p', { class: 'muted' }, v.here ? t('Gleich geht es los.') : t('Es geht los, sobald ihr beide hier seid.')), !v.here && chat(g), h('p', { class: 'muted small' }, touch.matches ? t('Zieh den Schläger mit dem Finger.') : t('Zieh den Schläger mit der Maus oder nimm die Pfeiltasten.'))]];
+      v.note && h('p', {}, v.note === 'ende' ? t('{name} ended the game. It doesn’t count.', { name: who }) : t('The connection was gone for too long. The game doesn’t count.')),
+      h('div', { class: 'pong-who' }, place(m.me.pubkey, t('You'), true), place(g.conv, who, v.here)),
+      h('p', { class: 'muted' }, v.here ? t('Starting in a moment.') : t('It starts as soon as you are both here.')), !v.here && chat(g), h('p', { class: 'muted small' }, touch.matches ? t('Move the paddle with your finger.') : t('Move the paddle with the mouse or use the arrow keys.'))]];
     if (v.count) return [`zahl ${v.count}`, () => [h('p', { class: 'pong-count' }, String(v.count))]];
-    if (v.paused) return [`pause ${v.left}`, () => [h('h2', {}, t('Angehalten')), h('p', { role: 'none' }, t('{name} ist gerade weg. Noch {n} s, dann endet die Partie ohne Wertung.', { name: who, n: v.left })), h('button', { class: 'btn', onclick: stop() }, t('Beenden, ohne Wertung'))]];
+    if (v.paused) return [`pause ${v.left}`, () => [h('h2', {}, t('Paused')), h('p', { role: 'none' }, t('{name} is away right now. The game ends in {n} s and won’t count.', { name: who, n: v.left })), h('button', { class: 'btn', onclick: stop() }, t('End, don’t count it'))]];
     return ['', () => []];
   }
-  const chat = g => h('button', { class: 'btn', onclick: () => ctx.go(`chat/${g.conv}`) }, t('Zum Chat'));
-  const place = (who, label, here) => h('div', { class: here ? 'here' : '' }, avatar(who, m.displayName(who)), h('b', { class: 'ellipsis' }, label), h('span', { class: 'small' }, here && icon('check'), here ? t('schon da') : t('noch nicht da')));
+  const chat = g => h('button', { class: 'btn', onclick: () => ctx.go(`chat/${g.conv}`) }, t('Go to chat'));
+  const place = (who, label, here) => h('div', { class: here ? 'here' : '' }, avatar(who, m.displayName(who)), h('b', { class: 'ellipsis' }, label), h('span', { class: 'small' }, here && icon('check'), here ? t('here') : t('not here yet')));
   let told = '';
   const tell = text => { if (text !== told) { told = text; said.textContent = text; } };
   function overlay() {
     const v = match?.view(), [sig, build] = layer(), kind = sig.split(' ')[0];
     const sum = v && ['spiel', 'fertig'].includes(v.phase) ? `${v.score}` : '';
-    if (score.dataset.sum !== sum) { score.dataset.sum = sum; score.replaceChildren(...sum ? [h('span', { class: 'ellipsis' }, t('Du')), h('b', { class: 'mine' }, v.score[0]), h('i', {}), h('b', { class: 'theirs' }, v.score[1]), h('span', { class: 'ellipsis' }, name())] : []); }
+    if (score.dataset.sum !== sum) { score.dataset.sum = sum; score.replaceChildren(...sum ? [h('span', { class: 'ellipsis' }, t('You')), h('b', { class: 'mine' }, v.score[0]), h('i', {}), h('b', { class: 'theirs' }, v.score[1]), h('span', { class: 'ellipsis' }, name())] : []); }
     if (sig === shown) return;
     const before = shown.split(' ')[0]; shown = sig;
     if (kind === 'pause' && before === 'pause') { over.querySelector('p')?.replaceWith(build()[1]); return; } // nur die Sekunden
     over.className = `pong-over ${kind}`; over.replaceChildren(...build().filter(Boolean));
-    if (kind !== before) { head(); if (kind === 'pause') tell(t('Angehalten')); else if (['fertig', 'offen', 'warten', 'woanders', 'zu', 'weg'].includes(kind)) tell([...over.querySelectorAll('h2, p')].map(x => x.textContent).join(' ')); }
+    if (kind !== before) { head(); if (kind === 'pause') tell(t('Paused')); else if (['fertig', 'offen', 'warten', 'woanders', 'zu', 'weg'].includes(kind)) tell([...over.querySelectorAll('h2, p')].map(x => x.textContent).join(' ')); }
     if (kind === 'fertig') over.querySelector('button')?.focus({ preventScroll: true });
   }
 
@@ -135,8 +135,8 @@ export function render(root, { id }, ctx) {
     if (type === 'match' && of === id) {
       const v = match?.view(), mineLast = match && match.rally.k !== lastK && match.rally.k % 2 === match.seat; lastK = match?.rally.k ?? -1;
       if (what === 'schlag' && mineLast && match.rally.k) { flash = performance.now(); if (!still.matches) navigator.vibrate?.(8); }
-      if (what === 'beginn') { trail = []; tell(t('Es geht los.')); }
-      if (what === 'punkt') { trail = []; tell(t('Du {mine}, {name} {theirs}', { mine: v.score[0], theirs: v.score[1], name: name() })); if (mineLast && !still.matches) navigator.vibrate?.(30); }
+      if (what === 'beginn') { trail = []; tell(t('Here we go.')); }
+      if (what === 'punkt') { trail = []; tell(t('You {mine}, {name} {theirs}', { mine: v.score[0], theirs: v.score[1], name: name() })); if (mineLast && !still.matches) navigator.vibrate?.(30); }
       go();
     } else if ((type === 'message' && (message.id === id || message.type === 'game')) || ['contacts', 'conversations', 'field'].includes(type)) { if (type === 'message' && !match?.playing && m.game(id)?.moves.length && match?.phase !== 'fertig') { match = null; current = null; } go(); }
   }

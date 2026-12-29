@@ -4,13 +4,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Schreiben mit Gefühl:** Im Stil-Bereich einer Nachricht wählst du erst ein Gefühl, dann eine Schrift dazu. Es gibt 35 neue Schriften in zwölf Gefühlen, von fröhlich über blumig bis gruselig, jede mit passenden Farben. Bei manchen hüpfen, zittern oder wachsen die Buchstaben.
-- **Ränder und Muster:** 20 Dekorationen für die Nachrichtenbox, zum Beispiel Blütenranken, Zacken, Konfetti oder Flammen. Bis zu fünf lassen sich kombinieren.
-- **Gefühle in Worten:** Ein Tipp auf die Nachricht zeigt das Gefühl. Mit „Alles in klarer Schrift“ steht es kursiv vor dem Text.
-- **Einstellungen aufgeräumt:** eine Übersicht mit Unterseiten. Profil und „Über Accanto“ haben eigene Knöpfe auf dem Startbildschirm.
-- **Einladungslinks:** Öffnest du auf Android einen Link im Browser, fragt Accanto, ob es in der App weitergehen soll, ob du sie installieren oder im Browser bleiben möchtest.
-- **Webversion:** Den Link dorthin findest du jetzt auch in der App.
-- **Behoben:** Still gelesene Nachrichten bleiben auch dann still, wenn sich zwei deiner Geräte abgleichen.
+- **Dreißig Sprachen:** Accanto startet in der Sprache deines Geräts. Eine andere wählst du auf der ersten Seite der Einführung oder ganz oben in den Einstellungen.
+- **Statusbilder ordnen:** Deine Statusbilder haben eine eigene Seite. Zieh sie in die Reihenfolge, in der deine Kontakte sie sehen sollen.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

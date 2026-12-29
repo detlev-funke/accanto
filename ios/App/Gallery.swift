@@ -12,7 +12,7 @@ enum Gallery {
     if clean.isEmpty { clean = "Accanto" }
     if mime.hasPrefix("image/") || mime.hasPrefix("video/") { return photo + (try await keep(clean, mime, data)) }
     let target = free(clean)
-    do { try data.write(to: target, options: .withoutOverwriting) } catch { throw Fail("storage", "Die Datei ließ sich nicht speichern. Ist noch Platz frei?") }
+    do { try data.write(to: target, options: .withoutOverwriting) } catch { throw Fail("storage", "Couldn’t save that. Is there enough space left on your device?") }
     return file + target.lastPathComponent
   }
 
@@ -26,7 +26,7 @@ enum Gallery {
   private static func keep(_ name: String, _ mime: String, _ data: Data) async throws -> String {
     // „Nur hinzufügen“ reicht nicht, weil die App ihre Bilder später wieder zeigt. Bei „Eingeschränkt“ sieht sie genau die eigenen und die freigegebenen
     guard [.authorized, .limited].contains(await PHPhotoLibrary.requestAuthorization(for: .readWrite)) else {
-      throw Fail("denied", "Accanto darf keine Bilder in deine Fotos legen. Erlaube es in den Einstellungen deines Handys.")
+      throw Fail("denied", "Accanto isn’t allowed to add pictures to your photos. Allow it in your phone’s settings.")
     }
     let made = Made()
     do {
@@ -37,8 +37,8 @@ enum Gallery {
         request.addResource(with: mime.hasPrefix("video/") ? .video : .photo, data: data, options: options)
         made.id = request.placeholderForCreatedAsset?.localIdentifier
       }
-    } catch { throw Fail("storage", "Das Bild ließ sich nicht speichern. Ist noch Platz frei?") }
-    guard let id = made.id else { throw Fail("storage", "Das Bild ließ sich nicht speichern.") }
+    } catch { throw Fail("storage", "Couldn’t save that. Is there enough space left on your device?") }
+    guard let id = made.id else { throw Fail("storage", "Couldn’t save that. Is there enough space left on your device?") }
     return id
   }
   private final class Made: @unchecked Sendable { var id: String? }
@@ -69,6 +69,6 @@ enum Gallery {
     }
   }
   private static func mimeType(_ t: UTType?) -> String { t?.preferredMIMEType ?? "application/octet-stream" }
-  private static var foreign: Fail { Fail("args", "Das ist keine Datei aus der Galerie.") }
-  private static var big: Fail { Fail("size", "Die Datei ist zu groß.") }
+  private static var foreign: Fail { Fail("args", "not a file from the gallery") }
+  private static var big: Fail { Fail("size", "The file is too large.") }
 }

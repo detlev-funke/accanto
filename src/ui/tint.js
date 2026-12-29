@@ -16,6 +16,6 @@ export function tint(el, color) {
 export function colorRow({ m }, id, done) {
   const now = m.color(id), pick = color => guard(async () => { await m.setColor(id, color); done(); document.querySelector(`.tints [data-id="${color}"]`)?.focus(); });
   const dot = (color, label, hue) => h('button', { type: 'button', role: 'radio', class: `tint ${color ? '' : 'none'}`, 'data-id': color, 'aria-checked': String(now === color), 'aria-label': label, title: label, vars: hue === undefined ? {} : { '--tint': hue }, onclick: pick(color) }, now === color && icon('check'));
-  return h('div', { class: 'row tint-row' }, icon('style'), h('div', { class: 'grow' }, h('span', { class: 'block' }, t('Chatfarbe')), h('span', { class: 'block muted small' }, m.devices ? t('Siehst nur du, auf allen deinen Geräten.') : t('Siehst nur du.')),
-    h('div', { class: 'tints', role: 'radiogroup', 'aria-label': t('Chatfarbe') }, dot('', t('Standard')), COLORS.map(c => dot(c.id, t(c.label), c.hue)))));
+  return h('div', { class: 'row tint-row' }, icon('style'), h('div', { class: 'grow' }, h('span', { class: 'block' }, t('Chat color')), h('span', { class: 'block muted small' }, m.devices ? t('Only you see this, on all your devices.') : t('Only you can see this.')),
+    h('div', { class: 'tints', role: 'radiogroup', 'aria-label': t('Chat color') }, dot('', t('Default')), COLORS.map(c => dot(c.id, t(c.label), c.hue)))));
 }

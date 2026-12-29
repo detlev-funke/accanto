@@ -3,14 +3,14 @@ import { h, icon, toast } from './dom.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 
-export const swapTold = name => t('Du und {name} habt die Nostr-Kontakte ausgetauscht. Ab jetzt schreibt ihr euch auch übers Internet.', { name });
+export const swapTold = name => t('You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.', { name });
 
 export function createBond(ctx, id, quiet) {
   const { m, platform: { native } } = ctx, el = h('div', { class: 'bond', hidden: true });
   let sig = '';
   const button = (label, run, primary) => h('button', { type: 'button', class: `btn ${primary ? 'primary' : ''}`, onclick: guard(run) }, label);
   async function radioOn() {
-    if (!await native?.radio.permit()) return toast(t('Dafür braucht Accanto Bluetooth. Schalte es ein und erlaube es.'), 5000);
+    if (!await native?.radio.permit()) return toast(t('Accanto needs Bluetooth for this. Please turn it on and allow access.'), 5000);
     await m.setSettings({ near: true });
   }
   function draw() {
@@ -21,12 +21,12 @@ export function createBond(ctx, id, quiet) {
     if (!show) return;
     const { name } = conv;
     // Was gerade gilt, dann was man tun kann
-    const reach = conv.near ? t('Ihr schreibt euch nur über Bluetooth.') : off ? t('Ihr schreibt euch nur über Bluetooth, und das ist hier gerade aus.') : t('{name} ist nicht in der Nähe. Nachrichten kommen an, wenn ihr euch wieder trefft.', { name });
-    const wish = mine ? t('Sobald {name} auch zustimmt, tauscht ihr die Nostr-Kontakte aus.', { name }) : theirs ? t('{name} möchte die Nostr-Kontakte austauschen. Dann schreibt ihr euch auch übers Internet.', { name }) : '';
+    const reach = conv.near ? t('You’re messaging over Bluetooth only.') : off ? t('You’re messaging over Bluetooth only, and it’s currently off here.') : t('{name} isn’t nearby. Messages will arrive when you meet again.', { name });
+    const wish = mine ? t('As soon as {name} agrees too, you’ll exchange Nostr contacts.', { name }) : theirs ? t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name }) : '';
     el.classList.toggle('asked', !!theirs && !mine);
     el.replaceChildren(h('p', { role: 'status' }, icon('near'), h('span', {}, theirs && !mine ? wish : [reach, wish].filter(Boolean).join(' '))),
-      h('div', { class: 'bond-actions' }, off && button(t('Bluetooth-Chat einschalten'), radioOn, true),
-        mine ? button(t('Doch nicht'), () => m.offerSwap(id, false)) : button(theirs ? t('Austauschen') : t('Nostr-Kontakte austauschen'), () => m.offerSwap(id), theirs)));
+      h('div', { class: 'bond-actions' }, off && button(t('Turn on Bluetooth chat'), radioOn, true),
+        mine ? button(t('Never mind'), () => m.offerSwap(id, false)) : button(theirs ? t('Exchange') : t('Exchange Nostr contacts'), () => m.offerSwap(id), theirs)));
   }
   draw();
   return { el, draw };

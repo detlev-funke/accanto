@@ -121,7 +121,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     Reply r = new Reply(id);
     try { run(String.valueOf(method), args == null || args.isEmpty() ? new JSONObject() : new JSONObject(args), r); }
     catch (Fail e) { r.fail(e.code, e.getMessage()); }
-    catch (JSONException | IllegalArgumentException e) { r.fail("args", "Der Aufruf " + method + " ist fehlerhaft."); }
+    catch (JSONException | IllegalArgumentException e) { r.fail("args", "malformed call: " + method); }
   }
 
   private void run(String method, JSONObject a, Reply r) throws JSONException, Fail {
@@ -156,13 +156,13 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "gallery.part": { // Bilder kommen in Stücken, sonst stünde die Seite so lange still
         String job = a.getString("job"); byte[] d = data(a);
         ByteArrayOutputStream all = parts.computeIfAbsent(job, x -> new ByteArrayOutputStream());
-        if (all.size() + d.length > Gallery.MAX) { parts.remove(job); throw new Fail("size", "Die Datei ist zu groß."); }
+        if (all.size() + d.length > Gallery.MAX) { parts.remove(job); throw new Fail("size", "The file is too large."); }
         all.write(d, 0, d.length); r.ok(null); break;
       }
       case "gallery.save": {
         String name = a.optString("name"), mime = a.optString("mime");
         ByteArrayOutputStream d = parts.remove(a.getString("job"));
-        if (d == null) throw new Fail("args", "Von dieser Datei ist nichts angekommen.");
+        if (d == null) throw new Fail("args", "nothing received of this file");
         file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d.toByteArray()))); break;
       }
       case "chats": { JSONArray list = a.getJSONArray("list"); file(r, () -> { Chats.show(shell.app, list); return null; }); break; }
@@ -187,16 +187,16 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "words": ui(r, () -> { if (Memo.words(shell.app, a)) { Notes.renamed(shell.app); BackgroundService.renamed(); } r.ok(null); }); break;
       case "look": {
         String mode = a.getString("mode");
-        if (!List.of("auto", "light", "dark").contains(mode)) throw new Fail("args", "Unbekannte Ansicht.");
+        if (!List.of("auto", "light", "dark").contains(mode)) throw new Fail("args", "unknown look");
         ui(r, () -> { shell.look(mode); r.ok(null); }); break;
       }
       case "symbol": {
         String id = a.getString("id");
-        if (!Symbol.ALL.contains(id)) throw new Fail("args", "Unbekanntes Symbol.");
+        if (!Symbol.ALL.contains(id)) throw new Fail("args", "unknown symbol");
         ui(r, () -> { Symbol.set(shell.app, id); r.ok(null); }); break;
       }
       case "log.share": {
-        if (!shell.debug()) throw new Fail("unknown", "Diese Fassung schreibt kein Protokoll.");
+        if (!shell.debug()) throw new Fail("unknown", "this build keeps no log");
         files.execute(() -> attempt(r, () -> { Trail.copy(LogFile.file(shell.app)); ui(r, () -> { shell.shareLog(); r.ok(null); }); })); break;
       }
       case "due.set": { Due.set(shell.app, a.getLong("at")); r.ok(json("exact", Due.exact(shell.app))); break; }
@@ -214,7 +214,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "safe.seal": { String text = a.getString("text"); keys.execute(() -> attempt(r, () -> r.ok(json("sealed", Safe.seal(text))))); break; }
       case "safe.open": { String sealed = a.getString("sealed"); keys.execute(() -> attempt(r, () -> r.ok(json("text", Safe.open(sealed))))); break; }
       case "safe.forget": keys.execute(() -> attempt(r, () -> { Safe.forget(); r.ok(null); })); break;
-      default: throw new Fail("unknown", "Unbekannter Aufruf: " + method);
+      default: throw new Fail("unknown", "unknown call: " + method);
     }
   }
 
@@ -226,19 +226,19 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
     };
   }
   private static List<String> strings(JSONArray a) throws JSONException, Fail {
-    if (a.length() == 0 || a.length() > 50) throw new Fail("args", "Zu viele oder keine Angaben.");
+    if (a.length() == 0 || a.length() > 50) throw new Fail("args", "too many or no values");
     List<String> l = new ArrayList<>(); for (int i = 0; i < a.length(); i++) l.add(a.getString(i)); return l;
   }
   private static String radioId(JSONObject a) throws JSONException, Fail {
     String id = a.getString("id").toLowerCase(Locale.ROOT);
-    if (!id.matches("[0-9a-f]{12}")) throw new Fail("args", "Die Kennung muss aus 12 Hex-Zeichen bestehen.");
+    if (!id.matches("[0-9a-f]{12}")) throw new Fail("args", "id must be 12 hex digits");
     return id;
   }
   private static byte[] data(JSONObject a) throws JSONException { return Base64.decode(a.getString("data"), Base64.DEFAULT); }
 
   private static void online(Work w) throws Exception {
-    try { w.run(); } catch (Update.Fake e) { throw new Fail("fake", "Die Datei ist nicht echt."); }
-    catch (IOException e) { Log.w("Accanto", "Update: " + e.getMessage()); throw new Fail("net", "GitHub ist nicht erreichbar."); }
+    try { w.run(); } catch (Update.Fake e) { throw new Fail("fake", "file is not genuine"); }
+    catch (IOException e) { Log.w("Accanto", "Update: " + e.getMessage()); throw new Fail("net", "GitHub can’t be reached right now. Try again later."); }
   }
   interface Work { void run() throws Exception; }
   interface Value { Object get() throws Exception; }
@@ -247,7 +247,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   private static void attempt(Reply r, Work w) {
     try { w.run(); } catch (Fail e) { r.fail(e.code, e.getMessage()); } catch (Exception | OutOfMemoryError e) {
       Log.w("Accanto", "Aufruf gescheitert: " + e.getClass().getSimpleName());
-      r.fail("failed", "Das hat nicht geklappt.");
+      r.fail("failed", "That didn’t work");
     }
   }
 }

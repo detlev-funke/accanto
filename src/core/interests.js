@@ -2,51 +2,51 @@
 // Texte dürfen sich ändern. Freie Einträge haben als id „x:“ und den vereinheitlichten Text.
 
 const GROUPS = {
-  'Draußen und unterwegs': {
-    hiking: 'Wandern', climbing: 'Klettern', bouldering: 'Bouldern', camping: 'Camping', cycling: 'Radfahren', 'mountain-biking': 'Mountainbiken', 'bike-touring': 'Radreisen',
-    canoeing: 'Kanu und Kajak', sailing: 'Segeln', fishing: 'Angeln', stargazing: 'Sterne beobachten', birdwatching: 'Vögel beobachten', geocaching: 'Geocaching', mushrooms: 'Pilze sammeln', forest: 'Wald',
+  'Outdoors': {
+    hiking: 'Hiking', climbing: 'Climbing', bouldering: 'Bouldering', camping: 'Camping', cycling: 'Cycling', 'mountain-biking': 'Mountain biking', 'bike-touring': 'Bike touring',
+    canoeing: 'Canoeing and kayaking', sailing: 'Sailing', fishing: 'Fishing', stargazing: 'Stargazing', birdwatching: 'Birdwatching', geocaching: 'Geocaching', mushrooms: 'Mushroom picking', forest: 'Forests',
   },
-  'Sport und Bewegung': {
-    sports: 'Sport', football: 'Fußball', running: 'Laufen', swimming: 'Schwimmen', yoga: 'Yoga', fitness: 'Fitness', basketball: 'Basketball', volleyball: 'Volleyball', handball: 'Handball', 'table-tennis': 'Tischtennis',
-    tennis: 'Tennis', badminton: 'Badminton', 'martial-arts': 'Kampfsport', skiing: 'Skifahren', snowboarding: 'Snowboarden', skateboarding: 'Skateboarden', surfing: 'Surfen', 'horse-riding': 'Reiten', motorsport: 'Motorsport',
+  'Sports and fitness': {
+    sports: 'Sports', football: 'Football', running: 'Running', swimming: 'Swimming', yoga: 'Yoga', fitness: 'Working out', basketball: 'Basketball', volleyball: 'Volleyball', handball: 'Handball', 'table-tennis': 'Table tennis',
+    tennis: 'Tennis', badminton: 'Badminton', 'martial-arts': 'Martial arts', skiing: 'Skiing', snowboarding: 'Snowboarding', skateboarding: 'Skateboarding', surfing: 'Surfing', 'horse-riding': 'Horse riding', motorsport: 'Motorsport',
   },
-  'Musik und Tanz': {
-    music: 'Musik', 'making-music': 'Musik machen', singing: 'Singen', guitar: 'Gitarre', piano: 'Klavier', drums: 'Schlagzeug', concerts: 'Konzerte', festivals: 'Festivals', dancing: 'Tanzen', vinyl: 'Schallplatten', rock: 'Rock',
-    metal: 'Metal', punk: 'Punk', pop: 'Pop', 'hip-hop': 'Hip-Hop', techno: 'Techno', jazz: 'Jazz', classical: 'Klassische Musik', opera: 'Oper', musicals: 'Musicals',
+  'Music and dance': {
+    music: 'Music', 'making-music': 'Making music', singing: 'Singing', guitar: 'Guitar', piano: 'Piano', drums: 'Drums', concerts: 'Concerts', festivals: 'Festivals', dancing: 'Dancing', vinyl: 'Vinyl records', rock: 'Rock',
+    metal: 'Metal', punk: 'Punk', pop: 'Pop', 'hip-hop': 'Hip-hop', techno: 'Techno', jazz: 'Jazz', classical: 'Classical music', opera: 'Opera', musicals: 'Musicals',
   },
-  'Kunst und Handwerk': {
-    drawing: 'Zeichnen', painting: 'Malen', photography: 'Fotografie', pottery: 'Töpfern', sewing: 'Nähen', knitting: 'Stricken', crochet: 'Häkeln', woodworking: 'Holzwerken', calligraphy: 'Kalligrafie',
-    design: 'Design', architecture: 'Architektur', museums: 'Museen', 'street-art': 'Street-Art', diy: 'Heimwerken', upcycling: 'Upcycling', tattoos: 'Tattoos', fashion: 'Mode',
+  'Arts and crafts': {
+    drawing: 'Drawing', painting: 'Painting', photography: 'Photography', pottery: 'Pottery', sewing: 'Sewing', knitting: 'Knitting', crochet: 'Crochet', woodworking: 'Woodworking', calligraphy: 'Calligraphy',
+    design: 'Design', architecture: 'Architecture', museums: 'Museums', 'street-art': 'Street art', diy: 'DIY', upcycling: 'Upcycling', tattoos: 'Tattoos', fashion: 'Fashion',
   },
-  'Bücher und Sprache': {
-    books: 'Bücher', reading: 'Lesen', writing: 'Schreiben', poetry: 'Gedichte', 'poetry-slam': 'Poetry-Slam', fantasy: 'Fantasy', 'science-fiction': 'Science-Fiction', 'crime-novels': 'Krimis', comics: 'Comics', manga: 'Manga',
-    'learning-languages': 'Sprachen lernen', journaling: 'Tagebuch schreiben',
+  'Books and language': {
+    books: 'Books', reading: 'Reading', writing: 'Writing', poetry: 'Poetry', 'poetry-slam': 'Poetry slams', fantasy: 'Fantasy', 'science-fiction': 'Science fiction', 'crime-novels': 'Crime novels', comics: 'Comics', manga: 'Manga',
+    'learning-languages': 'Learning languages', journaling: 'Journaling',
   },
-  'Filme, Serien und Bühne': {
-    films: 'Filme', cinema: 'Kino', series: 'Serien', documentaries: 'Dokumentarfilme', anime: 'Anime', 'horror-films': 'Horrorfilme', animation: 'Trickfilme', filmmaking: 'Filme machen', theatre: 'Theater', improv: 'Improtheater', cabaret: 'Kabarett',
-    'stand-up': 'Stand-up-Comedy', podcasts: 'Podcasts',
+  'Film, TV and stage': {
+    films: 'Films', cinema: 'Movies', series: 'TV series', documentaries: 'Documentaries', anime: 'Anime', 'horror-films': 'Horror films', animation: 'Animation', filmmaking: 'Filmmaking', theatre: 'Theater', improv: 'Improv', cabaret: 'Cabaret',
+    'stand-up': 'Stand-up comedy', podcasts: 'Podcasts',
   },
-  'Spiele und Rätsel': {
-    games: 'Spiele', 'board-games': 'Brettspiele', 'card-games': 'Kartenspiele', chess: 'Schach', 'video-games': 'Videospiele', 'retro-games': 'Retrospiele', 'role-playing': 'Pen-and-Paper-Rollenspiele', larp: 'Live-Rollenspiele', 'escape-rooms': 'Escape-Rooms',
-    puzzles: 'Puzzles', quiz: 'Quizabende', billiards: 'Billard', darts: 'Darts', 'model-building': 'Modellbau', lego: 'Klemmbausteine', magic: 'Zaubern',
+  'Games and puzzles': {
+    games: 'Games', 'board-games': 'Board games', 'card-games': 'Card games', chess: 'Chess', 'video-games': 'Video games', 'retro-games': 'Retro games', 'role-playing': 'Tabletop role-playing', larp: 'LARP', 'escape-rooms': 'Escape rooms',
+    puzzles: 'Jigsaw puzzles', quiz: 'Quiz nights', billiards: 'Pool and billiards', darts: 'Darts', 'model-building': 'Model building', lego: 'Building bricks', magic: 'Magic tricks',
   },
-  'Essen und Trinken': {
-    food: 'Essen', cooking: 'Kochen', baking: 'Backen', 'bread-baking': 'Brot backen', barbecue: 'Grillen', coffee: 'Kaffee', tea: 'Tee', wine: 'Wein', beer: 'Bier', fermenting: 'Fermentieren', 'street-food': 'Streetfood',
-    'eating-out': 'Essen gehen', spicy: 'Scharfes Essen',
+  'Food and drink': {
+    food: 'Food', cooking: 'Cooking', baking: 'Baking', 'bread-baking': 'Bread baking', barbecue: 'Barbecue', coffee: 'Coffee', tea: 'Tea', wine: 'Wine', beer: 'Beer', fermenting: 'Fermenting', 'street-food': 'Street food',
+    'eating-out': 'Eating out', spicy: 'Spicy food',
   },
-  'Natur, Tiere und Garten': {
-    gardening: 'Gärtnern', houseplants: 'Zimmerpflanzen', dogs: 'Hunde', cats: 'Katzen', aquariums: 'Aquarien', beekeeping: 'Imkern', wildlife: 'Wildtiere', 'nature-conservation': 'Naturschutz', weather: 'Wetter',
+  'Nature, animals and gardens': {
+    gardening: 'Gardening', houseplants: 'Houseplants', dogs: 'Dogs', cats: 'Cats', aquariums: 'Aquariums', beekeeping: 'Beekeeping', wildlife: 'Wildlife', 'nature-conservation': 'Nature conservation', weather: 'Weather',
   },
-  'Reisen und Orte': {
-    places: 'Orte', travelling: 'Reisen', backpacking: 'Backpacking', 'train-travel': 'Zugreisen', 'van-life': 'Reisen im Camper', 'city-trips': 'Städtereisen', 'sea-side': 'Meer', mountains: 'Berge', 'lost-places': 'Verlassene Orte', railways: 'Eisenbahn', aviation: 'Fliegen', cars: 'Autos', motorcycles: 'Motorräder',
+  'Travel and places': {
+    places: 'Places', travelling: 'Travel', backpacking: 'Backpacking', 'train-travel': 'Train travel', 'van-life': 'Van life', 'city-trips': 'City trips', 'sea-side': 'The sea', mountains: 'Mountains', 'lost-places': 'Abandoned places', railways: 'Railways', aviation: 'Aviation', cars: 'Cars', motorcycles: 'Motorcycles',
   },
-  'Wissen und Technik': {
-    programming: 'Programmieren', electronics: 'Elektronik', '3d-printing': '3D-Druck', robotics: 'Robotik', 'artificial-intelligence': 'Künstliche Intelligenz', 'open-source': 'Freie Software', astronomy: 'Astronomie', 'space-travel': 'Raumfahrt',
-    physics: 'Physik', mathematics: 'Mathematik', biology: 'Biologie', history: 'Geschichte', archaeology: 'Archäologie', psychology: 'Psychologie', philosophy: 'Philosophie', 'amateur-radio': 'Amateurfunk',
+  'Science and tech': {
+    programming: 'Programming', electronics: 'Electronics', '3d-printing': '3D printing', robotics: 'Robotics', 'artificial-intelligence': 'Artificial intelligence', 'open-source': 'Open source', astronomy: 'Astronomy', 'space-travel': 'Space travel',
+    physics: 'Physics', mathematics: 'Mathematics', biology: 'Biology', history: 'History|Subject', archaeology: 'Archaeology', psychology: 'Psychology', philosophy: 'Philosophy', 'amateur-radio': 'Amateur radio',
   },
-  'Leben und Gesellschaft': {
-    volunteering: 'Ehrenamt', sustainability: 'Nachhaltigkeit', minimalism: 'Minimalismus', 'flea-markets': 'Flohmärkte', 'shared-living': 'Gemeinschaftliches Wohnen', 'tiny-houses': 'Tiny Houses', 'electric-cars': 'Elektroautos', crypto: 'Kryptowährungen',
-    investing: 'Geldanlage', startups: 'Unternehmen gründen', 'four-day-week': 'Vier-Tage-Woche', 'social-media': 'Soziale Medien', 'digital-detox': 'Offline sein', parenting: 'Leben mit Kindern', 'true-crime': 'Wahre Kriminalfälle',
+  'Life and society': {
+    volunteering: 'Volunteering', sustainability: 'Sustainability', minimalism: 'Minimalism', 'flea-markets': 'Flea markets', 'shared-living': 'Shared living', 'tiny-houses': 'Tiny houses', 'electric-cars': 'Electric cars', crypto: 'Crypto',
+    investing: 'Investing', startups: 'Startups', 'four-day-week': 'Four-day week', 'social-media': 'Social media', 'digital-detox': 'Digital detox', parenting: 'Parenting', 'true-crime': 'True crime',
   },
 };
 /** Grobe Bereiche: Nur sie vergleicht das Lagerfeuer vor dem Winken. Die ids bleiben für immer gleich. */
@@ -57,9 +57,9 @@ const areaOf = new Map(CATALOG.map(c => [c.id, c.area]));
 export const areasOf = topics => [...new Set(topics.map(x => areaOf.get(x.id)).filter(Boolean))].sort();
 
 export const LANGUAGES = Object.freeze(Object.entries({
-  de: 'Deutsch', en: 'Englisch', gsg: 'Deutsche Gebärdensprache', tr: 'Türkisch', ar: 'Arabisch', ru: 'Russisch', uk: 'Ukrainisch', pl: 'Polnisch', fr: 'Französisch', es: 'Spanisch', it: 'Italienisch', pt: 'Portugiesisch',
-  ro: 'Rumänisch', nl: 'Niederländisch', el: 'Griechisch', hr: 'Kroatisch', sr: 'Serbisch', bs: 'Bosnisch', sq: 'Albanisch', ku: 'Kurdisch', fa: 'Persisch', bg: 'Bulgarisch', hu: 'Ungarisch', cs: 'Tschechisch',
-  sk: 'Slowakisch', da: 'Dänisch', sv: 'Schwedisch', no: 'Norwegisch', fi: 'Finnisch', vi: 'Vietnamesisch', zh: 'Chinesisch', ja: 'Japanisch', ko: 'Koreanisch', hi: 'Hindi', nds: 'Plattdeutsch', eo: 'Esperanto',
+  de: 'German', en: 'English', gsg: 'German Sign Language', tr: 'Turkish', ar: 'Arabic', ru: 'Russian', uk: 'Ukrainian', pl: 'Polish', fr: 'French', es: 'Spanish', it: 'Italian', pt: 'Portuguese',
+  ro: 'Romanian', nl: 'Dutch', el: 'Greek', hr: 'Croatian', sr: 'Serbian', bs: 'Bosnian', sq: 'Albanian', ku: 'Kurdish', fa: 'Persian', bg: 'Bulgarian', hu: 'Hungarian', cs: 'Czech',
+  sk: 'Slovak', da: 'Danish', sv: 'Swedish', no: 'Norwegian', fi: 'Finnish', vi: 'Vietnamese', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', hi: 'Hindi', nds: 'Low German', eo: 'Esperanto',
 }).map(([id, text]) => Object.freeze({ id, text })));
 
 const MAX = 40;
@@ -70,7 +70,7 @@ const byText = new Map(CATALOG.map(c => [fold(c.text), c]));
 
 /**
  * Eingetippter Text → { id, text }, aus dem Katalog, falls er dort steht; leer → null.
- * list: Katalog in der eigenen Sprache. Er führt auf dieselben ids, damit „Hiking“ und „Wandern“ zusammenfinden; Deutsch gilt daneben immer.
+ * list: Katalog in der eigenen Sprache. Er führt auf dieselben ids, damit „Hiking“ und „Wandern“ zusammenfinden; Englisch gilt daneben immer.
  */
 export function toInterest(text, list = CATALOG) {
   const key = fold(text), known = (list !== CATALOG && list.find(c => fold(c.text) === key)) || byText.get(key);

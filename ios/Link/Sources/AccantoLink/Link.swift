@@ -85,7 +85,7 @@ final class Link {
   // MARK: Senden
 
   func send(_ data: Bytes, _ done: @escaping Done) {
-    if isClosed { return done("Die Verbindung ist zu.") }
+    if isClosed { return done("connection closed") }
     if data.isEmpty || data.count > Link.maxFrame { return done("Der Rahmen ist leer oder zu groß.") }
     if queue.count >= Link.maxFrames || end - una + Int64(data.count) > Link.maxWaiting { return done("Es warten zu viele Rahmen.") }
     let o = Out(data: data, start: end, done: done)
@@ -173,7 +173,7 @@ final class Link {
     heardAt = now
     switch type {
     case Link.HELLO: greet(p)
-    case Link.BYE: return close("Die Gegenseite hat aufgelegt.", polite: false)
+    case Link.BYE: return close("other side hung up", polite: false)
     case Link.PING: pongDue = true
     case Link.PONG: probeUntil = 0
     case Link.WANT: if isUp, out { owner?.load(true) }
@@ -187,7 +187,7 @@ final class Link {
 
   private func greet(_ p: Bytes) {
     if p.count < 12 || Int8(bitPattern: p[1]) < 1 { return close("Die Gegenseite spricht eine andere Fassung.", polite: true) }
-    if !greeted(by: p) { return close("Die Gegenseite hat neu begonnen.", polite: false) }
+    if !greeted(by: p) { return close("other side started over", polite: false) }
     if !out { helloDue = true }
     if isUp { return }
     peerHello = Bytes(p.prefix(12))
@@ -218,7 +218,7 @@ final class Link {
         if head.count < 4 { continue }
         need = head.reduce(0) { $0 << 8 | Int($1) } // 64 Bit, wird also nie negativ
         head.removeAll(keepingCapacity: true)
-        if need < 1 || need > Link.maxFrame { return close("Die Gegenseite schickt ungültige Rahmen.", polite: true) }
+        if need < 1 || need > Link.maxFrame { return close("other side sends invalid frames", polite: true) }
         body = [] // Speicher wächst nur mit dem, was wirklich ankommt
         continue
       }

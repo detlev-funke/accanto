@@ -6,17 +6,17 @@ import { capital, date, t, tk } from './lang.js';
 import { chunked, guard, live, topBar } from './parts.js';
 import { allowLoad, mayLoad, openViewer } from './viewer.js';
 
-const TABS = [['image', tk('Bilder'), 'image'], ['link', tk('Links'), 'link'], ['file', tk('Dateien'), 'file'], ['audio', tk('Audio'), 'mic']];
+const TABS = [['image', tk('Photos'), 'image'], ['link', tk('Links'), 'link'], ['file', tk('Files'), 'file'], ['audio', tk('Audio'), 'mic']];
 const EMPTY = {
-  image: tk('Hier sammeln sich alle Bilder, die ihr euch schickt.'), link: tk('Hier sammeln sich alle Links aus euren Nachrichten.'),
-  file: tk('Hier sammeln sich alle Dateien, die ihr euch schickt.'), audio: tk('Hier sammeln sich alle Sprachnachrichten.'),
+  image: tk('All the photos you send each other end up here.'), link: tk('All the links from your messages end up here.'),
+  file: tk('All the files you send each other end up here.'), audio: tk('All your voice messages end up here.'),
 };
 const monthName = ts => capital(date(ts, { month: 'long', year: 'numeric' }));
 
 export function render(root, { type, convId }, ctx) {
   const { m, go } = ctx, conv = convId && m.conversation(convId);
   const body = h('div', { class: 'scroll', role: 'tabpanel', 'aria-label': t(TABS.find(([id]) => id === type)[1]) });
-  root.append(topBar(ctx, conv ? conv.name : t('Alle Chats')),
+  root.append(topBar(ctx, conv ? conv.name : t('All chats')),
     h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label, name]) => h('button', { role: 'tab', 'aria-selected': String(id === type), onclick: () => id !== type && go(`media/${id}${convId ? `/${convId}` : ''}`, { replace: true }) }, icon(name), t(label)))),
     body);
 
@@ -36,10 +36,10 @@ export function render(root, { type, convId }, ctx) {
 
 const where = (ctx, msg, showConv) => {
   const name = ctx.m.displayName(msg.from), conv = showConv && ctx.m.conversation(msg.conv), chat = conv?.name;
-  const who = !conv || !(conv.group || msg.mine) ? msg.mine ? t('Du') : name : !msg.mine ? t('{name} in {chat}', { name, chat }) : conv.group ? t('Du in {chat}', { chat }) : t('Du an {chat}', { chat });
+  const who = !conv || !(conv.group || msg.mine) ? msg.mine ? t('You') : name : !msg.mine ? t('{name} in {chat}', { name, chat }) : conv.group ? t('You in {chat}', { chat }) : t('You to {chat}', { chat });
   return `${who} · ${fmtWhen(msg.ts)}`;
 };
-const toChat = (ctx, msg) => iconBtn('reply', t('Im Chat zeigen'), () => ctx.go(`chat/${msg.conv}/m/${msg.id}`));
+const toChat = (ctx, msg) => iconBtn('reply', t('Show in chat'), () => ctx.go(`chat/${msg.conv}/m/${msg.id}`));
 
 // --- Bilder ---
 function images(ctx, body, items) {
@@ -72,14 +72,14 @@ export function thumbnails(ctx) {
   }
   return {
     tile(msg, onclick) {
-      const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Bild von dir') : t('Bild von {name}', { name: ctx.m.displayName(msg.from) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
+      const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Photo from you') : t('Photo from {name}', { name: ctx.m.displayName(msg.from) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
       const paint = url => el.replaceChildren(h('img', { src: url, alt: '' }), ...msg.file.mime === 'image/gif' ? [h('span', { class: 'gif' }, 'GIF')] : []);
       jobs.set(el, async () => {
-        try { paint(await imageUrl(ctx, msg, TILE)); } catch { el.replaceChildren(icon('warn')); el.title = t('Bild nicht verfügbar'); }
+        try { paint(await imageUrl(ctx, msg, TILE)); } catch { el.replaceChildren(icon('warn')); el.title = t('Photo not available'); }
       });
       const open = mayLoad(ctx, msg), there = readyUrl(msg, TILE);
       if (there && open) paint(there); else if (open) io.observe(el);
-      else el.replaceChildren(icon('download'), h('span', { class: 'small' }, t('Laden')));
+      else el.replaceChildren(icon('download'), h('span', { class: 'small' }, t('Load')));
       el.addEventListener('click', () => { if (mayLoad(ctx, msg)) return onclick(); allowLoad(msg); el.replaceChildren(icon('image')); io.observe(el); });
       return el;
     },
@@ -108,12 +108,12 @@ function context(text, href) {
 
 // --- Dateien ---
 const KIND = { 'application/pdf': 'PDF', 'application/zip': 'ZIP', 'text/plain': tk('Text'), 'text/csv': 'CSV' };
-const kindOf = file => t(KIND[file.mime] ?? file.name?.match(/\.([a-z0-9]{1,5})$/i)?.[1].toUpperCase() ?? (file.mime.startsWith('video/') ? tk('Video') : tk('Datei')));
+const kindOf = file => t(KIND[file.mime] ?? file.name?.match(/\.([a-z0-9]{1,5})$/i)?.[1].toUpperCase() ?? (file.mime.startsWith('video/') ? tk('Video') : tk('File')));
 function files(ctx, body, items, all) {
   const list = h('ul', { class: 'entries' }); body.append(list);
   return chunked(list, items, part => part.map(msg => h('li', { class: 'entry' }, h('span', { class: 'kind' }, kindOf(msg.file)),
-    h('div', { class: 'grow' }, h('strong', { class: 'block name' }, msg.file.name || t('Datei ohne Namen')), h('span', { class: 'block muted small' }, [msg.file.size && `${fmtSize(msg.file.size)} · `, where(ctx, msg, all)].filter(Boolean).join(''))),
-    h('button', { class: 'icon-btn', 'aria-label': t('{name} sichern', { name: fileName(msg) }), title: t('Sichern'), onclick: guard(() => saveFile(ctx, msg)) }, icon('download')), toChat(ctx, msg))));
+    h('div', { class: 'grow' }, h('strong', { class: 'block name' }, msg.file.name || t('Unnamed file')), h('span', { class: 'block muted small' }, [msg.file.size && `${fmtSize(msg.file.size)} · `, where(ctx, msg, all)].filter(Boolean).join(''))),
+    h('button', { class: 'icon-btn', 'aria-label': t('Save {name}', { name: fileName(msg) }), title: t('Save'), onclick: guard(() => saveFile(ctx, msg)) }, icon('download')), toChat(ctx, msg))));
 }
 
 // --- Audio: immer nur eine Aufnahme gleichzeitig ---
@@ -123,7 +123,7 @@ function audio(ctx, body, items, all) {
   const paint = () => {
     if (!current) return;
     const playing = !player.paused, total = current.msg.file.duration || (Number.isFinite(player.duration) ? player.duration : 0);
-    current.btn.replaceChildren(icon(playing ? 'pause' : 'play')); current.btn.setAttribute('aria-label', playing ? t('Anhalten') : t('Abspielen'));
+    current.btn.replaceChildren(icon(playing ? 'pause' : 'play')); current.btn.setAttribute('aria-label', playing ? t('Pause') : t('Play'));
     current.bar.style.setProperty('--p', total ? Math.min(1, player.currentTime / total) : 0);
     current.time.textContent = player.currentTime ? `${fmtDuration(player.currentTime)} / ${fmtDuration(total)}` : fmtDuration(total);
   };
@@ -131,17 +131,17 @@ function audio(ctx, body, items, all) {
   player.addEventListener('ended', () => { player.currentTime = 0; paint(); });
   const off = chunked(list, items, part => part.map(msg => {
     const time = h('span', { class: 'small time' }, msg.file.duration ? fmtDuration(msg.file.duration) : ''), bar = h('span', { class: 'play-bar' });
-    const btn = h('button', { class: 'icon-btn play', 'aria-label': t('Abspielen'), onclick: guard(async () => {
+    const btn = h('button', { class: 'icon-btn play', 'aria-label': t('Play'), onclick: guard(async () => {
       if (current?.msg === msg) return player.paused ? player.play() : player.pause();
       player.pause(); if (current) { player.currentTime = 0; paint(); }
       current = { msg, btn, bar, time };
-      time.textContent = t('Lädt …');
+      time.textContent = t('Loading…');
       const url = await fileUrl(ctx, msg);
       if (current.msg !== msg) return;
       player.src = url;
-      try { await player.play(); } catch (e) { current = null; time.textContent = ''; if (e.name !== 'AbortError') toast(t('Diese Aufnahme kann dein Gerät nicht abspielen')); }
+      try { await player.play(); } catch (e) { current = null; time.textContent = ''; if (e.name !== 'AbortError') toast(t('Your device can’t play this recording')); }
     }) }, icon('play'));
-    return h('li', { class: 'entry' }, btn, h('div', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, msg.mine ? t('Du') : ctx.m.displayName(msg.from)), h('div', { class: 'sound' }, bar, time), h('span', { class: 'block muted small' }, fmtWhen(msg.ts), all && !msg.mine && ctx.m.conversation(msg.conv)?.group ? ` · ${ctx.m.conversation(msg.conv).name}` : '')), toChat(ctx, msg));
+    return h('li', { class: 'entry' }, btn, h('div', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, msg.mine ? t('You') : ctx.m.displayName(msg.from)), h('div', { class: 'sound' }, bar, time), h('span', { class: 'block muted small' }, fmtWhen(msg.ts), all && !msg.mine && ctx.m.conversation(msg.conv)?.group ? ` · ${ctx.m.conversation(msg.conv).name}` : '')), toChat(ctx, msg));
   }));
   return () => { off(); current = null; player.pause(); player.removeAttribute('src'); };
 }

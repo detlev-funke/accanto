@@ -1,6 +1,6 @@
 // Gemeinsame Bausteine der Bildschirme außerhalb des Chats.
-import { h, icon, iconBtn, sheet, toast } from './dom.js';
-import { chosenLang, deviceLang, lang, LANGS, setLang, t, tn } from './lang.js';
+import { h, icon, iconBtn, toast } from './dom.js';
+import { chosenLang, deviceLang, LANGS, setLang, t, tn } from './lang.js';
 
 /** Zwei Gestalten Schulter an Schulter, Maße wie person() in intro.js; dev/symbole.mjs liest die Pfade von hier. */
 export function logo(view = '3 6 42 36') {
@@ -13,7 +13,7 @@ export function logo(view = '3 6 42 36') {
 }
 
 /** Kopfleiste eines Bildschirms in der rechten Spalte. */
-export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('back', t('Zurück'), () => ctx.back()),
+export const topBar = (ctx, title) => h('header', { class: 'bar' }, iconBtn('back', t('Back'), () => ctx.back()),
   h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, title)));
 
 /** Rollbereich mit lesbarer Spaltenbreite. */
@@ -29,7 +29,7 @@ export const settingToggle = m => (key, label, hint, also) => {
 /** „Ben tippt …“; leer, wenn gerade niemand schreibt. */
 export function typingText(m, conv) {
   const who = conv.typing.map(p => m.displayName(p).split(' ')[0]);
-  return !who.length ? '' : !conv.group ? t('tippt …') : who.length === 1 ? t('{name} tippt …', { name: who[0] }) : who.length === 2 ? t('{a} und {b} tippen …', { a: who[0], b: who[1] }) : t('Mehrere tippen …');
+  return !who.length ? '' : !conv.group ? t('typing…') : who.length === 1 ? t('{name} is typing…', { name: who[0] }) : who.length === 2 ? t('{a} and {b} are typing…', { a: who[0], b: who[1] }) : t('Several people are typing…');
 }
 /** „3 Nachrichten“; im Wörterbuch steht das unter '{n} Nachrichten'. */
 export const plural = (n, one, many) => tn(n, `{n} ${one}`, `{n} ${many}`);
@@ -98,14 +98,15 @@ export function chunked(box, items, render, size = 60) {
 
 /** Galerie-Ordner nach einem Neustart wieder freigeben und Offenes nachholen. */
 export async function unlockGallery(ctx) {
-  if (await ctx.platform.gallery.unlock()) { ctx.saveOpenImages(); toast(t('Galerie ist wieder freigegeben')); }
+  if (await ctx.platform.gallery.unlock()) { ctx.saveOpenImages(); toast(t('Gallery access is back')); }
   galleryChanged();
 }
 export const galleryChanged = () => window.dispatchEvent(new Event('gallerychange'));
 
-/** Sprachwahl. Jede Sprache steht mit ihrem eigenen Namen da, sonst fände niemand zurück. */
-export const langName = (id = lang()) => LANGS.find(l => l.id === id).name;
-export function pickLang() {
-  const row = (id, tag, ...label) => h('button', { type: 'button', class: 'row', lang: tag, 'aria-pressed': String(chosenLang() === id), onclick: () => { s.close(); setLang(id); } }, h('span', { class: 'grow' }, label), chosenLang() === id && icon('check'));
-  const s = sheet(h('div', { class: 'rows' }, row(null, null, t('Wie das Gerät'), h('span', { class: 'block muted small' }, langName(deviceLang()))), LANGS.map(l => row(l.id, l.id, l.name))), { title: t('Sprache') });
+/** Sprachwahl zum Aufklappen. Jede Sprache steht mit ihrem eigenen Namen da, sonst fände niemand zurück. */
+export function langSelect() {
+  const now = chosenLang(), name = id => LANGS.find(l => l.id === id).name;
+  const select = h('select', { class: 'input', 'aria-label': t('Language'), onchange: () => setLang(select.value || null) },
+    h('option', { value: '', selected: !now }, `${name(deviceLang())} (${t('Same as device')})`), LANGS.map(l => h('option', { value: l.id, lang: l.id, selected: l.id === now }, l.name)));
+  return h('label', { class: 'lang-select' }, icon('globe'), select);
 }

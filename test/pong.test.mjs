@@ -39,12 +39,12 @@ test('Schläge: strenge Reihenfolge, Punkte nur für die Gegenseite, bis 7', () 
 test('Wertung: Verlierer wird geglaubt, Sieger braucht Bestätigung, Widerspruch zählt für niemanden', () => {
   const rate = (...moves) => moves.reduce((s, [p, m]) => engine.play(s, p, m) ?? s, engine.start());
   const over = (...moves) => { const { over: o } = rate(...moves); return o && [o.winner, o.score && String(o.score), o.reason]; };
-  assert.deepEqual(over([0, 'ergebnis 3:7']), [1, '3,7', 'Zu Ende gespielt']); assert.deepEqual(over([0, 'ergebnis 3:7'], [1, 'ergebnis 3:7']), [1, '3,7', 'Zu Ende gespielt']);
+  assert.deepEqual(over([0, 'ergebnis 3:7']), [1, '3,7', 'Finished']); assert.deepEqual(over([0, 'ergebnis 3:7'], [1, 'ergebnis 3:7']), [1, '3,7', 'Finished']);
   const open = rate([0, 'ergebnis 7:3']); assert.equal(open.over, null); assert.equal(open.turn, 1); assert.deepEqual(open.score, [7, 3]);
-  assert.deepEqual(over([0, 'ergebnis 7:3'], [1, 'ergebnis 7:3']), [0, '7,3', 'Zu Ende gespielt']);
-  for (const other of ['anders', 'ergebnis 2:7', 'absage']) assert.deepEqual(over([0, 'ergebnis 7:3'], [1, other]), [null, null, 'Zwei verschiedene Ergebnisse'], other);
-  assert.deepEqual(over([0, 'ergebnis 7:3'], [1, 'ergebnis 7:5']), [0, null, 'Zu Ende gespielt'], 'Sieger klar, Stand strittig'); assert.deepEqual(over([0, 'ergebnis 3:7'], [1, 'ergebnis 7:3']), [null, null, 'Zwei verschiedene Ergebnisse']);
-  assert.deepEqual(over([1, 'aufgeben']), [0, null, 'aufgegeben']); assert.deepEqual(over([1, 'absage']), [null, null, 'Abgesagt']); assert.deepEqual(over([1, 'absage'], [0, 'absage']), [null, null, 'Abgesagt']);
+  assert.deepEqual(over([0, 'ergebnis 7:3'], [1, 'ergebnis 7:3']), [0, '7,3', 'Finished']);
+  for (const other of ['anders', 'ergebnis 2:7', 'absage']) assert.deepEqual(over([0, 'ergebnis 7:3'], [1, other]), [null, null, 'Two different results'], other);
+  assert.deepEqual(over([0, 'ergebnis 7:3'], [1, 'ergebnis 7:5']), [0, null, 'Finished'], 'Sieger klar, Stand strittig'); assert.deepEqual(over([0, 'ergebnis 3:7'], [1, 'ergebnis 7:3']), [null, null, 'Two different results']);
+  assert.deepEqual(over([1, 'aufgeben']), [0, null, 'resigned']); assert.deepEqual(over([1, 'absage']), [null, null, 'Called off']); assert.deepEqual(over([1, 'absage'], [0, 'absage']), [null, null, 'Called off']);
   for (const junk of ['anders', 'ergebnis 7:7', 'ergebnis 8:3', 'ergebnis 3:4', 'ergebnis 7:3 ', 'ergebnis 07:3', '', null, undefined, 7, {}, Symbol('x'), 10n, 'x'.repeat(1e6)]) for (const p of [0, 1, 2, '0', null]) assert.equal(engine.play(engine.start(), p, junk), null);
   assert.equal(engine.play(rate([0, 'ergebnis 7:3']), 0, 'ergebnis 3:7'), null, 'jede Seite nur einmal');
   // Reihenfolge des Eintreffens ist egal
@@ -184,9 +184,9 @@ test('Ganze Partie über das Relay: nichts davon wird gespeichert, das Ergebnis 
 test('Ergebnis ohne Gegenstück, Widerspruch, Absage; Fremdes und Gespeichertes zählt nicht', async () => {
   const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), K = secretOf(a, toB), next = async () => { const g = await a.invitePlay(toB, 'pong'); await got(b, g.id); return g.id; };
   const one = await next(); await a.playMove(one, 'ergebnis 2:7'); await until(() => b.game(one).turn, 'soll bestätigen'); assert.equal(a.game(one).over, null); assert.deepEqual(b.game(one).state.score, [2, 7]); assert.equal(b.conversation(fromA).unread > 0, true);
-  await b.playMove(one, 'anders'); await until(() => a.game(one).over, 'strittig'); assert.deepEqual([a.game(one).over.winner, a.game(one).over.reason], [null, 'Zwei verschiedene Ergebnisse']);
-  const two = await next(); await b.playMove(two, 'absage'); await until(() => a.game(two).over, 'abgesagt'); assert.equal(a.game(two).over.reason, 'Abgesagt'); assert.equal(a.openMatch(two), null);
-  const three = await next(); a.openMatch(three).look(true); await b.playMove(three, 'aufgeben'); await until(() => a.game(three).over?.winner === 1, 'aufgegeben'); assert.equal(a.inMatch(), false);
+  await b.playMove(one, 'anders'); await until(() => a.game(one).over, 'strittig'); assert.deepEqual([a.game(one).over.winner, a.game(one).over.reason], [null, 'Two different results']);
+  const two = await next(); await b.playMove(two, 'absage'); await until(() => a.game(two).over, 'abgesagt'); assert.equal(a.game(two).over.reason, 'Called off'); assert.equal(a.openMatch(two), null);
+  const three = await next(); a.openMatch(three).look(true); await b.playMove(three, 'aufgeben'); await until(() => a.game(three).over?.winner === 1, 'resigned'); assert.equal(a.inMatch(), false);
   // Ein Lebenszeichen als dauerhafte Nachricht, für eine andere Partie oder an den falschen Empfänger bewirkt nichts
   const four = await next(), t = [['p', fromA]], da = g => JSON.stringify({ g, t: 'da', s: 'a'.repeat(16), z: '', n: 1, w: 0 }), relay = new Relay(s.relay), sk = nostr.decodeSecret(b.me.nsec), live = (content, tags = t) => relay.publish(channel.sealLive(nostr.signEvent({ kind: 1031, content, tags }, sk), K));
   await inject(s, b, K, { kind: 1031, content: da(four), tags: t }); await live(da(four), [['p', toB]]); await live(da(four), []); await live(da(one)); await live(da('x')); await live('{'); await live(da(four).padEnd(500)); await live(JSON.stringify({ g: { toString: 1 } })); await pause(300); assert.equal(a.awaits(four), false);

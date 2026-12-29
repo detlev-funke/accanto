@@ -37,7 +37,7 @@ export function openPicture(data) {
   try { const bytes = fromBase64(data), found = bytes.length <= MAX_PIC && read(bytes); return found ? { bytes, ...found } : null; } catch { return null; }
 }
 
-export const MAX_SHOTS = 10, MAX_CAPTION = 120, SHOT_SIDE = 1280, MAX_SHOT = 1_500_000, MAX_THUMB = 1400;
+export const MAX_SHOTS = 15, MAX_CAPTION = 120, SHOT_SIDE = 1920, MAX_SHOT = 1_500_000, MAX_THUMB = 1400, THUMB_SIZE = 900; // Eine volle Liste muss in eine Nachricht passen, viele Relays nehmen höchstens 64 KB
 export const openShot = bytes => bytes?.length <= MAX_SHOT ? read(bytes, SHOT_SIDE) : null;
 export const caption = text => printable(String(text ?? '')).slice(0, MAX_CAPTION).replace(/\p{Cs}$/u, '').trim();
 const whole = (n, max) => Number.isInteger(n) && n > 0 && n <= max;

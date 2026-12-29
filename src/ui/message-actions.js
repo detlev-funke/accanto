@@ -13,33 +13,33 @@ export function openActions(view, msg, on) {
   const { m, ctx } = view, mine = msg.reactions[m.me.pubkey];
   const react = emoji => { menu.close(); m.react(msg.id, emoji === mine ? null : emoji).catch(e => toast(t(e.message))); };
   const head = !msg.deleted && h('div', { class: 'quick' },
-    QUICK.map(e => h('button', { type: 'button', 'aria-label': t('Mit {emoji} reagieren', { emoji: e }), 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
-    h('button', { type: 'button', class: 'quick-more', 'aria-label': t('Anderes Emoji wählen'), onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
+    QUICK.map(e => h('button', { type: 'button', 'aria-label': t('React with {emoji}', { emoji: e }), 'aria-pressed': String(e === mine), onclick: () => react(e) }, e)),
+    h('button', { type: 'button', class: 'quick-more', 'aria-label': t('Choose another emoji'), onclick: () => { menu.close(); pickReaction(react); } }, icon('plus')));
   const text = msg.type === 'text' && !msg.deleted;
   const menu = menuSheet([
-    !msg.deleted && { icon: 'reply', label: t('Antworten'), run: () => on.reply(msg) },
-    text && { icon: 'copy', label: t('Text kopieren'), run: () => copyText(msg.text) },
-    text && { icon: 'todo', label: t('Als To-do merken'), run: () => m.addTodo({ text: msg.text, from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('Steht auf deiner To-do-Liste')), e => toast(t(e.message))) },
-    text && msg.mine && { icon: 'edit', label: t('Bearbeiten'), run: () => on.edit(msg) },
-    text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Im Stil zeigen') : t('Klar lesen'), run: () => view.togglePlain(msg) },
-    msg.said && { icon: 'copy', label: t('Text kopieren'), run: () => copyText(msg.said) },
-    canWrite(msg) && { icon: 'edit', label: t('Als Text'), run: () => write(ctx, msg) },
-    msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Bild sichern'), audio: t('Aufnahme sichern'), file: t('Datei sichern') }[msg.type], run: () => saveFile(ctx, msg) },
-    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Wer hat sie gelesen?'), run: () => showReached(m, msg) },
-    msg.status === 'failed' && { icon: 'retry', label: t('Erneut senden'), run: () => m.retry() },
-    { icon: 'trash', label: t('Löschen'), danger: true, run: () => askRemove(m, msg) },
+    !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
+    text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
+    text && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: msg.text, from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
+    text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
+    text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
+    msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },
+    canWrite(msg) && { icon: 'edit', label: t('As text'), run: () => write(ctx, msg) },
+    msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
+    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
+    msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },
+    { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },
   ], { head });
-  menu.el.setAttribute('aria-label', t('Nachricht'));
+  menu.el.setAttribute('aria-label', t('Message'));
 }
 
 function showReached(m, msg) {
   const { peers, level } = reached(msg, m);
   sheet(h('div', { class: 'rows' }, peers.toSorted((a, b) => level(b) - level(a)).map(p => h('div', { class: 'row' }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p)),
-    h('span', { class: 'muted small' }, [t('Noch nicht angekommen'), t('Angekommen'), t('Gelesen')][level(p)])))), { title: t('Gelesen von') });
+    h('span', { class: 'muted small' }, [t('Not delivered yet'), t('Delivered'), t('Read')][level(p)])))), { title: t('Read by') });
 }
 
 function pickReaction(react) {
-  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('Reagieren') });
+  const s = sheet(emojiPanel(e => { s.close(); react(e); }), { title: t('React') });
 }
 
 /** list: eine Nachricht oder die Bilder einer Kachel */
@@ -51,12 +51,12 @@ export function askRemove(m, list) {
   };
   const { mine } = msgs[0], all = mine && msgs.some(x => !x.deleted);
   const s = sheet(h('div', { class: 'stack' },
-    h('p', { class: 'muted' }, all ? t('Zurücknehmen entfernt sie bei allen, ohne dass etwas davon im Chat stehen bleibt. Beim Löschen sehen alle „Nachricht gelöscht“. Wer sie schon gelesen oder kopiert hat, behält das natürlich.')
-      : mine ? t('Zurücknehmen entfernt auch den Hinweis „Nachricht gelöscht“ bei allen.') : msgs.length > 1 ? t('Sie verschwinden nur auf diesem Gerät. Die anderen sehen sie weiterhin.') : t('Sie verschwindet nur auf diesem Gerät. Die anderen sehen sie weiterhin.')),
-    mine && h('button', { class: 'btn wide danger', onclick: remove(true, false) }, t('Zurücknehmen')),
-    all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Für alle löschen')),
-    h('button', { class: `btn wide ${mine ? '' : 'danger'}`, onclick: remove(false) }, t('Nur bei mir löschen')),
-    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Abbrechen'))), { title: msgs.length > 1 ? t('Alle Bilder löschen?') : t('Nachricht löschen?') });
+    h('p', { class: 'muted' }, all ? t('Taking it back removes it for everyone and leaves nothing behind in the chat. If you delete it, everyone sees “Message deleted”. Of course, anyone who already read or copied it still has that.')
+      : mine ? t('Taking it back also removes the “Message deleted” note for everyone.') : msgs.length > 1 ? t('They only disappear from this device. Everyone else can still see them.') : t('It only disappears from this device. Everyone else can still see it.')),
+    mine && h('button', { class: 'btn wide danger', onclick: remove(true, false) }, t('Take back')),
+    all && h('button', { class: 'btn wide danger', onclick: remove(true) }, t('Delete for everyone')),
+    h('button', { class: `btn wide ${mine ? '' : 'danger'}`, onclick: remove(false) }, t('Delete just for me')),
+    h('button', { class: 'btn wide', onclick: () => s.close() }, t('Cancel'))), { title: msgs.length > 1 ? t('Delete all photos?') : t('Delete message?') });
 }
 
 const SWIPE = 56, HOLD = 450;

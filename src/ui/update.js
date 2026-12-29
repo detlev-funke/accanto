@@ -4,7 +4,7 @@ import { h, icon, iconBtn, sheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
 
 const DAY = 86_400_000, RETRY = 3_600_000, KEY = 'accanto-update';
-const WHY = { net: tk('GitHub ist gerade nicht erreichbar. Versuch es später noch einmal.'), fake: tk('Die geladene Datei ist beschädigt oder nicht echt. Accanto hat sie gelöscht.') };
+const WHY = { net: tk('GitHub can’t be reached right now. Try again later.'), fake: tk('The downloaded file is damaged or not genuine. Accanto has deleted it.') };
 const why = e => WHY[e.code] ? t(WHY[e.code]) : t(e.message);
 const state = { found: null, busy: false }; // found: neuere Version
 const watchers = new Set(), changed = () => watchers.forEach(fn => fn());
@@ -38,13 +38,13 @@ export function startUpdates({ m }, native) {
 /** Eine Zeile auf dem Startbildschirm, je Version einmal wegzutippen */
 export function updateRow({ platform: { native } }) {
   const name = h('span', { class: 'grow' }), el = h('div', { class: 'notice news-row', hidden: true }, h('button', { onclick: () => open(native) }, icon('download'), name),
-    iconBtn('close', t('Schließen'), () => { write({ hidden: state.found }); draw(); }));
-  function draw() { el.hidden = !state.found || read().hidden === state.found; if (!el.hidden) name.textContent = t('Accanto {version} ist da', { version: state.found }); }
+    iconBtn('close', t('Close'), () => { write({ hidden: state.found }); draw(); }));
+  function draw() { el.hidden = !state.found || read().hidden === state.found; if (!el.hidden) name.textContent = t('Accanto {version} is here', { version: state.found }); }
   draw();
   return { el, off: watchUpdates(draw) };
 }
 
-export const updateState = native => state.found ? t('Accanto {version} ist da', { version: state.found }) : t('Version {version}', { version: native.version });
+export const updateState = native => state.found ? t('Accanto {version} is here', { version: state.found }) : t('Version {version}', { version: native.version });
 /** Für die Einstellungen */
 export function updateButton({ platform: { native } }) {
   const label = h('span', { class: 'block' }), hint = h('span', { class: 'block muted small', role: 'status' });
@@ -55,29 +55,29 @@ export function updateButton({ platform: { native } }) {
   } }, icon('download'), h('span', { class: 'grow' }, label, hint));
   function draw() {
     el.disabled = state.busy;
-    label.textContent = state.found ? t('Accanto {version} ist da', { version: state.found }) : t('Jetzt nachsehen');
-    hint.textContent = state.busy ? t('Wird nachgesehen …') : state.found ? t('Ansehen und installieren') : fresh ? t('Du hast die neueste Version.') : t('Version {version}', { version: native.version });
+    label.textContent = state.found ? t('Accanto {version} is here', { version: state.found }) : t('Check now');
+    hint.textContent = state.busy ? t('Checking …') : state.found ? t('View and install') : fresh ? t('You have the latest version.') : t('Version {version}', { version: native.version });
   }
   draw();
   return { el, off: watchUpdates(draw) };
 }
 
 function open(native) {
-  const version = state.found, bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Wird geladen …'), 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true });
+  const version = state.found, bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Downloading …'), 'aria-valuemin': '0', 'aria-valuemax': '100', hidden: true });
   const at = p => { bar.hidden = p === null; bar.style.setProperty('--p', p ?? 0); bar.setAttribute('aria-valuenow', String(Math.round((p ?? 0) * 100))); };
   const go = h('button', { class: 'btn primary wide', onclick: async () => {
     go.disabled = true; at(0);
     try { await native.update.install(version); } catch (e) { toast(why(e), 6000); rest(); }
-  } }, t('Aktualisieren'));
+  } }, t('Update'));
   const rest = () => { go.disabled = false; at(null); };
   const off = native.update.watch(({ step, part }) => {
     if (step === 'load') return at(part);
     rest(); // Android fragt jetzt, wurde abgebrochen oder lehnt ab: Ein neuer Versuch bleibt möglich
-    if (step === 'failed') toast(t('Android hat das Update nicht installiert.'), 6000);
+    if (step === 'failed') toast(t('Android didn’t install the update.'), 6000);
   });
   sheet(h('div', { class: 'stack' },
-    h('p', {}, t('Accanto lädt die neue Version von GitHub und prüft, ob sie echt ist. Dann fragt Android, ob du sie installieren möchtest. Beim ersten Mal musst du dafür Apps aus dieser Quelle erlauben.')),
-    h('p', {}, t('Deine Chats bleiben erhalten. Öffne Accanto danach einmal, vorher kommen im Hintergrund keine Nachrichten an.')),
-    bar, go, h('a', { class: 'btn wide', href: `${REPO}/releases/tag/v${version}`, target: '_blank', rel: 'noopener noreferrer' }, t('Was ist neu?'))),
-  { title: t('Accanto {version} ist da', { version }), onclose: off });
+    h('p', {}, t('Accanto downloads the new version from GitHub and checks that it’s genuine. Android then asks whether you want to install it. The first time, you need to allow apps from this source.')),
+    h('p', {}, t('Your chats stay as they are. Open Accanto once afterwards: until then, no messages arrive in the background.')),
+    bar, go, h('a', { class: 'btn wide', href: `${REPO}/releases/tag/v${version}`, target: '_blank', rel: 'noopener noreferrer' }, t('What’s new?'))),
+  { title: t('Accanto {version} is here', { version }), onclose: off });
 }

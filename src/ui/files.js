@@ -96,7 +96,7 @@ export async function saveFiles(ctx, list) {
     }
     done = await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime) || done;
   } } catch (e) { return toast(t(e.message)); }
-  const where = { gallery: t('In der Galerie gesichert'), folder: t('Gesichert im Ordner „Downloads/Accanto“'), files: t('Gesichert in der App „Dateien“, im Ordner „Accanto“'), download: t('Gesichert in deinem Download-Ordner') }[done];
+  const where = { gallery: t('Saved to your gallery'), folder: t('Saved in the “Downloads/Accanto” folder'), files: t('Saved in the Files app, in the “Accanto” folder'), download: t('Saved in your downloads folder') }[done];
   if (where) toast(where, 5000);
 }
 

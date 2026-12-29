@@ -7,8 +7,8 @@ import { guard, live, topBar } from './parts.js';
 
 const TIMES = [15, 60, 240, 480];
 const REACH = [50, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 100_000, 1_000_000, 25_000_000];
-const AROUND = [tk('vor dir'), tk('rechts vor dir'), tk('rechts von dir'), tk('rechts hinter dir'), tk('hinter dir'), tk('links hinter dir'), tk('links von dir'), tk('links vor dir')];
-const COMPASS = [tk('im Norden'), tk('im Nordosten'), tk('im Osten'), tk('im Südosten'), tk('im Süden'), tk('im Südwesten'), tk('im Westen'), tk('im Nordwesten')];
+const AROUND = [tk('ahead of you'), tk('ahead to your right'), tk('to your right'), tk('behind you to the right'), tk('behind you'), tk('behind you to the left'), tk('to your left'), tk('ahead to your left')];
+const COMPASS = [tk('to the north'), tk('to the northeast'), tk('to the east'), tk('to the southeast'), tk('to the south'), tk('to the southwest'), tk('to the west'), tk('to the northwest')];
 const NEAR = 15;
 
 const unit = (n, u) => num(n, { style: 'unit', unit: u }), brief = minutes => minutes < 60 ? unit(minutes, 'minute') : unit(minutes / 60, 'hour'), beat = s => s < 60 ? unit(s, 'second') : unit(s / 60, 'minute');
@@ -33,20 +33,20 @@ export function watchFinding({ m, platform: { place } }) {
 }
 
 /** Zeile für Liste, Zitat und Benachrichtigung */
-export const findText = msg => t('Live-Standort bis {time}', { time: fmtTime(msg.until) });
+export const findText = msg => t('Live location until {time}', { time: fmtTime(msg.until) });
 /** Einladung im Chat; teile ich selbst, mit einer kleinen Karte */
 export function findCard(msg, { m, ctx }) {
   const over = msg.until * 1000 <= Date.now(), view = m.find(msg.conv), here = view.people.filter(p => p.here).length;
-  const state = over ? t('Vorbei') : view.on ? here ? t('Ihr seht euch') : t('Du teilst deinen Standort') : msg.mine ? t('Du teilst gerade nicht') : t('Tippe, um die Karte zu sehen');
+  const state = over ? t('It’s over') : view.on ? here ? t('You can see each other') : t('You’re sharing your location') : msg.mine ? t('You’re not sharing right now') : t('Tap to see the map');
   const card = h('button', { type: 'button', class: `game-card find-card ${!over && !view.on ? 'turn' : ''}`, disabled: over, onclick: () => ctx.go(`find/${msg.conv}`) },
-    h('span', { class: 'game-sign' }, icon('find')), h('span', { class: 'grow' }, h('b', {}, over ? t('Live-Standort') : findText(msg)), h('span', { class: 'block small' }, state)), !over && icon('next'));
+    h('span', { class: 'game-sign' }, icon('find')), h('span', { class: 'grow' }, h('b', {}, over ? t('Live location') : findText(msg)), h('span', { class: 'block small' }, state)), !over && icon('next'));
   if (over || !view.on || !m.settings.liveMap || m.openFind(msg.conv)?.id !== msg.id || !points(m, view).length) return card;
   return h('div', { class: 'find-preview' }, preview(m, msg.conv, view, () => ctx.go(`find/${msg.conv}`)), card);
 }
 // Die Blase wird bei jeder Meldung neu gebaut, die Karte darin nicht
 let small = null;
 function preview(m, conv, view, open) {
-  if (small?.conv !== conv) { small?.map.destroy(); small = { conv, faces: new Map(), map: createMap({ label: t('Karte'), still: true }) }; }
+  if (small?.conv !== conv) { small?.map.destroy(); small = { conv, faces: new Map(), map: createMap({ label: t('Map'), still: true }) }; }
   small.map.set(points(m, view, small.faces));
   const { map } = small;
   setTimeout(() => { if (small?.map === map && !map.el.isConnected) { map.destroy(); small = null; } }, 5000);
@@ -57,13 +57,13 @@ function points(m, view, faces = new Map()) {
   const face = (id, make) => faces.get(id) ?? faces.set(id, make()).get(id);
   const ink = id => { const hue = hueVar(id)['--h']; return `light-dark(hsl(${hue} 70% 40%), hsl(${hue} 75% 70%))`; };
   return [...view.people.filter(p => p.lat !== null).map(p => ({ id: p.id, lat: p.lat, lon: p.lon, acc: p.acc, trail: p.trail, ink: ink(p.id), stale: !p.here, el: face(p.id, () => h('span', { class: 'find-dot' }, avatar(p.id, m.displayName(p.id), { small: true }))) })),
-    ...(view.me ? [{ id: 'me', lat: view.me.lat, lon: view.me.lon, acc: view.me.acc, trail: view.me.trail, ink: 'var(--brand)', el: face('me', () => h('span', { class: 'find-me', role: 'img', 'aria-label': t('Du') })) }] : [])];
+    ...(view.me ? [{ id: 'me', lat: view.me.lat, lon: view.me.lon, acc: view.me.acc, trail: view.me.trail, ink: 'var(--brand)', el: face('me', () => h('span', { class: 'find-me', role: 'img', 'aria-label': t('You') })) }] : [])];
 }
 
 export function render(root, { id }, ctx) {
   const { m, platform: { native, place } } = ctx, conv = m.conversation(id);
   if (!conv || !m.canFind(id)) { ctx.go('', { replace: true }); return; }
-  const screen = h('div', { class: 'find' }), bar = topBar(ctx, t('Live-Standort')), stage = h('div', { class: 'find-stage' }), side = h('div', { class: 'find-side' });
+  const screen = h('div', { class: 'find' }), bar = topBar(ctx, t('Live location')), stage = h('div', { class: 'find-stage' }), side = h('div', { class: 'find-side' });
   const rows = h('ul', { class: 'find-list' }), note = h('p', { class: 'small center find-note', role: 'status' }), foot = h('div', { class: 'footer stack' });
   const swap = iconBtn('compass', '', guard(async () => { await m.setSettings({ liveMap: !m.settings.liveMap }); show(); draw(); }));
   bar.append(swap); const empty = h('div', { class: 'find-empty' }, h('div', { class: 'find-sign' }, icon('find')));
@@ -71,15 +71,15 @@ export function render(root, { id }, ctx) {
   const faces = new Map();
   let field = null, listed = '', mode = '', frame = 0;
   function show() {
-    const map = m.settings.liveMap, label = map ? t('Kompass zeigen') : t('Karte zeigen');
+    const map = m.settings.liveMap, label = map ? t('Show compass') : t('Show map');
     field?.destroy(); field = map ? mapField() : compass(m);
     stage.replaceChildren(field.el); stage.classList.toggle('round', !map);
     swap.replaceChildren(icon(map ? 'compass' : 'map')); swap.setAttribute('aria-label', label); swap.title = label; fine = !map; check();
   }
   function mapField() {
-    const all = h('button', { type: 'button', class: 'chip find-all', hidden: true, onclick: () => map.fit() }, icon('find'), t('Alle zeigen'));
-    const map = createMap({ label: t('Karte'), onmove: moved => { all.hidden = !moved; } });
-    return { el: h('div', { class: 'find-map' }, map.el, h('div', { class: 'find-zoom' }, iconBtn('plus', t('Vergrößern'), () => map.zoom(1)), iconBtn('minus', t('Verkleinern'), () => map.zoom(-1))), all), update: view => map.set(points(m, view, faces)), destroy: () => map.destroy() };
+    const all = h('button', { type: 'button', class: 'chip find-all', hidden: true, onclick: () => map.fit() }, icon('find'), t('Show everyone'));
+    const map = createMap({ label: t('Map'), onmove: moved => { all.hidden = !moved; } });
+    return { el: h('div', { class: 'find-map' }, map.el, h('div', { class: 'find-zoom' }, iconBtn('plus', t('Zoom in'), () => map.zoom(1)), iconBtn('minus', t('Zoom out'), () => map.zoom(-1))), all), update: view => map.set(points(m, view, faces)), destroy: () => map.destroy() };
   }
   const draw = () => {
     if (document.hidden) m.unwatchFind(id); else if (!m.find(id).on) m.watchFind(id); // Wer die App weglegt, sieht nicht mehr zu
@@ -98,26 +98,26 @@ export function render(root, { id }, ctx) {
   function list(view) {
     const people = [...view.people].sort((a, b) => b.here - a.here || (a.distance ?? 1e9) - (b.distance ?? 1e9));
     const where = p => {
-      if (p.left) return t('teilt nicht mehr');
-      if (p.heat > .7) return t('gleich neben dir');
-      if (p.lat === null) return p.heat !== null ? t('in Funkweite') : t('noch kein Standort');
-      if (p.distance === null) return view.on ? t('Warte auf deinen Standort') : t('auf der Karte');
-      if (p.distance < Math.max(NEAR, (p.acc + view.me.acc) / 2)) return t('ganz in der Nähe');
-      return t('etwa {distance} {direction}', { distance: metres(rough(p.distance)), direction: t(heading === null ? COMPASS[eighth(p.bearing)] : AROUND[eighth(p.bearing - heading)]) });
+      if (p.left) return t('no longer sharing');
+      if (p.heat > .7) return t('right next to you');
+      if (p.lat === null) return p.heat !== null ? t('within radio range') : t('no location yet');
+      if (p.distance === null) return view.on ? t('Waiting for your location') : t('on the map');
+      if (p.distance < Math.max(NEAR, (p.acc + view.me.acc) / 2)) return t('very close by');
+      return t('about {distance} {direction}', { distance: metres(rough(p.distance)), direction: t(heading === null ? COMPASS[eighth(p.bearing)] : AROUND[eighth(p.bearing - heading)]) });
     };
-    const old = p => p.left ? '' : p.at && Date.now() / 1000 - p.at > 60 ? t('Stand {time}', { time: fmtTime(p.at) }) : !p.here ? t('meldet sich gerade nicht') : '';
-    const lines = [...people.map(p => [p.id, m.displayName(p.id), where(p), old(p)]), ...view.watchers.map(pid => [pid, m.displayName(pid), t('sieht zu'), ''])], now = JSON.stringify(lines);
+    const old = p => p.left ? '' : p.at && Date.now() / 1000 - p.at > 60 ? t('As of {time}', { time: fmtTime(p.at) }) : !p.here ? t('no signal right now') : '';
+    const lines = [...people.map(p => [p.id, m.displayName(p.id), where(p), old(p)]), ...view.watchers.map(pid => [pid, m.displayName(pid), t('is watching'), ''])], now = JSON.stringify(lines);
     if (now === listed) return;
     listed = now;
     rows.replaceChildren(...lines.map(([pid, name, place, since]) => h('li', { class: 'row' }, avatar(pid, name), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, name), h('span', { class: 'block' }, place), since && h('span', { class: 'block muted small' }, since)))));
   }
   function say(view, open) {
-    const text = view.on && blocked === 'off' ? t('Dein Standort ist ausgeschaltet. Schalte ihn in den Einstellungen deines Geräts ein, dann geht es von selbst weiter.')
-      : view.on && blocked ? t('Accanto darf deinen Standort nicht sehen. Erlaube ihn in den Einstellungen deines Geräts, sonst können dich die anderen nicht finden.')
-      : view.on && !view.me ? t('Dein Standort wird gesucht …')
-      : view.on && view.me.acc > 100 ? t('Dein Standort ist gerade ungenau. Draußen wird es besser.')
-      : !open && !view.on ? conv.group ? t('Teile deinen Standort. Alle in der Gruppe sehen ihn dann live auf der Karte.') : t('Teile deinen Standort. {name} sieht ihn dann live auf der Karte.', { name: conv.name })
-      : !view.on && !view.people.some(p => !p.left) ? t('Gerade teilt niemand den Standort.') : '';
+    const text = view.on && blocked === 'off' ? t('Location is turned off. Turn it on in your device settings and this will pick up on its own.')
+      : view.on && blocked ? t('Accanto can’t see your location. Allow it in your device’s settings, or the others won’t be able to find you.')
+      : view.on && !view.me ? t('Finding your location…')
+      : view.on && view.me.acc > 100 ? t('Your location is a bit vague right now. It gets better outdoors.')
+      : !open && !view.on ? conv.group ? t('Share your location. Everyone in the group will then see it live on the map.') : t('Share your location. {name} will then see it live on the map.', { name: conv.name })
+      : !view.on && !view.people.some(p => !p.left) ? t('Nobody is sharing their location right now.') : '';
     if (note.textContent !== text) note.textContent = text;
     note.hidden = !text; note.classList.toggle('danger', view.on && !!blocked);
   }
@@ -127,20 +127,20 @@ export function render(root, { id }, ctx) {
     const focus = foot.contains(document.activeElement);
     mode = next;
     const start = minutes => guard(async () => { const asked = place.askCompass(); await m.startFind(id, minutes); await asked; });
-    const paces = h('div', { class: 'find-pace' }, h('p', { class: 'small muted', id: 'find-pace' }, t('Aktualisieren alle')),
+    const paces = h('div', { class: 'find-pace' }, h('p', { class: 'small muted', id: 'find-pace' }, t('Update every')),
       h('div', { class: 'find-times', role: 'radiogroup', 'aria-labelledby': 'find-pace' }, PACES.map(s => h('button', { type: 'button', class: 'chip', role: 'radio', 'data-pace': s, 'aria-checked': String(s === m.settings.livePace), onclick: guard(() => m.setPace(s)) }, beat(s)))),
-      h('p', { class: 'small muted' }, t('Seltener schont den Akku.')));
-    foot.replaceChildren(...view.on ? [paces, h('button', { class: 'btn wide', onclick: guard(() => m.endFind(id)) }, t('Nicht mehr teilen')), h('p', { class: 'muted small center find-until' }, until(view))]
-      : [paces, h('div', {}, h('p', { class: 'small muted', id: 'find-for' }, t('Meinen Standort teilen für')), h('div', { class: 'find-times', role: 'group', 'aria-labelledby': 'find-for' }, TIMES.map(minutes => h('button', { class: 'btn primary', onclick: start(minutes) }, brief(minutes))))),
-        conv.group && conv.peers.some(p => m.contact(p)?.status === 'blocked') && h('p', { class: 'small muted' }, t('In dieser Gruppe ist jemand, den du blockiert hast. Die Person sieht, dass du teilst, aber nicht, wo du bist.'))].filter(Boolean));
+      h('p', { class: 'small muted' }, t('Less often saves battery.')));
+    foot.replaceChildren(...view.on ? [paces, h('button', { class: 'btn wide', onclick: guard(() => m.endFind(id)) }, t('Stop sharing')), h('p', { class: 'muted small center find-until' }, until(view))]
+      : [paces, h('div', {}, h('p', { class: 'small muted', id: 'find-for' }, t('Share my location for')), h('div', { class: 'find-times', role: 'group', 'aria-labelledby': 'find-for' }, TIMES.map(minutes => h('button', { class: 'btn primary', onclick: start(minutes) }, brief(minutes))))),
+        conv.group && conv.peers.some(p => m.contact(p)?.status === 'blocked') && h('p', { class: 'small muted' }, t('Someone you’ve blocked is in this group. They can see that you’re sharing, but not where you are.'))].filter(Boolean));
     if (focus) foot.querySelector('.btn')?.focus();
   }
-  function until(view) { return native?.staysAwake ? t('Du teilst bis {time}, auch wenn das Handy in der Tasche steckt.', { time: fmtTime(view.until) }) : t('Du teilst bis {time}, solange Accanto offen ist.', { time: fmtTime(view.until) }); }
+  function until(view) { return native?.staysAwake ? t('You’re sharing until {time}, even with your phone in your pocket.', { time: fmtTime(view.until) }) : t('You’re sharing until {time}, as long as Accanto stays open.', { time: fmtTime(view.until) }); }
 }
 
 /** Richtung und Entfernung im Kreis, mit mir in der Mitte. */
 function compass(m) {
-  const field = h('div', { class: 'find-field', role: 'img', 'aria-label': t('Kompass') }), north = h('span', { class: 'find-north' }, t('N|Norden')), half = h('span', { class: 'find-ring half' }, h('b')), full = h('span', { class: 'find-ring' }, h('b')), dots = new Map();
+  const field = h('div', { class: 'find-field', role: 'img', 'aria-label': t('Compass') }), north = h('span', { class: 'find-north' }, t('N|North')), half = h('span', { class: 'find-ring half' }, h('b')), full = h('span', { class: 'find-ring' }, h('b')), dots = new Map();
   field.append(full, half, north, h('span', { class: 'find-me', 'aria-hidden': 'true' }));
   const update = view => {
     const turn = heading ?? 0, placed = view.people.filter(p => p.distance !== null), far = Math.max(0, ...placed.map(p => p.distance)), reach = REACH.find(r => r >= far) ?? far;
