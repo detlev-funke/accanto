@@ -7,6 +7,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Dreißig Sprachen:** Accanto startet in der Sprache deines Geräts. Eine andere wählst du auf der ersten Seite der Einführung oder ganz oben in den Einstellungen.
 - **Statusbilder ordnen und gestalten:** Deine Statusbilder haben eine eigene Seite, jetzt mit Platz für 15 Bilder bis 1920 Pixel. Wähl den Ausschnitt, gib Titel, Beschreibung und Schriftstil dazu und zieh sie in die Reihenfolge, in der deine Kontakte sie sehen sollen. Du bestimmst, ob ein Bild nach einem Tag oder einer Woche verschwindet, und kannst es ausblenden, austauschen oder als Profilbild nehmen.
 - **Bilder in XD:** Eine neue Stufe zwischen HD und voller Auflösung, bis 2880 Pixel.
+- **Alles als To-do merken:** Auch Bilder, Sprachnachrichten, Dateien, Spiele und Anrufe lassen sich gedrückt halten und auf die To-do-Liste setzen. Von dort kommst du zurück zur Nachricht.
 - **Kontaktseite:** Statusbilder stehen dort als Vorschaureihe, Schreiben, Anrufen und Spielen als Symbole in einer Zeile.
 
 ## Gut zu wissen

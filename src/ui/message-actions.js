@@ -1,6 +1,6 @@
 // Was man mit einer Nachricht tun kann: Blatt mit Aktionen, dazu die Gesten (lang drücken, wischen).
 import { avatar, copyText, h, icon, menuSheet, sheet, toast } from './dom.js';
-import { isPlain, reached } from './bubble.js';
+import { isPlain, reached, todoText } from './bubble.js';
 import { emojiPanel } from './emoji-picker.js';
 import { inGallery, saveFile } from './files.js';
 import { t } from './lang.js';
@@ -19,7 +19,7 @@ export function openActions(view, msg, on) {
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
-    text && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: msg.text, from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
+    !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },

@@ -1,10 +1,13 @@
 // To-dos: oben schreiben, antippen zum Abhaken. Neues steht oben, Erledigtes eingeklappt darunter.
 import { TODO_MAX } from '../core/jots.js';
+import { signOf } from './bubble.js';
 import { confirmSheet, h, icon, iconBtn, sheet } from './dom.js';
 import { t } from './lang.js';
+import { thumbnails } from './media.js';
 import { head, onlyMe } from './mine.js';
 import { chunked, guard, live, page } from './parts.js';
 import { richText } from './richtext.js';
+import { openViewer } from './viewer.js';
 
 let open = false; // Erledigtes aufgeklappt?
 
@@ -15,16 +18,26 @@ export function render(root, { id: wanted }, ctx) {
   const list = h('ul', { class: 'todos' }), done = h('ul', { class: 'todos' }), none = h('div', { class: 'empty' }, h('p', {}, t('Nothing left to do. You can turn any message into a to-do: press and hold it, then “Save as to-do”.')), onlyMe(m));
   const count = h('span', { class: 'grow' }), clear = h('button', { type: 'button', class: 'btn wide danger', onclick: guard(async () => { if (await confirmSheet({ title: t('Delete all completed to-dos?'), ok: t('Delete'), danger: true })) await m.clearDone(); }) }, t('Delete completed'));
   const fold = h('details', { class: 'topic', open: open ||= m.todos().some(x => x.id === wanted && x.done), ontoggle: () => { open = fold.open; if (open) draw(); } }, h('summary', {}, count, icon('down')), done, clear);
-  let stop = [];
+  const tiles = thumbnails(ctx); let stop = [];
+
+  /** Kam es aus einem Bild, steht das klein dabei, sonst ein Zeichen für die Art der Nachricht. */
+  function attach(li, x, msg) {
+    if (!msg || msg.deleted || msg.type === 'text') return;
+    if (msg.type === 'image') { const pic = tiles.tile(msg, () => openViewer(ctx, [msg])); pic.classList.add('todo-pic'); li.lastChild.before(pic); }
+    else li.querySelector('.todo-text').prepend(icon(signOf(msg)), ' ');
+  }
 
   function row(x) {
     const flip = guard(async () => { await m.tickTodo(x.id, !x.done); draw(); });
     const conv = x.from && (m.conversation(x.from.conv) ?? m.conversation(m.movedTo(x.from.conv) ?? ''));
-    return h('li', { class: `todo ${x.done ? 'done' : ''} ${x.id === wanted ? 'found' : ''}`, 'data-id': x.id },
+    const li = h('li', { class: `todo ${x.done ? 'done' : ''} ${x.id === wanted ? 'found' : ''}`, 'data-id': x.id },
       h('button', { type: 'button', class: 'todo-check', role: 'checkbox', 'aria-checked': String(!!x.done), 'aria-label': x.text, onclick: flip }, h('span', { class: 'tick' }, icon('check'))),
       h('div', { class: 'grow' }, h('div', { class: 'todo-text' }, richText(x.text)),
         conv && h('a', { class: 'todo-from small', href: `#/chat/${conv.id}/m/${x.from.id}` }, icon('reply'), h('span', { class: 'ellipsis' }, t('From “{chat}”', { chat: conv.name })))),
       iconBtn('more', t('Edit to-do'), () => edit(m, x)));
+    const msg = x.from && m.message(x.from.id);
+    if (msg) attach(li, x, msg); else if (x.from) m.recall(x.from.id).then(old => attach(li, x, old), () => {});
+    return li;
   }
   function draw() {
     const all = m.todos(), ready = all.filter(x => x.done), waiting = all.filter(x => !x.done);
@@ -39,7 +52,7 @@ export function render(root, { id: wanted }, ctx) {
   draw();
   if (wanted) root.querySelector('.found')?.scrollIntoView({ block: 'center' });
   const off = live(ctx, ['todos', 'conversations'], draw);
-  return () => { off(); stop.forEach(f => f()); };
+  return () => { off(); stop.forEach(f => f()); tiles.stop(); };
 }
 
 function edit(m, x) {

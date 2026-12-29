@@ -1262,6 +1262,8 @@ export class Messenger extends EventTarget {
   /** Schläft hier noch etwas, das messages(id) erst laden müsste? */
   hasOlder(id) { return [...this.ways.values()].some(p => p.conv === id && !p.gone && p.n > 0); }
   /** null auch für eine alte, die gerade schläft; in einem offenen Gespräch (hold, messages) sind alle da */
+  /** Wie message, holt aber auch eine ältere, die gerade nur im Store liegt */
+  async recall(id) { await this.#msg(id); return this.message(id); }
   message(id) { const m = this.msgs.get(id); return m && !m.gone && !m.asleep ? m : null; }
   /** Die Bilder, die mit diesem zusammen verschickt wurden, soweit sie wach sind; sonst nur die Nachricht selbst */
   together(id) {

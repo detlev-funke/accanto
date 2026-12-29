@@ -44,6 +44,11 @@ describe('To-dos', () => {
     a.stop(); b.stop(); await a.saveTodo(x, 'eins neu'); await a.removeTodo(y); await a.removeTodo(z); await pause(1100); await b.tickTodo(x, true); await b.saveTodo(y, 'zwei doch'); await b.tickTodo(z, true);
     a = await again(s, a); b = await again(s, b); await until(() => list(a).join() === 'zwei doch,✓eins neu', 'zusammen'); await same(list, a, b); await s.close();
   });
+  test('Auch aus Bild, Ton und Datei: Der Verweis führt nach einem Neustart zur Nachricht', async () => {
+    const s = await startServer({ port: 0 }), [a, , toB] = await pair(s), ids = [];
+    for (const [kind, mime, name] of [['image', 'image/jpeg', 'zettel.jpg'], ['audio', 'audio/webm', 'ton.webm'], ['file', 'application/pdf', 'Rechnung.pdf']]) { const msg = await a.sendFile(toB, { bytes: new Uint8Array(50).fill(7), mime, name, kind }); ids.push(msg.id); await a.addTodo({ text: name, from: { conv: toB, id: msg.id } }); }
+    const c = await again(s, a); assert.deepEqual(await Promise.all(c.todos().toReversed().map(async x => (await c.recall(x.from.id)).type)), ['image', 'audio', 'file']); assert.equal(await c.recall('f'.repeat(64)), null); c.stop(); await s.close();
+  });
   test('Aus einer Nachricht: mit Verweis, nur einmal, und Löschen der Nachricht lässt das To-do stehen', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), msg = await a.send(toB, { text: 'Bring bitte Salat mit' }), from = { conv: toB, id: msg.id };
     const id = await a.addTodo({ text: msg.text, from }); assert.equal(await a.addTodo({ text: msg.text, from }), id); assert.deepEqual(a.todos()[0].from, from);

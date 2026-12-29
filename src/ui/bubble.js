@@ -25,6 +25,12 @@ export function summary(msg) {
   return h('span', {}, sign && icon(sign), sign ? msg.type === 'file' && msg.file.name || t(label) : msg.text.slice(0, 300));
 }
 
+/** Was als To-do auf die Liste kommt: der Text, bei einer Sprachnachricht der erkannte, sonst der Name. */
+export function todoText(msg, m) {
+  return (msg.type === 'text' ? msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
+}
+export const signOf = msg => TYPE[msg.type]?.[0];
+
 /** Wird die Nachricht gerade ohne Stil gezeigt? Einzeln umschaltbar, gegenüber der allgemeinen Einstellung. */
 export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
 

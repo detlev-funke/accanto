@@ -180,6 +180,7 @@ a.notice { text-decoration: none; }
 .todo-check .tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); color: transparent; } .todo-check .icon { width: 17px; height: 17px; stroke-width: 3; }
 .todo-check[aria-checked=true] .tick { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .todo-from { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 24px; color: var(--muted); text-decoration: none; } .todo-from .icon { width: 15px; height: 15px; }
+.todo-text > .icon { width: 17px; height: 17px; vertical-align: -3px; color: var(--muted); } .todo > .todo-pic { flex: none; width: 52px; height: 52px; margin: 5px 0 5px 8px; border-radius: 12px; overflow: hidden; }
 .todo.found { background: var(--thread-soft); }
 .diary-new { display: flex; align-items: center; gap: 10px; min-height: 56px; text-align: left; } .diary-new .icon { color: var(--brand); }
 .diary { display: grid; gap: 10px; } .diary > * { min-width: 0; } .diary-day { margin-top: 18px; } .diary-day:first-child { margin-top: 0; }
