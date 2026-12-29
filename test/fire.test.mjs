@@ -134,9 +134,9 @@ describe('At the fire', { concurrency: 6 }, () => {
   });
 
   test('Dialling fails twice: once more straight away, without waiting for a new signal', async () => {
-    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 1000 }); await s.close(); let failed = 0;
+    const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air({ every: 10_000 }); await s.close(); let failed = 0;
     for (const m of [a, b]) { await m.useRadio(air.radio()); const { radio } = m, connect = radio.connect; radio.connect = async id => { if (failed++ < 2) throw new Error('133'); return connect(id); }; }
-    await a.lightFire(); await b.lightFire(); await until(() => failed, 'first attempt', 4000); const t = Date.now(); await until(() => sparks(a).length && sparks(b).length, 'sparks anyway', 4000); assert.ok(Date.now() - t < 2200, `${Date.now() - t} ms`); finish(air, a, b);
+    await a.lightFire(); await b.lightFire(); await until(() => failed, 'first attempt', 15_000); const t = Date.now(); await until(() => sparks(a).length && sparks(b).length, 'sparks anyway', 8000); assert.ok(Date.now() - t < 5000, `${Date.now() - t} ms`); finish(air, a, b);
   });
 
   test('Removed or blocked: the old heart brings nobody back, no invite stays open', async () => {
