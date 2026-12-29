@@ -198,7 +198,7 @@
 .readable span { margin-right: auto; }
 .starters { margin-top: 18px; display: grid; gap: 10px; } .starters .tags { justify-content: center; }
 /* Chat colour: text and background keep the same distance at every hue. */
-.tinted { --own: light-dark(hsl(var(--tint) 48% 89%), hsl(var(--tint) 32% 22%)); --own-ink: light-dark(hsl(var(--tint) 45% 12%), hsl(var(--tint) 45% 95%)); }
+.tinted { --own: light-dark(hsl(var(--tint) 48% 89%), hsl(var(--tint) 32% 25%)); --own-ink: light-dark(hsl(var(--tint) 45% 12%), hsl(var(--tint) 45% 95%)); }
 .tint-row, .tint-row:hover { align-items: flex-start; background: none; } .tint-row > .icon { margin-top: 2px; }
 .tints { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0 -4px; }
 .tint { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: radial-gradient(circle, hsl(var(--tint) 42% 40%) 15px, transparent 16px); }

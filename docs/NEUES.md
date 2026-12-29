@@ -6,6 +6,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Neu
 - **Chatten während der Partie:** Unter dem Spielbrett könnt ihr euch jetzt schreiben, am Rechner daneben. Alles davon steht auch im normalen Chat, dort mit einem Schild wie „Schach“, das zur Partie führt. Bei Pong gibt es das nicht.
 - **Hashtags für Bilder und Dateien:** Was du in einem Thread einfügst, gehört auch dazu. Vor dem Senden von Bildern siehst du jetzt, zu welchem. Schreibst du „Schau mal #reise“ und hängst ein Bild oder eine Datei an, bekommt auch das den Hashtag.
+- **Dunkles Aussehen:** Flächen heben sich besser vom Hintergrund ab, etwa die Felder bei Tic-Tac-Toe.
 - **Poster:** Tippst du einen Link zu einem Accanto-Poster an, öffnet er sich im Browser statt in der App.
 
 ## Gut zu wissen

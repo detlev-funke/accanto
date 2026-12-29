@@ -5,19 +5,19 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f5f3f7, #161118);
-  --surface: light-dark(#ffffff, #211a25);
-  --raised: light-dark(#ffffff, #2b2230);
+  --surface: light-dark(#ffffff, #2f2636);
+  --raised: light-dark(#ffffff, #3a2f42);
   --ink: light-dark(#221a26, #f0eaf2);
-  --muted: light-dark(#665a6c, #a99cb0);
-  --line: light-dark(#e3dde7, #372c3d);
+  --muted: light-dark(#665a6c, #b8adbf);
+  --line: light-dark(#e3dde7, #4e4157);
   --brand: light-dark(#7a2e63, #dc92c4);
   --on-brand: light-dark(#ffffff, #2b0f23);
-  --brand-soft: light-dark(#f1e3ee, #3a2235);
-  --own: light-dark(#ecdaea, #4b2841);
+  --brand-soft: light-dark(#f1e3ee, #4a2d44);
+  --own: light-dark(#ecdaea, #552f4a);
   --own-ink: light-dark(#2b1526, #fbeff8);
-  --other: light-dark(#ffffff, #2a212e);
+  --other: light-dark(#ffffff, #362c3e);
   --thread: light-dark(#8a5200, #f3bd58);      /* Hashtags and threads */
-  --thread-soft: light-dark(#fdeccd, #3f2e12);
+  --thread-soft: light-dark(#fdeccd, #493616);
   --link: light-dark(#0b5cad, #8fc3ff);
   --danger: light-dark(#b3261e, #ff9d94);
   --ok: light-dark(#23723d, #7fd49a);
