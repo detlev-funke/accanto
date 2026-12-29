@@ -57,6 +57,7 @@ final class Shell {
     this.app = app;
     if (debug()) Trail.open(app);
     Trail.note("App", "process starts, version " + version() + ", Android " + Build.VERSION.SDK_INT + ", " + Build.MODEL + lastEnd());
+    new Thread(() -> Handed.tidy(app)).start();
     context = new MutableContextWrapper(app);
     Camera.tidy(app); Picked.tidy(app);
     nap = new Nap(this);
@@ -214,7 +215,10 @@ final class Shell {
     try { (window != null ? window : app).startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
   }
   void share(String text) throws Bridge.Fail {
-    if (!start(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))) throw new Bridge.Fail("failed", "Couldn’t share that");
+    share(Handed.share(app, List.of(), text));
+  }
+  void share(Intent chooser) throws Bridge.Fail {
+    if (!start(chooser)) throw new Bridge.Fail("failed", "Couldn’t share that");
   }
   void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }

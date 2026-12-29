@@ -10,6 +10,9 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Ausblenden:** Stört dich nur die Anzeige, tipp dort auf „Ausblenden“ und schalte sie in den Android-Einstellungen ab. Accanto läuft trotzdem weiter und meldet Nachrichten sofort.
 - **Neues auf einen Blick:** Oben in der Statusleiste steht bei einer neuen Nachricht jetzt eine gefüllte Sprechblase, bei reinen Spielzügen und Spieleinladungen die zwei Figuren mit Gamepad. Läuft Accanto nur im Hintergrund, sind dort bloß zwei kleine Umrisse zu sehen.
 - **Keine Benachrichtigungen?** Unter „Einstellungen“ → „Benachrichtigungen“ steht jetzt, was sie aufhält, etwa eine fehlende Erlaubnis oder der Energiesparmodus. Ein Tipp führt an die richtige Stelle. Vom Akkusparen nimmt Android Accanto nur aus, wenn du zustimmst; dafür hat die App eine neue Berechtigung.
+- **Bilder kopieren:** Ein Bild lässt sich in die Zwischenablage legen, über langes Drücken, in der Vollbildansicht oder nach dem Auswählen, und in anderen Apps einfügen.
+- **Teilen:** Text, Bilder, Dateien und Sprachnachrichten lassen sich auch an andere Apps geben, über „Teilen“ beim langen Drücken oder über „Andere App“ beim Weiterleiten.
+- **Noch eine Partie:** Der Knopf steht jetzt oben neben dem Ergebnis statt unter dem Brett.
 - **Kontakt entfernt:** Nutzt du Accanto auf mehreren Geräten, konnten in seltenen Fällen Angaben zu den Statusbildern der entfernten Person liegen bleiben. Das räumt Accanto jetzt auf, auch rückwirkend.
 
 ## Gut zu wissen

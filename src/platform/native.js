@@ -88,11 +88,16 @@ export const native = bridge ? {
   /** Android: fn(file or null) for a GIF or picture that someone picks in the keyboard */
   onContent: fn => on('content', ({ mime, data }) => fn(data ? new File([fromBase64(data)], `${mime === 'image/gif' ? 'GIF' : 'Photo'}.${mime.split('/')[1].replace('jpeg', 'jpg')}`, { type: mime }) : null)),
   share: text => call('share', { text }),
+  shareFiles: async (files, text) => {
+    const list = []; for (const f of files) list.push({ name: f.name, mime: f.type, job: await inPieces(new Uint8Array(await f.arrayBuffer())) });
+    await call('share.files', { files: list, text });
+  },
   /** Android: offer these chats [{ id, name, icon: PNG as Base64 }] in the share menu, see ui/shortcuts.js */
   chats: list => call('chats', { list }),
   /** What other apps hand to Accanto, see shared.js */
   shared: id => bridge.qr ? null : call('shared', { id }), sharedDone: id => bridge.qr ? null : call('shared.done', { id }),
   sharedFile: async (id, n) => { const res = await fetch(`geteilt?id=${encodeURIComponent(id)}&n=${n}`); return res.ok ? res.blob() : null; },
+  copyImage: async blob => call('copy.image', { mime: blob.type, job: await inPieces(new Uint8Array(await blob.arrayBuffer())) }),
   /** Only Android puts the recording in the gallery straight away: keep it (returns the reference) or delete it again */
   photo: bridge.qr ? null : async keep => (await call('photo', { keep })).uri,
   /** Calls: ring rings with the phone's ringtone until clear ends it; calling sets up sound, screen and background for it; quiet: the phone is on silent. */
@@ -123,18 +128,21 @@ function show(on) {
 }
 
 const PIECE = 192 * 1024; // divisible by three, so the pieces can be converted individually
+/** In one go, a large picture would noticeably stall the UI: so it crosses over in small pieces. Returns the job they are collected under. */
+async function inPieces(bytes) {
+  const job = `g${++count}`; let at = 0;
+  do { await call('gallery.part', { job, data: await asText(bytes.subarray(at, at + PIECE)) }); at += PIECE; } while (at < bytes.length);
+  return job;
+}
 const asText = part => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => reject(r.error); r.readAsDataURL(new Blob([part])); });
 /**
- * Received pictures go straight into the phone's gallery. In one go, a large picture would noticeably stall the UI:
- * so it goes in as small pieces and comes out like an ordinary file (/galerie, answered by the shell).
+ * Received pictures go straight into the phone's gallery and come out like an ordinary file (/galerie, answered by the shell).
  */
 export const nativeGallery = {
   supported: true, own: true,
   state: async () => 'ready', choose: async () => false, unlock: async () => true,
   async save(name, bytes, mime) {
-    const job = `g${++count}`; let at = 0;
-    do { await call('gallery.part', { job, data: await asText(bytes.subarray(at, at + PIECE)) }); at += PIECE; } while (at < bytes.length);
-    return (await call('gallery.save', { name, mime, job })).uri;
+    return (await call('gallery.save', { name, mime, job: await inPieces(bytes) })).uri;
   },
   async read(uri) {
     const res = await fetch(`galerie?uri=${encodeURIComponent(uri)}`);

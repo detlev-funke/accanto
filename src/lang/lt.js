@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Atsakyti',
   'Copy text': 'Kopijuoti tekstą',
+  'Copy photo': 'Kopijuoti nuotrauką',
+  'Another app': 'Kita programėlė',
   'Edit': 'Redaguoti',
   'React': 'Reaguoti',
   'React with {emoji}': 'Reaguoti su {emoji}',

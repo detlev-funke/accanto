@@ -84,6 +84,12 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
 /** Show what was sent from here at once, without downloading it again. */
 export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob)));
 
+/** Is there a photo here that can go onto the clipboard? */
+export const canCopy = (ctx, msg) => msg.type === 'image' && !msg.deleted && !!ctx.platform.copyImage;
+export async function copyPhoto(ctx, msg) {
+  try { await ctx.platform.copyImage(fileUrl(ctx, msg).then(url => blobs.get(url))); toast(t('Copied')); } catch (e) { console.warn('Copy', e.message); toast(t('Couldn’t copy that')); }
+}
+
 /** Save a file on request (share menu or download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {

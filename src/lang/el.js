@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} από {names}',
   'Reply': 'Απάντηση',
   'Copy text': 'Αντιγραφή κειμένου',
+  'Copy photo': 'Αντιγραφή φωτογραφίας',
+  'Another app': 'Άλλη εφαρμογή',
   'Edit': 'Επεξεργασία',
   'React': 'Αντίδραση',
   'React with {emoji}': 'Αντίδραση με {emoji}',

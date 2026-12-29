@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Odpovědět',
   'Copy text': 'Kopírovat text',
+  'Copy photo': 'Kopírovat fotku',
+  'Another app': 'Jiná aplikace',
   'Edit': 'Upravit',
   'React': 'Reagovat',
   'React with {emoji}': 'Reagovat pomocí {emoji}',

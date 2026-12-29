@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Vasta',
   'Copy text': 'Kopeeri tekst',
+  'Copy photo': 'Kopeeri pilt',
+  'Another app': 'Teine rakendus',
   'Edit': 'Muuda',
   'React': 'Reageeri',
   'React with {emoji}': 'Reageeri: {emoji}',

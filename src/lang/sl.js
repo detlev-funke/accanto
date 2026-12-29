@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Odgovori',
   'Copy text': 'Kopiraj besedilo',
+  'Copy photo': 'Kopiraj sliko',
+  'Another app': 'Druga aplikacija',
   'Edit': 'Uredi',
   'React': 'Odzovi se',
   'React with {emoji}': 'Odzovi se z {emoji}',

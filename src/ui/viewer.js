@@ -1,6 +1,6 @@
 // Images in full screen: swipe, zoom, save. Lies over the app as a dialog; “Back” closes it.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
-import { BUBBLE, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
+import { BUBBLE, canCopy, copyPhoto, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
 import { canForward, forward } from './forward.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
@@ -20,10 +20,11 @@ export function openViewer(ctx, messages, index = 0, own) {
   // Only if there is still something to do: received images are usually already in the gallery, the user's own come from there.
   const save = h('button', { class: 'icon-btn', 'aria-label': t('Save to gallery'), title: t('Save to gallery'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, [messages[index]], conv => conv && (location.hash === `#/chat/${conv}` ? el.close() : ctx.go(`chat/${conv}`, { replace: true }))));
-  const showSave = () => { const msg = messages[index]; send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
+  const copy = iconBtn('copy', t('Copy photo'), () => copyPhoto(ctx, messages[index]));
+  const showSave = () => { const msg = messages[index]; copy.hidden = !!own || !canCopy(ctx, msg) || !mayLoad(ctx, msg); send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Photo viewer') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Close'), () => el.close()), h('div', { class: 'title' }, title, when),
-      send, save),
+      copy, send, save),
     prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Show in chat'))));
 
   const picture = (msg, src, less) => {

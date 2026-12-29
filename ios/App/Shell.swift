@@ -64,6 +64,22 @@ import WebKit
 
   private func external(_ u: URL) { if ["http", "https", "mailto", "tel"].contains(u.scheme?.lowercased() ?? "") { UIApplication.shared.open(u) } }
 
+  /// Files wait in the temporary folder until the share sheet closes.
+  func share(_ files: [(name: String, data: Data)], _ text: String) throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var items: [Any] = text.isEmpty ? [] : [text]
+    do {
+      for (i, f) in files.enumerated() {
+        let own = folder.appendingPathComponent(String(i)), clean = String(f.name.map { "/\\:".contains($0) ? "_" : $0 }.drop { $0 == "." }.suffix(80))
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        let target = own.appendingPathComponent(clean.isEmpty ? "Accanto" : clean)
+        try f.data.write(to: target); items.append(target)
+      }
+    } catch { try? FileManager.default.removeItem(at: folder); throw Fail("storage", "Couldn’t save that. Is there enough space left on your device?") }
+    let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: folder) }
+    window?.present(sheet, animated: true)
+  }
   func share(_ text: String) { window?.present(UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true) }
 
   func scan(_ then: @escaping Answer<String?>) {

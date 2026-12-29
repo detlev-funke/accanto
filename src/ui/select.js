@@ -1,15 +1,20 @@
 // Several messages at once: tapping selects, the header shows what can be done with them.
 import { copyText, h, icon, iconBtn } from './dom.js';
+import { canCopy, copyPhoto } from './files.js';
 import { canForward, forward } from './forward.js';
 import { t, tn } from './lang.js';
 import { askRemove } from './message-actions.js';
+import { mayLoad } from './viewer.js';
 
 /** albumOf(msg): the images of the same tile; closed(): header and footer as before again */
 export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, closed }) {
   const { m } = ctx, self = { active: false, start, mark, destroy }, picked = new Set();
   const chosen = () => [...picked].map(x => m.message(x)).filter(Boolean).sort((a, b) => a.ts - b.ts);
   const count = h('h1', { class: 'ellipsis', role: 'status' });
+  /** Exactly one photo: that one goes onto the clipboard, otherwise the texts */
+  const photo = list => list.length === 1 && canCopy(ctx, list[0]) && mayLoad(ctx, list[0]) && list[0];
   const copy = iconBtn('copy', t('Copy text'), async () => {
+    const one = photo(chosen()); if (one) { await copyPhoto(ctx, one); return stop(); }
     const list = chosen().filter(x => x.type === 'text' && !x.deleted), several = new Set(list.map(x => x.from)).size > 1;
     await copyText(list.map(x => several ? `${x.mine ? t('You') : m.displayName(x.from)}: ${x.text}` : x.text).join(several ? '\n' : '\n\n')); stop();
   });
@@ -40,7 +45,7 @@ export function createSelect({ ctx, id, root, head, foot, timeline, albumOf, clo
     if (!self.active) return timeline.querySelectorAll('.album-cell.picked').forEach(x => x.classList.remove('picked'));
     const list = chosen();
     count.replaceChildren(h('span', { 'aria-hidden': 'true' }, String(list.length)), h('span', { class: 'visually-hidden' }, tn(list.length, '{n} selected', '{n} selected')));
-    copy.disabled = !list.some(x => x.type === 'text' && !x.deleted); send.disabled = !list.some(canForward); trash.disabled = !list.length;
+    copy.disabled = !photo(list) && !list.some(x => x.type === 'text' && !x.deleted); copy.title = photo(list) ? t('Copy photo') : t('Copy text'); copy.setAttribute('aria-label', copy.title); send.disabled = !list.some(canForward); trash.disabled = !list.length;
   }
   function onClick(e) {
     if (!self.active) return;

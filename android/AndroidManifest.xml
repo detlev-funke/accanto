@@ -162,6 +162,8 @@
       </intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
+    <!-- Copied photos and shared files, only for the app chosen, see Handed.java -->
+    <provider android:name=".Handed" android:authorities="org.accanto.app.hinaus" android:exported="false" android:grantUriPermissions="true" />
     <!-- Test versions only: hands out exactly one file when sharing, see LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />

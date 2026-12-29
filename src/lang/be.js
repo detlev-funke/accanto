@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} ад {names}',
   'Reply': 'Адказаць',
   'Copy text': 'Скапіяваць тэкст',
+  'Copy photo': 'Скапіяваць фота',
+  'Another app': 'Іншая праграма',
   'Edit': 'Змяніць',
   'React': 'Рэакцыя',
   'React with {emoji}': 'Адрэагаваць: {emoji}',

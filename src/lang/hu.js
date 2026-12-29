@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Válasz',
   'Copy text': 'Szöveg másolása',
+  'Copy photo': 'Kép másolása',
+  'Another app': 'Másik alkalmazás',
   'Edit': 'Szerkesztés',
   'React': 'Reagálás',
   'React with {emoji}': 'Reagálás ezzel: {emoji}',

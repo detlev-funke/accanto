@@ -307,6 +307,8 @@ export default {
   '{emoji} from {names}': '{emoji} tepkisi: {names}',
   'Reply': 'Yanıtla',
   'Copy text': 'Metni kopyala',
+  'Copy photo': 'Fotoğrafı kopyala',
+  'Another app': 'Başka uygulama',
   'Edit': 'Düzenle',
   'React': 'Tepki ver',
   'React with {emoji}': '{emoji} ile tepki ver',

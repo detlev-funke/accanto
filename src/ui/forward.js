@@ -3,7 +3,7 @@
 import { newAlbum } from '../core/album.js';
 import { normalize } from '../core/text.js';
 import { avatar, h, icon, sheet, toast } from './dom.js';
-import { BUBBLE, TILE, fileBytes, readyUrl } from './files.js';
+import { BUBBLE, TILE, fileBytes, fileName, readyUrl } from './files.js';
 import { t, tn } from './lang.js';
 import { enqueue } from './uploads.js';
 
@@ -38,6 +38,16 @@ function send(ctx, conv, msgs, hint) {
   }));
 }
 
+/** Hand over to another app, through the system's share menu */
+export const canShare = (ctx, msg) => !!ctx.platform.shareFiles && canForward(msg);
+export async function shareOut(ctx, list) {
+  const msgs = list.filter(canForward), text = msgs.filter(x => x.type === 'text').map(x => x.text).join('\n\n');
+  try {
+    const files = await Promise.all(msgs.filter(x => x.file).map(async x => new File([await fileBytes(ctx, x)], fileName(x), { type: x.file.mime })));
+    await ctx.platform.shareFiles(files, text); return true;
+  } catch (e) { if (e.name !== 'AbortError') { console.warn('Share', e.message); toast(t('Couldn’t share that')); } }
+}
+
 /** done(conv): conv is the chat if there was only one */
 export function forward(ctx, list, done = conv => conv && ctx.go(`chat/${conv}`)) {
   const { m } = ctx, msgs = list.filter(canForward), to = new Set();
@@ -56,7 +66,8 @@ export function forward(ctx, list, done = conv => conv && ctx.go(`chat/${conv}`)
     return el;
   });
   say();
-  const s = sheet(h('div', { class: 'stack forward' }, search, h('div', { class: 'forward-list' }, rows, none),
+  const away = msgs.some(x => canShare(ctx, x)) && h('button', { type: 'button', class: 'row', onclick: async () => { s.close(); if (await shareOut(ctx, msgs)) done(null); } }, h('span', { class: 'forward-away' }, icon('share')), h('span', { class: 'grow' }, t('Another app')));
+  const s = sheet(h('div', { class: 'stack forward' }, away, search, h('div', { class: 'forward-list' }, rows, none),
     msgs.length < list.length && h('p', { class: 'muted small' }, t('Games, calls and locations stay here.')),
     msgs.some(foreign) && h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Show “Forwarded”'), note), hint), go), { title: t('Forward to') });
 }

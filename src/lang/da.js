@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} fra {names}',
   'Reply': 'Svar',
   'Copy text': 'Kopier tekst',
+  'Copy photo': 'Kopier billede',
+  'Another app': 'En anden app',
   'Edit': 'Rediger',
   'React': 'Reager',
   'React with {emoji}': 'Reager med {emoji}',

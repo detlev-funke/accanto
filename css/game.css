@@ -4,9 +4,10 @@
 .game-sign { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
 .game-sign svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-.game { display: grid; gap: 16px; justify-items: center; } .game > *, .game .stack { width: min(100%, 480px, 68dvh); }
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: center; } .game > *, .game .stack { width: min(100%, 480px, 68dvh); }
 .game .stack { justify-items: center; } .game h2 { justify-self: start; }
-.game-state { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--surface); text-align: center; } .game-state strong { font-size: 1.1rem; }
+.game-state { display: grid; align-content: center; min-height: 70px; padding: 10px 14px; border-radius: 14px; background: var(--surface); text-align: center; } .game-said { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.game-state.over { display: flex; align-items: center; gap: 12px; text-align: start; } .game-state.over .game-said { flex: 1; } .game-state .btn { flex: 0 1 auto; max-width: 50%; min-height: 44px; padding: 6px 12px; font-size: .92rem; } .game-state strong { font-size: 1.1rem; }
 .game-state.turn { background: var(--brand-soft); color: var(--brand); } .game-state.turn .muted { color: inherit; }
 
 .rewind { display: flex; align-items: center; gap: 4px; } .rewind > .icon { flex: none; color: var(--muted); } .rewind input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--brand); touch-action: pan-y; } .rewind :is(button:disabled, .idle) { opacity: .35; }

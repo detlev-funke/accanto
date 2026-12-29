@@ -307,6 +307,8 @@ export default {
   '{emoji} from {names}': '{emoji}: {names}',
   'Reply': 'Rispondi',
   'Copy text': 'Copia testo',
+  'Copy photo': 'Copia foto',
+  'Another app': 'Un’altra app',
   'Edit': 'Modifica',
   'React': 'Reagisci',
   'React with {emoji}': 'Reagisci con {emoji}',

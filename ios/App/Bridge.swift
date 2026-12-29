@@ -137,9 +137,20 @@ import WebKit
       guard let data = parts.removeValue(forKey: try a.need("job")) else { throw Fail("args", "nothing received of this file") }
       let name = a.text("name"), mime = a.text("mime")
       Task { do { r.ok(["uri": try await Gallery.save(name, mime, data)]) } catch { r.fail(error) } }
+    case "copy.image":
+      guard let data = parts.removeValue(forKey: try a.need("job")), let image = UIImage(data: data) else { throw Fail("args", "not a photo") }
+      if a.text("mime") == "image/gif" { UIPasteboard.general.setData(data, forPasteboardType: "com.compuserve.gif") } else { UIPasteboard.general.image = image }
+      r.ok()
     case "qr.scan": shell.scan { switch $0 { case .success(let text): r.ok(["text": text ?? NSNull()]); case .failure(let e): r.fail(e) } }
     case "qr.stop": shell.endScan(); r.ok()
     case "share": shell.share(try a.need("text")); r.ok()
+    case "share.files":
+      let list: [[String: Any]] = try a.need("files")
+      let files = try list.map { x in
+        guard let job = x["job"] as? String, let data = parts.removeValue(forKey: job) else { throw Fail("args", "nothing received of this file") }
+        return (name: x["name"] as? String ?? "", data: data)
+      }
+      try shell.share(files, a.text("text")); r.ok()
     case "settings": if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }; r.ok()
     case "notify.permit": Task { let p = await Notes.permit(); r.ok(["granted": p.granted, "blocked": p.blocked]) }
     case "notify":

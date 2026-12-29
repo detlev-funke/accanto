@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Vastaa',
   'Copy text': 'Kopioi teksti',
+  'Copy photo': 'Kopioi kuva',
+  'Another app': 'Toinen sovellus',
   'Edit': 'Muokkaa',
   'React': 'Reagoi',
   'React with {emoji}': 'Reagoi: {emoji}',

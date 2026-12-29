@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} de la {names}',
   'Reply': 'Răspunde',
   'Copy text': 'Copiază textul',
+  'Copy photo': 'Copiază poza',
+  'Another app': 'Altă aplicație',
   'Edit': 'Editează',
   'React': 'Reacționează',
   'React with {emoji}': 'Reacționează cu {emoji}',

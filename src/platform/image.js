@@ -40,6 +40,15 @@ export async function encodeImage(file, qualityId) {
   }
 }
 
+/** Onto the clipboard. Browsers only take PNG, and the call has to come right with the tap: hence a promise of the blob. */
+export const copyImage = globalThis.ClipboardItem && navigator.clipboard?.write && (blob => navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(blob).then(toPng) })]));
+async function toPng(blob) {
+  if (blob.type === 'image/png') return blob;
+  const bitmap = await createImageBitmap(blob), canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+  canvas.getContext('2d').drawImage(bitmap, 0, 0); bitmap.close();
+  return new Promise((resolve, reject) => canvas.toBlob(x => x ? resolve(x) : reject(new Error()), 'image/png'));
+}
+
 /** GIF, animated WebP or PNG. Anything animated is always sent unchanged. */
 export async function isMoving(file) {
   if (file.type === 'image/gif') return true;

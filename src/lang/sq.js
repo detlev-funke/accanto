@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} nga {names}',
   'Reply': 'Përgjigju',
   'Copy text': 'Kopjo tekstin',
+  'Copy photo': 'Kopjo foton',
+  'Another app': 'Aplikacion tjetër',
   'Edit': 'Ndrysho',
   'React': 'Reago',
   'React with {emoji}': 'Reago me {emoji}',

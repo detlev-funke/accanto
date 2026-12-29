@@ -306,6 +306,8 @@ export default {
   '{emoji} from {names}': '{emoji} – {names}',
   'Reply': 'Atbildēt',
   'Copy text': 'Kopēt tekstu',
+  'Copy photo': 'Kopēt bildi',
+  'Another app': 'Cita lietotne',
   'Edit': 'Labot',
   'React': 'Reaģēt',
   'React with {emoji}': 'Reaģēt ar {emoji}',

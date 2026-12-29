@@ -1,11 +1,12 @@
 // What can be done with a message: sheet with actions, plus the gestures (long press, swipe).
 import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
-import { canForward, forward } from './forward.js';
-import { inGallery, saveFile } from './files.js';
+import { canForward, canShare, forward, shareOut } from './forward.js';
+import { canCopy, copyPhoto, inGallery, saveFile } from './files.js';
 import { num, t, tn } from './lang.js';
 import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
+import { mayLoad } from './viewer.js';
 
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
 export function openActions(view, msg, on) {
@@ -15,6 +16,8 @@ export function openActions(view, msg, on) {
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
     canForward(msg) && { icon: 'forward', label: t('Forward'), run: () => forward(ctx, [msg]) },
+    canShare(ctx, msg) && { icon: 'share', label: t('Share'), run: () => shareOut(ctx, [msg]) },
+    canCopy(ctx, msg) && mayLoad(ctx, msg) && { icon: 'copy', label: t('Copy photo'), run: () => copyPhoto(ctx, msg) },
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },

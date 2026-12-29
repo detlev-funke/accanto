@@ -75,6 +75,8 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Rückmeldung geben** (`src/ui/feedback.js`, `core/project.js`): ein Formular, zwei Wege. GitHub bekommt es über die Adresse vorausgefüllt; die Namen der Felder müssen den `id` in `.github/ISSUE_TEMPLATE` entsprechen (`test/feedback.test.mjs` prüft das), Auswahllisten sind dort Textfelder, weil sich nur die sicher vorausfüllen lassen. Über Accanto nimmt die App die öffentliche Einladung des Projektkontos an und schickt die Meldung als gewöhnliche Nachricht. „Dafür brenne ich“ bekommt das Projekt nicht.
 
+**Kopieren und teilen** (`files.js` `copyPhoto`, `forward.js` `shareOut`): Bilder in die Zwischenablage, Text und Dateien an andere Apps. Im Browser über `ClipboardItem` (nur PNG) und `navigator.share`, in den Hüllen gehen die Dateien stückweise hinüber (`gallery.part`), dann `copy.image` oder `share.files`. Android braucht dafür eine Adresse: `Handed.java` hält die Datei im Zwischenspeicher, höchstens einen Tag, in der Zwischenablage immer nur die letzte, und lesbar allein für die gewählte App.
+
 **Protokoll teilen** (`about.js` `shareLog`, `LogFile.java`): die kleine Zeile ganz unten in „Über Accanto“, nur in Testfassungen. Der eigene ContentProvider gibt allein die Abschrift beider Protokolldateien heraus, nur lesend und nur an die im Teilen-Menü gewählte App.
 
 **Verlauf nach Monaten** (`src/ui/months.js`, `#/months/…`): zählt die Nachrichten eines Gesprächs je Monat, ohne gelöschte; nichts davon wird gespeichert.

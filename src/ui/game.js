@@ -124,7 +124,8 @@ export function render(root, { id }, ctx) {
   let step = null, all = { last: '', list: [] }; // Looking back: how many moves have been played on the board shown, null: all of them
   const bar = h('div'), body = h('div', { class: 'game' }), table = h('div', { class: 'game-table' }, page(body));
   root.append(bar, table);
-  const status = h('div', { class: 'game-state', role: 'status' }), field = h('div'), foot = h('div', { class: 'stack' });
+  const status = h('div', { class: 'game-said', role: 'status' }), again = h('button', { type: 'button', class: 'btn primary', hidden: true, onclick: () => m.playAgain(id).then(to => ctx.go(`game/${to}`, { replace: true }), fail) });
+  const top = h('div', { class: 'game-state' }, status, again), field = h('div');
   const range = h('input', { type: 'range', step: '1', 'aria-label': t('Browse the moves'), oninput: () => look(Number(range.value)) });
   const earlier = iconBtn('back', t('Previous move'), () => look(Number(range.value) - 1)), later = iconBtn('next', t('Next move'), () => look(Number(range.value) + 1));
   const latest = iconBtn('end', t('Back to the current position'), () => { look(Number(range.max)); point(); unpoint(); });
@@ -173,16 +174,15 @@ export function render(root, { id }, ctx) {
     const column = [...body.querySelectorAll('.vier button')].indexOf(document.activeElement);
     if (step !== null && all.last !== g.last) all = { last: g.last, list: positions(g.engine, g.moves) };
     const past = step !== null, move = past && moves[step - 1], view = past ? { ...g, moves: moves.slice(0, step), turn: false, state: { ...all.list[step], ...(g.game === 'ships' && { fleets: state.fleets }) } } : g;
-    status.classList.toggle('turn', g.turn && !past);
+    top.style.minHeight = past ? top.style.minHeight || `${top.offsetHeight}px` : ''; // so that the board does not jump while sliding
+    top.classList.toggle('turn', g.turn && !past); top.classList.toggle('over', !!over); again.hidden = !over; again.textContent = theirs ? t('Join in') : t('Play again');
     status.replaceChildren(...past ? [h('strong', {}, step > first ? t('Move {n} of {all}', { n: step - first, all: moves.length - first }) : t('Start of the game')),
       step > first && h('span', { class: 'small muted' }, `${move.player === g.me ? t('You') : foe} · ${date(move.ts, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)].filter(Boolean)
-      : [h('strong', {}, state.check && !over ? t('Check! {status}', { status: now }) : now), reason && reason !== now && h('span', { class: 'small muted' }, reason)].filter(Boolean));
+      : [h('strong', {}, state.check && !over ? t('Check! {status}', { status: now }) : now), (theirs || (reason && reason !== now)) && h('span', { class: 'small muted' }, theirs ? t('{name} wants another game.', { name: foe }) : reason)].filter(Boolean));
     field.replaceChildren({ ttt: ticTacToe, vier: four, dame: squares, chess: squares, ships }[g.game](view));
     rewind.hidden = moves.length === first; range.min = first; range.max = moves.length; range.value = step ?? moves.length;
     range.setAttribute('aria-valuetext', past ? status.firstChild.textContent : now); earlier.disabled = step === first; later.disabled = !past; latest.classList.toggle('idle', !past);
-    foot.replaceChildren(...(over ? [theirs && h('p', { class: 'muted' }, t('{name} wants another game.', { name: foe })), h('button', { class: 'btn primary wide', onclick: () => m.playAgain(id).then(to => ctx.go(`game/${to}`, { replace: true }), fail) }, theirs ? t('Join in') : t('Play again'))].filter(Boolean) : []));
-    foot.hidden = !foot.firstChild;
-    if (status.parentNode !== body) body.replaceChildren(status, ...(g.game === 'ships' ? [rewind, field] : [field, rewind]), foot); // two seas are too tall for having it below
+    if (top.parentNode !== body) body.replaceChildren(top, ...(g.game === 'ships' ? [rewind, field] : [field, rewind])); // two seas are too tall for having it below
     if (column >= 0) body.querySelectorAll('.vier button')[column].focus({ preventScroll: true });
   }
   const giveUp = async () => { if (await confirmSheet({ title: t('Resign this game?'), text: t('The other person wins.'), ok: t('Resign'), danger: true })) play(RESIGN); };

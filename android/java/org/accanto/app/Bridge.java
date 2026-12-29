@@ -165,11 +165,25 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
         if (d == null) throw new Fail("args", "nothing received of this file");
         file(r, () -> json("uri", Gallery.save(shell.app, name, mime, d.toByteArray()))); break;
       }
+      case "copy.image": {
+        String mime = a.optString("mime"); ByteArrayOutputStream d = parts.remove(a.getString("job"));
+        if (d == null) throw new Fail("args", "nothing received of this file");
+        file(r, () -> { Handed.copy(shell.app, mime, d.toByteArray()); return null; }); break;
+      }
       case "chats": { JSONArray list = a.getJSONArray("list"); file(r, () -> { Chats.show(shell.app, list); return null; }); break; }
       case "shared": { String id = a.getString("id"); file(r, () -> Shared.list(shell.app, id)); break; }
       case "shared.done": Shared.drop(a.getString("id")); r.ok(null); break;
       case "photo": { boolean keep = a.getBoolean("keep"); file(r, () -> json("uri", Camera.settle(shell.app, keep))); break; }
       case "share": { String text = a.getString("text"); ui(r, () -> { shell.share(text); r.ok(null); }); break; }
+      case "share.files": {
+        String text = a.optString("text"); JSONArray list = a.getJSONArray("files"); List<Handed.Item> all = new ArrayList<>();
+        for (int i = 0; i < list.length(); i++) {
+          JSONObject x = list.getJSONObject(i); ByteArrayOutputStream d = parts.remove(x.getString("job"));
+          if (d == null) throw new Fail("args", "nothing received of this file");
+          all.add(new Handed.Item(x.optString("name"), x.optString("mime"), d.toByteArray()));
+        }
+        files.execute(() -> attempt(r, () -> { Intent chooser = Handed.share(shell.app, all, text); ui(r, () -> { shell.share(chooser); r.ok(null); }); })); break;
+      }
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
       case "reach": ui(r, () -> r.ok(Reach.state(shell.app))); break;
       case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;

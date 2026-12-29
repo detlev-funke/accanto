@@ -233,7 +233,7 @@
 .select-tick { position: absolute; left: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
 .select-tick .tick, .forward .tick { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--muted); color: transparent; } .select-tick .icon, .forward .tick .icon { width: 17px; height: 17px; stroke-width: 3; }
 .selecting .album-cell.picked { outline: 4px solid var(--brand); outline-offset: -4px; } .selecting .album-cell.picked .album-picture { scale: .88; }
-.forward .toggle { padding-inline: 0; }
+.forward .toggle, .forward > button.row { padding-inline: 0; }
 .forward-list { max-height: 46dvh; overflow-y: auto; margin-inline: -20px; padding-inline: 20px; }
 
 /* Short tap: bar for reacting, next to the message */
@@ -248,3 +248,4 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 .reached-when { text-align: right; flex: none; max-width: 60%; }
 /* Last seen, in the header */
 .seen-badge { display: flex; align-items: center; gap: 5px; min-width: 0; } .seen-badge .icon { width: 14px; height: 14px; flex: none; }
+.forward-away { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
