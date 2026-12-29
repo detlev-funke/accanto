@@ -16,9 +16,9 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Verschließt den Kontoschlüssel der Seite mit einem Schlüssel aus dem Android-Schlüsselbund, den niemand auslesen kann. Gegenstück: src/core/sealed.js
- * Weder Fingerabdruck noch entsperrter Bildschirm: Die App muss auch im Hintergrund aufwachen können. Kein StrongBox, der wäre dafür zu langsam.
- * Kann auf den Schlüsselbund warten müssen, deshalb nie auf dem Haupt-Thread.
+ * Seals the page's account key with a key from the Android keychain that nobody can read out. Counterpart: src/core/sealed.js
+ * Neither fingerprint nor unlocked screen: the app has to be able to wake up in the background too. No StrongBox, it would be too slow for this.
+ * May have to wait for the keychain, so never on the main thread.
  */
 final class Safe {
   private static final String STORE = "AndroidKeyStore", NAME = "accanto-konto", HOW = "AES/GCM/NoPadding";
@@ -30,7 +30,7 @@ final class Safe {
   static String seal(String text) throws Exception {
     KeyStore s = store();
     Key key = s.containsAlias(NAME) ? s.getKey(NAME, null) : make();
-    if (key == null) throw new Bridge.Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly."); // nicht einfach einen neuen anlegen
+    if (key == null) throw new Bridge.Fail("busy", "Your phone’s keystore is not answering. This usually passes quickly."); // do not simply create a new one
     Cipher c = Cipher.getInstance(HOW);
     c.init(Cipher.ENCRYPT_MODE, key);
     c.updateAAD(new byte[]{VERSION});
@@ -42,7 +42,7 @@ final class Safe {
     return Base64.encodeToString(out, Base64.NO_WRAP);
   }
 
-  /** code „gone“: Diesen Schlüssel gibt es nicht mehr. Alles andere kann vorübergehen. */
+  /** code “gone”: this key no longer exists. Everything else may pass. */
   static String open(String sealed) throws Exception {
     byte[] in = Base64.decode(sealed, Base64.DEFAULT);
     if (in.length <= 1 + NONCE || in[0] != VERSION) throw gone();

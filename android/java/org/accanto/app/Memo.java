@@ -8,7 +8,7 @@ import android.content.res.Configuration;
 import android.os.Build;
 import org.json.JSONObject;
 
-/** Das wenige, was die Hülle auch ohne Seite wissen muss: hell oder dunkel, ihre Texte in der gewählten Sprache und ob jemand auf „Stopp“ getippt hat und wann etwas Geplantes dran ist. */
+/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether someone tapped “Stop” and when something planned is due. */
 final class Memo {
   private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig";
   static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "background", "calls", "talking", "sharing", "silent"};
@@ -22,7 +22,7 @@ final class Memo {
   static void due(Context c, long at) { if (due(c) != at) prefs(c).edit().putLong(DUE, at).apply(); }
 
   static String word(Context c, String name, String german) { return prefs(c).getString("text." + name, german); }
-  /** @return ob sich etwas geändert hat */
+  /** @return whether anything has changed */
   static boolean words(Context c, JSONObject all) {
     SharedPreferences p = prefs(c); SharedPreferences.Editor e = p.edit(); boolean changed = false;
     for (String name : WORDS) {
@@ -34,7 +34,7 @@ final class Memo {
     return changed;
   }
 
-  /** auto, light oder dark. Ab Android 12 merkt sich das System die Wahl und zeigt auch den Startbildschirm danach; davor hilft {@link #dress}. */
+  /** auto, light or dark. From Android 12 the system remembers the choice and shows the splash screen accordingly too; before that {@link #dress} helps. */
   static void look(Context app, String mode, Activity window) {
     if (mode.equals(prefs(app).getString(LOOK, "auto"))) return;
     prefs(app).edit().putString(LOOK, mode).apply();
@@ -42,7 +42,7 @@ final class Memo {
         mode.equals("light") ? UiModeManager.MODE_NIGHT_NO : mode.equals("dark") ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_AUTO);
     else if (window != null) window.recreate();
   }
-  /** Vor dem ersten Zugriff des Fensters auf seine Farben */
+  /** Before the window first accesses its colours */
   static void dress(Activity a, Context base) {
     String mode = Build.VERSION.SDK_INT >= 31 ? "auto" : prefs(base).getString(LOOK, "auto");
     if (mode.equals("auto")) return;

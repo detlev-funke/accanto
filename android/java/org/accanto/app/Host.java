@@ -20,9 +20,9 @@ import java.util.Map;
 import org.accanto.link.Link;
 import org.accanto.link.Transport;
 
-/** GATT als Angewählter: ein Dienst mit einem Kanal (Schreiben hin, Benachrichtigen zurück). Bleibt stehen, solange der Funk läuft. */
+/** GATT as the dialled side: one service with one channel (write there, notify back). Stays up as long as Bluetooth is running. */
 @SuppressLint("MissingPermission")
-@SuppressWarnings("deprecation") // vor Android 13 gibt es nur die alten Aufrufe
+@SuppressWarnings("deprecation") // before Android 13 there are only the old calls
 final class Host {
   private static final int MAX_PEERS = 16;
   private static final long GREET_WITHIN = 10_000, UP_WITHIN = 5_000;
@@ -54,14 +54,14 @@ final class Host {
     if (server != null) try { server.close(); } catch (RuntimeException ignored) { }
   }
 
-  /** Eine Gegenstelle am Server; als Weg von der Verbindung getrennt, weil auf demselben Funkkontakt neu begrüßt werden kann. */
+  /** A peer at the server; kept apart from the connection as a path, because a new greeting can come over the same radio contact. */
   final class Peer extends Transport {
     final BluetoothDevice device;
     Radio.Conn conn;
     private int mtu = 23, retries;
     private boolean subscribed, gone;
     private byte[] packet;
-    Link link; // die letzte, auch wenn sie schon verabschiedet ist
+    Link link; // the last one, even if it has already said goodbye
 
     Peer(BluetoothDevice device) { this.device = device; }
     @Override public int max() { return Math.min(mtu - 3, 512); }
@@ -72,13 +72,13 @@ final class Host {
       boolean ok;
       if (Build.VERSION.SDK_INT >= 33) ok = server.notifyCharacteristicChanged(device, channel, false, packet) == BluetoothStatusCodes.SUCCESS;
       else { channel.setValue(packet); ok = server.notifyCharacteristicChanged(device, channel, false); }
-      Radio.trace("Melden", (ok ? "angenommen " : "abgelehnt ") + packet[0] + "/" + packet.length);
+      Radio.trace("Notify", (ok ? "accepted " : "refused ") + packet[0] + "/" + packet.length);
       if (!ok) again();
     }
     private void again() { if (++retries > 100) end(); else radio.later(30, this::notifyPeer); }
 
     void sent(int status) {
-      Radio.trace("Melden", "fertig " + status);
+      Radio.trace("Notify", "done " + status);
       if (packet == null) return;
       if (status == BluetoothGatt.GATT_CONNECTION_CONGESTED) { again(); return; }
       packet = null;
@@ -86,16 +86,16 @@ final class Host {
     }
 
     void receive(byte[] p) {
-      Radio.trace("Empfang", p.length == 0 ? "leer" : p[0] + "/" + p.length);
+      Radio.trace("Receive", p.length == 0 ? "empty" : p[0] + "/" + p.length);
       boolean hello = p.length >= 12 && p[0] == Link.HELLO;
-      if (hello && conn != null && !conn.link.greetedBy(p)) conn.link.close("other side started over", false); // die frische Begrüßung zählt
+      if (hello && conn != null && !conn.link.greetedBy(p)) conn.link.close("other side started over", false); // the fresh greeting counts
       if (hello && conn == null) conn = radio.accept(this);
       if (conn != null) conn.link.receive(this, p);
-      else if (p.length > 0 && p[0] != Link.BYE && packet == null) send(new byte[]{Link.BYE}); // sonst sendet sie ins Leere weiter
+      else if (p.length > 0 && p[0] != Link.BYE && packet == null) send(new byte[]{Link.BYE}); // otherwise it keeps sending into the void
     }
 
     void end() { gone = true; subscribed = false; peers.remove(device.getAddress(), this); if (conn != null) conn.link.detach(this); }
-    /** Aufgelegt. Eine fremd aufgebaute Verbindung trennt Android nur, wenn der Server sie vorher mit connect selbst beansprucht. */
+    /** Hung up. Android only drops a connection set up by the other side if the server first claims it itself with connect. */
     void release() {
       if (conn != null || gone || over || radio.dialled(device.getAddress())) return;
       server.connect(device, false);
@@ -108,13 +108,13 @@ final class Host {
     if (p != null || peers.size() >= MAX_PEERS) return p;
     Peer fresh = new Peer(d);
     peers.put(d.getAddress(), fresh);
-    radio.later(GREET_WITHIN, fresh::release); // wer nur dranhängt, fliegt raus
+    radio.later(GREET_WITHIN, fresh::release); // whoever just hangs on gets thrown out
     return fresh;
   }
 
   private void on(Radio.Task t) { radio.post(() -> { if (!over) t.run(); }); }
 
-  private final BluetoothGattServerCallback callback = new BluetoothGattServerCallback() { // kommt auf fremden Threads
+  private final BluetoothGattServerCallback callback = new BluetoothGattServerCallback() { // arrives on other threads
     @Override public void onServiceAdded(int status, BluetoothGattService s) { on(() -> { ready = status == BluetoothGatt.GATT_SUCCESS; if (ready) radio.hostReady(); }); }
     @Override public void onConnectionStateChange(BluetoothDevice d, int status, int state) {
       on(() -> { if (state == BluetoothProfile.STATE_DISCONNECTED) { Peer p = peers.get(d.getAddress()); if (p != null) p.end(); } else if (state == BluetoothProfile.STATE_CONNECTED) peer(d); });

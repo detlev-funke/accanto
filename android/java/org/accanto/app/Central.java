@@ -13,9 +13,9 @@ import android.util.Log;
 import org.accanto.link.Link;
 import org.accanto.link.Transport;
 
-/** GATT als Anwählender: verbinden → MTU → Dienst suchen → Benachrichtigungen an → Pakete. Genau ein Vorgang zur Zeit, jeder mit Frist. */
+/** GATT as the dialling side: connect → MTU → discover service → notifications on → packets. Exactly one operation at a time, each with a time limit. */
 @SuppressLint("MissingPermission")
-@SuppressWarnings("deprecation") // vor Android 13 gibt es nur die alten Aufrufe
+@SuppressWarnings("deprecation") // before Android 13 there are only the old calls
 final class Central extends Transport {
   private static final long STEP_TIME = 4_000;
 
@@ -28,17 +28,17 @@ final class Central extends Transport {
   private boolean ready, over, searched, sizing;
   private String step = "Verbinden";
   private byte[] packet;
-  Link link; // sobald GATT steht
-  private final Runnable late = () -> { Log.i(Radio.TAG, "Anwahl hängt beim Schritt " + step); lost(-2); };
+  Link link; // as soon as GATT is up
+  private final Runnable late = () -> { Log.i(Radio.TAG, "Dial stuck at step " + step); lost(-2); };
 
   Central(Radio radio, BluetoothDevice device, Radio.Dial dial) { this.radio = radio; this.device = device; this.dial = dial; }
 
-  /** Noch ohne Antwort der Gegenseite? */
+  /** Still without an answer from the other side? */
   boolean connecting() { return !over && step.equals("Verbinden"); }
   String address() { return device.getAddress(); }
   @Override public int max() { return Math.min(mtu - 3, 512); }
 
-  /** @param patience So lange darf die Gegenseite schweigen. Solange Android verbindet, hört es keine neuen Adressen. */
+  /** @param patience How long the other side may stay silent. While Android is connecting, it hears no new addresses. */
   void open(long patience) {
     expect(patience);
     gatt = device.connectGatt(radio.context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, radio.h);
@@ -54,7 +54,7 @@ final class Central extends Transport {
     close(true);
     if (link != null) link.detach(this); else dial.lost(status);
   }
-  /** @param failed Android merkt sich Dienste je Adresse; nach Fehlern zeigt das Gemerkte oft ins Leere und muss weg */
+  /** @param failed Android remembers services per address; after errors what it remembers often points nowhere and has to go */
   void close(boolean failed) {
     if (over) return;
     over = true; expect(0);
@@ -62,37 +62,37 @@ final class Central extends Transport {
     if (g == null) return;
     if (failed) forget(g);
     try { g.disconnect(); } catch (RuntimeException ignored) { }
-    // Ohne close() laufen die rund 32 Plätze je Handy voll, danach scheitert jede Anwahl mit 133
+    // Without close() the 32 or so slots per phone fill up, after that every dial fails with 133
     radio.h.postDelayed(() -> { try { g.close(); } catch (RuntimeException ignored) { } }, 500);
   }
   private static void forget(BluetoothGatt g) { try { g.getClass().getMethod("refresh").invoke(g); } catch (ReflectiveOperationException | RuntimeException ignored) { } }
 
   private void search() { sizing = false; step = "Dienste"; expect(STEP_TIME); if (!gatt.discoverServices()) lost(-4); }
 
-  // ---- Senden ----
+  // ---- Sending ----
 
   @Override public void send(byte[] p) { packet = p; retries = 0; write(); }
 
   private void write() {
     if (over || packet == null) return;
-    // Die Begrüßung mit Antwort: Ein Gerät, das uns nicht (mehr) will, lehnt sie sofort ab
+    // The greeting with response: a device that does not want us (any more) rejects it at once
     int type = packet[0] == Link.HELLO ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
     boolean ok;
     if (Build.VERSION.SDK_INT >= 33) ok = gatt.writeCharacteristic(channel, packet, type) == BluetoothStatusCodes.SUCCESS;
     else { channel.setWriteType(type); channel.setValue(packet); ok = gatt.writeCharacteristic(channel); }
-    Radio.trace("Schreiben", (ok ? "angenommen " : "abgelehnt ") + packet[0] + "/" + packet.length);
+    Radio.trace("Write", (ok ? "accepted " : "refused ") + packet[0] + "/" + packet.length);
     if (!ok) again();
   }
-  /** Funkstapel beschäftigt oder verstopft: gleich noch einmal, aber nicht ewig. */
+  /** Bluetooth stack busy or clogged: try again shortly, but not forever. */
   private void again() { if (++retries > 100) lost(-5); else radio.later(30, this::write); }
 
-  private final BluetoothGattCallback callback = new BluetoothGattCallback() { // läuft auf dem Funk-Thread
+  private final BluetoothGattCallback callback = new BluetoothGattCallback() { // runs on the radio thread
     @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
       radio.guard(() -> {
         if (over) return;
         if (state == BluetoothGatt.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) { lost(status); return; }
         if (state != BluetoothGatt.STATE_CONNECTED || ready) return;
-        gatt = g; sizing = true; step = "Paketgröße"; expect(STEP_TIME);
+        gatt = g; sizing = true; step = "packet size"; expect(STEP_TIME);
         if (!g.requestMtu(517)) search();
       });
     }
@@ -129,7 +129,7 @@ final class Central extends Transport {
     }
     @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
       radio.guard(() -> {
-        Radio.trace("Schreiben", "fertig " + status);
+        Radio.trace("Write", "done " + status);
         if (over || packet == null) return;
         if (status == BluetoothGatt.GATT_CONNECTION_CONGESTED) { again(); return; }
         if (status != BluetoothGatt.GATT_SUCCESS) { lost(status); return; }
@@ -139,6 +139,6 @@ final class Central extends Transport {
     }
     @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { byte[] v = c.getValue(); if (v != null) got(v.clone()); }
     @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) { got(value); }
-    private void got(byte[] value) { radio.guard(() -> { Radio.trace("Empfang", value.length == 0 ? "leer" : value[0] + "/" + value.length); if (!over && link != null) link.receive(Central.this, value); }); }
+    private void got(byte[] value) { radio.guard(() -> { Radio.trace("Receive", value.length == 0 ? "empty" : value[0] + "/" + value.length); if (!over && link != null) link.receive(Central.this, value); }); }
   };
 }

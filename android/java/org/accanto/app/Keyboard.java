@@ -12,7 +12,7 @@ import android.view.inputmethod.InputContentInfo;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-/** GIFs und Bilder, die jemand in der Tastatur aussucht. Die WebView nimmt von sich aus nur Text an. */
+/** GIFs and pictures that someone picks in the keyboard. On its own the WebView only accepts text. */
 final class Keyboard extends InputConnectionWrapper {
   private static final String[] TYPES = {"image/gif", "image/webp", "image/png", "image/jpeg"};
   private static final int MAX = 25 * 1024 * 1024;
@@ -34,7 +34,7 @@ final class Keyboard extends InputConnectionWrapper {
     if (ask) try { content.requestPermission(); } catch (RuntimeException e) { return false; }
     new Thread(() -> {
       try { bridge.content(mime, read(content.getContentUri())); }
-      catch (Exception | OutOfMemoryError e) { Trail.note("Tastatur", "Bild nicht lesbar: " + e.getClass().getSimpleName()); bridge.content(mime, null); }
+      catch (Exception | OutOfMemoryError e) { Trail.note("Keyboard", "picture not readable: " + e.getClass().getSimpleName()); bridge.content(mime, null); }
       finally { if (ask) content.releasePermission(); }
     }, "tastatur").start();
     return true;
@@ -44,10 +44,10 @@ final class Keyboard extends InputConnectionWrapper {
 
   private String read(Uri uri) throws Exception {
     try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-      if (in == null) throw new java.io.IOException("leer");
+      if (in == null) throw new java.io.IOException("empty");
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       byte[] part = new byte[64 * 1024];
-      for (int n; (n = in.read(part)) > 0; ) { out.write(part, 0, n); if (out.size() > MAX) throw new java.io.IOException("zu groß"); }
+      for (int n; (n = in.read(part)) > 0; ) { out.write(part, 0, n); if (out.size() > MAX) throw new java.io.IOException("too large"); }
       return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
   }

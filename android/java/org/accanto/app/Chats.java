@@ -16,13 +16,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Die letzten Chats im Teilen-Menü und beim langen Druck aufs Symbol, nur wenn eingeschaltet. Android bewahrt Name und Bild dafür selbst auf; die id sagt nichts über den Kontakt. */
+/** The most recent chats in the share menu and on a long press on the icon, only if switched on. Android itself stores name and picture for this; the id says nothing about the contact. */
 final class Chats {
   static final int MOST = 4;
   private static final String CHAT = "org.accanto.app.CHAT";
   static boolean valid(String id) { return id != null && id.matches("[0-9a-f]{16}"); }
 
-  /** Eine leere Liste räumt alles weg. */
+  /** An empty list clears everything away. */
   static void show(Context c, JSONArray list) throws JSONException, Bridge.Fail {
     ShortcutManager m = c.getSystemService(ShortcutManager.class);
     if (m == null) return;

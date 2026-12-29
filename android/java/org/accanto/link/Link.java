@@ -5,34 +5,34 @@ import java.util.Arrays;
 import java.util.function.LongSupplier;
 
 /**
- * Eine Verbindung: macht aus verlierbaren Paketen einen geordneten, bestätigten Strom von Rahmen.
- * Kennt kein Android und keine Threads – alle Aufrufe kommen vom selben Thread.
+ * A connection: turns packets that can get lost into an ordered, acknowledged stream of frames.
+ * Knows no Android and no threads – all calls come from the same thread.
  *
- * Der Strom besteht aus Rahmen [Länge:4][Daten]. DATA-Pakete tragen ihre Stelle im Strom, deshalb sind Verlust, Dopplung,
- * Vertauschung, Kürzung und der Wechsel des Weges mitten im Rahmen harmlos: Der Empfänger bestätigt, bis wohin
- * er lückenlos hat, der Sender setzt dort neu an.
+ * The stream consists of frames [length:4][data]. DATA packets carry their position in the stream, so loss, duplication,
+ * reordering, truncation and a change of path in the middle of a frame are harmless: the receiver acknowledges up to where
+ * it has everything without gaps, the sender resumes there.
  */
 public final class Link {
   public static final int MAX_FRAME = 256 * 1024, MAX_WAITING = 4 * 1024 * 1024, MAX_FRAMES = 256;
   public static final int MIN_PACKET = 20;
   public static final byte HELLO = 1, DATA = 2, ACK = 3, NAK = 4, PING = 5, PONG = 6, WANT = 7, BYE = 8, JOIN = 9, SLOW = 10;
   static final int VERSION = 1, DATA_HEAD = 5, HEAVY = 8 * 1024, FRAMES_PER_SECOND = 1000;
-  static final int WINDOW = 8 * 1024, FAST_WINDOW = 64 * 1024; // unbestätigt unterwegs; der Empfänger bestätigt je Viertel
+  static final int WINDOW = 8 * 1024, FAST_WINDOW = 64 * 1024; // in flight unacknowledged; the receiver acknowledges every quarter
   static final long PING_AFTER = 8_000, DEAD_AFTER = 25_000, HELLO_EVERY = 2_000, RESEND = 1_500;
 
-  /** Ohne jede Bestätigung: so lange gilt der schnelle Weg noch als lebendig, so lange der Grundweg. Funk kann in einer Richtung lautlos verstummen. */
-  static final long FAST_STALL = 2_000, STALL = 3_500; // reicht für zwei Wiederholungen
+  /** Without any acknowledgement: how long the fast path still counts as alive, how long the base path. Radio can go silent in one direction without a sound. */
+  static final long FAST_STALL = 2_000, STALL = 3_500; // enough for two retries
   static final long PROBE = 1_500;
 
   public interface Owner {
     void up();
     void frame(byte[] data);
-    /** Genau einmal, auch wenn {@link #up} nie kam. */
+    /** Exactly once, even if {@link #up} never came. */
     void closed(String reason);
-    /** Viel zu senden (true) bzw. alles bestätigt (false). */
+    /** A lot to send (true) or everything acknowledged (false). */
     void load(boolean heavy);
   }
-  public interface Done { /** @param error null = vollständig angekommen */ void done(String error); }
+  public interface Done { /** @param error null = arrived completely */ void done(String error); }
 
   private static final class Out {
     final byte[] data; final long start, end; final Done done;
@@ -48,10 +48,10 @@ public final class Link {
   private Transport base, fast;
   private boolean up, closed, silent, dismissed, pumping, bye, heavy;
 
-  // Senden: una ≤ next ≤ end, sent = weiteste je gesendete Stelle
+  // Sending: una ≤ next ≤ end, sent = furthest position ever sent
   private final ArrayDeque<Out> queue = new ArrayDeque<>();
   private long una, next, sent, end, progressAt, movedAt;
-  // Empfangen
+  // Receiving
   private final byte[] head = new byte[4];
   private int headLen, need = -1, have, unacked, frames;
   private byte[] body;
@@ -60,9 +60,9 @@ public final class Link {
   private long heardAt, pingAt, helloAt, probeUntil;
   private boolean helloDue, ackDue, nakDue, pingDue, pongDue, wantDue, slowDue;
 
-  /** @param nonce 8 zufällige Byte @param psm L2CAP-Kanal, auf dem wir annehmen, 0 = keiner */
+  /** @param nonce 8 random bytes @param psm L2CAP channel on which we accept, 0 = none */
   public Link(boolean out, byte[] nonce, int psm, Transport base, Owner owner, LongSupplier clock) {
-    if (nonce.length != 8) throw new IllegalArgumentException("Nonce braucht 8 Byte");
+    if (nonce.length != 8) throw new IllegalArgumentException("nonce needs 8 bytes");
     this.out = out; this.base = base; this.owner = owner; this.clock = clock;
     hello = new byte[12];
     hello[0] = HELLO; hello[1] = VERSION; System.arraycopy(nonce, 0, hello, 2, 8); hello[10] = (byte) (psm >>> 8); hello[11] = (byte) psm;
@@ -70,39 +70,39 @@ public final class Link {
     helloDue = out;
   }
 
-  /** Beginnt die Begrüßung (nur auf der anwählenden Seite nötig). */
+  /** Starts the greeting (only needed on the dialling side). */
   public void start() { pump(); }
 
   public boolean isUp() { return up; }
   public boolean isClosed() { return closed; }
-  /** Beendet, weil keine Antwort mehr kam: Die Gegenseite weiß davon nichts. */
+  /** Ended because no answer came any more: the other side does not know about it. */
   public boolean silent() { return silent; }
-  /** Die Gegenseite hat sich verabschiedet: kein Abriss, unter dieser Kennung ist sie vielleicht nicht mehr da */
+  /** The other side has said goodbye: not a break, it may no longer be there under this ID */
   public boolean dismissed() { return dismissed; }
   public boolean isFast() { return fast != null; }
   public boolean idle() { return queue.isEmpty(); }
-  /** Wartet auf eine Antwort: dann öfter {@link #tick} aufrufen. */
+  /** Waiting for an answer: call {@link #tick} more often then. */
   public boolean waiting() { return !up || !queue.isEmpty() || probeUntil > 0; }
-  /** Fürs Protokoll. */
+  /** For the log. */
   @Override public String toString() {
     long now = clock.getAsLong();
-    return (out ? "angewählt" : "angenommen") + ", gehört vor " + (now - heardAt) + " ms, bestätigt " + una + " von " + end + (queue.isEmpty() ? "" : " seit " + (now - movedAt) + " ms")
-        + ", empfangen " + got + (base.free ? "" : ", Paket hängt seit " + (now - base.since) + " ms") + (fast == null ? "" : ", schneller Weg");
+    return (out ? "dialled" : "accepted") + ", heard ago: " + (now - heardAt) + " ms, acknowledged " + una + " of " + end + (queue.isEmpty() ? "" : " for " + (now - movedAt) + " ms")
+        + ", received " + got + (base.free ? "" : ", packet stuck for " + (now - base.since) + " ms") + (fast == null ? "" : ", fast path");
   }
   public int peerPsm() { return peerHello == null ? 0 : (peerHello[10] & 255) << 8 | peerHello[11] & 255; }
 
-  /** Erstes Paket auf dem schnellen Weg: weist nach, zu welcher Verbindung er gehört. */
+  /** First packet on the fast path: proves which connection it belongs to. */
   public byte[] join() { byte[] p = Arrays.copyOf(peerHello, 9); p[0] = JOIN; System.arraycopy(peerHello, 2, p, 1, 8); return p; }
   public boolean joinedBy(byte[] p) { return up && p.length == 9 && p[0] == JOIN && Arrays.equals(Arrays.copyOfRange(p, 1, 9), Arrays.copyOfRange(hello, 2, 10)); }
-  /** Dieselbe Begrüßung noch einmal? Sonst hat die Gegenseite neu begonnen. */
+  /** The same greeting again? Otherwise the other side has started anew. */
   public boolean greetedBy(byte[] p) { return peerHello == null || Arrays.equals(Arrays.copyOf(p, 12), peerHello); }
 
-  // ---- Senden ----
+  // ---- Sending ----
 
   public void send(byte[] data, Done done) {
     if (closed) { done.done("connection closed"); return; }
-    if (data.length == 0 || data.length > MAX_FRAME) { done.done("Der Rahmen ist leer oder zu groß."); return; }
-    if (queue.size() >= MAX_FRAMES || end - una + data.length > MAX_WAITING) { done.done("Es warten zu viele Rahmen."); return; }
+    if (data.length == 0 || data.length > MAX_FRAME) { done.done("frame is empty or too large"); return; }
+    if (queue.size() >= MAX_FRAMES || end - una + data.length > MAX_WAITING) { done.done("too many frames waiting"); return; }
     Out o = new Out(data, end, done);
     if (queue.isEmpty()) movedAt = clock.getAsLong();
     queue.add(o); end = o.end;
@@ -110,17 +110,17 @@ public final class Link {
     pump();
   }
 
-  /** Das Netz hat sich geändert: Manche Handys verstummen dabei in einer Richtung, ohne dass es jemand meldet. Antwortet niemand binnen {@link #PROBE}, ist Schluss. */
+  /** The network has changed: some phones go silent in one direction when that happens, without anyone reporting it. If nobody answers within {@link #PROBE}, it is over. */
   public void probe() {
     if (!up || closed || probeUntil > 0) return;
     probeUntil = clock.getAsLong() + PROBE; pingDue = true;
     pump();
   }
 
-  /** Der Weg ist für das nächste Paket frei. */
+  /** The path is free for the next packet. */
   public void sent(Transport t) { t.free = true; pump(); }
 
-  /** Nur Großes nimmt den schnellen Weg. Alles andere bleibt auf dem Grundweg, denn der schnelle kann unbemerkt tot sein. */
+  /** Only large things take the fast path. Everything else stays on the base path, because the fast one may be dead unnoticed. */
   private boolean rushing() { return heavy && fast != null; }
 
   private void pump() {
@@ -180,13 +180,13 @@ public final class Link {
     return p;
   }
 
-  /** Volle Stelle aus ihren unteren 32 Bit, gerechnet von einer nahen bekannten Stelle. */
+  /** Full position from its lower 32 bits, calculated from a nearby known position. */
   private static long near(long base, byte[] p) {
     int low = (p[1] & 255) << 24 | (p[2] & 255) << 16 | (p[3] & 255) << 8 | p[4] & 255;
     return base + (low - (int) base);
   }
 
-  // ---- Empfangen ----
+  // ---- Receiving ----
 
   public void receive(Transport t, byte[] p) {
     if (closed || p == null || p.length == 0) return;
@@ -200,19 +200,19 @@ public final class Link {
       case SLOW: if (up && fast != null) slow(false); break;
       case DATA: if (up && p.length > DATA_HEAD) data(t, p, now); break;
       case ACK: case NAK: if (up && p.length >= DATA_HEAD) acked(near(una, p), p[0] == NAK, now); break;
-      default: // Unbekanntes stammt von neueren Fassungen
+      default: // anything unknown comes from newer versions
     }
     if (!closed) pump();
   }
 
   private void greet(byte[] p) {
-    if (p.length < 12 || p[1] < 1) { close("Die Gegenseite spricht eine andere Fassung.", true); return; }
+    if (p.length < 12 || p[1] < 1) { close("other side speaks another version", true); return; }
     if (!greetedBy(p)) { close("other side started over", false); return; }
     if (!out) helloDue = true;
     if (up) return;
     peerHello = Arrays.copyOf(p, 12);
     up = true; movedAt = clock.getAsLong();
-    if (!out) pump(); // erst zurückgrüßen, dann Daten
+    if (!out) pump(); // greet back first, then data
     owner.up();
   }
 
@@ -220,11 +220,11 @@ public final class Link {
     long pos = near(got, p);
     long skip = got - pos;
     int len = p.length - DATA_HEAD;
-    if (pos > got) { // Lücke: einmal melden, erst nach einer Weile wieder
+    if (pos > got) { // gap: report once, then again only after a while
       if (nakFor != got || now - nakAt > 1500) { nakFor = got; nakAt = now; nakDue = true; }
       return;
     }
-    if (skip >= len) { ackDue = true; return; } // schon da: Unsere Bestätigung ging wohl verloren
+    if (skip >= len) { ackDue = true; return; } // already there: our acknowledgement was probably lost
     unacked += len - (int) skip;
     got += len - skip;
     if (unacked >= (t.fast() ? FAST_WINDOW : WINDOW) / 4) ackDue = true;
@@ -243,7 +243,7 @@ public final class Link {
         continue;
       }
       int n = Math.min(p.length - i, need - have);
-      // Speicher wächst nur mit dem, was wirklich ankommt
+      // memory only grows with what really arrives
       if (have + n > body.length) body = Arrays.copyOf(body, Math.min(need, Math.max(have + n, body.length * 2)));
       System.arraycopy(p, i, body, have, n);
       i += n; have += n;
@@ -251,31 +251,31 @@ public final class Link {
       byte[] whole = body;
       body = null; need = -1; ackDue = true;
       if (now - frameSecond >= 1000) { frameSecond = now; frames = 0; }
-      if (++frames > FRAMES_PER_SECOND) { close("Die Gegenseite schickt zu viele Rahmen.", true); return; }
+      if (++frames > FRAMES_PER_SECOND) { close("other side sends too many frames", true); return; }
       owner.frame(whole);
     }
   }
 
   private void acked(long pos, boolean gap, long now) {
-    if (pos < una || pos > sent) return; // veraltet oder erfunden
+    if (pos < una || pos > sent) return; // outdated or made up
     if (pos > una) { una = pos; progressAt = movedAt = now; probeUntil = 0; next = Math.max(next, una); }
     if (gap) next = una;
     while (!queue.isEmpty() && queue.peek().end <= una) queue.poll().done.done(null);
     if (heavy && queue.isEmpty() && !closed) { heavy = false; owner.load(false); }
   }
 
-  // ---- Wege und Zeit ----
+  // ---- Paths and time ----
 
-  /** Schneller Weg steht: ab jetzt geht Großes darüber. */
+  /** Fast path is up: from now on large things go over it. */
   public void attachFast(Transport t) { if (closed) return; fast = t; movedAt = clock.getAsLong(); pump(); }
 
-  /** Ein Weg ist weg. Der schnelle ist ersetzbar, der Grundweg nicht. */
+  /** A path is gone. The fast one is replaceable, the base path is not. */
   public void detach(Transport t) {
     if (closed) return;
-    if (t == fast) slow(true); else if (t == base) close("Die Verbindung ist abgerissen.", false);
+    if (t == fast) slow(true); else if (t == base) close("connection was lost", false);
   }
 
-  /** Zurück auf den Grundweg. @param tell Gegenseite Bescheid geben, sie merkt es sonst vielleicht nicht */
+  /** Back to the base path. @param tell let the other side know, it may not notice otherwise */
   private void slow(boolean tell) {
     Transport old = fast;
     fast = null; next = una; movedAt = clock.getAsLong(); slowDue = tell;
@@ -283,16 +283,16 @@ public final class Link {
     pump();
   }
 
-  /** Etwa jede Sekunde aufrufen, solange {@link #waiting} gilt jede halbe. */
+  /** Call about every second, every half second while {@link #waiting} holds. */
   public void tick() {
     if (closed) return;
     long now = clock.getAsLong();
-    if (now - heardAt > DEAD_AFTER) { fade("Die Gegenseite antwortet nicht mehr."); return; }
-    if (probeUntil > 0 && now >= probeUntil) { fade("Die Verbindung ist verstummt."); return; }
+    if (now - heardAt > DEAD_AFTER) { fade("other side no longer answers"); return; }
+    if (probeUntil > 0 && now >= probeUntil) { fade("connection has gone silent"); return; }
     if (fast != null && (!fast.free && now - fast.since >= FAST_STALL || rushing() && now - movedAt >= FAST_STALL)) { slow(true); return; }
     if (!base.free && now - base.since >= STALL) { silent = true; detach(base); return; }
-    if (up && !rushing() && !queue.isEmpty() && now - movedAt >= STALL) { fade("Es kommt nichts mehr an."); return; }
-    if (unacked > 0) ackDue = true; // auch Angefangenes bestätigen, damit drüben Fortschritt zu sehen ist
+    if (up && !rushing() && !queue.isEmpty() && now - movedAt >= STALL) { fade("nothing arrives any more"); return; }
+    if (unacked > 0) ackDue = true; // acknowledge partial data too, so that the other side can see progress
     if (!up) { if (out && now - helloAt >= HELLO_EVERY) helloDue = true; }
     else {
       if (now - heardAt >= PING_AFTER && now - pingAt >= PING_AFTER / 2) { pingAt = now; pingDue = true; }
@@ -303,7 +303,7 @@ public final class Link {
 
   private void fade(String reason) { silent = true; close(reason, true); }
 
-  /** @param polite Gegenseite noch Bescheid sagen; der Weg bleibt dafür einen Moment offen */
+  /** @param polite still let the other side know; the path stays open a moment for that */
   public void close(String reason, boolean polite) {
     if (closed) return;
     closed = true; body = null;

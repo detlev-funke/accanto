@@ -9,18 +9,18 @@ import android.media.AudioManager;
 import android.os.Build;
 import java.util.List;
 
-/** Während eines Anrufs: Ton wie beim Telefonieren über Kopfhörer oder Lautsprecher, Bildschirm an, Mikrofon auch im Hintergrund. Danach alles wie vorher. */
+/** During a call: sound as in a phone call through headphones or loudspeaker, screen on, microphone in the background too. Afterwards everything as before. */
 final class Talk {
-  /** In dieser Reihenfolge; ohne eines davon der Lautsprecher. 26 und 30: Bluetooth LE Audio, erst ab Android 12 */
+  /** In this order; without any of them the loudspeaker. 26 and 30: Bluetooth LE Audio, only from Android 12 */
   private static final List<Integer> EARS = List.of(26, 30, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_HEARING_AID, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES);
 
   private final Shell shell;
   private final AudioManager audio;
   private boolean on, speaker;
   private int mode;
-  private final AudioFocusRequest focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) // Musik hält so lange an
+  private final AudioFocusRequest focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) // music pauses for that long
       .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build();
-  private final AudioDeviceCallback changes = new AudioDeviceCallback() { // Kopfhörer kommen und gehen
+  private final AudioDeviceCallback changes = new AudioDeviceCallback() { // headphones come and go
     @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { route(); }
     @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { route(); }
   };
@@ -31,12 +31,12 @@ final class Talk {
   void set(boolean want) {
     if (want == on) return;
     on = want;
-    Trail.note("Anruf", want ? "läuft" : "vorbei");
+    Trail.note("Call", want ? "running" : "over");
     if (want) {
-      shell.speech.stop(null); // eine Erkennung fängt danach von vorn an
+      shell.speech.stop(null); // a recognition starts over afterwards
       mode = audio.getMode(); speaker = loud();
       audio.requestAudioFocus(focus); audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
-      audio.registerAudioDeviceCallback(changes, null); // meldet sich sofort mit allem, was schon da ist
+      audio.registerAudioDeviceCallback(changes, null); // reports at once with everything that is already there
       route();
     } else {
       audio.unregisterAudioDeviceCallback(changes);
@@ -69,7 +69,7 @@ final class Talk {
   }
   @SuppressWarnings("deprecation") private boolean loud() { return Build.VERSION.SDK_INT < 31 && audio.isSpeakerphoneOn(); }
 
-  /** Soll es auch in der offenen App nicht klingeln: Handy auf lautlos oder „Bitte nicht stören“ */
+  /** Should it not ring in the open app either: phone on silent or “Do not disturb” */
   boolean quiet() {
     int filter = shell.app.getSystemService(NotificationManager.class).getCurrentInterruptionFilter();
     return audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || (filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN);

@@ -3,10 +3,10 @@ package org.accanto.link;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Mithören an einem echten Relay (dev/server.mjs). Aufruf durch test/mithoeren.test.mjs: Zeilen hinein, Zeilen heraus. */
+/** Listening in at a real relay (dev/server.mjs). Called by test/mithoeren.test.mjs: lines in, lines out. */
 public final class EarsTest {
   public static void main(String[] args) throws Exception {
-    Ear.forbidden = Thread.currentThread(); // wie der Hauptthread unter Android
+    Ear.forbidden = Thread.currentThread(); // like the main thread on Android
     AtomicInteger news = new AtomicInteger();
     Ears ears = new Ears(List.of(args[0].split(",")), List.of(args[1]), args[2], new Ears.Owner() {
       @Override public void ready(int live) { say("bereit " + live); }

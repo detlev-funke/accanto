@@ -21,18 +21,18 @@ import java.io.OutputStream;
 import java.util.UUID;
 
 /**
- * Ausgesuchte Bilder, bis sie verschickt sind. Die Fotoauswahl von Android gibt Verweise heraus, die das WebView je nach Gerät nicht oder nur einmal lesen kann.
- * Deshalb liest die Hülle jedes Bild gleich und reicht eine Kopie im Zwischenspeicher weiter. Sie verschwindet nach einer Viertelstunde und bei jedem Start.
- * Nicht exportiert: Nur das WebView der eigenen App kommt daran.
+ * Picked pictures until they are sent. Android's photo picker hands out references that the WebView, depending on the device, cannot read or can read only once.
+ * So the shell reads each picture straight away and passes on a copy in the cache. It disappears after a quarter of an hour and at every start.
+ * Not exported: only our own app's WebView can get at it.
  */
 public final class Picked extends ContentProvider {
   private static final long KEEP = 900_000, LIMIT = 100_000_000;
 
   private static File dir(Context c) { return new File(c.getCacheDir(), "auswahl"); }
   static void tidy(Context c) { File[] old = dir(c).listFiles(); if (old != null) for (File f : old) drop(f); }
-  private static void drop(File f) { if (!f.delete() && f.exists()) Log.w("Accanto", "Auswahl liegt noch da"); }
+  private static void drop(File f) { if (!f.delete() && f.exists()) Log.w("Accanto", "Selection is still there"); }
 
-  /** Nicht auf dem Haupt-Thread. Was sich nicht kopieren lässt, geht mit dem ursprünglichen Verweis weiter. */
+  /** Not on the main thread. Whatever cannot be copied goes on with the original reference. */
   static Uri[] keep(Context c, Uri[] all) {
     Uri[] out = new Uri[all.length];
     for (int i = 0; i < all.length; i++) out[i] = keep(c, all[i]);
@@ -53,7 +53,7 @@ public final class Picked extends ContentProvider {
       return new Uri.Builder().scheme("content").authority(c.getPackageName() + ".auswahl").appendPath(to.getName()).appendPath(name == null ? "Bild" : name)
           .appendQueryParameter("type", type == null ? "image/*" : type).build();
     } catch (IOException | RuntimeException e) {
-      Log.w("Accanto", "Auswahl nicht lesbar: " + e.getClass().getSimpleName()); Trail.note("Auswahl", "nicht lesbar: " + e.getClass().getSimpleName());
+      Log.w("Accanto", "Selection not readable: " + e.getClass().getSimpleName()); Trail.note("Selection", "not readable: " + e.getClass().getSimpleName());
       drop(to);
       return from;
     }
@@ -62,7 +62,7 @@ public final class Picked extends ContentProvider {
     try (Cursor q = c.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { return q != null && q.moveToFirst() ? q.getString(0) : null; } catch (RuntimeException e) { return null; }
   }
 
-  /** Nur Namen, die wir selbst vergeben haben, keine Pfade. */
+  /** Only names we assigned ourselves, no paths. */
   private File only(Uri u) throws FileNotFoundException {
     Context c = getContext();
     if (c == null || u.getPathSegments().size() != 2) throw new FileNotFoundException();

@@ -3,7 +3,7 @@ package org.accanto.link;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 
-/** Zuletzt gesehene Kennungen mit ihrem Gerät. Begrenzt, damit erfundene Kennungen weder Speicher noch Oberfläche fluten. */
+/** Recently seen IDs with their device. Limited, so that made-up IDs flood neither memory nor UI. */
 public final class Seen<D> {
   static final int MAX = 256, REPORTS = 50;
   static final long EVERY = 2_000, CALM = 8_000, KEEP = 180_000;
@@ -12,9 +12,9 @@ public final class Seen<D> {
   private final LinkedHashMap<String, Entry<D>> entries = new LinkedHashMap<>(16, .75f, true);
   private final Budget reports = new Budget(REPORTS, 1_000);
 
-  public boolean calm; // Niemand sieht hin: Bekannte seltener melden, Neue sofort
+  public boolean calm; // Nobody is looking: report known ones less often, new ones at once
 
-  /** Merkt sich das Gerät; true, wenn die Sichtung gemeldet werden soll. */
+  /** Remembers the device; true if the sighting should be reported. */
   public boolean hit(String id, D device, long now) {
     Entry<D> e = entries.get(id);
     if (e == null) {
@@ -28,9 +28,9 @@ public final class Seen<D> {
     return true;
   }
 
-  /** Noch nie oder lange nicht gesehen */
+  /** Never seen or not for a long time */
   public boolean isNew(String id, long now) { return device(id, now) == null; }
-  /** Bei der nächsten Sichtung alle wieder melden: Es hört jemand Neues zu. */
+  /** Report all again at the next sighting: someone new is listening. */
   public void retell() { for (Entry<D> e : entries.values()) e.told = Math.min(e.told, e.at - CALM); }
 
   public D device(String id, long now) {
@@ -38,10 +38,10 @@ public final class Seen<D> {
     return e == null || now - e.at > KEEP ? null : e.device;
   }
 
-  /** Zuletzt gesehen, 0 = nie */
+  /** Last seen, 0 = never */
   public long at(String id) { Entry<D> e = entries.get(id); return e == null ? 0 : e.at; }
 
-  /** Unter dieser Kennung antwortet niemand mehr. Taucht sie doch wieder auf, gilt sie als neu und wird sofort gemeldet. */
+  /** Nobody answers under this ID any more. If it does turn up again, it counts as new and is reported at once. */
   public void forget(String id) { entries.remove(id); }
 
   public void clear() { entries.clear(); }

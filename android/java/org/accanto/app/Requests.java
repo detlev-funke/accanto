@@ -18,12 +18,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Was die Seite vom Gerät will: Dateien auswählen, Mikrofon, Kamera. */
+/** What the page wants from the device: picking files, microphone, camera. */
 final class Requests extends WebChromeClient {
   private final Shell shell;
   Requests(Shell shell) { this.shell = shell; }
 
-  @Override public boolean onConsoleMessage(ConsoleMessage m) { return !shell.debug(); } // nichts aus Gesprächen ins Systemprotokoll
+  @Override public boolean onConsoleMessage(ConsoleMessage m) { return !shell.debug(); } // nothing from conversations into the system log
 
   @Override public void onPermissionRequest(PermissionRequest r) {
     List<String> resources = new ArrayList<>(), rights = new ArrayList<>();
@@ -54,7 +54,7 @@ final class Requests extends WebChromeClient {
     });
     return true;
   }
-  /** Weil das Recht im Manifest steht (QR-Codes), verlangt Android es auch für die fremde Kamera-App. */
+  /** Because the permission is in the manifest (QR codes), Android requires it for the external camera app too. */
   private void photo(ValueCallback<Uri[]> done) {
     shell.ask(new String[]{Manifest.permission.CAMERA}, ok -> {
       Uri target = ok ? Camera.target(shell.app) : null;
@@ -68,7 +68,7 @@ final class Requests extends WebChromeClient {
     ClipData clip = data.getClipData();
     if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) all.add(clip.getItemAt(i).getUri());
     if (data.getData() != null) all.add(data.getData());
-    all.removeIf(u -> u == null || !"content".equals(u.getScheme())); // file:// könnte auf unsere eigenen Daten zeigen
+    all.removeIf(u -> u == null || !"content".equals(u.getScheme())); // file:// could point to our own data
     return all.isEmpty() ? null : all.toArray(new Uri[0]);
   }
 }

@@ -3,14 +3,14 @@
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-  <!-- Funk ab Android 12 -->
+  <!-- Bluetooth from Android 12 -->
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
   <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-  <!-- Funk bis Android 11 -->
+  <!-- Bluetooth up to Android 11 -->
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
   <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-  <!-- Freunde finden, nur bei offener App; bis Android 11 verlangt außerdem die Bluetooth-Suche dieses Recht -->
+  <!-- Finding friends, only while the app is open; up to Android 11 the Bluetooth scan requires this permission too -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -23,20 +23,20 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-  <!-- Ein Anruf läuft weiter, während man kurz etwas anderes ansieht -->
+  <!-- A call continues while you briefly look at something else -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-  <!-- Der Live-Standort läuft weiter, während das Handy in der Tasche steckt -->
+  <!-- The live location continues while the phone is in a pocket -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-  <!-- Erlaubt den Dienst auch ohne Bluetooth-Rechte (nur Relays) -->
+  <!-- Allows the service even without Bluetooth permissions (relays only) -->
   <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
-  <!-- Geplante Nachrichten zur rechten Zeit, auch nach einem Neustart, siehe Due.java -->
+  <!-- Planned messages at the right time, even after a restart, see Due.java -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-  <!-- Neue Fassungen von GitHub, siehe Update.java. Vor jeder Installation fragt Android. In einen App-Laden darf die App damit nicht -->
+  <!-- New versions from GitHub, see Update.java. Android asks before every installation. With this the app is not allowed in an app store -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-  <!-- Sprachnachrichten in Text: Android verlangt den Eintrag, um eine Spracherkennung zu finden -->
+  <!-- Voice messages to text: Android requires this entry to find a speech recogniser -->
   <queries>
     <intent>
       <action android:name="android.speech.RecognitionService" />
@@ -57,7 +57,7 @@
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
 
-    <!-- uiMode fehlt absichtlich: Beim Umschalten auf Dunkel entsteht das Fenster neu, die WebView bleibt -->
+    <!-- uiMode is missing on purpose: switching to dark recreates the window, the WebView stays -->
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|locale|layoutDirection|fontScale">
       <intent-filter>
@@ -66,7 +66,7 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" android:host="detlev-funke.github.io" android:pathPrefix="/accanto/" />
       </intent-filter>
-      <!-- Aus anderen Apps teilen, siehe Shared.java -->
+      <!-- Sharing from other apps, see Shared.java -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
         <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -74,7 +74,7 @@
         <data android:mimeType="*/*" />
       </intent-filter>
     </activity>
-    <!-- Eins davon ist eingeschaltet und steht auf dem Startbildschirm, siehe Symbol.java -->
+    <!-- One of these is enabled and appears on the home screen, see Symbol.java -->
     <activity-alias android:name=".symbol.pflaume" android:targetActivity=".MainActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/icon">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
@@ -159,7 +159,7 @@
       </intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/teilen" />
     </activity-alias>
-    <!-- Nur Testfassungen: gibt beim Teilen genau eine Datei heraus, siehe LogFile.java -->
+    <!-- Test versions only: hands out exactly one file when sharing, see LogFile.java -->
     <provider android:name=".Picked" android:authorities="org.accanto.app.auswahl" android:exported="false" />
     <provider android:name=".LogFile" android:authorities="org.accanto.app.protokoll" android:exported="false" android:grantUriPermissions="true" />
     <receiver android:name=".Due" android:exported="false">

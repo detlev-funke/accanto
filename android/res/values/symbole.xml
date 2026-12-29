@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aus dev/symbole.mjs -->
+<!-- From dev/symbole.mjs -->
 <resources>
   <color name="symbol_nacht">#1f2f5c</color>
   <color name="symbol_petrol">#0f5c66</color>

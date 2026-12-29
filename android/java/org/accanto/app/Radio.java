@@ -44,26 +44,26 @@ import org.accanto.link.Link;
 import org.accanto.link.Seen;
 
 /**
- * Bluetooth-Funk: werben, suchen, anwählen, annehmen. Alles läuft auf einem eigenen Thread, Rückrufe des Systems werden dorthin
- * umgeleitet. {@link #converge} stellt immer wieder den gewünschten Zustand her, egal was dazwischenkam.
+ * Bluetooth: advertise, scan, dial, accept. Everything runs on its own thread, system callbacks are redirected
+ * there. {@link #converge} keeps restoring the wanted state, no matter what got in the way.
  */
-@SuppressLint("MissingPermission") // geprüft in state(); entzogene Rechte fängt guard() ab
+@SuppressLint("MissingPermission") // checked in state(); guard() catches revoked permissions
 final class Radio {
   static final UUID SERVICE = Beacon.SERVICE, CHANNEL = UUID.fromString("b503b529-0113-4355-9fa6-e4dfa9f5a186"),
-      CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // letztere vom Standard vorgegeben
+      CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"); // the latter is given by the standard
   static final String TAG = "AccantoFunk";
   private static final int MAX_LINKS = 6, MAX_IN = 4, ID_LENGTH = 6;
   private static final long DIAL_TIME = 14_500, SCAN_RENEW = 9 * 60_000, PARK = 20_000, CONVERGE_EVERY = 10_000, CALM_EVERY = 60_000, ROUSED = 60_000, BATCH = 10_000, RARELY = 30_000;
 
   interface Events {
     void radio(String state);
-    /** Es gibt wieder Internet */
+    /** There is internet again */
     void net();
-    /** @param fresh Seit einigen Minuten nicht gesehen */
+    /** @param fresh Not seen for several minutes */
     void seen(String id, int rssi, boolean fresh);
     void link(int link, String id, boolean out);
     void data(int link, byte[] data);
-    /** @param silent Nur wir haben es gemerkt; drüben gilt die Verbindung vermutlich noch */
+    /** @param silent Only we noticed; over there the connection probably still counts as up */
     void closed(int link, boolean silent, boolean bye);
   }
   interface Result<T> { void ok(T value); void fail(String code, String message); }
@@ -78,19 +78,19 @@ final class Radio {
   private final Seen<BluetoothDevice> seen = new Seen<>();
   private final Budget scans = new Budget(4, 30_000);
 
-  private volatile String id; // gesetzt = Funk gewünscht
+  private volatile String id; // set = Bluetooth wanted
   private String told;
   private boolean visible;
   private Host host;
   private Pipe.Listener pipes;
-  private final List<Ad> ads = new ArrayList<>(); // letzte = gewünschte
-  private Scan scan, parked; // geparkt: beendet, läuft aber für einen schnellen Neustart noch kurz weiter, denn Android erlaubt nur fünf Starts in 30 s
+  private final List<Ad> ads = new ArrayList<>(); // last = wanted
+  private Scan scan, parked; // parked: ended, but keeps running briefly for a quick restart, because Android only allows five starts in 30 s
   private long scanPause, quietUntil, eagerUntil;
-  private boolean burning; // am Lagerfeuer
-  private boolean napping; // die Seite schläft
-  private boolean deaf; // Die Seite schläft und wartet auf niemanden: nur werben, nicht suchen. Jede Suche weckt das Handy alle paar Sekunden
+  private boolean burning; // at the campfire
+  private boolean napping; // the page is asleep
+  private boolean deaf; // The page is asleep and waiting for nobody: only advertise, do not scan. Every scan wakes the phone every few seconds
   final List<Conn> conns = new ArrayList<>();
-  private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // vorderste wählt gerade
+  private final ArrayDeque<Dial> dials = new ArrayDeque<>(); // the front one is dialling
   private int nextLink = 1;
 
   Radio(Context context, Events events) {
@@ -106,30 +106,30 @@ final class Radio {
     if (Build.VERSION.SDK_INT < 31) f.addAction(LocationManager.MODE_CHANGED_ACTION);
     context.registerReceiver(new BroadcastReceiver() {
       @Override public void onReceive(Context c, Intent i) {
-        if (WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) { guard(() -> shaken("WLAN " + i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1))); return; }
+        if (WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) { guard(() -> shaken("Wi-Fi " + i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1))); return; }
         guard(() -> { if (!on()) { parked = null; down("Bluetooth is off."); } converge(); });
       }
     }, f, null, h);
     context.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
-      @Override public void onAvailable(Network n) { guard(() -> { events.net(); shaken("Netz da"); }); }
-      @Override public void onLost(Network n) { Trail.note("Netz", "weg"); guard(() -> shaken("Netz weg")); }
+      @Override public void onAvailable(Network n) { guard(() -> { events.net(); shaken("network there"); }); }
+      @Override public void onLost(Network n) { Trail.note("Network", "gone"); guard(() -> shaken("network gone")); }
     }, h);
   }
 
-  long now() { return SystemClock.uptimeMillis(); } // steht im Tiefschlaf still: Schlafen ist keine Funkstille
+  long now() { return SystemClock.uptimeMillis(); } // stands still in deep sleep: sleeping is not radio silence
   void post(Task t) { h.post(() -> guard(t)); }
   void later(long ms, Task t) { h.postDelayed(() -> guard(t), ms); }
 
-  /** Entzogene Rechte und abgeschaltetes Bluetooth werfen aus fast jedem Aufruf. */
+  /** Revoked permissions and switched-off Bluetooth throw from almost every call. */
   void guard(Task t) {
     try { t.run(); } catch (Exception e) {
-      Trail.note("Funk", "Funkaufruf abgelehnt: " + e.getClass().getSimpleName());
+      Trail.note("Radio", "radio call refused: " + e.getClass().getSimpleName());
       if (!ready()) down("radio off or no longer allowed");
       report();
     }
   }
 
-  // ---- Zustand ----
+  // ---- State ----
 
   static String[] permissions() {
     return Build.VERSION.SDK_INT >= 31 ? new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT}
@@ -139,7 +139,7 @@ final class Radio {
     for (String p : permissions()) if (context.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
     return true;
   }
-  /** Bis Android 11 liefert die Suche nur bei eingeschaltetem Standort etwas. */
+  /** Up to Android 11 the scan only returns anything with location switched on. */
   boolean located() { return Build.VERSION.SDK_INT >= 31 || context.getSystemService(LocationManager.class).isLocationEnabled(); }
   boolean bluetoothOn() { return adapter != null && adapter.isEnabled(); }
   private boolean on() { return bluetoothOn() && located(); }
@@ -147,13 +147,13 @@ final class Radio {
   String state() { return adapter == null ? "unsupported" : !permitted() ? "denied" : !on() ? "off" : id == null ? "ready" : "running"; }
   void report() { String s = state(); if (!s.equals(told)) { told = s; events.radio(s); } }
 
-  /** Kurz genug, dass das Handy zwischen zwei Nachrichten schlafen kann. */
+  /** Short enough for the phone to sleep between two messages. */
   void stayAwake() { wake.acquire(visible ? 10_000 : 5_000); }
 
-  /** Schaltet das WLAN um, verstummt auf manchen Handys (S20, S24) die Senderichtung bestehender Verbindungen. Deshalb mehrmals nachfragen, bis sich der Funk beruhigt hat. */
+  /** When Wi-Fi is toggled, the sending direction of existing connections goes silent on some phones (S20, S24). So ask several times until the radio has settled. */
   private void shaken(String why) {
     if (conns.isEmpty()) return;
-    Trail.note("Funk", why + ", prüfe " + conns.size() + " Verbindungen");
+    Trail.note("Radio", why + ", checking " + conns.size() + " connections");
     for (long ms : new long[]{200, 2_000, 4_500}) later(ms, () -> {
       if (conns.isEmpty()) return;
       stayAwake();
@@ -162,25 +162,25 @@ final class Radio {
     });
   }
 
-  /** Einzelne Pakete im Protokoll: adb shell setprop log.tag.AccantoFunk VERBOSE */
+  /** Individual packets in the log: adb shell setprop log.tag.AccantoFunk VERBOSE */
   static void trace(String who, String what) { if (Log.isLoggable(TAG, Log.VERBOSE)) Log.v(TAG, who + " " + what); }
 
-  // ---- Aufrufe von außen (beliebiger Thread) ----
+  // ---- Calls from outside (any thread) ----
 
   void start(String newId, Result<String> r) { post(() -> { id = newId; seen.retell(); r.ok(state()); eagerUntil = now() + ROUSED; converge(); }); }
   void rotate(String newId, Result<String> r) {
     post(() -> { if (id == null) { r.fail("stopped", "radio not running"); return; } id = newId; r.ok(state()); converge(); });
   }
-  /** Die Seite schläft: Kennung selbst wechseln, sonst wäre das Handy verfolgbar. */
+  /** The page is asleep: change the ID ourselves, otherwise the phone would be trackable. */
   void turn() { post(() -> { if (id == null) return; byte[] b = new byte[ID_LENGTH]; random.nextBytes(b); id = Hex.encode(b); converge(); }); }
-  /** Die Seite schläft. search: Für jemanden wartet etwas, also weiter suchen, aber gemächlich. */
+  /** The page is asleep. search: something is waiting for someone, so keep scanning, but at a leisurely pace. */
   void asleep(boolean search) { rest(true, !search); }
   void awake() { rest(false, false); }
   private void rest(boolean nap, boolean mute) { post(() -> { if (napping == nap && deaf == mute) return; napping = nap; deaf = mute; if (id != null) converge(); }); }
   void eager(boolean on) { post(() -> { burning = on; if (id != null) converge(); }); }
-  /** Oft senden und ständig suchen? Sonst sparsam: seltener senden, in Schüben suchen, Treffer gesammelt abholen. */
+  /** Send often and scan constantly? Otherwise economical: send less often, scan in bursts, collect hits in batches. */
   private boolean eager() { return visible || burning || !dials.isEmpty() || now() < eagerUntil; }
-  /** Es tut sich etwas: eine Weile wieder schnell sein. */
+  /** Something is happening: be fast again for a while. */
   private void rouse() { boolean calm = !eager(); eagerUntil = now() + ROUSED; if (calm && id != null) converge(); }
   void stop(Runnable done) { post(() -> { id = null; burning = false; park(); down("radio stopped"); report(); if (done != null) done.run(); }); }
   void visible(boolean on) { post(() -> { visible = on; seen.calm = !on; eagerUntil = now() + ROUSED; if (id != null) later(3_000, this::converge); }); }
@@ -206,11 +206,11 @@ final class Radio {
       c.link.send(data, e -> { if (e == null) r.ok(null); else r.fail(c.link.isClosed() ? "closed" : "refused", e); });
     });
   }
-  void close(int link, Runnable done) { post(() -> { Conn c = find(link); if (c != null) c.link.close("Die Verbindung wurde beendet.", true); done.run(); }); }
+  void close(int link, Runnable done) { post(() -> { Conn c = find(link); if (c != null) c.link.close("connection ended", true); done.run(); }); }
 
   private Conn find(int number) { for (Conn c : conns) if (c.announced && c.number == number) return c; return null; }
 
-  // ---- Soll-Zustand herstellen ----
+  // ---- Establish the wanted state ----
 
   private final Runnable converging = () -> guard(this::converge);
 
@@ -227,7 +227,7 @@ final class Radio {
     scan();
   }
   void hostReady() { converge(); }
-  /** Neue Funkadresse unter derselben Kennung. Android legt eine Anwahl an eine schon benutzte Adresse auf die alte Verbindung, auch wenn die tot ist. */
+  /** New radio address under the same ID. Android puts a dial to an already used address onto the old connection, even if that is dead. */
   private void moveAd() { if (id != null && ready() && host != null && host.ready && !ads.isEmpty() && ads.get(ads.size() - 1).live) new Ad(id).start(); }
 
   private void down(String reason) {
@@ -245,16 +245,16 @@ final class Radio {
     if (polite) { quietUntil = now() + FAREWELL + 150; later(FAREWELL + 100, old::close); } else old.close();
   }
 
-  // ---- Werben ----
+  // ---- Advertising ----
 
   private void advertise() {
     Ad last = ads.isEmpty() ? null : ads.get(ads.size() - 1);
     if (last != null && last.id.equals(id) && last.eager == eager() && (last.live || now() - last.since < CONVERGE_EVERY)) return;
-    if (last != null && !last.live) last.stop(); // hängengeblieben oder schon überholt
+    if (last != null && !last.live) last.stop(); // stuck or already superseded
     new Ad(id).start();
   }
 
-  /** Jede Werbung hat ihren eigenen Rückruf und damit eine eigene zufällige Geräteadresse. Die alte endet erst, wenn die neue läuft. */
+  /** Each advertisement has its own callback and thus its own random device address. The old one only ends once the new one is running. */
   private final class Ad extends AdvertiseCallback {
     final String id; final long since = now(); final boolean eager = eager();
     boolean live;
@@ -264,8 +264,8 @@ final class Radio {
       BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
       if (a == null) return;
       ads.add(this);
-      // 3 (Flags) + 2 + 16 (UUID) + 6 (Kennung) = 27 von 31 Byte; Kennung als Service-Daten, kein Name.
-      // Die Scan-Antwort nennt dieselbe Kennung als UUID (18 Byte), denn darauf sucht das iPhone
+      // 3 (flags) + 2 + 16 (UUID) + 6 (ID) = 27 of 31 bytes; ID as service data, no name.
+      // The scan response gives the same ID as a UUID (18 bytes), because that is what the iPhone scans for
       a.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(eager ? AdvertiseSettings.ADVERTISE_MODE_BALANCED : AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
               .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build(),
           new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(new ParcelUuid(SERVICE), Hex.decode(id)).build(),
@@ -274,29 +274,29 @@ final class Radio {
     void stop() {
       ads.remove(this);
       BluetoothLeAdvertiser a = adapter.getBluetoothLeAdvertiser();
-      if (a != null) try { a.stopAdvertising(this); } catch (RuntimeException e) { Trail.note("Funk", "Werbung ließ sich nicht beenden"); }
+      if (a != null) try { a.stopAdvertising(this); } catch (RuntimeException e) { Trail.note("Radio", "could not stop advertising"); }
     }
     @Override public void onStartSuccess(AdvertiseSettings s) {
       post(() -> {
         if (!ads.contains(this)) { stop(); return; }
         live = true;
-        Trail.note("Funk", "wirbt als " + id.substring(0, 4) + (eager ? ", schnell" : ", sparsam") + ", nach " + (now() - since) + " ms");
+        Trail.note("Radio", "advertising as " + id.substring(0, 4) + (eager ? ", fast" : ", sparing") + ", after " + (now() - since) + " ms");
         for (Ad a : new ArrayList<>(ads.subList(0, ads.indexOf(this)))) a.stop();
       });
     }
     @Override public void onStartFailure(int code) {
       post(() -> {
-        Trail.note("Funk", "Werbung abgelehnt: " + code + ", laufend " + ads.size());
+        Trail.note("Radio", "advertising refused: " + code + ", running " + ads.size());
         boolean wanted = ads.contains(this), others = ads.size() > 1;
         stop();
-        if (!wanted || !others) return; // converge versucht es in 10 s wieder
-        for (Ad a : new ArrayList<>(ads)) a.stop(); // kein Platz für zwei: alte weg, dann neu
+        if (!wanted || !others) return; // converge tries again in 10 s
+        for (Ad a : new ArrayList<>(ads)) a.stop(); // no room for two: drop the old one, then the new one
         later(200, Radio.this::converge);
       });
     }
   }
 
-  // ---- Suchen ----
+  // ---- Scanning ----
 
   private void park() {
     if (scan == null) return;
@@ -307,13 +307,13 @@ final class Radio {
   private void unpark() { if (parked != null) { parked.stop(); parked = null; } }
 
   private void scan() {
-    if (deaf) { if (scan != null) Trail.note("Funk", "Suche ruht"); park(); return; }
+    if (deaf) { if (scan != null) Trail.note("Radio", "scan resting"); park(); return; }
     int mode = visible ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER;
     long now = now();
     long batch = eager() || !adapter.isOffloadedScanBatchingSupported() || !adapter.isOffloadedFilteringSupported() ? 0 : napping ? RARELY : BATCH;
     if (scan == null && parked != null && parked.mode == mode && parked.batch == batch) { scan = parked; parked = null; }
     unpark();
-    if (scan != null && scan.mode == mode && scan.batch == batch && now - scan.since < SCAN_RENEW) return; // Android stuft Dauersuchen herab: vorher erneuern
+    if (scan != null && scan.mode == mode && scan.batch == batch && now - scan.since < SCAN_RENEW) return; // Android downgrades long-running scans: renew before that
     long wait = Math.max(scans.delay(now), scanPause - now);
     if (wait > 0) { h.removeCallbacks(converging); h.postDelayed(converging, Math.min(wait, CONVERGE_EVERY)); return; }
     BluetoothLeScanner s = adapter.getBluetoothLeScanner();
@@ -321,10 +321,10 @@ final class Radio {
     if (scan != null) scan.stop();
     scans.take(now);
     Scan next = new Scan(mode, batch);
-    Trail.note("Funk", "Suche startet, Stufe " + mode + (batch > 0 ? ", gesammelt alle " + batch / 1000 + " s" : ""));
+    Trail.note("Radio", "scan starts, level " + mode + (batch > 0 ? ", batched every " + batch / 1000 + " s" : ""));
     scan = next;
     try {
-      // Mit Filter läuft die Suche auch bei ausgeschaltetem Bildschirm weiter
+      // With a filter the scan continues even with the screen off
       s.startScan(List.of(new ScanFilter.Builder().setServiceData(new ParcelUuid(SERVICE), new byte[0]).build(),
               new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE), new ParcelUuid(Beacon.MASK)).build()), // iPhones
           new ScanSettings.Builder().setScanMode(mode).setReportDelay(batch).build(), next);
@@ -336,7 +336,7 @@ final class Radio {
     Scan(int mode, long batch) { this.mode = mode; this.batch = batch; }
     void stop() {
       BluetoothLeScanner s = adapter.getBluetoothLeScanner();
-      if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Trail.note("Funk", "Suche ließ sich nicht beenden"); }
+      if (s != null) try { s.stopScan(this); } catch (RuntimeException e) { Trail.note("Radio", "could not stop the scan"); }
     }
     @Override public void onBatchScanResults(List<ScanResult> list) { for (ScanResult r : list) onScanResult(0, r); }
     @Override public void onScanResult(int type, ScanResult r) {
@@ -344,15 +344,15 @@ final class Radio {
       if (who == null) return;
       post(() -> {
         if (scan != this || who.equals(id)) return;
-        long at = Math.min(now(), now() - Math.max(0, SystemClock.elapsedRealtimeNanos() - r.getTimestampNanos()) / 1_000_000); // gesammelt gemeldet: schon etwas her
+        long at = Math.min(now(), now() - Math.max(0, SystemClock.elapsedRealtimeNanos() - r.getTimestampNanos()) / 1_000_000); // reported in a batch: a while ago already
         boolean fresh = seen.isNew(who, now()), tell = seen.hit(who, r.getDevice(), at);
         Dial d = dials.peek();
         if (d != null && d.id.equals(who)) d.moved(r.getDevice()); else if (d != null) d.letPass();
-        if (fresh) Trail.note("Funk", "neu gesehen: " + who.substring(0, 4) + ", " + r.getRssi() + " dBm");
+        if (fresh) Trail.note("Radio", "newly seen: " + who.substring(0, 4) + ", " + r.getRssi() + " dBm");
         if (tell) events.seen(who, r.getRssi(), fresh);
       });
     }
-    /** Kennung aus den Service-Daten (Android) oder aus der Dienst-UUID (iPhone). */
+    /** ID from the service data (Android) or from the service UUID (iPhone). */
     private static String read(ScanRecord record) {
       if (record == null) return null;
       byte[] data = record.getServiceData(new ParcelUuid(SERVICE));
@@ -362,23 +362,23 @@ final class Radio {
     }
     @Override public void onScanFailed(int code) {
       post(() -> {
-        Trail.note("Funk", "Suche abgelehnt: " + code);
+        Trail.note("Radio", "scan refused: " + code);
         if (scan != this || code == SCAN_FAILED_ALREADY_STARTED) return;
         scan = null;
-        scanPause = now() + (code == 6 ? 30_000 : 10_000); // 6 = zu oft gestartet
+        scanPause = now() + (code == 6 ? 30_000 : 10_000); // 6 = started too often
       });
     }
   }
 
-  // ---- Anwählen ----
+  // ---- Dialling ----
 
-  /** Ein Anwahlversuch mit Wiederholungen. Nur einer zur Zeit: Android verträgt keine gleichzeitigen Verbindungsaufbauten. */
+  /** A dial attempt with retries. Only one at a time: Android cannot cope with connections being set up simultaneously. */
   final class Dial {
-    final String id; private long until; // die Frist läuft erst, wenn die Anwahl an der Reihe ist
+    final String id; private long until; // the time limit only starts when it is this dial's turn
     final List<Result<Integer>> results = new ArrayList<>();
     private Central central;
     private Conn conn;
-    private int tries; private long triedAt, waiting; // waiting: Nummer des Wartens auf ein frisches Signal, 0 = keins
+    private int tries; private long triedAt, waiting; // waiting: number of the wait for a fresh signal, 0 = none
     private boolean over;
     Dial(String id) { this.id = id; }
 
@@ -386,28 +386,28 @@ final class Radio {
       if (over || dials.peek() != this || central != null || waiting != 0) return;
       if (until == 0) { until = now() + DIAL_TIME; later(DIAL_TIME, () -> fail("timeout", "device not answering")); }
       if (fresh()) { call(); return; }
-      // Die gemerkte Adresse kann tot sein. Nach einem Fehlschlag oder wenn sie alt ist, erst das nächste Signal abwarten.
+      // The remembered address may be dead. After a failure or if it is old, wait for the next signal first.
       long turn = waiting = ++waits;
       later(tries > 0 ? 4_500 : 2_500, () -> {
         if (waiting != turn) return;
         waiting = 0;
         if (tries == 0) { call(); return; }
-        seen.forget(id); // wirbt nicht mehr: Platz machen, beim nächsten Signal geht es sofort weiter
+        seen.forget(id); // no longer advertising: make room, at the next signal it continues at once
         fail("unseen", "device no longer nearby");
       });
       letPass();
     }
-    /** Seit dem letzten Versuch gesehen */
+    /** Seen since the last attempt */
     private boolean fresh() { long at = seen.at(id); return tries > 0 ? at > triedAt : now() - at <= 3_000; }
-    /** Wer nur wartet, lässt jemanden vor, der gerade sendet: Nach Aus und An ist die alte Kennung tot und die neue schon da. */
+    /** Whoever is only waiting lets someone who is sending go first: after off and on the old ID is dead and the new one already there. */
     void letPass() {
-      // Auch eine laufende Anwahl weicht, wenn ihr Ziel verstummt ist, während andere noch senden
+      // A dial in progress gives way too if its target has gone silent while others are still sending
       long since = now() - triedAt;
       boolean mute = waiting == 0 && central != null && central.connecting() && since >= 1_300 && seen.at(id) <= triedAt;
       if (waiting == 0 && !mute) return;
       for (Dial d : dials) if (d != this && d.fresh() && (!mute || seen.at(d.id) > triedAt)) {
         if (mute) { Central old = central; central = null; old.close(true); }
-        Trail.note("Funk", "Anwahl " + id.substring(0, 4) + " lässt " + d.id.substring(0, 4) + " vor");
+        Trail.note("Radio", "dial " + id.substring(0, 4) + " lets " + d.id.substring(0, 4) + " go first");
         waiting = 0;
         dials.remove(this); dials.remove(d); dials.addFirst(d); dials.addLast(this);
         d.attempt();
@@ -419,19 +419,19 @@ final class Radio {
       BluetoothDevice d = seen.device(id, now());
       if (d == null) { fail("unseen", "device no longer nearby"); return; }
       tries++; triedAt = Radio.this.now();
-      Trail.note("Funk", "Anwahl " + tries + " an " + id.substring(0, 4) + ", Signal vor " + (triedAt - seen.at(id)) + " ms");
+      Trail.note("Radio", "dial " + tries + " to " + id.substring(0, 4) + ", signal ago: " + (triedAt - seen.at(id)) + " ms");
       central = new Central(Radio.this, d, this);
       central.open(tries < 3 ? 2_500 : 4_000);
     }
-    /** Gerade gesehen. Wirbt es inzwischen unter neuer Adresse, nimmt die alte niemand mehr an. */
+    /** Seen just now. If it is advertising under a new address by now, nobody accepts the old one any more. */
     void moved(BluetoothDevice now) {
       if (waiting != 0) { waiting = 0; call(); return; }
       if (over || central == null || !central.connecting() || Radio.this.now() - triedAt < 800 || central.address().equals(now.getAddress())) return;
-      Trail.note("Funk", "Anwahl " + tries + ": neue Adresse");
+      Trail.note("Radio", "dial " + tries + ": new address");
       Central old = central; central = null; old.close(true);
       later(50, this::attempt);
     }
-    /** GATT steht: begrüßen. */
+    /** GATT is up: greet. */
     void connected() {
       if (over) return;
       conn = new Conn(true, id, central);
@@ -440,18 +440,18 @@ final class Radio {
       conn.link.start();
     }
     void up() { over = true; dials.remove(this); for (Result<Integer> r : results) r.ok(conn.number); next(); }
-    /** Drüben wurde mitten im Aufbau aufgelegt: Platz machen, sonst blockiert die Anwahl bis zur Frist alle anderen. */
+    /** The other side hung up in the middle of setting up: make room, otherwise the dial blocks all others until the time limit. */
     void refused() { central = null; conn = null; fail("unseen", "other side hung up"); }
-    /** Fehler 133 & Co. sind bei Android alltäglich: mit neuem Client und etwas Zufall (falls beide einander anwählen) noch einmal. */
+    /** Error 133 and the like are everyday on Android: try again with a new client and a little randomness (in case both are dialling each other). */
     void lost(int status) {
       if (over) return;
-      Trail.note("Funk", "Anwahl " + tries + " gescheitert: " + status);
+      Trail.note("Radio", "dial " + tries + " failed: " + status);
       central = null; conn = null;
       if (tries < 4 && until - now() > 2_500) later(300 + random.nextInt(900), this::attempt); else fail("failed", "device unreachable (" + status + ")");
     }
     void fail(String code, String message) {
       if (over) return;
-      Trail.note("Funk", "Anwahl " + id.substring(0, 4) + " aufgegeben: " + message);
+      Trail.note("Radio", "dial " + id.substring(0, 4) + " given up: " + message);
       over = true;
       boolean first = dials.peek() == this;
       dials.remove(this);
@@ -462,13 +462,13 @@ final class Radio {
     private void next() { Dial d = dials.peek(); if (d != null) later(100, d::attempt); }
   }
 
-  // ---- Verbindungen ----
+  // ---- Connections ----
 
-  static final long FAREWELL = 400; // so lange bleibt der Weg nach dem Auflegen offen, damit der Abschied ankommt
+  static final long FAREWELL = 400; // how long the path stays open after hanging up, so that the goodbye arrives
 
   int psm() { return pipes == null ? 0 : pipes.psm; }
 
-  /** Neue Begrüßung auf einem unbenutzten eingehenden Weg. */
+  /** New greeting on an unused incoming path. */
   Conn accept(Host.Peer peer) {
     int in = 0; for (Conn c : conns) if (!c.link.out) in++;
     if (id == null || in >= MAX_IN || conns.size() >= MAX_LINKS) return null;
@@ -481,7 +481,7 @@ final class Radio {
     for (Dial d : dials) if (d.central != null && d.central.address().equals(address)) return true;
     return false;
   }
-  /** Schneller Weg wurde angenommen: Der Ausweis sagt, zu welcher Verbindung er gehört. */
+  /** Fast path was accepted: its identification says which connection it belongs to. */
   void joined(Pipe pipe, byte[] first) {
     for (Conn c : conns) if (!c.link.out && !c.link.isFast() && c.link.joinedBy(first)) { c.adopt(pipe); return; }
     pipe.close();
@@ -495,8 +495,8 @@ final class Radio {
     for (Conn c : conns) waiting |= c.link.waiting();
     if (!conns.isEmpty()) tickIn(waiting ? 500 : visible ? 1000 : 2000);
   }
-  /** Jemand wartet auf Antwort: nicht erst beim nächsten Sekundentakt nachsehen. */
-  private void soon() { if (tickAt - now() > 500 || tickAt < now()) tickIn(500); } // nicht hinausschieben, sonst käme bei dauerndem Senden nie einer
+  /** Someone is waiting for an answer: do not leave checking to the next one-second beat. */
+  private void soon() { if (tickAt - now() > 500 || tickAt < now()) tickIn(500); } // do not postpone it, otherwise one would never come during constant sending
   private void tickIn(long ms) { h.removeCallbacks(ticking); tickAt = now() + ms; h.postDelayed(ticking, ms); }
   private long tickAt, waits;
 
@@ -523,7 +523,7 @@ final class Radio {
     @Override public void up() {
       announced = true;
       stayAwake();
-      Trail.note("Funk", "Verbindung " + number + " steht, " + (link.out ? "angewählt: " + id.substring(0, 4) : "angenommen"));
+      Trail.note("Radio", "connection " + number + " is up, " + (link.out ? "dialled: " + id.substring(0, 4) : "accepted"));
       events.link(number, id, link.out);
       if (dial != null) dial.up(); else moveAd();
     }
@@ -537,18 +537,18 @@ final class Radio {
     }
     void pipeGone(Pipe p) { if (pipe == p) pipe = null; }
     @Override public void closed(String reason) {
-      Trail.note("Funk", "Verbindung " + number + " zu: " + reason + " (" + link + ")");
+      Trail.note("Radio", "connection " + number + " closed: " + reason + " (" + link + ")");
       conns.remove(this);
       if (peer != null) peer.conn = null;
       later(link.silent() ? 50 : FAREWELL, () -> { if (pipe != null) pipe.close(); if (central != null) central.close(!announced); if (peer != null) peer.release(); });
       rouse();
       if (announced) events.closed(number, link.silent(), link.dismissed());
-      if (link.dismissed()) later(250, seen::retell); // near.js wählt erst wieder, wenn danach noch ein Signal kommt
+      if (link.dismissed()) later(250, seen::retell); // near.js only dials again if another signal comes after this
       if (dial != null) if (link.dismissed()) dial.refused(); else dial.lost(-1);
     }
   }
 
-  /** Meldet das Ende eines Weges an seine Verbindung. */
+  /** Reports the end of a path to its connection. */
   void gone(Pipe p) { for (Conn c : conns) c.pipeGone(p); }
 
   static void shut(BluetoothSocket s) { try { s.close(); } catch (Exception ignored) { } }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Der geheime Kontoschlüssel verlässt das Gerät nicht, auch nicht beim Umzug auf ein neues Handy -->
+<!-- The secret account key does not leave the device, not even when moving to a new phone -->
 <data-extraction-rules>
   <cloud-backup>
     <exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" />

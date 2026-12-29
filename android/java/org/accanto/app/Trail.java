@@ -13,25 +13,25 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Ablaufprotokoll zum Fehlersuchen: was wann geschah und warum, von der Hülle und von der Seite (src/core/trace.js) in einer Reihe. Nie Inhalte, Namen oder Schlüssel.
- * Immer im logcat unter „Accanto…“; Debug-Fassungen schreiben es außerdem in files/protokoll.txt. Abholen: node dev/protokoll.mjs
+ * Event log for debugging: what happened when and why, from the shell and from the page (src/core/trace.js) in one sequence. Never content, names or keys.
+ * Always in logcat under “Accanto…”; debug versions also write it to files/protokoll.txt. To fetch it: node dev/protokoll.mjs
  */
 final class Trail {
-  private static final long MAX = 2_000_000; // Byte, dann beginnt eine neue Datei; die vorige bleibt
+  private static final long MAX = 2_000_000; // bytes, then a new file begins; the previous one stays
   private static final ExecutorService writer = Executors.newSingleThreadExecutor();
   private static volatile File dir;
 
   static void open(Context c) {
     dir = c.getFilesDir();
-    if (LogFile.file(c).delete()) note("App", "Abschrift vom letzten Teilen entfernt");
+    if (LogFile.file(c).delete()) note("App", "removed the copy from the last sharing");
     Thread.UncaughtExceptionHandler usual = Thread.getDefaultUncaughtExceptionHandler();
-    Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try { crash(t, e); } catch (Throwable ignored) { /* der Absturz selbst zählt */ } if (usual != null) usual.uncaughtException(t, e); });
+    Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try { crash(t, e); } catch (Throwable ignored) { /* the crash itself is what counts */ } if (usual != null) usual.uncaughtException(t, e); });
   }
-  /** Sofort und auf diesem Thread, der Prozess endet gleich. Nur Art und Fundstellen: In der Meldung einer Ausnahme könnten Inhalte stehen. */
+  /** At once and on this thread, the process is about to end. Only type and code locations: an exception's message could contain content. */
   private static void crash(Thread t, Throwable e) {
-    StringBuilder s = new StringBuilder("ABSTURZ in ").append(t.getName());
+    StringBuilder s = new StringBuilder("CRASH in ").append(t.getName());
     for (int depth = 0; e != null && depth < 4; e = e.getCause(), depth++) {
-      s.append(depth == 0 ? ": " : " | Ursache: ").append(e.getClass().getName());
+      s.append(depth == 0 ? ": " : " | cause: ").append(e.getClass().getName());
       StackTraceElement[] at = e.getStackTrace();
       for (int i = 0, own = 0; i < at.length && own < 6; i++) if (i < 3 || at[i].getClassName().startsWith("org.accanto")) { s.append(" < ").append(at[i].getClassName().replaceAll(".*\\.", "")).append('.').append(at[i].getMethodName()).append(':').append(at[i].getLineNumber()); if (i >= 3) own++; }
     }
@@ -46,7 +46,7 @@ final class Trail {
     long at = System.currentTimeMillis();
     writer.execute(() -> write(d, stamp(at) + " " + area + ": " + text.replace('\n', ' ') + "\n"));
   }
-  /** Beide Dateien hintereinander, die ältere zuerst: So bekommt der Empfänger einen festen Stand, während hier weitergeschrieben wird. */
+  /** Both files one after the other, the older first: that way the recipient gets a fixed state while writing continues here. */
   static synchronized void copy(File to) throws java.io.IOException {
     try (FileOutputStream out = new FileOutputStream(to)) {
       byte[] b = new byte[65536];
@@ -59,6 +59,6 @@ final class Trail {
   private static synchronized void write(File d, String line) {
     File f = new File(d, "protokoll.txt");
     if (f.length() > MAX && !f.renameTo(new File(d, "protokoll-alt.txt"))) return;
-    try (FileOutputStream o = new FileOutputStream(f, true)) { o.write(line.getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException e) { Log.w("Accanto", "Protokoll: " + e.getClass().getSimpleName()); }
+    try (FileOutputStream o = new FileOutputStream(f, true)) { o.write(line.getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException e) { Log.w("Accanto", "Log: " + e.getClass().getSimpleName()); }
   }
 }

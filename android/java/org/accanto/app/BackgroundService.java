@@ -8,7 +8,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
-/** Hält den Prozess samt WebView und Funk am Leben, auf Wunsch immer, sonst nur während eines Anrufs oder solange jemand seinen Standort teilt. Alles auf dem Haupt-Thread. */
+/** Keeps the process alive including WebView and Bluetooth, always if wanted, otherwise only during a call or while someone is sharing their location. Everything on the main thread. */
 public final class BackgroundService extends Service {
   private static BackgroundService running;
   private static boolean wanted, talking, sharing;
@@ -19,13 +19,13 @@ public final class BackgroundService extends Service {
   static boolean isSharing() { return sharing; }
   private static boolean busy() { return talking || sharing; }
 
-  /** Ein Anruf beginnt (die App ist dann offen) oder endet. Solange er läuft, darf das Mikrofon auch im Hintergrund an sein. */
+  /** A call begins (the app is open then) or ends. While it is running, the microphone may stay on in the background too. */
   static void talking(Context c, boolean on) {
     if (talking == on) return;
     talking = on;
     changed(c, on);
   }
-  /** Der Live-Standort läuft weiter, während das Handy in der Tasche steckt. Beginnt nur bei sichtbarer App. */
+  /** The live location continues while the phone is in a pocket. Only starts while the app is visible. */
   static void sharing(Context c, boolean on) {
     if (sharing == on) return;
     sharing = on;
@@ -33,19 +33,19 @@ public final class BackgroundService extends Service {
   }
   private static void changed(Context c, boolean on) {
     if (running != null) { if (wanted || busy()) running.show(); else running.stop(); return; }
-    if (on) try { c.startForegroundService(new Intent(c, BackgroundService.class)); } catch (IllegalStateException e) { Log.w("Accanto", "Ohne Dienst"); }
+    if (on) try { c.startForegroundService(new Intent(c, BackgroundService.class)); } catch (IllegalStateException e) { Log.w("Accanto", "Without service"); }
   }
 
   static void set(Context c, boolean on) throws Bridge.Fail {
     boolean before = wanted;
     wanted = on;
-    if (!on) { if (running != null) { if (busy()) running.show(); else running.stop(); } return; } // startet er gerade noch, endet er gleich danach: stopService ließe die App dann abstürzen
+    if (!on) { if (running != null) { if (busy()) running.show(); else running.stop(); } return; } // if it is still starting, it ends right afterwards: stopService would crash the app then
     if (running != null && before) return;
     try { c.startForegroundService(new Intent(c, BackgroundService.class)); }
     catch (IllegalStateException e) { throw new Bridge.Fail("background", "This only works while the app is open."); }
   }
 
-  /** Die Texte der Daueranzeige haben sich geändert. */
+  /** The texts of the ongoing notification have changed. */
   static void renamed() { if (running != null) Notes.refresh(running); }
 
   @Override public IBinder onBind(Intent i) { return null; }
@@ -58,23 +58,23 @@ public final class BackgroundService extends Service {
       return START_NOT_STICKY;
     }
     if (!show()) { stopSelf(); return START_NOT_STICKY; }
-    if (running == null) Trail.note("App", "Hintergrunddienst läuft" + (intent == null ? ", von Android neu gestartet" : ""));
+    if (running == null) Trail.note("App", "background service running" + (intent == null ? ", restarted by Android" : ""));
     running = this;
-    if (intent == null && !wanted) { wanted = true; Shell.get(this).open(null); } // Android hat den Prozess beendet und den Dienst neu gestartet
+    if (intent == null && !wanted) { wanted = true; Shell.get(this).open(null); } // Android ended the process and restarted the service
     if (!wanted && !busy()) { stop(); return START_NOT_STICKY; }
     return wanted ? START_STICKY : START_NOT_STICKY;
   }
-  /** Daueranzeige mit den Diensttypen, die gerade gebraucht werden */
+  /** Ongoing notification with the service types needed right now */
   private boolean show() {
     int microphone = talking && Build.VERSION.SDK_INT >= 30 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
-    // Bis Android 11 braucht die Bluetooth-Suche im Hintergrund zusätzlich den Diensttyp Standort
+    // Up to Android 11 the Bluetooth scan in the background also needs the service type location
     int location = sharing ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0;
     int device = wanted || !busy() || (talking && microphone == 0) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE | (Build.VERSION.SDK_INT < 31 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0) : 0;
     return show(device | microphone | location) || ((microphone | location) != 0 && show(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE));
   }
   private boolean show(int type) {
     try { startForeground(Notes.SERVICE, Notes.background(this), type); return true; }
-    catch (RuntimeException e) { Log.w("Accanto", "Dienst nicht erlaubt: " + e.getClass().getSimpleName()); return false; }
+    catch (RuntimeException e) { Log.w("Accanto", "Service not allowed: " + e.getClass().getSimpleName()); return false; }
   }
   private void stop() { running = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
   @Override public void onDestroy() { if (running == this) running = null; super.onDestroy(); }
