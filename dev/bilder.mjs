@@ -1,4 +1,4 @@
-// Makes the README pictures from the real app: five invented people in five browsers, connected through the test relay from dev/server.mjs.
+// Makes the pictures for the README from the real app: five invented people in five browsers, connected over the test relay from dev/server.mjs.
 // Usage: node dev/bilder.mjs [--en] [name …] (needs Playwright with Chromium; the map comes from the network). Result: docs/bilder/*.webp, with --en in English docs/bilder/en/*.webp
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -25,7 +25,7 @@ const paint = async (picture, type = 'jpeg') => { // SVG → image file
 
 // --- People ---
 const people = {};
-/** All clocks are ahead by the same amount. Into the future, so that nothing on the test server has expired yet. */
+/** All clocks are fast by the same amount. Into the future, so that nothing on the test server has already expired. */
 let shift = 0; const day0 = new Date(Date.now() + 2 * 864e5);
 async function clock(day, time) {
   const zone = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short' }), date = zone.format(new Date(day0.getTime() + day * 864e5));
@@ -46,7 +46,7 @@ async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
       if (want.audio) stream.addTrack(new AudioContext().createMediaStreamDestination().stream.getAudioTracks()[0]);
       if (want.video) {
         const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 }), c = canvas.getContext('2d');
-        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(globalThis.lens), x => x.charCodeAt(0))])); // the CSP of the app forbids data URLs
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(globalThis.lens), x => x.charCodeAt(0))])); // The CSP of the app forbids data addresses
         setInterval(() => c.drawImage(image, 0, Math.sin(performance.now() / 500) * 3 - 3, 720, 1286), 50);
         stream.addTrack(canvas.captureStream(20).getVideoTracks()[0]);
       }
@@ -74,7 +74,7 @@ async function connect(a, b) {
   await b.go('');
 }
 const group = { id: '', all: [] };
-/** Conversation as p sees it */
+/** Conversation from p's point of view */
 const place = (p, to) => to === group ? group.id : to.key, others = (p, to) => to === group ? group.all.filter(x => x !== p) : [to];
 const arrived = (p, to, id) => Promise.all(others(p, to).map(o => until(() => o.run((m, x) => !!m.message(x), id), `Nachricht bei ${o.name}`)));
 async function say(p, to, time, text, more = {}) {
@@ -117,7 +117,7 @@ async function raw(p) {
   await p.page.evaluate(css => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [sheet]; return document.fonts.ready.then(() => {}); }, CALM); await wait(900);
   return p.page.screenshot({ animations: 'allow' });
 }
-/** Rounded corners and a fine border, transparent outside: fits light and dark backgrounds. */
+/** Round corners and a fine edge, transparent outside: fits light and dark backgrounds. */
 async function frame(name, html, width, height, quality = .84) {
   await studio.setViewportSize({ width: Math.ceil(width), height: Math.ceil(height) });
   const maker = await browser.newPage({ viewport: { width: Math.ceil(width), height: Math.ceil(height) }, deviceScaleFactor: 2 });
@@ -183,7 +183,7 @@ try {
   await say(jonas, nele, '17:56', L('pruefe Laune … 100 %', 'checking mood … 100%'), { style: { id: 'technik' } });
   const love = await say(nele, jonas, '17:58', L('Ich freu mich so auf euch', 'I can’t wait to see you all'), { style: { id: 'zart1', size: 130, deco: ['herzen', 'ranken'] } }); await react(jonas, love, '❤️');
 
-  // Today, Mira: photos and voice message
+  // Today, Mira: pictures and voice message
   await say(mira, nele, '18:02', L('Rate mal, wer auf meinem Koffer sitzen wollte', 'Guess who wanted to sit on my suitcase'));
   const [cat] = await photos(mira, nele, '18:02', ['katze']); await react(nele, cat, '😂');
   await say(nele, mira, '18:04', L('Pack sie einfach mit ein 😄', 'Just pack her too 😄')); await voice(mira, nele, '18:06', 14.2);
@@ -206,7 +206,7 @@ try {
   await readAll(jonas, mira, tarek, hilde, nele);
   await clock(0, '18:24');
 
-  // --- On the computer ---
+  // --- At the computer ---
   await nele.go(`chat/${group.id}`); await wait(1500);
   const light = await raw(nele);
   if (wants('rechner-hell')) await frame('rechner-hell', deskBox(light), DESK.width, TALL, .8);
@@ -235,12 +235,12 @@ try {
   await hand.go('settings/look'); await hand.page.locator('.symbol-pick [data-symbol=petrol]').click(); await phoneShot('farben', hand); await hand.page.locator('.symbol-pick [data-symbol=pflaume]').click();
   await hand.go('settings/keys'); await hand.page.evaluate(title => [...document.querySelectorAll('#main section')].find(x => x.textContent.startsWith(title)).scrollIntoView(), L('Sicherung', 'Backup')); await phoneShot('mehrere-geraete', hand);
 
-  // Pick a font
+  // Choosing a font
   await hand.go(`chat/${jonas.key}`); await hand.page.locator('.compose textarea').fill(L('Wer zuerst am Steg ist!', 'Race you to the jetty!'));
   await hand.page.getByRole('button', { name: L('Stil dieser Nachricht', 'Style for this message') }).click(); await hand.page.locator('.style-pick').first().click(); await phoneShot('gefuehl', hand);
   await hand.page.keyboard.press('Escape'); await hand.page.locator('.compose textarea').fill('');
 
-  // Status photo from Jonas
+  // Status picture of Jonas
   await jonas.run(async (m, { data, title, text }, platform) => {
     const image = await platform.openFace(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'image/jpeg' }), 3840);
     await m.addShot({ ...await platform.encodeShot(image, 300, 0, 600, 900), title, text, style: { id: 'traeum1', deco: ['sterne'] } });
