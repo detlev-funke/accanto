@@ -1,4 +1,4 @@
-// Gezeichnete Motive für dev/bilder.mjs: Fotos, Gesichter und Kamerabilder der erfundenen Leute. Alles SVG, nichts davon zeigt echte Menschen oder Orte.
+// Drawn motifs for dev/bilder.mjs: photos, faces and camera pictures of the invented people. All SVG, none of it shows real people or places.
 const svg = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
 const grad = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 const fir = (x, y, s, c) => `<path fill="${c}" d="M${x} ${y - 150 * s}l${34 * s} ${58 * s}h${-14 * s}l${30 * s} ${46 * s}h${-16 * s}l${32 * s} ${46 * s}h${-132 * s}l${32 * s} ${-46 * s}h${-16 * s}l${30 * s} ${-46 * s}h${-14 * s}z"/>`;
@@ -27,7 +27,7 @@ export const PHOTOS = {
     <path fill="none" stroke="#3d3440" stroke-width="46" stroke-linecap="round" d="M660 830q120 20 110 150-8 90 40 100"/><path fill="#b4492d" d="M120 720h120l-16 130h-88z"/><path fill="none" stroke="#2f5d3a" stroke-width="14" stroke-linecap="round" d="M180 720q-10-110-70-150M180 720q0-140 20-200M180 720q20-90 80-120"/>`),
 };
 
-/** Kopf und Schultern in 400 × 400. hair: [Farbe, Form] */
+/** Head and shoulders in 400 × 400. hair: [colour, shape] */
 const bust = ({ skin, hair: [tint, cut], shirt, glasses, beard }) => {
   const back = { lang: `<path fill="${tint}" d="M104 170q0-104 96-104t96 104v150q-40 20-96 20t-96-20z"/>`, dutt: `<circle cx="200" cy="58" r="38" fill="${tint}"/>`, locken: `<g fill="${tint}">${[[120, 130], [140, 88], [185, 68], [230, 72], [268, 100], [284, 146], [112, 176], [290, 190]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="38"/>`).join('')}</g>` }[cut] ?? '';
   const front = { kurz: `<path fill="${tint}" d="M124 168q-12-92 76-94 90 0 78 96-12-40-34-50-50 18-96-4-20 14-24 52z"/>`, locken: `<g fill="${tint}">${[[150, 104], [186, 94], [222, 96], [254, 114]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="26"/>`).join('')}</g>` }[cut] ?? `<path fill="${tint}" d="M124 180q-8-104 76-106 84 2 76 106-8-52-48-66-44 40-104 66z"/>`;
@@ -44,7 +44,7 @@ const PEOPLE = {
   hilde: { skin: '#f4d2bb', hair: ['#d9d5da', 'dutt'], shirt: '#8a4a78', glasses: true, ground: '#f0c4c4' },
 };
 export const face = id => svg(400, 400, `<rect width="400" height="400" fill="${PEOPLE[id].ground}"/>${bust(PEOPLE[id])}`);
-/** Hochkant wie eine Handykamera */
+/** Portrait format like a phone camera */
 export const camera = id => svg(720, 1280, id === 'mira'
   ? `<rect width="720" height="1280" fill="#d7c3b2"/><rect x="60" y="120" width="270" height="380" fill="#fff"/><rect x="82" y="142" width="226" height="336" fill="#a9d3e6"/><path fill="#8dbb78" d="M82 400q110-70 226-10v88H82z"/><path fill="#a98a72" d="M420 300h260v22H420zM420 520h260v22H420z"/><path fill="#b4492d" d="M450 210h30v90h-30zM620 420h34v100h-34z"/><path fill="#2f5d3a" d="M486 190h34v110h-34z"/><path fill="#e9a93a" d="M526 220h26v80h-26zM450 440h40v80h-40z"/><circle cx="560" cy="470" r="46" fill="#5d8f5a"/><g transform="translate(-40 470) scale(2)">${bust(PEOPLE.mira)}</g>`
   : `<rect width="720" height="1280" fill="#9dc6dc"/><path fill="#7fa56b" d="M0 700q200-90 420-30t300-40v650H0z"/>${firs([[90, 760, 2.2], [650, 770, 2.6]], '#3f6d49')}<g transform="translate(-40 470) scale(2)">${bust(PEOPLE[id])}</g>`);

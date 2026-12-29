@@ -1,12 +1,12 @@
-// Macht die Bilder für die README aus der echten App: fünf erfundene Leute in fünf Browsern, verbunden über das Test-Relay aus dev/server.mjs.
-// Aufruf: node dev/bilder.mjs [--en] [Name …] (braucht Playwright mit Chromium; die Karte kommt aus dem Netz). Ergebnis: docs/bilder/*.webp, mit --en auf Englisch docs/bilder/en/*.webp
+// Makes the pictures for the README from the real app: five invented people in five browsers, connected over the test relay from dev/server.mjs.
+// Usage: node dev/bilder.mjs [--en] [name …] (needs Playwright with Chromium; the map comes from the network). Result: docs/bilder/*.webp, with --en in English docs/bilder/en/*.webp
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { startServer } from './server.mjs';
 import { camera, face, PHOTOS } from './bilder-motive.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), args = process.argv.slice(2), EN = args.includes('--en'), OUT = new URL(EN ? '../docs/bilder/en/' : '../docs/bilder/', import.meta.url);
-/** Text in der Sprache der Bilder */
+/** Text in the language of the pictures */
 const L = (de, en) => EN ? en : de;
 const PHONE = { width: 390, height: 780 }, DESK = { width: 1280, height: 800 }, only = args.filter(x => x !== '--en');
 mkdirSync(OUT, { recursive: true });
@@ -17,15 +17,15 @@ const server = await startServer({ port: Number(process.env.PORT ?? 0) });
 const proxy = process.env.HTTPS_PROXY && { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' };
 const browser = await chromium.launch({ ...(proxy && { proxy }), args: ['--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 const studio = await browser.newPage();
-const paint = async (picture, type = 'jpeg') => { // SVG → Bilddatei
+const paint = async (picture, type = 'jpeg') => { // SVG → image file
   const [, w, h] = picture.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
   await studio.setViewportSize({ width: w, height: h }); await studio.setContent(`<style>body{margin:0}svg{display:block}</style>${picture}`);
   return studio.screenshot({ type, ...(type === 'jpeg' && { quality: 92 }) });
 };
 
-// --- Leute ---
+// --- People ---
 const people = {};
-/** Alle Uhren gehen gleich vor. In die Zukunft, damit nichts auf dem Test-Server schon abgelaufen ist. */
+/** All clocks are fast by the same amount. Into the future, so that nothing on the test server has already expired. */
 let shift = 0; const day0 = new Date(Date.now() + 2 * 864e5);
 async function clock(day, time) {
   const zone = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', dateStyle: 'short' }), date = zone.format(new Date(day0.getTime() + day * 864e5));
@@ -40,13 +40,13 @@ async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
     const Real = Date, now = () => Real.now() + globalThis.shift;
     globalThis.Date = class extends Real { constructor(...x) { x.length ? super(...x) : super(now()); } static now() { return now(); } };
     localStorage.setItem('accanto-einfuehrung', '1'); localStorage.setItem('accanto-ansicht', look);
-    // Kamera: ein gezeichnetes Bild, das sich ein wenig bewegt; Mikrofon: Stille
+    // Camera: a drawn picture that moves a little; microphone: silence
     navigator.mediaDevices.getUserMedia = async want => {
       const stream = new MediaStream();
       if (want.audio) stream.addTrack(new AudioContext().createMediaStreamDestination().stream.getAudioTracks()[0]);
       if (want.video) {
         const canvas = Object.assign(document.createElement('canvas'), { width: 720, height: 1280 }), c = canvas.getContext('2d');
-        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(globalThis.lens), x => x.charCodeAt(0))])); // Daten-Adressen verbietet die CSP der App
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(globalThis.lens), x => x.charCodeAt(0))])); // The CSP of the app forbids data addresses
         setInterval(() => c.drawImage(image, 0, Math.sin(performance.now() / 500) * 3 - 3, 720, 1286), 50);
         stream.addTrack(canvas.captureStream(20).getVideoTracks()[0]);
       }
@@ -62,7 +62,7 @@ async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
   p.key = await p.run(m => m.me.pubkey);
   return p;
 }
-/** a lädt ein, b öffnet den Link und nimmt an, a bestätigt */
+/** a invites, b opens the link and accepts, a confirms */
 async function connect(a, b) {
   const code = await a.run(async m => m.inviteCode(m.invites()[0]?.id ?? await m.newInvite('')));
   await b.go(`add/${code}?n=${encodeURIComponent(a.name)}`);
@@ -74,7 +74,7 @@ async function connect(a, b) {
   await b.go('');
 }
 const group = { id: '', all: [] };
-/** Gespräch aus Sicht von p */
+/** Conversation from p's point of view */
 const place = (p, to) => to === group ? group.id : to.key, others = (p, to) => to === group ? group.all.filter(x => x !== p) : [to];
 const arrived = (p, to, id) => Promise.all(others(p, to).map(o => until(() => o.run((m, x) => !!m.message(x), id), `Nachricht bei ${o.name}`)));
 async function say(p, to, time, text, more = {}) {
@@ -110,14 +110,14 @@ async function voice(p, to, time, duration, thread) {
 }
 const readAll = async (...list) => { for (const p of list) await p.run(async m => { for (const c of m.conversations()) await m.markRead(c.id); }); await wait(900); };
 
-// --- Bilder ---
-// Als Stylesheet des Dokuments, denn eingefügte <style> verbietet die CSP der App
+// --- Pictures ---
+// As a stylesheet of the document, because the CSP of the app forbids inserted <style>
 const CALM = '* { caret-color: transparent !important; } #toasts { visibility: hidden; }';
 async function raw(p) {
   await p.page.evaluate(css => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [sheet]; return document.fonts.ready.then(() => {}); }, CALM); await wait(900);
   return p.page.screenshot({ animations: 'allow' });
 }
-/** Runde Ecken und ein feiner Rand, außen durchsichtig: passt auf hellen und dunklen Grund. */
+/** Round corners and a fine edge, transparent outside: fits light and dark backgrounds. */
 async function frame(name, html, width, height, quality = .84) {
   await studio.setViewportSize({ width: Math.ceil(width), height: Math.ceil(height) });
   const maker = await browser.newPage({ viewport: { width: Math.ceil(width), height: Math.ceil(height) }, deviceScaleFactor: 2 });
@@ -149,15 +149,15 @@ try {
   await connect(jonas, mira); await connect(jonas, tarek); await connect(mira, tarek);
   await until(() => nele.run((m, ids) => ids.every(id => m.picture(id)), [jonas, mira, tarek, hilde].map(p => p.key)), 'Profilbilder');
 
-  // Gruppe
+  // Group
   group.all = [nele, jonas, mira, tarek]; group.id = await nele.run((m, [name, ...ids]) => m.createGroup(ids, name), [L('Hüttenwochenende', 'Cabin weekend'), jonas.key, mira.key, tarek.key]);
   for (const p of [jonas, mira, tarek]) { await until(() => p.run((m, id) => !!m.conversation(id), group.id), 'Gruppe'); await p.run((m, id) => m.acceptConversation(id), group.id); }
 
-  // Gestern
+  // Yesterday
   await say(hilde, nele, [-1, '17:12'], L('Mein liebes Kind, der Kirschkuchen ist im Ofen.', 'My dear, the cherry cake is in the oven.'), { style: { id: 'schwung', size: 120 } });
   const ride = await say(tarek, group, [-1, '19:02'], L('Ich fahre Freitag um drei los und habe noch zwei Plätze. #anreise', 'I’m leaving at three on Friday and have two seats left. #travel'));
   await say(mira, group, [-1, '19:05'], L('Einer davon ist meiner! #anreise', 'One of them is mine! #travel')); await react(jonas, ride, '🚗');
-  // Partie
+  // Game
   await clock(-1, '20:15');
   const game = await tarek.run(async (m, conv) => (await m.invitePlay(conv, 'chess')).id, nele.key); await arrived(tarek, nele, game);
   const moves = 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 f1e1 a7a6 a2a4 c5a7'.split(' ');
@@ -165,7 +165,7 @@ try {
     const [p, o] = i % 2 ? [tarek, nele] : [nele, tarek];
     await p.run((m, x) => m.playMove(...x), [game, move]); await until(() => o.run((m, [id, n]) => m.game(id).moves.length === n, [game, i + 1]), `Zug ${move}`);
   }
-  // Heute, Gruppe
+  // Today, group
   await say(jonas, group, '16:40', L('Der Grill ist repariert 🎉 Wer kümmert sich um Salat? #essen/grillen', 'The grill is fixed 🎉 Who’s doing the salad? #food/grill'));
   const salad = await say(tarek, group, '16:44', L('Ich! Und ich bringe Halloumi mit. #essen/grillen', 'Me! And I’ll bring halloumi. #food/grill')); await react(mira, salad, '😋'); await react(nele, salad, '😋');
   await say(nele, group, '16:52', L('Kirschkuchen kommt von Oma. #essen', 'Grandma is making cherry cake. #food'));
@@ -175,7 +175,7 @@ try {
   await say(nele, group, '17:38', L('Ich packe die Karten und die Hängematte ein. #packliste', 'I’ll pack the cards and the hammock. #packing'));
   const lamp = await say(tarek, group, '17:41', L('Stirnlampen nicht vergessen, der Weg zum Steg ist stockdunkel. #packliste', 'Don’t forget headlamps, the path to the jetty is pitch dark. #packing')); await react(jonas, lamp, '👍');
 
-  // Heute, Jonas: Schriften und Dekorationen
+  // Today, Jonas: fonts and decorations
   await say(jonas, nele, '17:50', L('Der Chef hat den Freitag genehmigt!', 'The boss said yes to Friday!'), { style: { id: 'jube2', deco: ['konfetti', 'sterne'] } });
   await say(nele, jonas, '17:51', L('Auf ins Abenteuer!', 'Off on an adventure!'), { style: { id: 'mittelerde', size: 120, deco: ['schnoerkel'] } });
   await say(jonas, nele, '17:53', L('Nur der Zug hat schon wieder Verspätung.', 'But the train is late yet again.'), { style: { id: 'wut3', deco: ['blitze'] } });
@@ -183,7 +183,7 @@ try {
   await say(jonas, nele, '17:56', L('pruefe Laune … 100 %', 'checking mood … 100%'), { style: { id: 'technik' } });
   const love = await say(nele, jonas, '17:58', L('Ich freu mich so auf euch', 'I can’t wait to see you all'), { style: { id: 'zart1', size: 130, deco: ['herzen', 'ranken'] } }); await react(jonas, love, '❤️');
 
-  // Heute, Mira: Bilder und Sprachnachricht
+  // Today, Mira: pictures and voice message
   await say(mira, nele, '18:02', L('Rate mal, wer auf meinem Koffer sitzen wollte', 'Guess who wanted to sit on my suitcase'));
   const [cat] = await photos(mira, nele, '18:02', ['katze']); await react(nele, cat, '😂');
   await say(nele, mira, '18:04', L('Pack sie einfach mit ein 😄', 'Just pack her too 😄')); await voice(mira, nele, '18:06', 14.2);
@@ -191,7 +191,7 @@ try {
   const [cake] = await photos(hilde, nele, '18:12', ['kuchen']); await react(nele, cake, '😍');
   await say(hilde, nele, '18:13', L('Für dich und deine Freunde', 'For you and your friends'), { style: { id: 'herzlich', deco: ['blumen'] } });
 
-  // Nur für Nele
+  // Only for Nele
   await nele.run(async (m, { from, kayak, todos, lamps, off }) => {
     await m.saveFavorite({ title: kayak, topic: { id: 'canoeing' }, why: '' }).catch(() => {});
     for (const text of todos) await m.addTodo({ text });
@@ -206,7 +206,7 @@ try {
   await readAll(jonas, mira, tarek, hilde, nele);
   await clock(0, '18:24');
 
-  // --- Am Rechner ---
+  // --- At the computer ---
   await nele.go(`chat/${group.id}`); await wait(1500);
   const light = await raw(nele);
   if (wants('rechner-hell')) await frame('rechner-hell', deskBox(light), DESK.width, TALL, .8);
@@ -214,7 +214,7 @@ try {
   if (wants('rechner-dunkel')) await frame('rechner-dunkel', deskBox(await raw(nele), DESK.width, true), DESK.width, TALL, .8);
   await nele.page.evaluate(() => globalThis.accantoLook('light'));
 
-  // --- Zweites Gerät: das Handy, angemeldet mit demselben geheimen Schlüssel ---
+  // --- Second device: the phone, signed in with the same secret key ---
   await nele.run(m => m.setDevices(true)); await wait(2500);
   const hand = await open('hand', 'Nele', { key: await nele.run(m => m.me.nsec) });
   await until(() => hand.run((m, id) => m.contacts().length === 4 && !!m.conversation(id)?.last && m.conversations().filter(c => c.last).length >= 5, group.id), 'Abgleich', 40_000);
@@ -235,12 +235,12 @@ try {
   await hand.go('settings/look'); await hand.page.locator('.symbol-pick [data-symbol=petrol]').click(); await phoneShot('farben', hand); await hand.page.locator('.symbol-pick [data-symbol=pflaume]').click();
   await hand.go('settings/keys'); await hand.page.evaluate(title => [...document.querySelectorAll('#main section')].find(x => x.textContent.startsWith(title)).scrollIntoView(), L('Sicherung', 'Backup')); await phoneShot('mehrere-geraete', hand);
 
-  // Schrift aussuchen
+  // Choosing a font
   await hand.go(`chat/${jonas.key}`); await hand.page.locator('.compose textarea').fill(L('Wer zuerst am Steg ist!', 'Race you to the jetty!'));
   await hand.page.getByRole('button', { name: L('Stil dieser Nachricht', 'Style for this message') }).click(); await hand.page.locator('.style-pick').first().click(); await phoneShot('gefuehl', hand);
   await hand.page.keyboard.press('Escape'); await hand.page.locator('.compose textarea').fill('');
 
-  // Statusbild von Jonas
+  // Status picture of Jonas
   await jonas.run(async (m, { data, title, text }, platform) => {
     const image = await platform.openFace(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'image/jpeg' }), 3840);
     await m.addShot({ ...await platform.encodeShot(image, 300, 0, 600, 900), title, text, style: { id: 'traeum1', deco: ['sterne'] } });
@@ -249,7 +249,7 @@ try {
   await hand.go(`contact/${jonas.key}`); await hand.page.locator('.shot-strip button').first().click(); await wait(1200); await phoneShot('statusbild', hand);
   await hand.page.keyboard.press('Escape'); await wait(300);
 
-  // Live-Standort
+  // Live location
   if (wants('standort')) {
   const spots = { hand: [52.4424, 13.2180], jonas: [52.4391, 13.2093], mira: [52.4462, 13.2236] };
   await hand.run((m, id) => m.startFind(id, 60), group.id); await wait(800);
@@ -260,7 +260,7 @@ try {
   for (const p of [hand, jonas, mira]) await p.run((m, id) => m.endFind(id), group.id);
   }
 
-  // Videoanruf
+  // Video call
   if (wants('anruf')) {
   await hand.go(`chat/${mira.key}`);
   for (const [p, who] of [[hand, 'nele'], [mira, 'mira']]) await p.page.evaluate(x => { globalThis.lens = x; }, (await paint(camera(who))).toString('base64'));
