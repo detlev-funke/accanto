@@ -14,7 +14,7 @@ const tile = (path, label, name) => h('a', { href: `#/${path}` }, icon(name), h(
 
 export function render(root, _params, ctx) {
   const { m, go } = ctx;
-  const notices = h('div'), list = h('div', { class: 'conv-list' });
+  const notices = h('div', { class: 'home-notices' }), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – messages will go out as soon as you’re back.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Allow gallery access again')), icon('down'));
   const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx);
