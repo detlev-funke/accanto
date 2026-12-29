@@ -57,7 +57,7 @@ for (const [id, c] of Object.entries(COLORS)) {
   put(`${dir}manifest.webmanifest`, `${JSON.stringify({ ...manifest, start_url: '../../', scope: '../../', share_target: { ...manifest.share_target, action: '../../teilen' }, icons: manifest.icons.map(i => ({ ...i, src: i.src.replace('icons/', '') })) }, null, 2)}\n`);
 }
 for (const [name, size, view, scale, move] of [['icon_mono', 108, 108, '1.2', '25.2'], ['ic_note', 24, 24, '.5', '0']]) put(`android/res/drawable/${name}.xml`, vector('#ffffff', '#ffffff', size, view, scale, move));
-// In the status bar it has to be obvious whether there is something new: a filled bubble for that, small thin outlines while Accanto is merely reachable
+// In the status bar it has to be obvious whether there is something new: a filled bubble for a message, figures with a gamepad for moves, small thin outlines while Accanto is merely reachable
 const small = inner => `<?xml version="1.0" encoding="utf-8"?>
 <!-- From dev/symbole.mjs -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
@@ -65,6 +65,13 @@ ${inner}
 </vector>
 `;
 put('android/res/drawable/ic_new.xml', small(`  <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M9 3h30a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7H23l-10 8v-8H9a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7zM11 32v-5a5.5 5.5 0 0 1 11 0v5zM13 16a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0zM26 32v-5a5.5 5.5 0 0 1 11 0v5zM28 16a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z" />`));
+// Only moves and invites: the two figures, cut off at the chest, above the gamepad from the start page
+put('android/res/drawable/ic_game.xml', small(`  <group android:scaleX=".8" android:scaleY=".8" android:translateX="4.8" android:translateY="-6.5">
+${PATHS.map(d => `    <path android:fillColor="#ffffff" android:pathData="${d.replace(' 39.3v-9.36', ' 32v-2.06').replace('v9.36z', 'v2.06z')}" />`).join('\n')}
+  </group>
+  <group android:scaleX="2.35" android:scaleY="2.35" android:translateX="-4.2" android:translateY="4.6">
+    <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M8 8h8a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.3 2L14.5 15h-5l-1.2 1.5a3 3 0 0 1-5.3-2V13a5 5 0 0 1 5-5zM7.8 9.8h1.4v1.5h1.5v1.4H9.2v1.5H7.8v-1.5H6.3v-1.4h1.5zM14 11.2a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM16.4 13a1 1 0 1 1 2 0 1 1 0 0 1-2 0z" />
+  </group>`));
 put('android/res/drawable/ic_quiet.xml', small(`  <group android:scaleX=".6" android:scaleY=".6" android:translateX="9.6" android:translateY="12.6">
 ${PATHS.map(d => `    <path android:strokeColor="#ffffff" android:strokeWidth="3.6" android:strokeLineJoin="round" android:pathData="${d}" />`).join('\n')}
   </group>`));

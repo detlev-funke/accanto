@@ -102,7 +102,7 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Im Hintergrund erreichbar** (`src/ui/reach.js`, `Reach.java`): Unter Android von Anfang an an; wer Accanto schon hatte, bekam es einmalig eingeschaltet (`accanto-reach-on`). Nach der Erlaubnis für Mitteilungen fragt Android einmal, sobald es einen Kontakt gibt. Die Seite „Benachrichtigungen“ und eine Zeile auf der Startseite nennen, was im Weg steht: Mitteilungen verboten, im Hintergrund angehalten, Akkusparen. Vom Akkusparen nimmt Android die App erst nach einer eigenen Rückfrage aus.
 
-**Symbole in der Statusleiste** (aus `dev/symbole.mjs`): `ic_new` (gefüllte Sprechblase) für Nachrichten und Anrufe, `ic_quiet` (kleine Umrisse, ohne Farbe, nicht auf dem Sperrbildschirm) für die Daueranzeige, `ic_note` für laufende Anrufe und den Live-Standort.
+**Symbole in der Statusleiste** (aus `dev/symbole.mjs`): `ic_new` (gefüllte Sprechblase) für Nachrichten und Anrufe, `ic_game` (Figuren über einem Gamepad), wenn im Chat nur Spielzüge oder Einladungen ungelesen sind, `ic_quiet` (kleine Umrisse, ohne Farbe, nicht auf dem Sperrbildschirm) für die Daueranzeige, `ic_note` für laufende Anrufe und den Live-Standort.
 
 **„Ausschalten“ in der Daueranzeige**: `BackgroundService` hält an und merkt sich das (`Memo.stopped`). Die Seite erfährt es sofort oder, wenn sie schlief, mit `ready`, schaltet „Im Hintergrund erreichbar“ aus und bestätigt mit `background`. Die Texte der Hülle schickt sie bei jedem Start in der gewählten Sprache (`words`).
 

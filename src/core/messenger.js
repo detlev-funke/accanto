@@ -1157,7 +1157,7 @@ export class Messenger extends EventTarget {
     const list = this.#list(id).filter(m => !m.gone && !this.#double(m)), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
     return {
       id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#channel(id).peers : [id], name: group ? group.name || 'Group' : id === this.me.pubkey ? 'Notes to self' : this.displayName(id),
-      last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length,
+      last, ts: last ? when(last) : 0, muted: this.isMuted(id), typing: [...(this.typers.get(id)?.keys() ?? [])], near: !!this.near?.around(id), unread: list.filter(m => m.unread && !m.deleted).length, onlyGames: list.every(m => !m.unread || m.deleted || m.type === 'game'),
       accepted: group ? this.#joined(group) : contact?.status !== 'request',
       waiting: contact?.status === 'contact' && !contact.met, // has not accepted my first message yet
       nearOnly: !!contact?._funk, swap: { mine: !!contact?._funk?.mine, theirs: !!contact?._funk?.theirs }, // see offerSwap

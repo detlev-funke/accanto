@@ -48,11 +48,11 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. */
-  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent) {
+  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. game: only invites and moves, no message. */
+  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent, boolean game) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
-    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : MESSAGES, tag, path).setContentTitle(title).setContentText(text)
+    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : MESSAGES, tag, path).setSmallIcon(game ? R.drawable.ic_game : R.drawable.ic_new).setContentTitle(title).setContentText(text)
         .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }

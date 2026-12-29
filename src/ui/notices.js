@@ -11,16 +11,16 @@ const HOUR = 3600, FOREVER = 9_999_999_999;
 
 export function startNotices(ctx, native, up) {
   const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
-  /** Without text it only says who something came from. */
-  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`) => {
+  /** Without text it only says who something came from. game: nothing but invites and moves is waiting in this chat, which gets a symbol of its own. */
+  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false) => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent).catch(() => {});
+    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent, game).catch(() => {});
   };
   // Deleted or taken back: the text should no longer be in the notification either.
   const shownText = new Map(); // Conversation → message whose text is shown there
   const takeBack = ({ id, conv: at, mine }, conv) => {
     if (mine || looking()) return;
-    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true); }
+    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames); }
   };
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type !== 'message' || late || msg.type === 'call') return; // late: passed on later by one of the user's own devices
@@ -33,7 +33,7 @@ export function startNotices(ctx, native, up) {
     if (g && msg.type === 'game' && g.id !== msg.id) return; // both wanted another round at once: the other invite counts
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
     // A move, an invite or something written in a game leads right into it
-    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined);
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined, conv.onlyGames);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();

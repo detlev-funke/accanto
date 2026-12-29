@@ -176,8 +176,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "reach.notes": ui(r, () -> { if (!shell.start(Reach.notes(shell.app))) shell.appSettings(); r.ok(null); }); break;
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
-        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent");
-        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent)))); break;
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent"), game = a.optBoolean("game");
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent, game)))); break;
       }
       case "ring": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");

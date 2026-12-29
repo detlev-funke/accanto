@@ -44,7 +44,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
 `reach` (nur Android) sagt, was Mitteilungen im Weg steht: `{notes, battery: free|saving|limited, saver}`; `reach.free` lässt Android fragen, ob Accanto vom Akkusparen ausgenommen wird, `reach.notes` öffnet die Mitteilungseinstellungen.
-`notify` liefert `{shown}`. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
+`notify` liefert `{shown}`; `game: true` zeigt die Figuren mit Gamepad statt der Sprechblase. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
 **Standort:** `place.start {rough, pace, fine}` → `{ok, blocked}`, fragt nötigenfalls nach dem Recht; Fehlercode `off`, wenn der Standort ausgeschaltet ist. `place.stop {}`. Bis dahin kommen
 `{t:'place', lat, lon, acc, at}` alle 2 bis 5 s bei Bewegung (im Stehen seltener) und `{t:'heading', deg}` höchstens 5 je Sekunde; vor dem ersten Standort zeigt `deg` nach magnetisch Nord.
@@ -112,7 +112,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Nach langer Pause: App offen lassen, Bildschirm aus, nach 5 Minuten eine Nachricht schicken lassen, erst nach weiteren Minuten zurückwechseln: Der Chat steht sofort da, kein leerer Schirm; ebenso über die Benachrichtigung
 - [ ] Akku: zwei Handys mit bekanntem Kontakt nebeneinander, Bildschirm aus, eine Stunde warten: `dumpsys batterystats --charged org.accanto.app` zeigt kaum Weckrufe und keine Bluetooth-Suche; dasselbe über Mobilfunk
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
-- [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
+- [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase, ein Spielzug allein die Figuren mit Gamepad; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
 - [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, beidseitiges Winken verbindet binnen einer Minute
 - [ ] „Benachrichtigungen“ in den Einstellungen: Mitteilungen in Android verbieten, Akkunutzung einschränken, Energiesparmodus an. Jedes Mal steht das Passende da, führt an die richtige Stelle und verschwindet danach
