@@ -1,12 +1,14 @@
 // Macht die Bilder für die README aus der echten App: fünf erfundene Leute in fünf Browsern, verbunden über das Test-Relay aus dev/server.mjs.
-// Aufruf: node dev/bilder.mjs [Name …] (braucht Playwright mit Chromium; die Karte kommt aus dem Netz). Ergebnis: docs/bilder/*.webp
+// Aufruf: node dev/bilder.mjs [--en] [Name …] (braucht Playwright mit Chromium; die Karte kommt aus dem Netz). Ergebnis: docs/bilder/*.webp, mit --en auf Englisch docs/bilder/en/*.webp
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { startServer } from './server.mjs';
 import { camera, face, PHOTOS } from './bilder-motive.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright'), OUT = new URL('../docs/bilder/', import.meta.url);
-const PHONE = { width: 390, height: 780 }, DESK = { width: 1280, height: 800 }, only = process.argv.slice(2);
+const { chromium } = createRequire(import.meta.url)('playwright'), args = process.argv.slice(2), EN = args.includes('--en'), OUT = new URL(EN ? '../docs/bilder/en/' : '../docs/bilder/', import.meta.url);
+/** Text in der Sprache der Bilder */
+const L = (de, en) => EN ? en : de;
+const PHONE = { width: 390, height: 780 }, DESK = { width: 1280, height: 800 }, only = args.filter(x => x !== '--en');
 mkdirSync(OUT, { recursive: true });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (test, what, ms = 20_000) => { for (const end = Date.now() + ms; !await test();) { if (Date.now() > end) throw new Error(`Kam nicht: ${what}`); await wait(60); } };
@@ -32,7 +34,7 @@ async function clock(day, time) {
   for (const p of Object.values(people)) await p.page.evaluate(ms => { globalThis.shift = ms; }, shift);
 }
 async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, locale: 'de-DE', timezoneId: 'Europe/Berlin', ...(size === PHONE && { isMobile: true, hasTouch: true }), permissions: ['geolocation'], geolocation: { latitude: 52.4437, longitude: 13.2172, accuracy: 8 } });
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, locale: L('de-DE', 'en-GB'), timezoneId: 'Europe/Berlin', ...(size === PHONE && { isMobile: true, hasTouch: true }), permissions: ['geolocation'], geolocation: { latitude: 52.4437, longitude: 13.2172, accuracy: 8 } });
   await context.addInitScript(({ ms, look }) => {
     globalThis.shift = ms;
     const Real = Date, now = () => Real.now() + globalThis.shift;
@@ -64,7 +66,7 @@ async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
 async function connect(a, b) {
   const code = await a.run(async m => m.inviteCode(m.invites()[0]?.id ?? await m.newInvite('')));
   await b.go(`add/${code}?n=${encodeURIComponent(a.name)}`);
-  await b.page.getByRole('button', { name: 'Annehmen und schreiben' }).click();
+  await b.page.getByRole('button', { name: L('Annehmen und schreiben', 'Accept and write') }).click();
   await until(() => a.run((m, id) => m.contact(id)?.status === 'request', b.key), `Anfrage von ${b.name}`);
   await a.run((m, id) => m.acceptConversation(id), b.key);
   await until(() => b.run((m, id) => !!m.contact(id)?.met, a.key), `Zusage von ${a.name}`);
@@ -138,7 +140,7 @@ for (const k of Object.keys(PHOTOS)) art[k] = await paint(PHOTOS[k]);
 
 try {
   await clock(-1, '15:00');
-  const nele = await open('nele', 'Nele', { size: DESK }), jonas = await open('jonas', 'Jonas'), mira = await open('mira', 'Mira'), tarek = await open('tarek', 'Tarek'), hilde = await open('hilde', 'Oma Hilde');
+  const nele = await open('nele', 'Nele', { size: DESK }), jonas = await open('jonas', 'Jonas'), mira = await open('mira', 'Mira'), tarek = await open('tarek', 'Tarek'), hilde = await open('hilde', L('Oma Hilde', 'Grandma Hilde'));
   for (const p of [nele, jonas, mira, tarek, hilde]) {
     const data = (await paint(face(p.id))).toString('base64');
     await p.run(async (m, data, platform) => { const image = await platform.openFace(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'image/jpeg' })); await m.setPicture(await platform.encodeFace(image, 0, 0, image.width)); }, data);
@@ -148,13 +150,13 @@ try {
   await until(() => nele.run((m, ids) => ids.every(id => m.picture(id)), [jonas, mira, tarek, hilde].map(p => p.key)), 'Profilbilder');
 
   // Gruppe
-  group.all = [nele, jonas, mira, tarek]; group.id = await nele.run((m, ids) => m.createGroup(ids, 'Hüttenwochenende'), [jonas.key, mira.key, tarek.key]);
+  group.all = [nele, jonas, mira, tarek]; group.id = await nele.run((m, [name, ...ids]) => m.createGroup(ids, name), [L('Hüttenwochenende', 'Cabin weekend'), jonas.key, mira.key, tarek.key]);
   for (const p of [jonas, mira, tarek]) { await until(() => p.run((m, id) => !!m.conversation(id), group.id), 'Gruppe'); await p.run((m, id) => m.acceptConversation(id), group.id); }
 
   // Gestern
-  await say(hilde, nele, [-1, '17:12'], 'Mein liebes Kind, der Kirschkuchen ist im Ofen.', { style: { id: 'schwung', size: 120 } });
-  const ride = await say(tarek, group, [-1, '19:02'], 'Ich fahre Freitag um drei los und habe noch zwei Plätze. #anreise');
-  await say(mira, group, [-1, '19:05'], 'Einer davon ist meiner! #anreise'); await react(jonas, ride, '🚗');
+  await say(hilde, nele, [-1, '17:12'], L('Mein liebes Kind, der Kirschkuchen ist im Ofen.', 'My dear, the cherry cake is in the oven.'), { style: { id: 'schwung', size: 120 } });
+  const ride = await say(tarek, group, [-1, '19:02'], L('Ich fahre Freitag um drei los und habe noch zwei Plätze. #anreise', 'I’m leaving at three on Friday and have two seats left. #travel'));
+  await say(mira, group, [-1, '19:05'], L('Einer davon ist meiner! #anreise', 'One of them is mine! #travel')); await react(jonas, ride, '🚗');
   // Partie
   await clock(-1, '20:15');
   const game = await tarek.run(async (m, conv) => (await m.invitePlay(conv, 'chess')).id, nele.key); await arrived(tarek, nele, game);
@@ -164,43 +166,43 @@ try {
     await p.run((m, x) => m.playMove(...x), [game, move]); await until(() => o.run((m, [id, n]) => m.game(id).moves.length === n, [game, i + 1]), `Zug ${move}`);
   }
   // Heute, Gruppe
-  await say(jonas, group, '16:40', 'Der Grill ist repariert 🎉 Wer kümmert sich um Salat? #essen/grillen');
-  const salad = await say(tarek, group, '16:44', 'Ich! Und ich bringe Halloumi mit. #essen/grillen'); await react(mira, salad, '😋'); await react(nele, salad, '😋');
-  await say(nele, group, '16:52', 'Kirschkuchen kommt von Oma. #essen');
+  await say(jonas, group, '16:40', L('Der Grill ist repariert 🎉 Wer kümmert sich um Salat? #essen/grillen', 'The grill is fixed 🎉 Who’s doing the salad? #food/grill'));
+  const salad = await say(tarek, group, '16:44', L('Ich! Und ich bringe Halloumi mit. #essen/grillen', 'Me! And I’ll bring halloumi. #food/grill')); await react(mira, salad, '😋'); await react(nele, salad, '😋');
+  await say(nele, group, '16:52', L('Kirschkuchen kommt von Oma. #essen', 'Grandma is making cherry cake. #food'));
   const [hut] = await photos(jonas, group, '17:31', ['huette', 'see']); await react(mira, hut, '😍'); await react(tarek, hut, '😍');
-  await say(jonas, group, '17:32', 'So sah es letztes Jahr aus.');
-  await say(mira, group, '17:35', 'Noch dreimal schlafen!', { style: { id: 'froh3', deco: ['konfetti'] } });
-  await say(nele, group, '17:38', 'Ich packe die Karten und die Hängematte ein. #packliste');
-  const lamp = await say(tarek, group, '17:41', 'Stirnlampen nicht vergessen, der Weg zum Steg ist stockdunkel. #packliste'); await react(jonas, lamp, '👍');
+  await say(jonas, group, '17:32', L('So sah es letztes Jahr aus.', 'This is what it looked like last year.'));
+  await say(mira, group, '17:35', L('Noch dreimal schlafen!', 'Three more sleeps!'), { style: { id: 'froh3', deco: ['konfetti'] } });
+  await say(nele, group, '17:38', L('Ich packe die Karten und die Hängematte ein. #packliste', 'I’ll pack the cards and the hammock. #packing'));
+  const lamp = await say(tarek, group, '17:41', L('Stirnlampen nicht vergessen, der Weg zum Steg ist stockdunkel. #packliste', 'Don’t forget headlamps, the path to the jetty is pitch dark. #packing')); await react(jonas, lamp, '👍');
 
   // Heute, Jonas: Schriften und Dekorationen
-  await say(jonas, nele, '17:50', 'Der Chef hat den Freitag genehmigt!', { style: { id: 'jube2', deco: ['konfetti', 'sterne'] } });
-  await say(nele, jonas, '17:51', 'Auf ins Abenteuer!', { style: { id: 'mittelerde', size: 120, deco: ['schnoerkel'] } });
-  await say(jonas, nele, '17:53', 'Nur der Zug hat schon wieder Verspätung.', { style: { id: 'wut3', deco: ['blitze'] } });
-  await say(nele, jonas, '17:54', 'Atmen. Der See läuft nicht weg.', { style: { id: 'traeum1', deco: ['wolken'] } });
-  await say(jonas, nele, '17:56', 'pruefe Laune … 100 %', { style: { id: 'technik' } });
-  const love = await say(nele, jonas, '17:58', 'Ich freu mich so auf euch', { style: { id: 'zart1', size: 130, deco: ['herzen', 'ranken'] } }); await react(jonas, love, '❤️');
+  await say(jonas, nele, '17:50', L('Der Chef hat den Freitag genehmigt!', 'The boss said yes to Friday!'), { style: { id: 'jube2', deco: ['konfetti', 'sterne'] } });
+  await say(nele, jonas, '17:51', L('Auf ins Abenteuer!', 'Off on an adventure!'), { style: { id: 'mittelerde', size: 120, deco: ['schnoerkel'] } });
+  await say(jonas, nele, '17:53', L('Nur der Zug hat schon wieder Verspätung.', 'But the train is late yet again.'), { style: { id: 'wut3', deco: ['blitze'] } });
+  await say(nele, jonas, '17:54', L('Atmen. Der See läuft nicht weg.', 'Breathe. The lake isn’t going anywhere.'), { style: { id: 'traeum1', deco: ['wolken'] } });
+  await say(jonas, nele, '17:56', L('pruefe Laune … 100 %', 'checking mood … 100%'), { style: { id: 'technik' } });
+  const love = await say(nele, jonas, '17:58', L('Ich freu mich so auf euch', 'I can’t wait to see you all'), { style: { id: 'zart1', size: 130, deco: ['herzen', 'ranken'] } }); await react(jonas, love, '❤️');
 
   // Heute, Mira: Bilder und Sprachnachricht
-  await say(mira, nele, '18:02', 'Rate mal, wer auf meinem Koffer sitzen wollte');
+  await say(mira, nele, '18:02', L('Rate mal, wer auf meinem Koffer sitzen wollte', 'Guess who wanted to sit on my suitcase'));
   const [cat] = await photos(mira, nele, '18:02', ['katze']); await react(nele, cat, '😂');
-  await say(nele, mira, '18:04', 'Pack sie einfach mit ein 😄'); await voice(mira, nele, '18:06', 14.2);
-  await say(nele, mira, '18:08', 'Haha, abgemacht!');
+  await say(nele, mira, '18:04', L('Pack sie einfach mit ein 😄', 'Just pack her too 😄')); await voice(mira, nele, '18:06', 14.2);
+  await say(nele, mira, '18:08', L('Haha, abgemacht!', 'Haha, deal!'));
   const [cake] = await photos(hilde, nele, '18:12', ['kuchen']); await react(nele, cake, '😍');
-  await say(hilde, nele, '18:13', 'Für dich und deine Freunde', { style: { id: 'herzlich', deco: ['blumen'] } });
+  await say(hilde, nele, '18:13', L('Für dich und deine Freunde', 'For you and your friends'), { style: { id: 'herzlich', deco: ['blumen'] } });
 
   // Nur für Nele
-  await nele.run(async (m, from) => {
-    for (const [title, id] of [['Kajakfahren', 'canoeing']]) await m.saveFavorite({ title, topic: { id }, why: '' }).catch(() => {});
-    for (const text of ['Bei Oma den Kuchen abholen', 'Hängematte suchen', 'Pflanzen gießen lassen']) await m.addTodo({ text });
-    await m.addTodo({ text: 'Stirnlampen nicht vergessen', from }); const done = await m.addTodo({ text: 'Freitag Urlaub eintragen' }); const x = m.todos().find(t => t.text.startsWith('Freitag')); await m.tickTodo(x.id, true);
-  }, { conv: group.id, id: lamp });
+  await nele.run(async (m, { from, kayak, todos, lamps, off }) => {
+    await m.saveFavorite({ title: kayak, topic: { id: 'canoeing' }, why: '' }).catch(() => {});
+    for (const text of todos) await m.addTodo({ text });
+    await m.addTodo({ text: lamps, from }); await m.addTodo({ text: off }); await m.tickTodo(m.todos().find(t => t.text === off).id, true);
+  }, { from: { conv: group.id, id: lamp }, kayak: L('Kajakfahren', 'Kayaking'), todos: [L('Bei Oma den Kuchen abholen', 'Pick up the cake from Grandma'), L('Hängematte suchen', 'Find the hammock'), L('Pflanzen gießen lassen', 'Ask someone to water the plants')], lamps: L('Stirnlampen nicht vergessen', 'Don’t forget headlamps'), off: L('Freitag Urlaub eintragen', 'Put in for Friday off') });
   const today = await nele.run(() => { const d = new Date(), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; const y = new Date(d - 864e5); return [f(d), f(y)]; });
-  await nele.run(async (m, [now, before]) => {
-    await m.saveDiary({ day: before, text: 'Lange mit Oma telefoniert. Sie hat vom ersten Sommer am See erzählt, als es dort noch keinen Steg gab.', style: { id: 'schwung', size: 120, paper: 'pergament', ink: 'sepia' } });
-    const parts = ['Der Spaziergang in der Mittagspause', 'Endlich die Kisten im Flur ausgeräumt', 'Dass alle vier am Wochenende können'];
+  await nele.run(async (m, { days: [now, before], text, parts }) => {
+    await m.saveDiary({ day: before, text, style: { id: 'schwung', size: 120, paper: 'pergament', ink: 'sepia' } });
     await m.saveDiary({ day: now, form: 'dank', parts, style: null });
-  }, today);
+  }, { days: today, text: L('Lange mit Oma telefoniert. Sie hat vom ersten Sommer am See erzählt, als es dort noch keinen Steg gab.', 'Long call with Grandma. She told me about the first summer at the lake, before there was a jetty.'),
+    parts: [L('Der Spaziergang in der Mittagspause', 'The walk in my lunch break'), L('Endlich die Kisten im Flur ausgeräumt', 'Finally unpacked the boxes in the hall'), L('Dass alle vier am Wochenende können', 'That all four of us are free this weekend')] });
   await readAll(jonas, mira, tarek, hilde, nele);
   await clock(0, '18:24');
 
@@ -225,24 +227,24 @@ try {
   }
   await hand.go(`chat/${jonas.key}`); await phoneShot('schriften', hand);
   await hand.go(`chat/${mira.key}`); await phoneShot('bilder', hand);
-  await hand.go(`chat/${group.id}/t/essen`); await phoneShot('thread', hand);
+  await hand.go(`chat/${group.id}/t/${L('essen', 'food')}`); await phoneShot('thread', hand);
   await hand.go(`game/${game}`); await phoneShot('schach', hand);
   await hand.go('todos'); await phoneShot('todos', hand);
   await hand.go('diary'); await phoneShot('tagebuch', hand);
   await hand.go('add'); await phoneShot('einladung', hand);
   await hand.go('settings/look'); await hand.page.locator('.symbol-pick [data-symbol=petrol]').click(); await phoneShot('farben', hand); await hand.page.locator('.symbol-pick [data-symbol=pflaume]').click();
-  await hand.go('settings/keys'); await hand.page.evaluate(() => [...document.querySelectorAll('#main section')].find(x => x.textContent.startsWith('Sicherung')).scrollIntoView()); await phoneShot('mehrere-geraete', hand);
+  await hand.go('settings/keys'); await hand.page.evaluate(title => [...document.querySelectorAll('#main section')].find(x => x.textContent.startsWith(title)).scrollIntoView(), L('Sicherung', 'Backup')); await phoneShot('mehrere-geraete', hand);
 
   // Schrift aussuchen
-  await hand.go(`chat/${jonas.key}`); await hand.page.locator('.compose textarea').fill('Wer zuerst am Steg ist!');
-  await hand.page.getByRole('button', { name: 'Stil dieser Nachricht' }).click(); await hand.page.locator('.style-pick').first().click(); await phoneShot('gefuehl', hand);
+  await hand.go(`chat/${jonas.key}`); await hand.page.locator('.compose textarea').fill(L('Wer zuerst am Steg ist!', 'Race you to the jetty!'));
+  await hand.page.getByRole('button', { name: L('Stil dieser Nachricht', 'Style for this message') }).click(); await hand.page.locator('.style-pick').first().click(); await phoneShot('gefuehl', hand);
   await hand.page.keyboard.press('Escape'); await hand.page.locator('.compose textarea').fill('');
 
   // Statusbild von Jonas
-  await jonas.run(async (m, data, platform) => {
+  await jonas.run(async (m, { data, title, text }, platform) => {
     const image = await platform.openFace(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'image/jpeg' }), 3840);
-    await m.addShot({ ...await platform.encodeShot(image, 300, 0, 600, 900), title: 'Letzter Abend am See', text: 'Bald sitzen wir wieder hier.', style: { id: 'traeum1', deco: ['sterne'] } });
-  }, art.see.toString('base64'));
+    await m.addShot({ ...await platform.encodeShot(image, 300, 0, 600, 900), title, text, style: { id: 'traeum1', deco: ['sterne'] } });
+  }, { data: art.see.toString('base64'), title: L('Letzter Abend am See', 'Last evening at the lake'), text: L('Bald sitzen wir wieder hier.', 'We’ll be back here soon.') });
   await until(() => hand.run((m, id) => m.shots(id).length > 0 && !!m.shots(id)[0].url, jonas.key), 'Statusbild');
   await hand.go(`contact/${jonas.key}`); await hand.page.locator('.shot-strip button').first().click(); await wait(1200); await phoneShot('statusbild', hand);
   await hand.page.keyboard.press('Escape'); await wait(300);

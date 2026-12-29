@@ -2,6 +2,8 @@
 
 <h1 align="center">Accanto</h1>
 
+<p align="center"><b>Deutsch</b> · <a href="docs/README.en.md">English</a></p>
+
 <p align="center">Ein privater Chat für die Menschen, die dir nahe sind. Ohne Telefonnummer, ohne E-Mail-Adresse, kein Konto nötig.</p>
 
 <p align="center">
@@ -131,7 +133,7 @@ Ein Accanto-Schlüssel reicht für alle deine Geräte. **Ab Werk ist das ausgesc
 
 1. Öffne „Einstellungen“ → „Schlüssel und Sicherung“.
 2. Schalte unter „Mehrere Geräte“ den Schalter **„Auf mehreren Geräten nutzen“** ein.
-3. Tippe auf „Weiteres Gerät anmelden“ dann auf „Geheimen Schlüssel zeigen“ und bestätige. Er beginnt mit `nsec1`.
+3. Tippe auf „Weiteres Gerät anmelden“, dann auf „Geheimen Schlüssel zeigen“ und bestätige. Er beginnt mit `nsec1`.
 
 **Auf dem neuen Gerät:**
 
@@ -167,7 +169,7 @@ Du willst nur umziehen? Dann reicht „Alles in eine Datei sichern“ auf dem al
 | **Neue Nachrichten** | Nur solange Accanto offen ist, als Zähler im Titel. Keine Benachrichtigungen. | Benachrichtigungen, auch im Hintergrund, wenn du „Im Hintergrund erreichbar“ einschaltest |
 | **Anrufe** | Klingeln nur, solange Accanto offen ist | Klingeln auch im Hintergrund, mit derselben Einstellung |
 | **Bluetooth und Lagerfeuer** | Gibt es nicht: Browser können Geräte nur suchen, aber nicht selbst gefunden werden | Ja |
-| **Empfangene Bilder** | Chrome und Edge: von selbst in einen Ordner, den du einmal unter „Einstellungen“ → „Bilder“ wählst. iPhone und Firefox: einzeln über „Sichern“. | Von selbst in die Galerie, Album „Accanto“ |
+| **Empfangene Bilder** | Chrome und Edge: von selbst in einen Ordner, den du einmal unter „Einstellungen“ → „Bilder“ wählst. iPhone und Firefox: einzeln über „Bild sichern“. | Von selbst in die Galerie, Album „Accanto“ |
 | **Neue Fassung** | Lädt sich beim Öffnen von selbst und gilt ab dem nächsten Öffnen | Hinweis auf dem Startbildschirm, zwei Tipps zum Installieren |
 
 Alles andere geht auch im Browser: Schriften, Threads, Bilder, Sprachnachrichten, Anrufe, Live-Standort, Spiele, To-dos und Tagebuch.
@@ -236,7 +238,7 @@ Mit GitHub Pages: Settings → Pages → „Deploy from a branch“, Branch wäh
 | [android/README.md](android/README.md) | Android-Hülle in reinem Java ohne Fremdpakete. Sie zeigt dieselben Dateien und bringt Bluetooth, Galerie und Benachrichtigungen dazu. Bauen, Funkformat und Prüfliste für echte Handys. |
 | [ios/README.md](ios/README.md) | Dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft. |
 | [docs/SPRACHEN.md](docs/SPRACHEN.md) | Übersetzungen ergänzen und prüfen |
-| `dev/bilder.mjs` | Macht die Bilder auf dieser Seite neu, aus der echten App mit erfundenen Leuten: `node dev/bilder.mjs` (braucht Playwright mit Chromium) |
+| `dev/bilder.mjs` | Macht die Bilder auf dieser Seite neu, aus der echten App mit erfundenen Leuten: `node dev/bilder.mjs`, mit `--en` für die [englische Seite](docs/README.en.md) (braucht Playwright mit Chromium) |
 
 ## Lizenz
 
