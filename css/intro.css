@@ -1,4 +1,4 @@
-/* Einführung (src/ui/intro.js), „Über Accanto“ und Datenschutz (src/ui/about.js) */
+/* Introduction (src/ui/intro.js), “About Accanto” and privacy (src/ui/about.js) */
 .intro { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .intro-track { flex: 1; min-height: 0; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; } .intro-track::-webkit-scrollbar { display: none; }
 .intro-panel { flex: 0 0 100%; min-width: 0; overflow: hidden auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; }
@@ -10,7 +10,7 @@
 .intro-dots { display: flex; justify-content: center; gap: 7px; } .intro-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width .2s, background .2s; } .intro-dots .on { width: 22px; background: var(--brand); }
 .welcome-page h1:focus { outline: 0; } .welcome-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
 
-/* Bilder: die beiden Gestalten aus dem Logo */
+/* Pictures: the two figures from the logo */
 .intro-picture { display: grid; align-items: center; min-height: min(290px, 38vh); } .intro-svg { display: block; width: 100%; max-height: 38vh; min-height: 170px; overflow: visible; }
 .intro-svg .brand { fill: var(--brand); } .intro-svg .gold { fill: #f3bd58; } .intro-svg .paper { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; } .intro-svg .mine { fill: var(--own); }
 .intro-svg :is(.line, .arm, .words, .wave, .way, .dots, .ring) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -31,7 +31,7 @@
 .intro-swap { display: grid; gap: 14px; } .intro-swap .chip { max-width: 100%; min-height: 40px; white-space: normal; background: var(--brand); color: var(--on-brand); border-color: transparent; font-weight: 600; }
 .intro-picture .fire-hero { margin: 0; border-radius: var(--radius); height: min(270px, 38vh); min-height: 200px; } .fire-hero .intro-svg { position: absolute; inset: auto 0 0; max-height: none; height: 100%; color-scheme: dark; } .fire-hero .intro-svg .arm.brand { stroke: #b25a98; } .fire-hero .intro-svg .brand:not(.arm) { fill: #b25a98; }
 
-/* Kleine Handys und Querformat: Bild kleiner, damit der Text ohne Rollen Platz hat */
+/* Small phones and landscape: smaller picture, so the text fits without scrolling */
 @media (max-width: 359px) { .intro-nav { gap: 4px; } .intro-nav .btn, .intro-nav .btn:last-child { padding: 0 10px; min-width: 0; } .intro-dots { gap: 4px; } .intro-dots span { width: 6px; height: 6px; } .intro-dots .on { width: 14px; } }
 @media (max-height: 640px) {
   .intro-page { gap: 16px; padding-top: calc(14px + var(--safe-t)); } .intro-text { gap: 8px; min-height: 150px; } .intro-text h2 { font-size: 1.4rem; } .intro-text p { font-size: .95rem; }
@@ -44,7 +44,7 @@
 .about-mark { font-size: 2.2rem; } .about-mark h2 { font-size: 1em; letter-spacing: -.035em; }
 .privacy-sheet { display: grid; gap: 24px; } .privacy-sheet section { display: grid; gap: 10px; }
 
-/* Schaubild „So reisen deine Daten“ (src/ui/data-map.js) */
+/* Diagram “How your data travels” (src/ui/data-map.js) */
 .data-map { margin: 0; display: grid; }
 .map-box { display: grid; align-content: start; gap: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--line); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .map-box h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; font-weight: 700; } .map-box h3 .icon { color: var(--brand); flex: none; }

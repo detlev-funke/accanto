@@ -1,4 +1,4 @@
-/* Anrufe (src/ui/call.js). Ohne Bild folgt der Schirm Hell und Dunkel, über einem Bild sind Schrift und Knöpfe immer hell auf dunkel. */
+/* Calls (src/ui/call.js). Without video the screen follows light and dark; over a picture, text and buttons are always light on dark. */
 dialog.call { --key: color-mix(in srgb, var(--ink) 9%, var(--surface)); position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--bg); color: var(--ink); }
 dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .call-stage { position: absolute; inset: 0; display: grid; }
@@ -30,7 +30,7 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 .call.seeing .call-round { backdrop-filter: blur(12px); } .call.seeing .call-key[aria-pressed=false] .call-round { background: #fff; color: #221a26; }
 .call:is(.seeing, .crowd) :focus-visible, .call:is(.seeing, .crowd) .call-key:focus-visible .call-round { outline-color: #fff; }
 
-/* Gruppe: Raster zwischen Kopf und Knöpfen, das eigene Bild ist eine Kachel darin. 6 Spalten, damit auch zwei neben drei passen */
+/* Group: grid between header and buttons, one's own picture is a tile in it. 6 columns, so that two also fit next to three */
 .call-tag { display: none; } .named .call-tag { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; max-width: calc(100% - 60px); padding: 3px 9px; border-radius: 10px; background: rgb(20 8 24 / .62); color: #fff; font-size: .85rem; } .call-how:not(:empty) { flex: none; opacity: .8; }
 .named:not(.crowd) .call-tag { left: 16px; bottom: calc(136px + var(--safe-b)); } .named:not(.crowd) .call-tile.seen .call-quiet { bottom: calc(172px + var(--safe-b)); }
 .call.crowd { background: #17111a; color: #fff; --key: rgb(255 255 255 / .16); } .call.crowd .call-line { color: rgb(255 255 255 / .8); } .call.crowd .call-head, .call.crowd .call-keys { background: none; }
@@ -43,7 +43,7 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 @media (orientation: landscape) { .crowd [data-count='3'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile { grid-column: span 2; } .crowd [data-count='5'] .call-tile:nth-child(n + 4) { grid-column: span 3; } }
 .crowd .call-stage { grid-column: 1; }
 
-/* Verbindungsdaten: klein neben dem Bild; .over: durchscheinend darauf, wenn daneben nichts frei ist (call-info.js). In der Gruppe eine Zeile zwischen Bildern und Knöpfen. */
+/* Connection data: small next to the picture; .over: translucent on top of it when there is no free space beside it (call-info.js). In a group, one line between pictures and buttons. */
 .call-head .unready { visibility: hidden; } .call-head [aria-pressed=true] { background: var(--key); }
 .call-info { --down: light-dark(#257de0, #338ced); --up: light-dark(#dc5a18, #e76624); position: absolute; z-index: 1; left: var(--x, 0); top: var(--y, 0); width: var(--w, 320px); padding: 6px 10px; border-radius: 14px; font-variant-numeric: tabular-nums; touch-action: none; }
 .call:is(.seeing, .crowd) .call-info { --down: #338ced; --up: #e76624; } .call-info.over { background: rgb(20 8 24 / .66); }
@@ -55,7 +55,7 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 .call.crowd .call-info { position: relative; left: auto; top: auto; grid-area: 3 / 1; justify-self: center; width: min(100% - 12px, 460px); }
 .call.crowd.informed[open] { grid-template-rows: auto minmax(0, 1fr) auto auto; } .crowd.informed .call-keys { grid-row: 4; padding-top: 14px; }
 
-/* Querformat auf dem Handy: Knöpfe rechts, damit das Bild Platz hat */
+/* Landscape on a phone: buttons on the right, so the picture has room */
 @media (orientation: landscape) and (max-height: 520px) {
   dialog.call[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
   .call-keys { grid-area: 1 / 2 / 3 / 3; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 12px 12px; } .call.seeing .call-keys { background: linear-gradient(to right, transparent, rgb(0 0 0 / .6)); }
@@ -67,13 +67,13 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 @media (max-width: 340px) { .call-keys { gap: 12px; } .info-cells { column-gap: 10px; } .info-now { font-size: .86rem; } .info-name { font-size: .7rem; } }
 @media (prefers-reduced-motion: reduce) { .call-tile > .avatar { box-shadow: 0 0 0 10px var(--brand-soft); } }
 
-/* Leiste, solange der Anruf im Hintergrund weiterläuft */
+/* Bar while the call continues in the background */
 #call-bar { display: flex; align-items: center; height: calc(48px + var(--safe-t)); padding: var(--safe-t) 4px 0 0; background: #23723d; color: #fff; }
 .call-back { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 16px; font-weight: 600; text-align: left; } .call-back .grow { flex: 1; min-width: 0; } .call-time { font-variant-numeric: tabular-nums; }
 #call-bar :focus-visible { outline-color: #fff; outline-offset: -4px; }
 .calling #app { --safe-t: 0px; height: calc(100dvh - 48px - env(safe-area-inset-top, 0px)); }
 
-/* Zeile im Verlauf */
+/* Row in the history */
 .call-card.live .game-sign { background: #23723d; color: #fff; }
 .call-card.missed .game-sign { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); } .call-card:disabled { opacity: 1; }
 .call-card .game-sign svg { width: 26px; height: 26px; stroke-width: 1.9; }

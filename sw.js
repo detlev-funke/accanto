@@ -1,9 +1,9 @@
-// App-Hülle offline verfügbar machen. Ein Fenster bekommt immer alle Dateien aus EINER vollständigen Fassung.
-// Bei jedem Öffnen wird im Hintergrund nach einer neuen gesucht; sie gilt ab dem nächsten Öffnen.
-// War jemand länger nicht da, wartet das Öffnen kurz darauf: Eine alte Fassung versteht womöglich den Einladungslink nicht, über den gerade jemand kommt.
-// Nachrichten und Dateien anderer (Blossom) gehen hier nie durch: Behandelt wird nur, was in FILES steht.
+// Makes the app shell available offline. A window always gets all files from ONE complete version.
+// Each time the app opens, it looks for a new one in the background; that one applies from the next opening.
+// If someone has not been here for a while, opening briefly waits for it: an old version may not understand the invite link someone is just arriving through.
+// Messages and other people’s files (Blossom) never pass through here: only what is listed in FILES is handled.
 
-// Neue Datei in der App? Hier eintragen – test/sw.test.mjs prüft die Liste. „./“ ist index.html.
+// New file in the app? Add it here – test/sw.test.mjs checks the list. “./” is index.html.
 const FILES = [
   './', 'manifest.webmanifest',
   'css/base.css', 'css/call.css', 'css/chat.css', 'css/decos.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/intro.css', 'css/map.css', 'css/moods.css', 'css/screens.css', 'css/styles.css', 'css/symbol.css', 'css/tech.css',
@@ -46,26 +46,26 @@ const FILES = [
 
 const base = new URL('./', self.location).href;
 const known = new Set(FILES.map(f => new URL(f, base).href));
-/** Zwei Megabyte Schriften, die sich nie ändern: Eine neue Fassung übernimmt sie, statt neu zu fragen. Andere Schrift = anderer Dateiname. */
+/** Two megabytes of fonts that never change: a new version takes them over instead of asking again. Different font = different file name. */
 const LASTING = `${base}fonts/gefuehl/`;
-/** Von den dreißig Sprachen hält das Gerät nur, was es braucht: anfangs die eigenen, später jede, die einmal gewählt war. */
+/** Of the thirty languages the device only keeps what it needs: its own at first, later every one that was ever chosen. */
 const SPARE = /\/src\/(?:lang\/|data\/emoji-)(\w+)\.js(?:on)?$/;
 const own = new Set((self.navigator?.languages ?? []).map(l => l.split('-')[0].toLowerCase()).map(l => ({ no: 'nb', nn: 'nb' })[l] ?? l));
 const wanted = async (url, old) => { const id = url.match(SPARE)?.[1]; return !id || (old ? !!await old.match(url) : own.has(id)); };
 const PREFIX = 'accanto-', READY = 'https://accanto.invalid/vollstaendig';
-const pinned = new Map(); // Fenster → Fassung
+const pinned = new Map(); // window → version
 const STALE = 6 * 3600_000, PATIENCE = 5000;
-/** Wann stand zuletzt fest, dass diese Fassung die neueste ist? */
+/** When was this version last known to be the newest? */
 const checked = async name => Number(await (await (await caches.open(name)).match(READY))?.text()) || 0;
 
-/** Vollständige Fassungen, neueste zuerst. */
+/** Complete versions, newest first. */
 async function versions() {
   const names = (await caches.keys()).filter(n => n.startsWith(PREFIX)).sort().reverse(), ready = [];
   for (const n of names) if (await (await caches.open(n)).match(READY)) ready.push(n);
   return ready;
 }
 
-/** Lädt alle Dateien in einen neuen Cache; er zählt erst, wenn alles da ist und sich etwas geändert hat. */
+/** Loads all files into a new cache; it only counts once everything is there and something has changed. */
 async function update() {
   const [current] = await versions(), started = Date.now(), name = `${PREFIX}${started}`, ready = () => new Response(String(started));
   const cache = await caches.open(name), old = current && await caches.open(current);
@@ -94,7 +94,7 @@ const updateOnce = () => running ??= update().finally(() => { running = null; })
 
 self.addEventListener('install', e => e.waitUntil(updateOnce().then(() => self.skipWaiting())));
 
-/** Etwas aus einer anderen App (share_target im Manifest). Liegt hier nur, bis die Seite es gleich darauf abholt, siehe src/platform/shared.js. */
+/** Something from another app (share_target in the manifest). Only stays here until the page picks it up a moment later, see src/platform/shared.js. */
 async function receive(request) {
   const form = await request.formData(), id = String(Date.now()), files = form.getAll('files').filter(f => f instanceof File && f.size).slice(0, 30);
   const [title, body, link] = ['title', 'text', 'url'].map(k => String(form.get(k) ?? '').trim()), lines = [];
@@ -113,7 +113,7 @@ self.addEventListener('fetch', e => {
   url.hash = url.search = '';
   const page = request.mode === 'navigate' && (url.href === base || url.href === `${base}index.html`), key = page ? base : url.href;
   if (request.method !== 'GET' || !known.has(key)) return;
-  const fresh = page && updateOnce().catch(() => {}); // offline: beim nächsten Mal
+  const fresh = page && updateOnce().catch(() => {}); // offline: next time
   e.respondWith(answer(key, page ? e.resultingClientId : e.clientId, fresh));
   if (page) e.waitUntil(fresh);
 });

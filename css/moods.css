@@ -1,4 +1,4 @@
-/* Schriften und Farben der Gefühle, siehe MOODS in src/core/styles.js. --s-ink auf --s-bg hat mindestens 4,5:1 Kontrast (test/styles.test.mjs). */
+/* Fonts and colours of the moods, see MOODS in src/core/styles.js. --s-ink on --s-bg has a contrast of at least 4.5:1 (test/styles.test.mjs). */
 @font-face { font-family: 'Msg Abril Fatface'; src: url('../fonts/gefuehl/abril-fatface.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Msg Abril Fatface'; src: url('../fonts/gefuehl/abril-fatface-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
 @font-face { font-family: 'Msg Berkshire Swash'; src: url('../fonts/gefuehl/berkshire-swash.woff2') format('woff2'); font-display: swap; }
@@ -98,10 +98,10 @@
 
 .paper-stil { color-scheme: light; }
 :is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-froh3, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1).paper-stil { color-scheme: dark; }
-/* Kräftiges Papier wird unter fremder Tinte dunkler, damit jede lesbar bleibt */
+/* Strong paper gets darker under a foreign ink, so that every ink stays readable */
 :is(.s-wut4, .s-wut1, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus4, .s-froh3, .s-jube4, .s-jube2, .s-jube3, .s-traeum1, .s-fest2, .s-fest1):not(.ink-stil) { --paper: color-mix(in srgb, var(--s-bg) 70%, #000); }
 .msg-style.msg-style.paper-stil { background: var(--paper, var(--s-bg)); --link: var(--s-ink); --thread: var(--s-ink); --muted: var(--s-ink); }
 .paper-stil .msg-tag { text-decoration: underline dotted; text-underline-offset: .15em; }
-.mood .msg-link { font: 600 .95rem/1.2 var(--body); } /* Adressen müssen für alle lesbar bleiben */
+.mood .msg-link { font: 600 .95rem/1.2 var(--body); } /* Addresses must stay readable for everyone */
 .s-nerv3 .msg-text, textarea.s-nerv3 { -webkit-text-stroke: .35px; }
 .ink-stil { --msg-ink: var(--s-ink); }
