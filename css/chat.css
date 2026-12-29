@@ -156,15 +156,21 @@
 
 /* Stilwahl */
 .drawer { padding: 4px 0 8px; }
-.style-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; }
-.style-chip { flex: none; display: grid; gap: 4px; justify-items: center; width: 82px; font-size: .78rem; color: var(--muted); border-radius: 14px; } .style-chip[aria-pressed=true] { color: var(--ink); font-weight: 700; }
-.probe { display: grid; place-items: center; width: 100%; height: 48px; overflow: hidden; border-radius: 14px; background: var(--own); color: var(--own-ink); } .style-chip[aria-pressed=true] .probe { outline: 3px solid var(--brand); outline-offset: 1px; }
-.style-chips > .chip { align-self: start; min-height: 48px; margin-left: 4px; }
-.style-chips [aria-expanded=true] { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+.style-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; gap: 6px; padding: 4px; }
+.style-pick { display: grid; gap: 1px; min-width: 0; min-height: 52px; padding: 6px 9px; text-align: start; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); } .style-pick > span { display: flex; justify-content: space-between; align-items: center; gap: 2px; font-size: .74rem; color: var(--muted); } .style-pick .icon { flex: none; width: 14px; height: 14px; } @media (max-width: 350px) { .style-pick .icon { display: none; } }
+.style-value { min-width: 0; font-size: .88rem; font-weight: 600; }
+.style-picks > .icon-btn { align-self: center; } .style-picks [aria-expanded=true] { background: var(--brand-soft); color: var(--brand); }
+.style-preview { display: flex; justify-content: flex-end; padding: 2px 10px 6px; } .style-preview[hidden] { display: none; }
+.sample { display: block; width: fit-content; max-width: 100%; text-align: start; } .sample > .msg-text { display: block; }
+.style-list { display: grid; gap: 4px; } .style-list > button { display: grid; justify-items: start; gap: 2px; padding: 8px 10px; border-radius: 18px; min-height: 52px; min-width: 0; } .style-list > [aria-pressed=true] { background: var(--brand-soft); } .style-list .muted { padding-inline: 6px; }
+.deco-preview { position: sticky; top: -20px; z-index: 1; display: grid; justify-items: center; align-content: center; min-height: 92px; padding: 14px 10px; background: var(--raised); }
+.deco-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .deco-tile { display: grid; grid-template-rows: 78px auto; justify-items: center; gap: 4px; min-width: 0; padding: 4px 4px 8px; border-radius: 16px; font-size: .82rem; overflow: hidden; }
+.deco-tile[aria-pressed=true] { background: var(--brand-soft); font-weight: 700; box-shadow: inset 0 0 0 2px var(--brand); } .deco-tile:disabled { opacity: .4; } .sample-box { display: grid; place-items: center; max-width: 100%; } .deco-tile .sample { max-width: 90px; white-space: nowrap; }
+.deco-end { position: sticky; bottom: -20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 0 20px; margin-bottom: -20px; background: var(--raised); }
 .style-panel { display: grid; gap: 12px; margin-top: 6px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); max-height: 42dvh; overflow-y: auto; }
 .style-field { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: .88rem; } .style-field > span { color: var(--muted); } .style-field > :last-child { grid-column: 1 / -1; }
 .style-field input { width: 100%; height: 44px; margin: 0; accent-color: var(--brand); }
-.swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatch { width: 44px; height: 44px; border-radius: 12px; background: var(--own); } .swatch[aria-pressed=true] { outline: 3px solid var(--brand); outline-offset: 1px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatch { width: 44px; height: 44px; border-radius: 12px; background: var(--own); } .swatch[hidden] { display: none; } .swatch[aria-pressed=true] { outline: 3px solid var(--brand); outline-offset: 1px; }
 .inks { padding: 6px; margin: 2px 0 0; border-radius: 14px; background: var(--own); } .inks .swatch.swatch { background: radial-gradient(circle, var(--msg-ink) 13px, transparent 14px); } .inks .swatch { width: 36px; flex: 1; max-width: 48px; }
 
 /* Emojis */

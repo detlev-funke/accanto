@@ -11,6 +11,7 @@ import { diaryReminder } from './planned.js';
 import { richText } from './richtext.js';
 import { createStyleBar } from './style-bar.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
+import { dressLetters } from './letters.js';
 
 const flipped = new Set(); // Einträge, deren Stil hier umgeschaltet ist
 const dayName = day => fmtDay(noonOf(day));
@@ -38,7 +39,7 @@ function overview(root, ctx) {
       h('div', { class: 'entry-foot small' }, h('span', { class: 'grow' }, x.created && dayOf(x.created) === x.day ? fmtTime(x.created) : ''),
         x.style && (isCryptic(x.style) || plain) && h('button', { type: 'button', class: 'meta-btn', onclick: flip }, plain ? t('Im Stil zeigen') : t('Klar lesen')),
         iconBtn('edit', t('Eintrag bearbeiten'), () => ctx.go(`diary/${x.id}`))));
-    if (styled) applyStyle(box, x.style);
+    if (styled) { applyStyle(box, x.style); dressLetters(box.querySelector('.msg-text'), x.style); }
     if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' }));
     if (styled && isGlowing(x.style)) glowOnSight(box, x.id, onSight, ring ? lightThrough(box) : null);
     return box;
@@ -94,7 +95,7 @@ function editor(root, id, ctx) {
       while (a < b) { const mid = (a + b + 1) >> 1; el.value = all.slice(0, mid); if (fits(total())) a = mid; else b = mid - 1; }
       el.value = all.slice(0, a).toWellFormed(); toast(t('Mehr passt nicht in einen Eintrag'));
     }
-    read();
+    read(); styles.refresh();
   }
   const before = new Map(); // Vorlage → was dort stand, damit Hin und Zurück nichts durcheinanderbringt
   function choose(next) {
@@ -107,7 +108,7 @@ function editor(root, id, ctx) {
   const kinds = h('div', { class: 'chips diary-forms', role: 'group', 'aria-label': t('Vorlage') });
   const chips = () => { for (const [i, f] of [null, ...FORMS].entries()) kinds.children[i].setAttribute('aria-pressed', String(f === form)); };
   kinds.append(...[null, ...FORMS].map(f => h('button', { type: 'button', class: 'chip', onclick: e => { choose(f); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }, f ? t(f.name) : t('Frei'))));
-  const styles = createStyleBar({ m, label: t('Stil dieses Eintrags'), onChange: s => { style = s; for (const a of answers) if (!a.row) applyStyle(a, s); read(); } });
+  const styles = createStyleBar({ m, label: t('Stil dieses Eintrags'), text: () => now?.value ?? '', onChange: s => { style = s; for (const a of answers) if (!a.row) applyStyle(a, s); read(); } });
   let saving = Promise.resolve();
   /** Nacheinander, damit jede Fassung auf der vorigen aufbaut */
   const save = () => saving = saving.then(async () => {

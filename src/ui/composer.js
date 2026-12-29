@@ -49,7 +49,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
   const live = createLiveNote(ctx, conv.id);
   const context = h('div', { class: 'context', hidden: true });
-  const styleBar = createStyleBar({ m, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); if (m.livesTo(conv.id)) typed(); document.fonts.ready.then(grow); } });
+  const styleBar = createStyleBar({ m, text: () => field.value, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); if (m.livesTo(conv.id)) typed(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
   const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Mitlesen bei Sütterlin und Ringschrift
   let drawerKind = null, panel;
@@ -73,6 +73,7 @@ export function createComposer({ ctx, conv, tag, on }) {
 
   const canSend = () => editing || field.value.trim();
   function grow() {
+    if (drawerKind === 'style') styleBar.refresh();
     row.style.minHeight = `${row.offsetHeight}px`; // beim Messen darf der Verlauf darüber nicht rucken
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;

@@ -10,7 +10,7 @@ const files = (dir, pattern) => readdirSync(new URL(dir, root), { recursive: tru
 const listed = [...read('sw.js').match(/const FILES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
 test('Liste im Service Worker entspricht den App-Dateien', () => {
-  const app = ['./', 'manifest.webmanifest', ...files('css/', /\.css$/), ...files('src/', /\.(js|json)$/), ...files('vendor/', /\.js$/), ...files('fonts/', /\.woff2$/), ...files('icons/', /(\.svg|\.webmanifest|^[^/]*icons\/[^/]+\.png)$/)];
+  const app = ['./', 'manifest.webmanifest', ...files('css/', /\.(css|svg)$/), ...files('src/', /\.(js|json)$/), ...files('vendor/', /\.js$/), ...files('fonts/', /\.woff2$/), ...files('icons/', /(\.svg|\.webmanifest|^[^/]*icons\/[^/]+\.png)$/)];
   assert.deepEqual(app.filter(f => !listed.includes(f)), [], 'fehlt in FILES (sw.js)');
   assert.deepEqual(listed.filter(f => !app.includes(f)), [], 'steht in FILES (sw.js), gibt es aber nicht');
   assert.equal(new Set(listed).size, listed.length, 'doppelte Einträge');
@@ -45,5 +45,6 @@ test('Nach langer Pause gilt die neue Fassung sofort, sonst ab dem nächsten Öf
   assert.equal(await open(), 'vier', 'lange weg: gleich die neue'); await later(80, 'fünf'); net = false;
   assert.equal(await open(), 'vier', 'ohne Netz'); await later(1); net = true; slow = 400;
   assert.equal(await open(), 'vier', 'langsames Netz: nach fünf Sekunden die alte'); await later(1); slow = 0; assert.equal(await open(), 'fünf');
-  assert.ok(asked > listed.length * 6); assert.ok(boxes.size <= 2);
+  const lasting = listed.filter(f => f.startsWith('fonts/gefuehl/')).length;
+  assert.ok(asked > (listed.length - lasting) * 6 && asked < (listed.length - lasting) * 12 + lasting * 2, 'Schriften der Gefühle werden einmal geladen'); assert.ok(boxes.size <= 2);
 });

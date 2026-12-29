@@ -43,7 +43,7 @@ export function render(root, _params, ctx) {
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Rückmeldung geben')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Datenschutz')), icon('next')),
       h('a', { class: 'row', href: '#/tech' }, icon('sliders'), h('span', { class: 'grow' }, t('Technikdetails')), icon('next'))),
-    h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL und LPPL).')),
+    h('p', { class: 'muted small' }, t('Enthält die Verschlüsselung „noble“ von Paul Miller (MIT-Lizenz) und freie Schriften (OFL, LPPL und Apache-Lizenz).')),
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Protokoll teilen'))));
 }
 

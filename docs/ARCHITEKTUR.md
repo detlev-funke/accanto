@@ -1,7 +1,7 @@
 # Accanto – Architektur
 
 Nostr-Chat als PWA. **Keine npm-Pakete, kein Build-Schritt**: Die Dateien im Repo sind die App.
-Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble` (MIT) und Schriften (OFL).
+Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble` (MIT) und Schriften (OFL, LPPL, Apache; siehe `fonts/LIZENZEN.md`).
 
 ## Schichten
 
@@ -170,7 +170,7 @@ Grenzen: Wer meinen Ort bekommen hat, kann ihn sich merken. Blockierte in dersel
 **Pong** (`games/pong.js` Regeln und Ballflug, `core/match.js` Gespräch der zwei Geräte, `ui/pong.js` Spielfeld): Die Einladung ist eine Spielnachricht (1017), gespielt wird in flüchtigen Umschlägen (21059, innen 1031), auch über Funk. Geschlagen wird abwechselnd, jeder Schlag hat eine laufende Nummer, und über den eigenen Schläger entscheidet nur das eigene Gerät. Nach jedem Schlag oder Fehlschlag geht eine Nachricht mit Ort, Richtung, Tempo und Stand hinaus und wird wiederholt, bis die andere Seite die Nummer bestätigt. Eine gemeinsame Uhr gibt es nicht: Ein ankommender Ball fliegt ab dem Empfang die volle Zeit, ein weggehender um die gemessene Laufzeit länger und läuft dafür weich aus. Schlägerstellungen sind nur zum Ansehen, höchstens vier je Sekunde, und dürfen verloren gehen. Zufallszahlen beider Seiten binden jede Nachricht an dieses Treffen, Zahlen außerhalb der Regeln und zu viele Nachrichten zählen nicht. Ist jemand weg, hält das Spiel an und endet nach 30 Sekunden ohne Wertung.
 
 Das Ergebnis ist ein Spielzug (1018): Wer verloren hat, meldet es und gilt damit als glaubwürdig. Meldet nur die andere Seite, fragt die App nach; widersprechen sich beide, gibt es keine Wertung. Für die Oberfläche: `openMatch(id)` öffnet das Feld, `awaits(id)` sagt, ob die andere Person dort wartet. Ereignisse: `match` (`{id, what}`, Spielverlauf) und `field` (`{id}`, jemand kommt oder geht).
-Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament"]` Stil.
+Tags: `["e", id, "", "reply"]` Antwort, `t` Threads, `["style", id, "size=120", "ink=rot", "paper=pergament", "deco=naht.blumen"]` Stil. Unbekannte Kürzel ergeben eine normale Nachricht, unbekannte Dekorationen fallen weg.
 
 **Anrufe** (`call.js`, `src/ui/call.js`, `src/platform/media.js`): WebRTC des Browsers, Ton und Bild direkt von Gerät zu Gerät. `call.js` ist eine Zustandsmaschine ohne DOM; Verbindung, Uhr und Wege werden eingereicht. Die Einladung ist eine Nachricht (1023: `{video, s}`), damit sie auch eine schlafende Seite weckt und als Anruf im Verlauf bleibt; ihre Kennung ist die Anrufkennung. Älter als 45 Sekunden klingelt sie nicht mehr. Was daraus wurde, steht in bleibenden Vermerken (1025: `{s: on | no | busy | end | same, secs}`), die auch die eigenen anderen Geräte verstummen lassen.
 Der rasche Austausch reist in flüchtigen Umschlägen (21059, innen 1024: `{c: Anruf, s: meine Sitzung, t: gemeinte Sitzung, n, y}`; `y`: `ring`, `here`, `desc`, `cand`, `ack`, `again`, `bye`). Jedes Gerät würfelt je Anruf eine Sitzung. Die kleinere bietet an, das ist immer die Seite, die annimmt: Angebot und Antwort, zwei Wege bis zum Bild. Gefundene Adressen reisen gleich mit, Nachzügler einzeln. Weil Flüchtiges verloren gehen kann, wird wiederholt, bis die andere Seite bestätigt oder die Verbindung steht. Reißt sie ab, sucht dieselbe Seite neue Wege (ICE-Neustart), nach 30 Sekunden ist Schluss.
@@ -239,7 +239,7 @@ Ereignisse: `m.addEventListener('change', e => e.detail)` mit `detail.type`:
 
 Weitere reine Helfer: `src/core/text.js` → `tokenize(text)` liefert `[{type: 'text'|'link'|'tag', value, href?}]`,
 `extractTags(text)`, `extractLinks(text)`, `replaceEmoticons(text)`, `normalize(text)`, `matchRanges(text, query)` → `[[start, end], …]`, `isEmojiOnly(text)`.
-`src/core/styles.js` → `STYLES`, `INKS`, `PAPERS`, `cleanStyle(raw)`, `styleToTag(style)`, `styleFromTag(tag)`.
+`src/core/styles.js` → `MOODS` (Gefühle), `STYLES` (Schriften mit Gefühl), `DECOS` (Ränder und Muster, bis zu `MAX_DECOS` zugleich), `INKS`, `PAPERS`, `cleanStyle(raw)`, `styleToTag(style)`, `styleFromTag(tag)`.
 `src/ui/style.js` → `applyStyle(el, style | null)`. `src/ui/nearby.js` → neue Leute in der Nähe als einklappbare Liste (Kontakte stehen nur in der Kontaktliste; ohne Bluetooth zugeklappt), `src/ui/fire.js` → dasselbe als Lagerfeuer. `src/ui/glow.js` → Schreibanimation der Ringschrift, `src/ui/light.js` → Licht, das beim Ringpapier durch die Buchstaben dringt.
 
 ## Plattform (src/platform/)

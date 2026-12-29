@@ -6,12 +6,25 @@
 // Neue Datei in der App? Hier eintragen – test/sw.test.mjs prüft die Liste. „./“ ist index.html.
 const FILES = [
   './', 'manifest.webmanifest',
-  'css/base.css', 'css/call.css', 'css/chat.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/intro.css', 'css/map.css', 'css/screens.css', 'css/styles.css', 'css/symbol.css', 'css/tech.css',
+  'css/base.css', 'css/call.css', 'css/chat.css', 'css/decos.css', 'css/find.css', 'css/fire.css', 'css/game.css', 'css/glow.css', 'css/intro.css', 'css/map.css', 'css/moods.css', 'css/screens.css', 'css/styles.css', 'css/symbol.css', 'css/tech.css',
+  'css/zier/blitze.svg', 'css/zier/blumen.svg', 'css/zier/flammen.svg', 'css/zier/herzen.svg', 'css/zier/konfetti.svg', 'css/zier/netz.svg', 'css/zier/ranken.svg', 'css/zier/regen.svg', 'css/zier/schnoerkel.svg', 'css/zier/sterne.svg', 'css/zier/tropfen.svg', 'css/zier/wolken.svg',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/maskable-512.png',
   'icons/gelb/icon.svg', 'icons/gelb/manifest.webmanifest', 'icons/orange/icon.svg', 'icons/orange/manifest.webmanifest', 'icons/pink/icon.svg', 'icons/pink/manifest.webmanifest', 'icons/tuerkis/icon.svg', 'icons/tuerkis/manifest.webmanifest',
   'icons/hell/icon.svg', 'icons/hell/manifest.webmanifest', 'icons/nacht/icon.svg', 'icons/nacht/manifest.webmanifest', 'icons/petrol/icon.svg', 'icons/petrol/manifest.webmanifest', 'icons/rose/icon.svg', 'icons/rose/manifest.webmanifest', 'icons/schwarz/icon.svg', 'icons/schwarz/manifest.webmanifest', 'icons/terrakotta/icon.svg', 'icons/terrakotta/manifest.webmanifest', 'icons/wald/icon.svg', 'icons/wald/manifest.webmanifest',
   'fonts/bricolage-700-ext.woff2', 'fonts/bricolage-700.woff2', 'fonts/herzlich-ext.woff2', 'fonts/herzlich.woff2', 'fonts/mittelerde-ext.woff2', 'fonts/mittelerde.woff2', 'fonts/ring-lesbar.woff2', 'fonts/ring.woff2', 'fonts/schwung-ext.woff2', 'fonts/schwung-kyrillisch.woff2', 'fonts/schwung.woff2', 'fonts/suetterlin.woff2',
   'fonts/technik.woff2',
+  'fonts/gefuehl/abril-fatface.woff2', 'fonts/gefuehl/abril-fatface-ext.woff2', 'fonts/gefuehl/berkshire-swash.woff2', 'fonts/gefuehl/berkshire-swash-ext.woff2', 'fonts/gefuehl/bungee.woff2', 'fonts/gefuehl/bungee-ext.woff2', 'fonts/gefuehl/butcherman.woff2', 'fonts/gefuehl/butcherman-ext.woff2',
+  'fonts/gefuehl/cabin-sketch.woff2', 'fonts/gefuehl/caveat-brush.woff2', 'fonts/gefuehl/caveat-brush-ext.woff2', 'fonts/gefuehl/cherry-bomb-one.woff2', 'fonts/gefuehl/cherry-bomb-one-ext.woff2', 'fonts/gefuehl/chewy.woff2', 'fonts/gefuehl/cinzel-decorative.woff2',
+  'fonts/gefuehl/covered-by-your-grace.woff2', 'fonts/gefuehl/creepster.woff2', 'fonts/gefuehl/creepster-ext.woff2', 'fonts/gefuehl/delius-swash-caps.woff2', 'fonts/gefuehl/dm-serif-display.woff2', 'fonts/gefuehl/dm-serif-display-ext.woff2', 'fonts/gefuehl/dynapuff.woff2',
+  'fonts/gefuehl/dynapuff-ext.woff2', 'fonts/gefuehl/eater.woff2', 'fonts/gefuehl/eater-ext.woff2', 'fonts/gefuehl/emilys-candy.woff2', 'fonts/gefuehl/emilys-candy-ext.woff2', 'fonts/gefuehl/fleur-de-leah.woff2', 'fonts/gefuehl/fleur-de-leah-ext.woff2', 'fonts/gefuehl/gochi-hand.woff2',
+  'fonts/gefuehl/knewave.woff2', 'fonts/gefuehl/knewave-ext.woff2', 'fonts/gefuehl/la-belle-aurore.woff2', 'fonts/gefuehl/licorice.woff2', 'fonts/gefuehl/licorice-ext.woff2', 'fonts/gefuehl/life-savers.woff2', 'fonts/gefuehl/life-savers-ext.woff2', 'fonts/gefuehl/limelight.woff2',
+  'fonts/gefuehl/limelight-ext.woff2', 'fonts/gefuehl/londrina-sketch.woff2', 'fonts/gefuehl/love-light.woff2', 'fonts/gefuehl/love-light-ext.woff2', 'fonts/gefuehl/luckiest-guy.woff2', 'fonts/gefuehl/macondo-swash-caps.woff2', 'fonts/gefuehl/macondo-swash-caps-ext.woff2',
+  'fonts/gefuehl/meow-script.woff2', 'fonts/gefuehl/meow-script-ext.woff2', 'fonts/gefuehl/monoton.woff2', 'fonts/gefuehl/mountains-of-christmas.woff2', 'fonts/gefuehl/mystery-quest.woff2', 'fonts/gefuehl/mystery-quest-ext.woff2', 'fonts/gefuehl/nosifer.woff2', 'fonts/gefuehl/nosifer-ext.woff2',
+  'fonts/gefuehl/parisienne.woff2', 'fonts/gefuehl/parisienne-ext.woff2', 'fonts/gefuehl/patrick-hand.woff2', 'fonts/gefuehl/patrick-hand-ext.woff2', 'fonts/gefuehl/permanent-marker.woff2', 'fonts/gefuehl/playfair-display.woff2', 'fonts/gefuehl/playfair-display-ext.woff2',
+  'fonts/gefuehl/playfair-display-kyrillisch.woff2', 'fonts/gefuehl/princess-sofia.woff2', 'fonts/gefuehl/princess-sofia-ext.woff2', 'fonts/gefuehl/protest-revolution.woff2', 'fonts/gefuehl/protest-revolution-ext.woff2', 'fonts/gefuehl/rubik-bubbles.woff2', 'fonts/gefuehl/rubik-bubbles-ext.woff2',
+  'fonts/gefuehl/rubik-bubbles-kyrillisch.woff2', 'fonts/gefuehl/rubik-dirt.woff2', 'fonts/gefuehl/rubik-dirt-ext.woff2', 'fonts/gefuehl/rubik-dirt-kyrillisch.woff2', 'fonts/gefuehl/rubik-scribble.woff2', 'fonts/gefuehl/rubik-scribble-ext.woff2', 'fonts/gefuehl/rubik-scribble-kyrillisch.woff2',
+  'fonts/gefuehl/rubik-wet-paint.woff2', 'fonts/gefuehl/rubik-wet-paint-ext.woff2', 'fonts/gefuehl/rubik-wet-paint-kyrillisch.woff2', 'fonts/gefuehl/sacramento.woff2', 'fonts/gefuehl/sacramento-ext.woff2', 'fonts/gefuehl/shrikhand.woff2', 'fonts/gefuehl/shrikhand-ext.woff2',
+  'fonts/gefuehl/special-elite.woff2', 'fonts/gefuehl/waiting-for-the-sunrise.woff2', 'fonts/gefuehl/zeyada.woff2',
   'src/core/album.js', 'src/core/backup.js', 'src/core/blossom.js', 'src/core/bytes.js', 'src/core/call.js', 'src/core/channel.js', 'src/core/find.js', 'src/core/fire.js', 'src/core/geo.js', 'src/core/interests.js', 'src/core/health.js', 'src/core/jots.js', 'src/core/match.js', 'src/core/messenger.js', 'src/core/meter.js', 'src/core/near.js', 'src/core/nostr.js', 'src/core/picture.js', 'src/core/planned.js', 'src/core/play.js', 'src/core/psi.js', 'src/core/relay.js', 'src/core/project.js', 'src/core/rows.js',
   'src/core/sealed.js', 'src/core/span.js', 'src/core/styles.js', 'src/core/sync.js', 'src/core/tiles.js', 'src/core/text.js', 'src/core/trace.js',
   'src/data/emoji-de.json', 'src/data/emoji-en.json', 'src/data/emoji-es.json', 'src/data/emoji-fr.json', 'src/data/emoji-it.json', 'src/data/emoji-nl.json', 'src/data/emoji-pl.json', 'src/data/emoji-pt.json', 'src/data/emoji-uk.json',
@@ -22,7 +35,7 @@ const FILES = [
   'src/ui/about.js', 'src/ui/add.js', 'src/ui/album.js', 'src/ui/app.js', 'src/ui/bubble-media.js', 'src/ui/area.js', 'src/ui/backup.js', 'src/ui/bond.js', 'src/ui/bubble.js', 'src/ui/call.js', 'src/ui/call-info.js', 'src/ui/chat-search.js', 'src/ui/chat-start.js', 'src/ui/chat.js', 'src/ui/composer.js',
   'src/ui/contact.js', 'src/ui/data-map.js', 'src/ui/devices.js', 'src/ui/health.js', 'src/ui/diary-forms.js', 'src/ui/diary.js', 'src/ui/planned.js', 'src/ui/dom.js', 'src/ui/emoji-picker.js', 'src/ui/feedback.js', 'src/ui/files.js', 'src/ui/faces.js', 'src/ui/share.js', 'src/ui/shortcuts.js', 'src/ui/shots.js', 'src/ui/favorites.js', 'src/ui/find.js', 'src/ui/fire.js', 'src/ui/game.js', 'src/ui/game-art.js', 'src/ui/pong.js', 'src/ui/glow.js', 'src/ui/group.js', 'src/ui/home.js', 'src/ui/image-sheet.js', 'src/ui/light.js',
   'src/ui/info.js', 'src/ui/in-app.js', 'src/ui/intro.js', 'src/ui/lang.js', 'src/ui/locked.js', 'src/ui/look-early.js', 'src/ui/look.js', 'src/ui/map-paint.js', 'src/ui/map-tiles.js', 'src/ui/map.js', 'src/ui/media.js', 'src/ui/message-actions.js', 'src/ui/mine.js', 'src/ui/names.js', 'src/ui/tint.js', 'src/ui/drafts.js', 'src/ui/nap.js', 'src/ui/notices.js', 'src/ui/starters.js', 'src/ui/trail.js', 'src/ui/nearby.js', 'src/ui/onboarding.js', 'src/ui/parts.js', 'src/ui/richtext.js',
-  'src/ui/search.js', 'src/ui/settings.js', 'src/ui/servers.js', 'src/ui/keys.js', 'src/ui/profile.js', 'src/ui/style-bar.js', 'src/ui/months.js', 'src/ui/news.js', 'src/ui/symbol.js', 'src/ui/synclog.js', 'src/ui/tag-tips.js', 'src/ui/tags.js', 'src/ui/update.js', 'src/ui/tech.js', 'src/ui/style.js', 'src/ui/todos.js', 'src/ui/uploads.js', 'src/ui/viewer.js', 'src/ui/said.js',
+  'src/ui/search.js', 'src/ui/settings.js', 'src/ui/servers.js', 'src/ui/keys.js', 'src/ui/profile.js', 'src/ui/style-bar.js', 'src/ui/letters.js', 'src/ui/decos.js', 'src/ui/months.js', 'src/ui/news.js', 'src/ui/symbol.js', 'src/ui/synclog.js', 'src/ui/tag-tips.js', 'src/ui/tags.js', 'src/ui/update.js', 'src/ui/tech.js', 'src/ui/style.js', 'src/ui/todos.js', 'src/ui/uploads.js', 'src/ui/viewer.js', 'src/ui/said.js',
   'vendor/noble/ciphers/_arx.js', 'vendor/noble/ciphers/_poly1305.js', 'vendor/noble/ciphers/chacha.js', 'vendor/noble/ciphers/utils.js',
   'vendor/noble/curves/abstract/curve.js', 'vendor/noble/curves/abstract/der.js', 'vendor/noble/curves/abstract/fft.js',
   'vendor/noble/curves/abstract/frost.js', 'vendor/noble/curves/abstract/hash-to-curve.js', 'vendor/noble/curves/abstract/modular.js',
@@ -33,6 +46,8 @@ const FILES = [
 
 const base = new URL('./', self.location).href;
 const known = new Set(FILES.map(f => new URL(f, base).href));
+/** Drei Megabyte Schriften, die sich nie ändern: Eine neue Fassung übernimmt sie, statt neu zu fragen. Andere Schrift = anderer Dateiname. */
+const LASTING = `${base}fonts/gefuehl/`;
 const PREFIX = 'accanto-', READY = 'https://accanto.invalid/vollstaendig';
 const pinned = new Map(); // Fenster → Fassung
 const STALE = 6 * 3600_000, PATIENCE = 5000;
@@ -52,6 +67,8 @@ async function update() {
   const cache = await caches.open(name), old = current && await caches.open(current);
   try {
     const changed = await Promise.all([...known].map(async url => {
+      const kept = url.startsWith(LASTING) && await old?.match(url);
+      if (kept) { await cache.put(url, kept); return false; }
       const res = await fetch(url, { cache: 'no-cache' });
       if (!res.ok || res.redirected) throw new Error(`${url}: ${res.status}`);
       const before = await old?.match(url), [a, b] = await Promise.all([res.clone().arrayBuffer(), before?.arrayBuffer()]);

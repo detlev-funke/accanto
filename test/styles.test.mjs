@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { STYLES, INKS, PAPERS, cleanStyle, styleToTag, styleFromTag } from '../src/core/styles.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { DECOS, MAX_DECOS, MOODS, STYLES, INKS, PAPERS, stylesOf, cleanStyle, styleToTag, styleFromTag } from '../src/core/styles.js';
 
 const M = { id: 'mittelerde', size: 100, ink: 'sepia', paper: 'pergament' };
 
@@ -55,9 +55,50 @@ test('Bösartige Objekte', () => {
   assert.deepEqual(cleanStyle(JSON.parse('{"id":"mittelerde","__proto__":{"ink":"böse"},"ink":{"toString":1}}')), M);
 });
 
-test('css/styles.css kennt jede Schrift, Tinte und jedes Papier', () => {
-  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+test('Jede Schrift, Tinte, jedes Papier und jede Dekoration ist gezeichnet, jede Schriftdatei da', () => {
+  const css = read('css/styles.css') + read('css/moods.css') + read('css/decos.css');
   for (const { id } of STYLES.slice(1)) assert.match(css, new RegExp(`\\.s-${id}\\b`));
   for (const { id } of INKS) assert.match(css, new RegExp(`\\.ink-${id}\\b`));
-  for (const { id } of PAPERS.slice(1)) assert.match(css, new RegExp(`\\.paper-${id}\\b`));
+  for (const { id } of PAPERS) if (id !== 'blase') assert.match(css, new RegExp(`\\.paper-${id}\\b`));
+  for (const { id } of DECOS) assert.match(css, new RegExp(`\\.d-${id}\\b`));
+  const faces = new Set([...css.matchAll(/@font-face \{ font-family: '([^']+)'; src: url\('\.\.\/([^']+)'/g)].map(m => (assert.ok(existsSync(new URL(`../${m[2]}`, import.meta.url)), m[2]), m[1])));
+  for (const { id, name } of STYLES) if (name) assert.ok(css.includes(`.s-${id} { --s-font: 'Msg ${name}'`) && faces.has(`Msg ${name}`), id);
+  for (const m of css.matchAll(/url\('(zier\/[^']+)'\)/g)) assert.ok(existsSync(new URL(`../css/${m[1]}`, import.meta.url)), m[1]);
+  const licences = read('fonts/LIZENZEN.md');
+  for (const f of new Set([...css.matchAll(/fonts\/gefuehl\/([a-z-]+?)(-ext|-kyrillisch)?\.woff2/g)].map(m => m[1]))) assert.match(licences, new RegExp(`gefuehl/${f}\\.woff2.*lizenzen/`));
+});
+
+test('Zwölf Gefühle mit je vier Schriften; ihre Farben sind lesbar, auch mit jeder anderen Tinte', () => {
+  assert.equal(MOODS.length, 13);
+  for (const { id } of MOODS.slice(1)) assert.equal(stylesOf(id).length, 4);
+  assert.equal(new Set(STYLES.map(s => s.id)).size, STYLES.length);
+  const parts = h => { const x = h.length === 4 ? [...h.slice(1)].map(c => c + c).join('') : h.slice(1); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16) / 255); };
+  const light = rgb => rgb.map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((n, c, i) => n + c * [.2126, .7152, .0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => p - q); return (y + .05) / (x + .05); };
+  const css = read('css/moods.css'), inks = [...read('css/styles.css').matchAll(/\.ink-(\w+) \{ --msg-ink: light-dark\((#\w+), (#\w+)\)/g)], dark = css.match(/:is\(([^)]+)\)\.paper-stil/)[1];
+  assert.equal(inks.length, INKS.length - 1);
+  for (const [, id, ink, bg] of css.matchAll(/\.s-(\w+) .*--s-ink: (#\w+); --s-bg: (#\w+)/g)) {
+    const deep = dark.split(', ').includes(`.s-${id}`), paper = parts(bg);
+    assert.ok(contrast(parts(ink), paper) >= 4.5, id);
+    for (const [, name, day, night] of inks) assert.ok(contrast(parts(deep ? night : day), deep ? paper.map(c => c * .7) : paper) >= 4.5, `${id} mit ${name}`);
+  }
+});
+
+test('Farben eines Gefühls gibt es nur als Paar und nur bei seinen Schriften', () => {
+  assert.deepEqual(cleanStyle({ id: 'wut4' }), { id: 'wut4', size: 100, ink: 'stil', paper: 'stil' });
+  assert.equal(cleanStyle({ id: 'wut4', paper: 'blase' }).ink, 'normal');
+  assert.equal(cleanStyle({ id: 'wut4', ink: 'rot' }).paper, 'stil');
+  assert.deepEqual(cleanStyle({ id: 'mittelerde', ink: 'stil', paper: 'stil' }), M);
+  assert.equal(cleanStyle({ id: 'klar', ink: 'stil', paper: 'stil' }), null);
+});
+
+test('Dekorationen: mehrere zugleich, begrenzt, Unbekanntes fällt weg', () => {
+  assert.deepEqual(styleToTag({ id: 'blum1', deco: ['blumen', 'naht', 'böse', 'naht'] }), ['style', 'blum1', 'deco=naht.blumen']);
+  assert.deepEqual(styleFromTag(['style', 'klar', 'deco=herzen']), { id: 'klar', size: 100, ink: 'normal', paper: 'blase', deco: ['herzen'] });
+  assert.equal(cleanStyle({ id: 'wut1', deco: DECOS.map(d => d.id) }).deco.length, MAX_DECOS);
+  const longest = styleToTag({ id: 'wut1', deco: DECOS.toSorted((a, b) => b.id.length - a.id.length).slice(0, MAX_DECOS).map(d => d.id) });
+  assert.equal(styleFromTag(longest).deco.length, MAX_DECOS);
+  for (const deco of ['deco=x', 'deco=', 'deco=..', 'deco=__proto__', 'deco=naht;x', 'deco=NAHT']) assert.deepEqual(styleFromTag(['style', 'mittelerde', deco]), M);
+  for (const deco of ['naht', {}, null, 5, [{}], [null]]) assert.deepEqual(cleanStyle({ id: 'mittelerde', deco }), M);
 });

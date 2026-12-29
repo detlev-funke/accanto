@@ -1,0 +1,144 @@
+/* Schriften und Farben der Gefühle, siehe MOODS in src/core/styles.js. --s-ink auf --s-bg hat mindestens 4,5:1 Kontrast (test/styles.test.mjs). */
+@font-face { font-family: 'Msg Abril Fatface'; src: url('../fonts/gefuehl/abril-fatface.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Abril Fatface'; src: url('../fonts/gefuehl/abril-fatface-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Berkshire Swash'; src: url('../fonts/gefuehl/berkshire-swash.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Berkshire Swash'; src: url('../fonts/gefuehl/berkshire-swash-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Bungee'; src: url('../fonts/gefuehl/bungee.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Bungee'; src: url('../fonts/gefuehl/bungee-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Butcherman'; src: url('../fonts/gefuehl/butcherman.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Butcherman'; src: url('../fonts/gefuehl/butcherman-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Cabin Sketch'; src: url('../fonts/gefuehl/cabin-sketch.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Caveat Brush'; src: url('../fonts/gefuehl/caveat-brush.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Caveat Brush'; src: url('../fonts/gefuehl/caveat-brush-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Cherry Bomb One'; src: url('../fonts/gefuehl/cherry-bomb-one.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Cherry Bomb One'; src: url('../fonts/gefuehl/cherry-bomb-one-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Chewy'; src: url('../fonts/gefuehl/chewy.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Cinzel Decorative'; src: url('../fonts/gefuehl/cinzel-decorative.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Covered By Your Grace'; src: url('../fonts/gefuehl/covered-by-your-grace.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Creepster'; src: url('../fonts/gefuehl/creepster.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Creepster'; src: url('../fonts/gefuehl/creepster-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Delius Swash Caps'; src: url('../fonts/gefuehl/delius-swash-caps.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg DM Serif Display'; src: url('../fonts/gefuehl/dm-serif-display.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg DM Serif Display'; src: url('../fonts/gefuehl/dm-serif-display-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg DynaPuff'; src: url('../fonts/gefuehl/dynapuff.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg DynaPuff'; src: url('../fonts/gefuehl/dynapuff-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Eater'; src: url('../fonts/gefuehl/eater.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Eater'; src: url('../fonts/gefuehl/eater-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Emilys Candy'; src: url('../fonts/gefuehl/emilys-candy.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Emilys Candy'; src: url('../fonts/gefuehl/emilys-candy-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Fleur De Leah'; src: url('../fonts/gefuehl/fleur-de-leah.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Fleur De Leah'; src: url('../fonts/gefuehl/fleur-de-leah-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Gochi Hand'; src: url('../fonts/gefuehl/gochi-hand.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Knewave'; src: url('../fonts/gefuehl/knewave.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Knewave'; src: url('../fonts/gefuehl/knewave-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg La Belle Aurore'; src: url('../fonts/gefuehl/la-belle-aurore.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Licorice'; src: url('../fonts/gefuehl/licorice.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Licorice'; src: url('../fonts/gefuehl/licorice-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Life Savers'; src: url('../fonts/gefuehl/life-savers.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Life Savers'; src: url('../fonts/gefuehl/life-savers-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Limelight'; src: url('../fonts/gefuehl/limelight.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Limelight'; src: url('../fonts/gefuehl/limelight-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Londrina Sketch'; src: url('../fonts/gefuehl/londrina-sketch.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Love Light'; src: url('../fonts/gefuehl/love-light.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Love Light'; src: url('../fonts/gefuehl/love-light-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Luckiest Guy'; src: url('../fonts/gefuehl/luckiest-guy.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Macondo Swash Caps'; src: url('../fonts/gefuehl/macondo-swash-caps.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Macondo Swash Caps'; src: url('../fonts/gefuehl/macondo-swash-caps-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Meow Script'; src: url('../fonts/gefuehl/meow-script.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Meow Script'; src: url('../fonts/gefuehl/meow-script-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Monoton'; src: url('../fonts/gefuehl/monoton.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Mountains of Christmas'; src: url('../fonts/gefuehl/mountains-of-christmas.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Mystery Quest'; src: url('../fonts/gefuehl/mystery-quest.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Mystery Quest'; src: url('../fonts/gefuehl/mystery-quest-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Nosifer'; src: url('../fonts/gefuehl/nosifer.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Nosifer'; src: url('../fonts/gefuehl/nosifer-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Parisienne'; src: url('../fonts/gefuehl/parisienne.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Parisienne'; src: url('../fonts/gefuehl/parisienne-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Patrick Hand'; src: url('../fonts/gefuehl/patrick-hand.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Patrick Hand'; src: url('../fonts/gefuehl/patrick-hand-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Permanent Marker'; src: url('../fonts/gefuehl/permanent-marker.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Playfair Display'; src: url('../fonts/gefuehl/playfair-display.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Playfair Display'; src: url('../fonts/gefuehl/playfair-display-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Playfair Display'; src: url('../fonts/gefuehl/playfair-display-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Princess Sofia'; src: url('../fonts/gefuehl/princess-sofia.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Princess Sofia'; src: url('../fonts/gefuehl/princess-sofia-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Protest Revolution'; src: url('../fonts/gefuehl/protest-revolution.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Protest Revolution'; src: url('../fonts/gefuehl/protest-revolution-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Rubik Bubbles'; src: url('../fonts/gefuehl/rubik-bubbles.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Rubik Bubbles'; src: url('../fonts/gefuehl/rubik-bubbles-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Rubik Bubbles'; src: url('../fonts/gefuehl/rubik-bubbles-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Rubik Dirt'; src: url('../fonts/gefuehl/rubik-dirt.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Rubik Dirt'; src: url('../fonts/gefuehl/rubik-dirt-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Rubik Dirt'; src: url('../fonts/gefuehl/rubik-dirt-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Rubik Scribble'; src: url('../fonts/gefuehl/rubik-scribble.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Rubik Scribble'; src: url('../fonts/gefuehl/rubik-scribble-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Rubik Scribble'; src: url('../fonts/gefuehl/rubik-scribble-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Rubik Wet Paint'; src: url('../fonts/gefuehl/rubik-wet-paint.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Rubik Wet Paint'; src: url('../fonts/gefuehl/rubik-wet-paint-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Rubik Wet Paint'; src: url('../fonts/gefuehl/rubik-wet-paint-kyrillisch.woff2') format('woff2'); font-display: swap; unicode-range: U+400-45F, U+490-491; }
+@font-face { font-family: 'Msg Sacramento'; src: url('../fonts/gefuehl/sacramento.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Sacramento'; src: url('../fonts/gefuehl/sacramento-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Shrikhand'; src: url('../fonts/gefuehl/shrikhand.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Shrikhand'; src: url('../fonts/gefuehl/shrikhand-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+100-130, U+132-151, U+154-17F, U+218-21B; }
+@font-face { font-family: 'Msg Special Elite'; src: url('../fonts/gefuehl/special-elite.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Waiting for the Sunrise'; src: url('../fonts/gefuehl/waiting-for-the-sunrise.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Msg Zeyada'; src: url('../fonts/gefuehl/zeyada.woff2') format('woff2'); font-display: swap; }
+
+.s-wut2 { --s-font: 'Msg Rubik Dirt', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #ffd9d0; --s-bg: #2a0c0a; }
+.s-wut1 { --s-font: 'Msg Protest Revolution', var(--body); --s-size: 1.6rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #fff; --s-bg: #a5130d; }
+.s-wut3 { --s-font: 'Msg Permanent Marker', var(--body); --s-size: 1.25rem; --s-line: 1.35; --s-base: 1.07; --s-ink: #b3150f; --s-bg: #ffe4dc; }
+.s-wut4 { --s-font: 'Msg Bungee', var(--body); --s-size: 1.02rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #ffdf3a; --s-bg: #b81f17; }
+.s-nerv4 { --s-font: 'Msg Caveat Brush', var(--body); --s-size: 1.4rem; --s-line: 1.35; --s-base: 1.00; --s-ink: #4d3b00; --s-bg: #f6e7a8; }
+.s-nerv2 { --s-font: 'Msg Covered By Your Grace', var(--body); --s-size: 1.5rem; --s-line: 1.35; --s-base: 0.97; --s-ink: #7a2d12; --s-bg: #fdebd8; }
+.s-nerv3 { --s-font: 'Msg Londrina Sketch', var(--body); --s-size: 1.6rem; --s-line: 1.35; --s-base: 1.03; --s-ink: #222; --s-bg: #e6e3dc; }
+.s-nerv1 { --s-font: 'Msg Rubik Scribble', var(--body); --s-size: 1.7rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #2a1d18; --s-bg: #eadfd2; }
+.s-trau2 { --s-font: 'Msg Waiting for the Sunrise', var(--body); --s-size: 1.4rem; --s-line: 1.52; --s-base: 1.05; --s-ink: #e6eefa; --s-bg: #3d5273; }
+.s-trau1 { --s-font: 'Msg Zeyada', var(--body); --s-size: 1.75rem; --s-line: 1.45; --s-base: 0.85; --s-ink: #3b5377; --s-bg: #e3eaf3; }
+.s-trau3 { --s-font: 'Msg La Belle Aurore', var(--body); --s-size: 1.5rem; --s-line: 1.7; --s-base: 1.00; --s-ink: #46505f; --s-bg: #edf0f4; }
+.s-trau4 { --s-font: 'Msg Rubik Wet Paint', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #e8efff; --s-bg: #34466e; }
+.s-grus1 { --s-font: 'Msg Creepster', var(--body); --s-size: 1.5rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #8df06a; --s-bg: #1a1024; }
+.s-grus2 { --s-font: 'Msg Eater', var(--body); --s-size: 1.25rem; --s-line: 1.71; --s-base: 1.34; --s-ink: #ff6b5c; --s-bg: #160b0b; }
+.s-grus3 { --s-font: 'Msg Butcherman', var(--body); --s-size: 1.35rem; --s-line: 1.78; --s-base: 1.19; --s-ink: #e9dcff; --s-bg: #2c1844; }
+.s-grus4 { --s-font: 'Msg Nosifer', var(--body); --s-size: 0.95rem; --s-line: 1.6; --s-base: 1.02; --s-ink: #ff5247; --s-bg: #120808; }
+.s-iron1 { --s-font: 'Msg DM Serif Display', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.03; --s-ink: #5b3a00; --s-bg: #fff0b8; }
+.s-iron2 { --s-font: 'Msg Patrick Hand', var(--body); --s-size: 1.4rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #0f4f4a; --s-bg: #d9f3ec; }
+.s-iron3 { --s-font: 'Msg Special Elite', var(--body); --s-size: 1.1rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #3a3a3a; --s-bg: #f2eee2; }
+.s-iron4 { --s-font: 'Msg Playfair Display', var(--body); --s-size: 1.25rem; --s-line: 1.35; --s-base: 1.09; --s-ink: #5a2c97; --s-bg: #efe6ff; }
+.s-sark1 { --s-font: 'Msg Abril Fatface', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.06; --s-ink: #222; --s-bg: #ded8cb; }
+.s-sark2 { --s-font: 'Msg Gochi Hand', var(--body); --s-size: 1.45rem; --s-line: 1.35; --s-base: 0.86; --s-ink: #fff; --s-bg: #4b4f5a; }
+.s-sark3 { --s-font: 'Msg Luckiest Guy', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #6b4100; --s-bg: #ffe08a; }
+.s-sark4 { --s-font: 'Msg Cabin Sketch', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 0.96; --s-ink: #2d2d35; --s-bg: #dfe3ea; }
+.s-albe1 { --s-font: 'Msg Cherry Bomb One', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.11; --s-ink: #b8165a; --s-bg: #ffe3ef; }
+.s-albe2 { --s-font: 'Msg Rubik Bubbles', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #0a5a83; --s-bg: #d3f2ff; }
+.s-albe3 { --s-font: 'Msg DynaPuff', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #5a2ca8; --s-bg: #ece0ff; }
+.s-albe4 { --s-font: 'Msg Chewy', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 1.01; --s-ink: #0b6b3a; --s-bg: #d7f7df; }
+.s-jube4 { --s-font: 'Msg Knewave', var(--body); --s-size: 1.3rem; --s-line: 1.43; --s-base: 1.11; --s-ink: #fff; --s-bg: #0c735a; }
+.s-jube1 { --s-font: 'Msg Luckiest Guy', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #fff; --s-bg: #b84307; }
+.s-jube2 { --s-font: 'Msg Shrikhand', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 0.97; --s-ink: #ffe14d; --s-bg: #a8185b; }
+.s-jube3 { --s-font: 'Msg Monoton', var(--body); --s-size: 1.15rem; --s-line: 1.43; --s-base: 1.09; --s-ink: #ffe89a; --s-bg: #2a1650; }
+.s-traeum1 { --s-font: 'Msg Macondo Swash Caps', var(--body); --s-size: 1.35rem; --s-line: 1.35; --s-base: 0.97; --s-ink: #e6e0ff; --s-bg: #2c2a63; }
+.s-traeum2 { --s-font: 'Msg Delius Swash Caps', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 1.03; --s-ink: #4a3a8c; --s-bg: #ece8ff; }
+.s-traeum3 { --s-font: 'Msg Life Savers', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.04; --s-ink: #1f4c66; --s-bg: #e0f0f7; }
+.s-traeum4 { --s-font: 'Msg Mystery Quest', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 0.96; --s-ink: #6a3d8f; --s-bg: #f4e9fb; }
+.s-zart1 { --s-font: 'Msg Parisienne', var(--body); --s-size: 1.5rem; --s-line: 1.35; --s-base: 0.91; --s-ink: #8f1650; --s-bg: #ffeaf1; }
+.s-zart2 { --s-font: 'Msg Meow Script', var(--body); --s-size: 1.6rem; --s-line: 1.35; --s-base: 0.91; --s-ink: #94301f; --s-bg: #ffeee6; }
+.s-zart3 { --s-font: 'Msg Licorice', var(--body); --s-size: 1.85rem; --s-line: 1.35; --s-base: 0.90; --s-ink: #ffd9e6; --s-bg: #6d1b45; }
+.s-zart4 { --s-font: 'Msg Sacramento', var(--body); --s-size: 1.8rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #7a2e63; --s-bg: #f8e8f4; }
+.s-blum1 { --s-font: 'Msg Fleur De Leah', var(--body); --s-size: 1.85rem; --s-line: 1.35; --s-base: 0.91; --s-ink: #2a6127; --s-bg: #f1fae3; }
+.s-blum2 { --s-font: 'Msg Emilys Candy', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #a81f66; --s-bg: #ffeaf4; }
+.s-blum3 { --s-font: 'Msg Princess Sofia', var(--body); --s-size: 1.65rem; --s-line: 1.42; --s-base: 0.92; --s-ink: #7a3da0; --s-bg: #f6ebff; }
+.s-blum4 { --s-font: 'Msg Love Light', var(--body); --s-size: 1.95rem; --s-line: 1.35; --s-base: 0.88; --s-ink: #8f3f00; --s-bg: #fff0de; }
+.s-fest2 { --s-font: 'Msg Limelight', var(--body); --s-size: 1.2rem; --s-line: 1.35; --s-base: 0.98; --s-ink: #f5c95c; --s-bg: #1d1a22; }
+.s-fest1 { --s-font: 'Msg Mountains of Christmas', var(--body); --s-size: 1.4rem; --s-line: 1.35; --s-base: 1.02; --s-ink: #fff3c9; --s-bg: #8d1b2c; }
+.s-fest3 { --s-font: 'Msg Berkshire Swash', var(--body); --s-size: 1.3rem; --s-line: 1.35; --s-base: 1.03; --s-ink: #6b4a00; --s-bg: #fdf1d0; }
+.s-fest4 { --s-font: 'Msg Cinzel Decorative', var(--body); --s-size: 1.08rem; --s-line: 1.35; --s-base: 0.98; --s-ink: #4a3510; --s-bg: #f1e2bd; }
+
+.paper-stil { color-scheme: light; }
+:is(.s-wut2, .s-wut1, .s-wut4, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus3, .s-grus4, .s-sark2, .s-jube4, .s-jube1, .s-jube2, .s-jube3, .s-traeum1, .s-zart3, .s-fest2, .s-fest1).paper-stil { color-scheme: dark; }
+/* Kräftiges Papier wird unter fremder Tinte dunkler, damit jede lesbar bleibt */
+:is(.s-wut2, .s-wut1, .s-wut4, .s-trau2, .s-trau4, .s-grus1, .s-grus2, .s-grus3, .s-grus4, .s-sark2, .s-jube4, .s-jube1, .s-jube2, .s-jube3, .s-traeum1, .s-zart3, .s-fest2, .s-fest1):not(.ink-stil) { --paper: color-mix(in srgb, var(--s-bg) 70%, #000); }
+.msg-style.msg-style.paper-stil { background: var(--paper, var(--s-bg)); --link: var(--s-ink); --thread: var(--s-ink); --muted: var(--s-ink); }
+.paper-stil .msg-tag { text-decoration: underline dotted; text-underline-offset: .15em; }
+.mood .msg-link { font: 600 .95rem/1.2 var(--body); } /* Adressen müssen für alle lesbar bleiben */
+.s-nerv1 .msg-text, textarea.s-nerv1 { -webkit-text-stroke: .7px; } .s-nerv3 .msg-text, textarea.s-nerv3 { -webkit-text-stroke: .35px; }
+.ink-stil { --msg-ink: var(--s-ink); }

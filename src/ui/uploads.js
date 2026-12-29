@@ -5,6 +5,7 @@ import { imageBox } from './bubble-media.js';
 import { primeFile } from './files.js';
 import { t } from './lang.js';
 import { applyStyle } from './style.js';
+import { dressLetters } from './letters.js';
 
 const entries = new Set(), listeners = new Set(), queues = new Map();
 const changed = () => listeners.forEach(fn => fn());
@@ -74,7 +75,7 @@ function node(ctx, entry) {
     text: () => h('div', { class: 'msg-text' }, entry.label),
   };
   const box = h('div', { class: `bubble own type-${entry.kind}` }, parts[entry.kind](), entry.kind !== 'text' && bar, note);
-  if (entry.style) applyStyle(box, entry.style);
+  if (entry.style) { applyStyle(box, entry.style); dressLetters(box.querySelector('.msg-text'), entry.style); }
   entry.show = ({ progress = 0, error }) => {
     bar.hidden = !!error;
     bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));

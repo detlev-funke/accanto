@@ -13,6 +13,7 @@ import { saidNode } from './said.js';
 import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
+import { dressLetters } from './letters.js';
 
 const TYPE = { image: ['image', tk('Bild')], audio: ['mic', tk('Sprachnachricht')], file: ['file', tk('Datei')], game: ['game', tk('Spiel')], find: ['find', tk('Live-Standort')], call: ['phone', tk('Anruf')] };
 /** Kurzfassung für Zitat und Antwortleiste. */
@@ -45,7 +46,7 @@ export function bubble(msg, view, { first, last }) {
   // Uhrzeit sitzt in der letzten Textzeile, wenn der Text die Blase abschließt.
   if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) box.classList.add('tail');
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // das Zeichen neben der Uhrzeit braucht Platz
-  if (styled && !plain) applyStyle(box, msg.style);
+  if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
   const ring = styled && !plain && msg.style.paper === 'ring';
   if (ring) box.append(h('span', { class: 'rim', 'aria-hidden': 'true' })); // Goldrand, siehe glow.css
   const light = ring ? lightThrough(box) : null;
