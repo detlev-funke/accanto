@@ -1,6 +1,6 @@
-// Français. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Français. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Retour',
   'Close': 'Fermer',
   'Cancel': 'Annuler',
@@ -52,7 +52,7 @@ export default {
   'Same as device': 'Comme l’appareil',
   'Campfire': 'Feu de camp',
   'Nearby': 'À proximité',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto est déjà ouvert',
   'Close the other window and reload.': 'Ferme l’autre fenêtre, puis recharge la page.',
   'Accanto couldn’t start': 'Accanto n’a pas pu démarrer',
@@ -67,7 +67,7 @@ export default {
   'Secret key': 'Clé secrète',
   'Sign in with your key': 'Se connecter avec la clé',
   'What’s your name?': 'Comment tu t’appelles ?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Conversations',
   'Pick a conversation on the left.': 'Choisis une conversation à gauche.',
   'Offline – messages will go out as soon as you’re back.': 'Hors ligne – tes messages partiront dès que la connexion reviendra.',
@@ -87,7 +87,7 @@ export default {
   'Wants to write to you': 'Aimerait t’écrire',
   'Not delivered': 'Non distribué',
   '{n} unread': { one: '{n} non lu', many: '{n} non lus', other: '{n} non lus' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Inviter et ajouter',
   'Scan code': 'Scanner un code',
   'Invite link': 'Lien d’invitation',
@@ -144,7 +144,7 @@ export default {
   'Accept and write': 'Accepter et écrire',
   'Just open the chat': 'Ouvrir la conversation',
   'They’ll see your name. Only accept invites you got directly from the person.': 'La personne verra ton nom. N’accepte que les invitations qu’elle t’a données directement.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Ce contact n’existe pas.',
   'Your name for them': 'Le nom que tu lui donnes',
   'Goes by “{name}”': 'Se fait appeler « {name} »',
@@ -164,7 +164,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Le contact et l’historique seront supprimés sur tous tes appareils. La personne ne pourra plus te joindre et n’en saura rien. Pour reprendre contact, il vous faudra une nouvelle invitation.',
   'Remove': 'Supprimer',
   'Remove contact': 'Supprimer le contact',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Pour créer un groupe, il te faut d’abord des contacts.',
   'Add contact': 'Ajouter un contact',
   'For example, Family': 'Par exemple : Famille',
@@ -220,7 +220,7 @@ export default {
   'Newer result': 'Résultat plus récent',
   'No results': 'Aucun résultat',
   'Close search': 'Fermer la recherche',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Message dans le fil {tag}',
   'Write in #{tag}': 'Écrire dans #{tag}',
   'Attach': 'Joindre',
@@ -255,7 +255,7 @@ export default {
   'Objects': 'Objets',
   'Symbols': 'Symboles',
   'Flags': 'Drapeaux',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Envoyer la photo',
   'Send photos': 'Envoyer les photos',
   'Send {n} photos': { one: 'Envoyer la photo', many: 'Envoyer {n} de photos', other: 'Envoyer {n} photos' },
@@ -276,7 +276,7 @@ export default {
   'Uploading': 'Envoi',
   'Retry': 'Réessayer',
   'Discard': 'Abandonner',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Prendre une photo',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto n’a pas le droit d’utiliser ta caméra. Autorise-la dans les paramètres de ton téléphone.',
   'More about these photos': 'Plus sur ces photos',
@@ -360,7 +360,7 @@ export default {
   'Position in the voice message': 'Position dans le message vocal',
   'Your browser can’t play this recording': 'Ton navigateur ne peut pas lire cet enregistrement',
   'Your device can’t play this recording': 'Ton appareil ne peut pas lire cet enregistrement',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Toutes les photos que vous vous envoyez se retrouvent ici.',
   'All the links from your messages end up here.': 'Tous les liens de vos messages se retrouvent ici.',
   'All the files you send each other end up here.': 'Tous les fichiers que vous vous envoyez se retrouvent ici.',
@@ -392,7 +392,7 @@ export default {
   '{n} items': { one: '{n} élément', many: '{n} d’éléments', other: '{n} éléments' },
   '{n} chats': { one: '{n} conversation', many: '{n} de conversations', other: '{n} conversations' },
   '{what} in {n} chats': { one: '{what} dans {n} conversation', many: '{what} dans {n} de conversations', other: '{what} dans {n} conversations' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Mon nom',
   'My key': 'Ma clé',
   'Back up secret key': 'Sauvegarder la clé secrète',
@@ -402,7 +402,7 @@ export default {
   'Your secret key': 'Ta clé secrète',
   'Secret key copied': 'Clé secrète copiée',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Le mieux est de la garder dans un gestionnaire de mots de passe. Ne l’envoie à personne, même pas au support d’une appli.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Sauvegarde',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Clé, contacts, historique et réglages dans un fichier, chiffré avec un mot de passe. Les images et les fichiers n’y sont pas.',
   'Back up everything to a file': 'Tout sauvegarder dans un fichier',
@@ -492,7 +492,7 @@ export default {
   'Really sign out?': 'Veux-tu vraiment te déconnecter ?',
   'Have you backed up your secret key? This can’t be undone.': 'As-tu sauvegardé ta clé secrète ? Il n’y a pas de retour en arrière.',
   'Yes, sign out and delete': 'Oui, déconnecter et supprimer',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Salut',
   'Adjust': 'Ajuster',
   'Text size': 'Taille du texte',
@@ -524,7 +524,7 @@ export default {
   'Rosé': 'Rosé',
   'Night': 'Nuit',
   'Ring': 'Anneau',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Me rendre visible pendant',
   'Strangers don’t see your name.': 'Les inconnus ne voient pas ton nom.',
   'You’re visible': 'On peut te voir',
@@ -592,7 +592,7 @@ export default {
   'You’re both into': 'Vos points communs',
   'You could challenge each other on': 'De quoi bousculer vos idées',
   'Say hi': 'Écrire',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 heure',
   'It’s over': 'Terminé',
   'You can see each other': 'Vous vous voyez',
@@ -627,7 +627,7 @@ export default {
   'Finding your location…': 'Recherche de ta position…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Ta position n’est pas très précise. Dehors, ça ira mieux.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Tu partages jusqu’à {time}, tant qu’Accanto reste ouvert.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Ce qui me passionne',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} aimerait échanger les contacts Nostr. Vous pourrez alors aussi vous écrire par Internet.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Toi et {name} avez échangé vos contacts Nostr. Vous pouvez désormais aussi vous écrire par Internet.',
@@ -819,7 +819,7 @@ export default {
   '{n} suggestions': { one: '{n} suggestion', many: '{n} de suggestions', other: '{n} suggestions' },
   '{n} of {max} selected': 'Choix : {n} sur {max}',
   '{n} selected': { one: '{n} sélectionné', many: '{n} sélectionnés', other: '{n} sélectionnés' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Choisir un jeu',
   'Tic-tac-toe': 'Morpion',
   'Checkers': 'Dames',
@@ -1482,7 +1482,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Triche : la flotte n’est pas celle du départ',
   'Cheated: invalid fleet': 'Triche : flotte non valable',
   'Cheated: false answer': 'Triche : fausse réponse',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'injoignable',
   '{1} is unreachable': '{1} est injoignable',
   'Timed out': 'Délai dépassé',
@@ -1555,7 +1555,7 @@ export default {
   'The recording was interrupted.': 'L’enregistrement a été interrompu.',
   'The recording is too short.': 'L’enregistrement est trop court.',
   'Couldn’t start recording.': 'Impossible de lancer l’enregistrement.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Plein air et aventure',
   'Hiking': 'Randonnée',
   'Canoeing and kayaking': 'Canoë et kayak',
@@ -1596,7 +1596,7 @@ export default {
   'Volunteering': 'Bénévolat',
   'Electric cars': 'Voitures électriques',
   'Parenting': 'Vivre avec des enfants',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Version {version}',
   'As of {date}': 'Version du {date}',
   'About Accanto': 'À propos d’Accanto',
@@ -1693,9 +1693,9 @@ export default {
   'Skip': 'Passer',
   'Page {n} of {total}: {title}': 'Page {n} sur {total} : {title}',
   'Intro': 'Présentation',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'langue des signes allemande',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Appels',
   'Call in progress': 'Appel en cours',
   'Call': 'Appel',
@@ -1747,7 +1747,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Ce n’est pas une adresse TURN, par exemple turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Tu ne peux appeler que les contacts qui t’ont accepté.',
   'Calls don’t work in this browser.': 'Les appels ne marchent pas dans ce navigateur.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1760,7 +1760,7 @@ export default {
   'Data used': 'Données utilisées',
   'via TURN server': 'via le serveur TURN',
   'direct connection': 'connexion directe',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Pendant un appel, le son et l’image vont directement d’un appareil à l’autre, chiffrés de bout en bout. Les personnes avec qui tu parles et le serveur STUN, celui de Cloudflare par défaut, voient ton adresse IP. Si l’appel passe par un serveur TURN, c’est lui qui la voit. Rien n’est enregistré.',
   'Join the call': 'Rejoindre l’appel',
   'The call is full.': 'L’appel est complet.',

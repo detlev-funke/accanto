@@ -1,6 +1,6 @@
-// Українська. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Українська. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Назад',
   'Close': 'Закрити',
   'Cancel': 'Скасувати',
@@ -52,7 +52,7 @@ export default {
   'Same as device': 'Як на пристрої',
   'Campfire': 'Багаття',
   'Nearby': 'Поруч',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto вже відкрито',
   'Close the other window and reload.': 'Закрий інше вікно й онови сторінку.',
   'Accanto couldn’t start': 'Не вдалося запустити Accanto',
@@ -67,7 +67,7 @@ export default {
   'Secret key': 'Секретний ключ',
   'Sign in with your key': 'Увійти з ключем',
   'What’s your name?': 'Як тебе звати?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Розмови',
   'Pick a conversation on the left.': 'Обери розмову ліворуч.',
   'Offline – messages will go out as soon as you’re back.': 'Офлайн — повідомлення підуть, щойно з’явиться зв’язок.',
@@ -87,7 +87,7 @@ export default {
   'Wants to write to you': 'Хоче тобі написати',
   'Not delivered': 'Не доставлено',
   '{n} unread': { one: '{n} непрочитане', few: '{n} непрочитані', many: '{n} непрочитаних', other: '{n} непрочитаного' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Запросити й додати',
   'Scan code': 'Сканувати код',
   'Invite link': 'Посилання-запрошення',
@@ -144,7 +144,7 @@ export default {
   'Accept and write': 'Прийняти й написати',
   'Just open the chat': 'Просто до чату',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Людина дізнається твоє ім’я. Приймай лише ті запрошення, які маєш безпосередньо від неї.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Такого контакту немає.',
   'Your name for them': 'Ім’я в тебе',
   'Goes by “{name}”': 'Називає себе «{name}»',
@@ -164,7 +164,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Зв’язок та історія зникнуть з усіх твоїх пристроїв. Людина більше не зможе тобі написати й не дізнається про це. Знову з’єднатися можна буде лише через запрошення.',
   'Remove': 'Видалити',
   'Remove contact': 'Видалити контакт',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Для групи спершу потрібні контакти.',
   'Add contact': 'Додати контакт',
   'For example, Family': 'Наприклад, Родина',
@@ -220,7 +220,7 @@ export default {
   'Newer result': 'Новіший результат',
   'No results': 'Нічого не знайдено',
   'Close search': 'Закрити пошук',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Повідомлення в гілці {tag}',
   'Write in #{tag}': 'Написати в #{tag}',
   'Attach': 'Прикріпити',
@@ -255,7 +255,7 @@ export default {
   'Objects': 'Предмети',
   'Symbols': 'Символи',
   'Flags': 'Прапори',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Надіслати фото',
   'Send photos': 'Надіслати фото',
   'Send {n} photos': { one: 'Надіслати {n} фото', few: 'Надіслати {n} фото', many: 'Надіслати {n} фото', other: 'Надіслати {n} фото' },
@@ -276,7 +276,7 @@ export default {
   'Uploading': 'Вивантаження',
   'Retry': 'Повторити',
   'Discard': 'Відкинути',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Зробити фото',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto не має доступу до камери. Дозволь його в налаштуваннях телефона.',
   'More about these photos': 'Більше про ці фото',
@@ -360,7 +360,7 @@ export default {
   'Position in the voice message': 'Позиція в голосовому повідомленні',
   'Your browser can’t play this recording': 'Твій браузер не може відтворити цей запис',
   'Your device can’t play this recording': 'Твій пристрій не може відтворити цей запис',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Тут збираються всі фото, які ви надсилаєте одне одному.',
   'All the links from your messages end up here.': 'Тут збираються всі посилання з ваших повідомлень.',
   'All the files you send each other end up here.': 'Тут збираються всі файли, які ви надсилаєте одне одному.',
@@ -392,7 +392,7 @@ export default {
   '{n} items': { one: '{n} елемент', few: '{n} елементи', many: '{n} елементів', other: '{n} елемента' },
   '{n} chats': { one: '{n} чат', few: '{n} чати', many: '{n} чатів', other: '{n} чату' },
   '{what} in {n} chats': { one: '{what} у {n} чаті', few: '{what} у {n} чатах', many: '{what} у {n} чатах', other: '{what} у {n} чату' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Моє ім’я',
   'My key': 'Мій ключ',
   'Back up secret key': 'Зберегти секретний ключ',
@@ -402,7 +402,7 @@ export default {
   'Your secret key': 'Твій секретний ключ',
   'Secret key copied': 'Секретний ключ скопійовано',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Найкраще тримати його в менеджері паролів. Не надсилай його нікому, навіть службі підтримки застосунку.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Резервна копія',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Ключ, контакти, історія й налаштування в одному файлі, зашифрованому паролем. Без зображень і файлів.',
   'Back up everything to a file': 'Зберегти все у файл',
@@ -492,7 +492,7 @@ export default {
   'Really sign out?': 'Справді вийти?',
   'Have you backed up your secret key? This can’t be undone.': 'Твій секретний ключ точно збережено? Скасувати це не вийде.',
   'Yes, sign out and delete': 'Так, вийти й видалити',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Привіт',
   'Adjust': 'Змінити',
   'Text size': 'Розмір тексту',
@@ -524,7 +524,7 @@ export default {
   'Rosé': 'Рожевий',
   'Night': 'Ніч',
   'Ring': 'Перстень',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Показатися іншим на',
   'Strangers don’t see your name.': 'Незнайомці не бачать твого імені.',
   'You’re visible': 'Тебе видно',
@@ -592,7 +592,7 @@ export default {
   'You’re both into': 'Вас єднає',
   'You could challenge each other on': 'Тут можете кинути одне одному виклик',
   'Say hi': 'Написати',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 годину',
   'It’s over': 'Завершено',
   'You can see each other': 'Ви бачите одне одного',
@@ -627,7 +627,7 @@ export default {
   'Finding your location…': 'Визначаю твоє місцеперебування…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Твоє місцеперебування зараз неточне. Надворі буде краще.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Тебе видно до {time}, поки Accanto відкрито.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Мої захоплення',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} хоче обмінятися контактами Nostr. Тоді ви зможете писати одне одному й через інтернет.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Ти і {name} обмінялися контактами Nostr. Відтепер ви можете писати одне одному й через інтернет.',
@@ -819,7 +819,7 @@ export default {
   '{n} suggestions': { one: '{n} підказка', few: '{n} підказки', many: '{n} підказок', other: '{n} підказки' },
   '{n} of {max} selected': 'Обрано {n} з {max}',
   '{n} selected': { one: 'Обрано {n}', few: 'Обрано {n}', many: 'Обрано {n}', other: 'Обрано {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Обрати гру',
   'Tic-tac-toe': 'Хрестики-нулики',
   'Checkers': 'Шашки',
@@ -1482,7 +1482,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Шахрайство: флот не той, що на початку',
   'Cheated: invalid fleet': 'Шахрайство: недійсний флот',
   'Cheated: false answer': 'Шахрайство: неправдива відповідь',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'немає зв’язку',
   '{1} is unreachable': '{1}: немає зв’язку',
   'Timed out': 'Час очікування минув',
@@ -1555,7 +1555,7 @@ export default {
   'The recording was interrupted.': 'Запис перервано.',
   'The recording is too short.': 'Запис закороткий.',
   'Couldn’t start recording.': 'Не вдається почати запис.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Просто неба',
   'Hiking': 'Піші походи',
   'Canoeing and kayaking': 'Каное та каяки',
@@ -1596,7 +1596,7 @@ export default {
   'Volunteering': 'Волонтерство',
   'Electric cars': 'Електромобілі',
   'Parenting': 'Життя з дітьми',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Версія {version}',
   'As of {date}': 'Версія від {date}',
   'About Accanto': 'Про Accanto',
@@ -1693,9 +1693,9 @@ export default {
   'Skip': 'Пропустити',
   'Page {n} of {total}: {title}': 'Сторінка {n} з {total}: {title}',
   'Intro': 'Вступ',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'німецька жестова мова',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Дзвінки',
   'Call in progress': 'Триває дзвінок',
   'Call': 'Дзвінок',
@@ -1747,7 +1747,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Це не адреса TURN, наприклад turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Дзвонити можна лише контактам, які прийняли твій запит.',
   'Calls don’t work in this browser.': 'У цьому браузері дзвінки не працюють.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} кбіт/с',
   '{n} Mbit/s': '{n} Мбіт/с',
   '{n} ms': '{n} мс',
@@ -1760,7 +1760,7 @@ export default {
   'Data used': 'Використано даних',
   'via TURN server': 'через TURN-сервер',
   'direct connection': 'пряме з’єднання',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Під час дзвінка звук і зображення йдуть напряму з пристрою на пристрій, із наскрізним шифруванням. Твою IP-адресу при цьому бачать усі, з ким ти говориш, і STUN-сервер, типово сервер Cloudflare. Якщо дзвінок іде через TURN-сервер, її бачить він. Нічого не записується.',
   'Join the call': 'Приєднатися до дзвінка',
   'The call is full.': 'У дзвінку немає місця.',

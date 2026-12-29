@@ -1,6 +1,6 @@
-// Suomi. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Suomi. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Takaisin',
   'Close': 'Sulje',
   'Cancel': 'Peruuta',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Sama kuin laitteessa',
   'Campfire': 'Nuotio',
   'Nearby': 'Lähellä',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto on jo auki',
   'Close the other window and reload.': 'Sulje toinen ikkuna ja lataa uudelleen.',
   'Accanto couldn’t start': 'Accanto ei käynnistynyt',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Salainen avain',
   'Sign in with your key': 'Kirjaudu avaimella',
   'What’s your name?': 'Mikä sinun nimesi on?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Keskustelut',
   'Pick a conversation on the left.': 'Valitse keskustelu vasemmalta.',
   'Offline – messages will go out as soon as you’re back.': 'Ei yhteyttä – viestit lähtevät heti, kun olet taas verkossa.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Haluaa kirjoittaa sinulle',
   'Not delivered': 'Ei toimitettu',
   '{n} unread': { one: '{n} lukematon', other: '{n} lukematonta' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Kutsu ja lisää',
   'Scan code': 'Skannaa koodi',
   'Invite link': 'Kutsulinkki',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Hyväksy ja kirjoita',
   'Just open the chat': 'Avaa vain keskustelu',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Toinen näkee nimesi. Hyväksy vain kutsuja, jotka olet saanut suoraan häneltä.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Tätä kontaktia ei ole.',
   'Your name for them': 'Nimi sinulla',
   'Goes by “{name}”': 'Käyttää nimeä ”{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Yhteys ja keskusteluhistoria poistetaan kaikista laitteistasi. Tämä ihminen ei enää tavoita sinua eikä saa siitä tietoa. Yhteyden saa takaisin vain uudella kutsulla.',
   'Remove': 'Poista',
   'Remove contact': 'Poista kontakti',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Tarvitset ensin kontakteja, jotta voit perustaa ryhmän.',
   'Add contact': 'Lisää kontakti',
   'For example, Family': 'Esimerkiksi Perhe',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Uudempi tulos',
   'No results': 'Ei tuloksia',
   'Close search': 'Sulje haku',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Viesti ketjussa {tag}',
   'Write in #{tag}': 'Kirjoita ketjuun #{tag}',
   'Attach': 'Liitä',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Esineet',
   'Symbols': 'Symbolit',
   'Flags': 'Liput',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Lähetä kuva',
   'Send photos': 'Lähetä kuvat',
   'Send {n} photos': { one: 'Lähetä kuva', other: 'Lähetä {n} kuvaa' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Lähetetään palvelimelle',
   'Retry': 'Yritä uudelleen',
   'Discard': 'Hylkää',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Ota kuva',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto ei saa käyttää kameraasi. Salli se puhelimen asetuksissa.',
   'More about these photos': 'Lisää näistä kuvista',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Kohta ääniviestissä',
   'Your browser can’t play this recording': 'Selaimesi ei pysty toistamaan tätä äänitettä',
   'Your device can’t play this recording': 'Laitteesi ei pysty toistamaan tätä äänitettä',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Tänne kertyvät kaikki kuvat, joita lähetätte toisillenne.',
   'All the links from your messages end up here.': 'Tänne kertyvät kaikki viestienne linkit.',
   'All the files you send each other end up here.': 'Tänne kertyvät kaikki tiedostot, joita lähetätte toisillenne.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} kohde', other: '{n} kohdetta' },
   '{n} chats': { one: '{n} keskustelu', other: '{n} keskustelua' },
   '{what} in {n} chats': { one: '{what} {n} keskustelussa', other: '{what} {n} keskustelussa' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Nimeni',
   'My key': 'Avaimeni',
   'Back up secret key': 'Varmuuskopioi salainen avain',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Salainen avaimesi',
   'Secret key copied': 'Salainen avain kopioitu',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Paras paikka sille on salasanojen hallintaohjelma. Älä koskaan lähetä sitä kenellekään, älä edes jonkin sovelluksen tukeen.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Varmuuskopio',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Avain, kontaktit, historia ja asetukset yhdessä tiedostossa, salasanalla salattuna. Kuvat ja tiedostot eivät ole mukana.',
   'Back up everything to a file': 'Varmuuskopioi kaikki tiedostoon',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Kirjaudutaanko varmasti ulos?',
   'Have you backed up your secret key? This can’t be undone.': 'Oletko varmuuskopioinut salaisen avaimesi? Tätä ei voi perua.',
   'Yes, sign out and delete': 'Kyllä, kirjaudu ulos ja poista',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Hei',
   'Adjust': 'Muokkaa',
   'Text size': 'Tekstin koko',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Roosa',
   'Night': 'Yö',
   'Ring': 'Sormus',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Kuinka kauan näkyvissä',
   'Strangers don’t see your name.': 'Tuntemattomat eivät näe nimeäsi.',
   'You’re visible': 'Olet näkyvissä',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Pidätte molemmat näistä',
   'You could challenge each other on': 'Näistä voisitte väitellä',
   'Say hi': 'Sano hei',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 tunti',
   'It’s over': 'Ohi',
   'You can see each other': 'Näette toisenne',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Etsitään sijaintiasi…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Sijaintisi on juuri nyt vähän epätarkka. Ulkona se paranee.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Jaat {time} asti, niin kauan kuin Accanto on auki.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Innostun näistä',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} haluaisi vaihtaa Nostr-yhteystiedot. Sitten voitte kirjoittaa toisillenne myös internetin kautta.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Sinä ja {name} olette vaihtaneet Nostr-yhteystiedot. Tästä lähtien voitte kirjoittaa toisillenne myös internetin kautta.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: 'Yksi ehdotus', other: '{n} ehdotusta' },
   '{n} of {max} selected': '{n}/{max} valittu',
   '{n} selected': { one: '{n} valittu', other: '{n} valittu' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Valitse peli',
   'Tic-tac-toe': 'Ristinolla',
   'Checkers': 'Tammi',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Huijattu: laivasto ei ole se, joka sijoitettiin alussa',
   'Cheated: invalid fleet': 'Huijattu: virheellinen laivasto',
   'Cheated: false answer': 'Huijattu: väärä vastaus',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'ei tavoitettavissa',
   '{1} is unreachable': '{1} ei ole tavoitettavissa',
   'Timed out': 'Aika loppui',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Äänitys keskeytyi.',
   'The recording is too short.': 'Äänite on liian lyhyt.',
   'Couldn’t start recording.': 'Äänitystä ei voitu aloittaa.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Ulkona ja luonnossa',
   'Hiking': 'Vaellus',
   'Canoeing and kayaking': 'Melonta',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Vapaaehtoistyö',
   'Electric cars': 'Sähköautot',
   'Parenting': 'Elämä lasten kanssa',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versio {version}',
   'As of {date}': 'Tilanne {date}',
   'About Accanto': 'Tietoa Accantosta',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Ohita',
   'Page {n} of {total}: {title}': 'Sivu {n}/{total}: {title}',
   'Intro': 'Esittely',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Saksalainen viittomakieli',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Puhelut',
   'Call in progress': 'Puhelu käynnissä',
   'Call': 'Puhelu',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Tämä ei ole TURN-osoite, esimerkiksi turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Voit soittaa vain kontakteille, jotka ovat hyväksyneet sinut.',
   'Calls don’t work in this browser.': 'Puhelut eivät toimi tässä selaimessa.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Käytetty data',
   'via TURN server': 'TURN-palvelimen kautta',
   'direct connection': 'suora yhteys',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Puhelun aikana ääni ja kuva kulkevat suoraan laitteesta laitteeseen, päästä päähän salattuina. IP-osoitteesi näkevät kaikki, joiden kanssa puhut, ja STUN-palvelin, oletuksena Cloudflaren. Jos puhelu kulkee TURN-palvelimen kautta, se palvelin näkee osoitteen. Mitään ei tallenneta.',
   'Join the call': 'Liity puheluun',
   'The call is full.': 'Puhelu on täynnä.',

@@ -1,6 +1,6 @@
-// Türkçe. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Türkçe. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Geri',
   'Close': 'Kapat',
   'Cancel': 'Vazgeç',
@@ -52,7 +52,7 @@ export default {
   'Same as device': 'Cihazdaki gibi',
   'Campfire': 'Kamp ateşi',
   'Nearby': 'Yakınında',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto zaten açık',
   'Close the other window and reload.': 'Diğer pencereyi kapatıp yeniden yükle.',
   'Accanto couldn’t start': 'Accanto başlatılamadı',
@@ -67,7 +67,7 @@ export default {
   'Secret key': 'Gizli anahtar',
   'Sign in with your key': 'Anahtarla giriş yap',
   'What’s your name?': 'Adın ne?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Sohbetler',
   'Pick a conversation on the left.': 'Soldan bir sohbet seç.',
   'Offline – messages will go out as soon as you’re back.': 'Çevrimdışısın – bağlantı gelince mesajların yola çıkar.',
@@ -87,7 +87,7 @@ export default {
   'Wants to write to you': 'Sana yazmak istiyor',
   'Not delivered': 'İletilemedi',
   '{n} unread': { one: '{n} okunmamış', other: '{n} okunmamış' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Davet et ve ekle',
   'Scan code': 'Kod tara',
   'Invite link': 'Davet bağlantısı',
@@ -144,7 +144,7 @@ export default {
   'Accept and write': 'Kabul et ve yaz',
   'Just open the chat': 'Sadece sohbete git',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Kabul edersen karşındaki adını öğrenir. Yalnızca doğrudan o kişiden aldığın davetleri kabul et.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Böyle bir kişi yok.',
   'Your name for them': 'Sendeki adı',
   'Goes by “{name}”': 'Kullandığı ad: “{name}”',
@@ -164,7 +164,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Bağlantınız ve sohbet geçmişi bütün cihazlarından silinir. Bu kişi sana artık ulaşamaz, bundan haberi de olmaz. Yeniden bağlanmak için yeni bir davet gerekir.',
   'Remove': 'Kaldır',
   'Remove contact': 'Kişiyi kaldır',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Grup kurmak için önce kişi eklemen gerekiyor.',
   'Add contact': 'Kişi ekle',
   'For example, Family': 'Örneğin Aile',
@@ -220,7 +220,7 @@ export default {
   'Newer result': 'Daha yeni sonuç',
   'No results': 'Sonuç yok',
   'Close search': 'Aramayı kapat',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': '{tag} başlığına mesaj',
   'Write in #{tag}': '#{tag} başlığına yaz',
   'Attach': 'Ekle',
@@ -255,7 +255,7 @@ export default {
   'Objects': 'Nesneler',
   'Symbols': 'Simgeler',
   'Flags': 'Bayraklar',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Fotoğraf gönder',
   'Send photos': 'Fotoğrafları gönder',
   'Send {n} photos': { one: 'Fotoğrafı gönder', other: '{n} fotoğraf gönder' },
@@ -276,7 +276,7 @@ export default {
   'Uploading': 'Yükleniyor',
   'Retry': 'Yeniden dene',
   'Discard': 'Vazgeç',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Fotoğraf çek',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto’nun kamera izni yok. Telefonunun ayarlarından izin ver.',
   'More about these photos': 'Bu fotoğraflarla ilgili seçenekler',
@@ -360,7 +360,7 @@ export default {
   'Position in the voice message': 'Sesli mesajda ilerleme',
   'Your browser can’t play this recording': 'Tarayıcın bu kaydı oynatamıyor',
   'Your device can’t play this recording': 'Cihazın bu kaydı oynatamıyor',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Birbirinize gönderdiğiniz bütün fotoğraflar burada toplanır.',
   'All the links from your messages end up here.': 'Mesajlarınızdaki bütün bağlantılar burada toplanır.',
   'All the files you send each other end up here.': 'Birbirinize gönderdiğiniz bütün dosyalar burada toplanır.',
@@ -392,7 +392,7 @@ export default {
   '{n} items': { one: '{n} öğe', other: '{n} öğe' },
   '{n} chats': { one: '{n} sohbet', other: '{n} sohbet' },
   '{what} in {n} chats': { one: '{n} sohbette {what}', other: '{n} sohbette {what}' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Adım',
   'My key': 'Anahtarım',
   'Back up secret key': 'Gizli anahtarı yedekle',
@@ -402,7 +402,7 @@ export default {
   'Your secret key': 'Gizli anahtarın',
   'Secret key copied': 'Gizli anahtar kopyalandı',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'En iyisi onu bir parola yöneticisinde saklamak. Kimseye gönderme, hiçbir uygulamanın destek ekibine de.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Yedek',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Anahtar, kişiler, geçmiş ve ayarlar tek dosyada, parolayla şifrelenmiş. Resimler ve dosyalar dahil değil.',
   'Back up everything to a file': 'Her şeyi bir dosyaya yedekle',
@@ -492,7 +492,7 @@ export default {
   'Really sign out?': 'Gerçekten çıkış yapılsın mı?',
   'Have you backed up your secret key? This can’t be undone.': 'Gizli anahtarını yedekledin mi? Bu işlem geri alınamaz.',
   'Yes, sign out and delete': 'Evet, çık ve sil',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Merhaba',
   'Adjust': 'Ayarla',
   'Text size': 'Yazı boyutu',
@@ -524,7 +524,7 @@ export default {
   'Rosé': 'Pembe',
   'Night': 'Gece',
   'Ring': 'Yüzük',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Şu süre görünür ol',
   'Strangers don’t see your name.': 'Yabancılar adını görmez.',
   'You’re visible': 'Görünürsün',
@@ -592,7 +592,7 @@ export default {
   'You’re both into': 'İkinizin de sevdiği',
   'You could challenge each other on': 'Birbirinizi ikna etmeyi deneyin',
   'Say hi': 'Mesaj yaz',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 saat',
   'It’s over': 'Bitti',
   'You can see each other': 'Birbirinizi görüyorsunuz',
@@ -627,7 +627,7 @@ export default {
   'Finding your location…': 'Konumun aranıyor…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Konumun şu an tam belli değil. Dışarıda daha iyi olur.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Accanto açık kaldığı sürece {time} saatine kadar paylaşıyorsun.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Tutkularım',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} Nostr kişilerini değiş tokuş etmek istiyor. O zaman internet üzerinden de yazışabilirsiniz.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Sen ve {name} Nostr kişilerinizi değiş tokuş ettiniz. Artık internet üzerinden de yazışabilirsiniz.',
@@ -819,7 +819,7 @@ export default {
   '{n} suggestions': { one: 'Bir öneri', other: '{n} öneri' },
   '{n} of {max} selected': '{n} / {max} seçildi',
   '{n} selected': { one: '{n} seçildi', other: '{n} seçildi' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Oyun seç',
   'Tic-tac-toe': 'XOX',
   'Checkers': 'Dama',
@@ -1482,7 +1482,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Hile: filo baştaki dizilişe uymuyor',
   'Cheated: invalid fleet': 'Hile: geçersiz filo',
   'Cheated: false answer': 'Hile: yanlış cevap',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'ulaşılamıyor',
   '{1} is unreachable': '{1} adresine ulaşılamıyor',
   'Timed out': 'Süre doldu',
@@ -1555,7 +1555,7 @@ export default {
   'The recording was interrupted.': 'Kayıt yarıda kesildi.',
   'The recording is too short.': 'Kayıt çok kısa.',
   'Couldn’t start recording.': 'Kayıt başlatılamıyor.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Açık hava ve gezi',
   'Hiking': 'Doğa yürüyüşü',
   'Canoeing and kayaking': 'Kano ve deniz kayağı',
@@ -1596,7 +1596,7 @@ export default {
   'Volunteering': 'Gönüllülük',
   'Electric cars': 'Elektrikli arabalar',
   'Parenting': 'Çocuklu hayat',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Sürüm {version}',
   'As of {date}': 'Sürüm tarihi: {date}',
   'About Accanto': 'Accanto hakkında',
@@ -1693,9 +1693,9 @@ export default {
   'Skip': 'Atla',
   'Page {n} of {total}: {title}': 'Sayfa {n}/{total}: {title}',
   'Intro': 'Tanıtım',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Alman İşaret Dili',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Aramalar',
   'Call in progress': 'Arama sürüyor',
   'Call': 'Arama',
@@ -1747,7 +1747,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Bu bir TURN adresi değil, örneğin turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Yalnızca seni kabul eden kişileri arayabilirsin.',
   'Calls don’t work in this browser.': 'Bu tarayıcıda arama yapılamıyor.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/sn',
   '{n} Mbit/s': '{n} Mbit/sn',
   '{n} ms': '{n} ms',
@@ -1760,7 +1760,7 @@ export default {
   'Data used': 'Kullanılan veri',
   'via TURN server': 'TURN sunucusu üzerinden',
   'direct connection': 'doğrudan bağlantı',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Aramada ses ve görüntü doğrudan cihazdan cihaza, uçtan uca şifreli gider. Konuştuğun herkes ve STUN sunucusu, varsayılan olarak Cloudflare sunucusu, IP adresini görür. Arama bir TURN sunucusu üzerinden giderse adresi o görür. Hiçbir şey kaydedilmez.',
   'Join the call': 'Aramaya katıl',
   'The call is full.': 'Arama dolu.',

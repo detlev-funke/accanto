@@ -1,6 +1,6 @@
-// Latviešu. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Latviešu. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Atpakaļ',
   'Close': 'Aizvērt',
   'Cancel': 'Atcelt',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Kā ierīcē',
   'Campfire': 'Ugunskurs',
   'Nearby': 'Tuvumā',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto jau ir atvērta',
   'Close the other window and reload.': 'Aizver otru logu un ielādē vēlreiz.',
   'Accanto couldn’t start': 'Neizdevās palaist Accanto',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Slepenā atslēga',
   'Sign in with your key': 'Pierakstīties ar atslēgu',
   'What’s your name?': 'Kā tevi sauc?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Sarunas',
   'Pick a conversation on the left.': 'Izvēlies sarunu kreisajā pusē.',
   'Offline – messages will go out as soon as you’re back.': 'Bezsaistē – ziņas aizies, tiklīdz būs savienojums.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Vēlas tev rakstīt',
   'Not delivered': 'Nav piegādāta',
   '{n} unread': { zero: '{n} nelasītu', one: '{n} nelasīta', other: '{n} nelasītas' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Uzaicināt un pievienot',
   'Scan code': 'Skenēt kodu',
   'Invite link': 'Uzaicinājuma saite',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Pieņemt un rakstīt',
   'Just open the chat': 'Tikai atvērt sarunu',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Šis cilvēks redzēs tavu vārdu. Pieņem tikai tos uzaicinājumus, ko saņēmi tieši no paša cilvēka.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Šāda kontakta nav.',
   'Your name for them': 'Kā tu sauc',
   'Goes by “{name}”': 'Sevi sauc par „{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Savienojums un sarunas vēsture tiks dzēsti visās tavās ierīcēs. Šis cilvēks tevi vairs nevarēs sasniegt un par to neuzzinās. Lai atkal savienotos, vajadzēs jaunu uzaicinājumu.',
   'Remove': 'Noņemt',
   'Remove contact': 'Noņemt kontaktu',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Lai izveidotu grupu, vispirms vajag kontaktus.',
   'Add contact': 'Pievienot kontaktu',
   'For example, Family': 'Piemēram, Ģimene',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Jaunāks rezultāts',
   'No results': 'Nekas nav atrasts',
   'Close search': 'Aizvērt meklēšanu',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Ziņa pavedienā {tag}',
   'Write in #{tag}': 'Rakstīt pavedienā #{tag}',
   'Attach': 'Pievienot',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Priekšmeti',
   'Symbols': 'Simboli',
   'Flags': 'Karogi',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Sūtīt bildi',
   'Send photos': 'Sūtīt bildes',
   'Send {n} photos': { zero: 'Sūtīt {n} bildes', one: 'Sūtīt {n} bildi', other: 'Sūtīt {n} bildes' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Augšupielādē',
   'Retry': 'Mēģināt vēlreiz',
   'Discard': 'Atmest',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Uzņemt foto',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto nedrīkst lietot tavu kameru. Atļauj to telefona iestatījumos.',
   'More about these photos': 'Vairāk par šīm bildēm',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Vieta balss ziņā',
   'Your browser can’t play this recording': 'Tavs pārlūks nevar atskaņot šo ierakstu',
   'Your device can’t play this recording': 'Tava ierīce nevar atskaņot šo ierakstu',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Te krājas visas bildes, ko sūtāt viens otram.',
   'All the links from your messages end up here.': 'Te krājas visas saites no jūsu ziņām.',
   'All the files you send each other end up here.': 'Te krājas visi faili, ko sūtāt viens otram.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { zero: '{n} ierakstu', one: '{n} ieraksts', other: '{n} ieraksti' },
   '{n} chats': { zero: '{n} sarunu', one: '{n} saruna', other: '{n} sarunas' },
   '{what} in {n} chats': { zero: '{what} {n} sarunās', one: '{what} {n} sarunā', other: '{what} {n} sarunās' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Mans vārds',
   'My key': 'Mana atslēga',
   'Back up secret key': 'Slepenās atslēgas kopija',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Tava slepenā atslēga',
   'Secret key copied': 'Slepenā atslēga nokopēta',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Vislabāk to glabāt paroļu pārvaldniekā. Nekad nevienam to nesūti, pat ne kādas lietotnes atbalsta komandai.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Rezerves kopija',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Atslēga, kontakti, vēsture un iestatījumi vienā failā, kas šifrēts ar paroli. Bildes un faili nav iekļauti.',
   'Back up everything to a file': 'Saglabāt visu failā',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Tiešām izrakstīties?',
   'Have you backed up your secret key? This can’t be undone.': 'Vai tava slepenā atslēga ir saglabāta? To nevarēs atsaukt.',
   'Yes, sign out and delete': 'Jā, izrakstīties un dzēst',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Sveiki',
   'Adjust': 'Pielāgot',
   'Text size': 'Teksta izmērs',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Sārta',
   'Night': 'Nakts',
   'Ring': 'Gredzens',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Cik ilgi rādīties',
   'Strangers don’t see your name.': 'Svešinieki tavu vārdu neredz.',
   'You’re visible': 'Citi tevi redz',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Jums kopīgi patīk',
   'You could challenge each other on': 'Te varat mest viens otram izaicinājumu',
   'Say hi': 'Pasveicināt',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 stunda',
   'It’s over': 'Beidzies',
   'You can see each other': 'Jūs redzat viens otru',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Nosaka tavu atrašanās vietu…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Tava atrašanās vieta pašlaik ir neprecīza. Ārā būs labāk.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Tu kopīgo līdz {time}, kamēr Accanto ir atvērta.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Kas mani aizrauj',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} vēlas apmainīties ar Nostr kontaktiem. Tad varēsiet sarakstīties arī internetā.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Tu un {name} apmainījāties ar Nostr kontaktiem. Turpmāk varat sarakstīties arī internetā.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { zero: '{n} ieteikumu', one: '{n} ieteikums', other: '{n} ieteikumi' },
   '{n} of {max} selected': 'Izvēlēts {n} no {max}',
   '{n} selected': { zero: 'Izvēlēts {n}', one: 'Izvēlēts {n}', other: 'Izvēlēti {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Izvēlies spēli',
   'Tic-tac-toe': 'Krustiņi un nullītes',
   'Checkers': 'Dambrete',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Krāpšanās: flote nav tā, kas izvietota sākumā',
   'Cheated: invalid fleet': 'Krāpšanās: nederīga flote',
   'Cheated: false answer': 'Krāpšanās: nepatiesa atbilde',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nav sasniedzams',
   '{1} is unreachable': '{1} nav sasniedzams',
   'Timed out': 'Iestājās noildze',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Ieraksts tika pārtraukts.',
   'The recording is too short.': 'Ieraksts ir par īsu.',
   'Couldn’t start recording.': 'Neizdevās sākt ierakstu.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Brīvā dabā',
   'Hiking': 'Pārgājieni',
   'Canoeing and kayaking': 'Kanoe un kajaki',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Brīvprātīgais darbs',
   'Electric cars': 'Elektroauto',
   'Parenting': 'Dzīve ar bērniem',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versija {version}',
   'As of {date}': 'Atjaunināts {date}',
   'About Accanto': 'Par Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Izlaist',
   'Page {n} of {total}: {title}': '{n}. lapa no {total}: {title}',
   'Intro': 'Ievads',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Vācu zīmju valoda',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Zvani',
   'Call in progress': 'Notiek zvans',
   'Call': 'Zvans',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Tā nav TURN adrese, piemērs: turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Zvanīt vari tikai kontaktiem, kas tevi ir pieņēmuši.',
   'Calls don’t work in this browser.': 'Zvani šajā pārlūkā nedarbojas.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Patērētie dati',
   'via TURN server': 'caur TURN serveri',
   'direct connection': 'tiešs savienojums',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Zvana laikā skaņa un video iet tieši no ierīces uz ierīci, šifrēti no gala līdz galam. Tavu IP adresi redz visi, ar kuriem runā, un STUN serveris, pēc noklusējuma Cloudflare. Ja zvans iet caur TURN serveri, tavu IP adresi redz arī tas. Nekas netiek ierakstīts.',
   'Join the call': 'Pievienoties zvanam',
   'The call is full.': 'Zvanā vairs nav vietas.',

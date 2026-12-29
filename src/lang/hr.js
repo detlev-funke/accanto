@@ -1,6 +1,6 @@
-// Hrvatski. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Hrvatski. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Natrag',
   'Close': 'Zatvori',
   'Cancel': 'Odustani',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Kao na uređaju',
   'Campfire': 'Logorska vatra',
   'Nearby': 'U blizini',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto je već otvoren',
   'Close the other window and reload.': 'Zatvori drugi prozor i učitaj ponovno.',
   'Accanto couldn’t start': 'Accanto se nije mogao pokrenuti',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Tajni ključ',
   'Sign in with your key': 'Prijava ključem',
   'What’s your name?': 'Kako se zoveš?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Razgovori',
   'Pick a conversation on the left.': 'Odaberi razgovor s lijeve strane.',
   'Offline – messages will go out as soon as you’re back.': 'Izvan mreže – poruke će otići čim se opet povežeš.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Želi ti pisati',
   'Not delivered': 'Nije dostavljeno',
   '{n} unread': { one: '{n} nepročitana', few: '{n} nepročitane', other: '{n} nepročitanih' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Pozovi i dodaj',
   'Scan code': 'Skeniraj kod',
   'Invite link': 'Pozivna poveznica',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Prihvati i piši',
   'Just open the chat': 'Samo otvori chat',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Ta će osoba vidjeti tvoje ime. Prihvaćaj samo pozivnice koje dobiješ izravno od nje.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Ovaj kontakt ne postoji.',
   'Your name for them': 'Ime kod tebe',
   'Goes by “{name}”': 'Predstavlja se kao „{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Veza i povijest chata brišu se na svim tvojim uređajima. Ta te osoba više ne može kontaktirati i neće za to saznati. Za ponovno povezivanje trebat će vam nova pozivnica.',
   'Remove': 'Ukloni',
   'Remove contact': 'Ukloni kontakt',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Za grupu prvo trebaš nekoliko kontakata.',
   'Add contact': 'Dodaj kontakt',
   'For example, Family': 'Na primjer, Obitelj',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Noviji rezultat',
   'No results': 'Nema rezultata',
   'Close search': 'Zatvori traženje',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Poruka u niti {tag}',
   'Write in #{tag}': 'Piši u #{tag}',
   'Attach': 'Priloži',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Predmeti',
   'Symbols': 'Simboli',
   'Flags': 'Zastave',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Pošalji sliku',
   'Send photos': 'Pošalji slike',
   'Send {n} photos': { one: 'Pošalji {n} sliku', few: 'Pošalji {n} slike', other: 'Pošalji {n} slika' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Prijenos',
   'Retry': 'Pokušaj opet',
   'Discard': 'Odbaci',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Snimi fotografiju',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto ne smije koristiti tvoju kameru. Dopusti to u postavkama mobitela.',
   'More about these photos': 'Više o ovim slikama',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Položaj u glasovnoj poruci',
   'Your browser can’t play this recording': 'Tvoj preglednik ne može reproducirati ovu snimku',
   'Your device can’t play this recording': 'Tvoj uređaj ne može reproducirati ovu snimku',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Ovdje se skupljaju sve slike koje si šaljete.',
   'All the links from your messages end up here.': 'Ovdje se skupljaju sve poveznice iz vaših poruka.',
   'All the files you send each other end up here.': 'Ovdje se skupljaju sve datoteke koje si šaljete.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} stavka', few: '{n} stavke', other: '{n} stavki' },
   '{n} chats': { one: '{n} chat', few: '{n} chata', other: '{n} chatova' },
   '{what} in {n} chats': { one: '{what} u {n} chatu', few: '{what} u {n} chata', other: '{what} u {n} chatova' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Moje ime',
   'My key': 'Moj ključ',
   'Back up secret key': 'Spremi kopiju tajnog ključa',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Tvoj tajni ključ',
   'Secret key copied': 'Tajni ključ je kopiran',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Najbolje ga je čuvati u upravitelju lozinki. Nikad ga nikome ne šalji, ni korisničkoj podršci neke aplikacije.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Sigurnosna kopija',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Ključ, kontakti, povijest i postavke u jednoj datoteci, šifrirano lozinkom. Slike i datoteke nisu uključene.',
   'Back up everything to a file': 'Spremi kopiju svega u datoteku',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Zaista se odjaviti?',
   'Have you backed up your secret key? This can’t be undone.': 'Imaš li spremljenu kopiju tajnog ključa? Ovo se ne može poništiti.',
   'Yes, sign out and delete': 'Da, odjavi i izbriši',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Bok',
   'Adjust': 'Prilagodi',
   'Text size': 'Veličina teksta',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rosé',
   'Night': 'Noć',
   'Ring': 'Prsten',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Pokaži se na',
   'Strangers don’t see your name.': 'Nepoznati ne vide tvoje ime.',
   'You’re visible': 'Vidljivost je uključena',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Oboje volite',
   'You could challenge each other on': 'Ovdje možete izazvati jedno drugo',
   'Say hi': 'Javi se',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 sat',
   'It’s over': 'Gotovo je',
   'You can see each other': 'Vidite se',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Traženje tvoje lokacije…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Tvoja je lokacija trenutačno malo neprecizna. Vani će biti bolje.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Dijeliš do {time}, dok je Accanto otvoren.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Što volim',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} želi razmijeniti Nostr kontakte. Tada si možete pisati i preko interneta.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': '{name} i ti razmijenili ste Nostr kontakte. Od sada si možete pisati i preko interneta.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} prijedlog', few: '{n} prijedloga', other: '{n} prijedloga' },
   '{n} of {max} selected': 'Odabrano {n} od {max}',
   '{n} selected': { one: 'Odabrano: {n}', few: 'Odabrano: {n}', other: 'Odabrano: {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Odaberi igru',
   'Tic-tac-toe': 'Križić-kružić',
   'Checkers': 'Dama',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Varanje: flota nije ona s početka',
   'Cheated: invalid fleet': 'Varanje: neispravna flota',
   'Cheated: false answer': 'Varanje: lažan odgovor',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nedostupno',
   '{1} is unreachable': '{1} nije dostupno',
   'Timed out': 'Isteklo vrijeme',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Snimanje je prekinuto.',
   'The recording is too short.': 'Snimka je prekratka.',
   'Couldn’t start recording.': 'Snimanje se nije moglo pokrenuti.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Na otvorenom',
   'Hiking': 'Planinarenje',
   'Canoeing and kayaking': 'Kanu i kajak',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Volontiranje',
   'Electric cars': 'Električni automobili',
   'Parenting': 'Roditeljstvo',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Verzija {version}',
   'As of {date}': 'Stanje: {date}',
   'About Accanto': 'O Accantu',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Preskoči',
   'Page {n} of {total}: {title}': 'Stranica {n} od {total}: {title}',
   'Intro': 'Uvod',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Njemački znakovni jezik',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Pozivi',
   'Call in progress': 'Poziv u tijeku',
   'Call': 'Poziv',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'To nije TURN adresa, na primjer turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Možeš zvati samo kontakte koji su te prihvatili.',
   'Calls don’t work in this browser.': 'Pozivi ne rade u ovom pregledniku.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Potrošeni podaci',
   'via TURN server': 'preko TURN servera',
   'direct connection': 'izravna veza',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Tijekom poziva zvuk i slika idu izravno s uređaja na uređaj, šifrirani s kraja na kraj. Tvoju IP adresu vide svi s kojima razgovaraš i STUN server, zadano Cloudflareov. Ako poziv ide preko TURN servera, vidi je taj server. Ništa se ne snima.',
   'Join the call': 'Pridruži se pozivu',
   'The call is full.': 'Poziv je pun.',

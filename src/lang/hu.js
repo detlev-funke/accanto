@@ -1,6 +1,6 @@
-// Magyar. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Magyar. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Vissza',
   'Close': 'Bezárás',
   'Cancel': 'Mégse',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Mint az eszközön',
   'Campfire': 'Tábortűz',
   'Nearby': 'A közelben',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Az Accanto már nyitva van',
   'Close the other window and reload.': 'Zárd be a másik ablakot, és töltsd újra.',
   'Accanto couldn’t start': 'Az Accanto nem tudott elindulni',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Titkos kulcs',
   'Sign in with your key': 'Bejelentkezés kulccsal',
   'What’s your name?': 'Hogy hívnak?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Beszélgetések',
   'Pick a conversation on the left.': 'Válassz egy beszélgetést bal oldalt.',
   'Offline – messages will go out as soon as you’re back.': 'Nincs kapcsolat – az üzenetek elmennek, amint újra online vagy.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Írni szeretne neked',
   'Not delivered': 'Nem kézbesített',
   '{n} unread': { one: '{n} olvasatlan', other: '{n} olvasatlan' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Meghívás és hozzáadás',
   'Scan code': 'Kód beolvasása',
   'Invite link': 'Meghívólink',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Elfogadás és írás',
   'Just open the chat': 'Csak a csevegést nyitom meg',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Látni fogja a nevedet. Csak olyan meghívót fogadj el, amit közvetlenül az illetőtől kaptál.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Ez az ismerős nem létezik.',
   'Your name for them': 'Nálad így szerepel',
   'Goes by “{name}”': 'Saját neve: „{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'A kapcsolat és az előzmények minden eszközödről törlődnek. Az illető többé nem ér el téged, és erről nem kap értesítést. Az újrakapcsolódáshoz új meghívó kell.',
   'Remove': 'Eltávolítás',
   'Remove contact': 'Ismerős eltávolítása',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Csoporthoz előbb ismerősökre van szükséged.',
   'Add contact': 'Ismerős hozzáadása',
   'For example, Family': 'Például Család',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Újabb találat',
   'No results': 'Nincs találat',
   'Close search': 'Keresés bezárása',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Üzenet ebben a szálban: {tag}',
   'Write in #{tag}': 'Írj ide: #{tag}',
   'Attach': 'Csatolás',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Tárgyak',
   'Symbols': 'Szimbólumok',
   'Flags': 'Zászlók',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Kép küldése',
   'Send photos': 'Képek küldése',
   'Send {n} photos': { one: 'Kép küldése', other: '{n} kép küldése' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Feltöltés',
   'Retry': 'Újra',
   'Discard': 'Elvetés',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Fénykép készítése',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Az Accanto nem használhatja a kamerádat. Engedélyezd a telefonod beállításaiban.',
   'More about these photos': 'Továbbiak ezekről a képekről',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Pozíció a hangüzenetben',
   'Your browser can’t play this recording': 'A böngésződ nem tudja lejátszani ezt a felvételt',
   'Your device can’t play this recording': 'Az eszközöd nem tudja lejátszani ezt a felvételt',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Itt gyűlik össze minden kép, amit egymásnak küldtök.',
   'All the links from your messages end up here.': 'Itt gyűlik össze minden link az üzeneteitekből.',
   'All the files you send each other end up here.': 'Itt gyűlik össze minden fájl, amit egymásnak küldtök.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} elem', other: '{n} elem' },
   '{n} chats': { one: '{n} csevegés', other: '{n} csevegés' },
   '{what} in {n} chats': { one: '{what}, {n} csevegésben', other: '{what}, {n} csevegésben' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'A nevem',
   'My key': 'A kulcsom',
   'Back up secret key': 'Titkos kulcs mentése',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'A titkos kulcsod',
   'Secret key copied': 'Titkos kulcs másolva',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'A legjobb helye egy jelszókezelőben van. Soha ne küldd el senkinek, még egy alkalmazás ügyfélszolgálatának sem.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Biztonsági mentés',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Kulcs, ismerősök, előzmények és beállítások egyetlen fájlban, jelszóval titkosítva. A képek és a fájlok nincsenek benne.',
   'Back up everything to a file': 'Minden mentése fájlba',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Biztosan kijelentkezel?',
   'Have you backed up your secret key? This can’t be undone.': 'Elmentetted a titkos kulcsodat? Ezt nem lehet visszavonni.',
   'Yes, sign out and delete': 'Igen, kijelentkezés és törlés',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Szia',
   'Adjust': 'Testreszabás',
   'Text size': 'Betűméret',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rozé',
   'Night': 'Éjszaka',
   'Ring': 'Gyűrű',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Legyek látható ennyi ideig',
   'Strangers don’t see your name.': 'Az idegenek nem látják a nevedet.',
   'You’re visible': 'Látható vagy',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Mindketten szeretitek',
   'You could challenge each other on': 'Erről jót vitázhatnátok',
   'Say hi': 'Köszönj rá',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 óra',
   'It’s over': 'Vége',
   'You can see each other': 'Látjátok egymást',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'A helyzeted keresése…',
   'Your location is a bit vague right now. It gets better outdoors.': 'A helyzeted most kissé pontatlan. A szabadban jobb lesz.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Eddig osztod meg: {time}, amíg az Accanto nyitva marad.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Amiért rajongok',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} szeretne Nostr-elérhetőséget cserélni. Utána az interneten keresztül is írhattok egymásnak.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Te és {name} Nostr-elérhetőséget cseréltetek. Mostantól az interneten keresztül is írhattok egymásnak.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: 'Egy javaslat', other: '{n} javaslat' },
   '{n} of {max} selected': '{n}/{max} kiválasztva',
   '{n} selected': { one: '{n} kiválasztva', other: '{n} kiválasztva' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Válassz játékot',
   'Tic-tac-toe': 'Amőba',
   'Checkers': 'Dáma',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Csalás: a flotta nem az, amelyik az elején állt',
   'Cheated: invalid fleet': 'Csalás: érvénytelen flotta',
   'Cheated: false answer': 'Csalás: hamis válasz',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nem elérhető',
   '{1} is unreachable': '{1} nem elérhető',
   'Timed out': 'Időtúllépés',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'A felvétel megszakadt.',
   'The recording is too short.': 'A felvétel túl rövid.',
   'Couldn’t start recording.': 'Nem sikerült elindítani a felvételt.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'A szabadban',
   'Hiking': 'Túrázás',
   'Canoeing and kayaking': 'Kenu és kajak',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Önkéntesség',
   'Electric cars': 'Elektromos autók',
   'Parenting': 'Élet gyerekekkel',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Verzió: {version}',
   'As of {date}': 'Állapot: {date}',
   'About Accanto': 'Az Accantóról',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Kihagyás',
   'Page {n} of {total}: {title}': 'Oldal: {n}/{total}, {title}',
   'Intro': 'Bemutató',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Német jelnyelv',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Hívások',
   'Call in progress': 'Hívás folyamatban',
   'Call': 'Hívás',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Ez nem TURN-cím, például turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Csak olyan ismerőst hívhatsz, aki elfogadott téged.',
   'Calls don’t work in this browser.': 'Ebben a böngészőben nem működnek a hívások.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Adatforgalom',
   'via TURN server': 'TURN-szerveren át',
   'direct connection': 'közvetlen kapcsolat',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Hívás közben a hang és a kép közvetlenül eszközről eszközre megy, végpontok közötti titkosítással. Az IP-címedet mindenki látja, akivel beszélsz, valamint a STUN-szerver is, amely alapesetben a Cloudflare-é. Ha a hívás TURN-szerveren megy át, az a szerver látja. Semmit sem rögzítünk.',
   'Join the call': 'Csatlakozás a híváshoz',
   'The call is full.': 'A hívás megtelt.',

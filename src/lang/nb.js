@@ -1,6 +1,6 @@
-// Norsk bokmål. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Norsk bokmål. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Tilbake',
   'Close': 'Lukk',
   'Cancel': 'Avbryt',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Samme som enheten',
   'Campfire': 'Bål',
   'Nearby': 'I nærheten',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto er allerede åpen',
   'Close the other window and reload.': 'Lukk det andre vinduet og last inn på nytt.',
   'Accanto couldn’t start': 'Accanto kunne ikke starte',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Hemmelig nøkkel',
   'Sign in with your key': 'Logg inn med nøkkelen din',
   'What’s your name?': 'Hva heter du?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Samtaler',
   'Pick a conversation on the left.': 'Velg en samtale til venstre.',
   'Offline – messages will go out as soon as you’re back.': 'Frakoblet – meldinger går ut så snart du er på nett igjen.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Vil gjerne skrive med deg',
   'Not delivered': 'Ikke levert',
   '{n} unread': { one: '{n} ulest', other: '{n} uleste' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Inviter og legg til',
   'Scan code': 'Skann kode',
   'Invite link': 'Invitasjonslenke',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Godta og skriv',
   'Just open the chat': 'Bare åpne chatten',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Personen får se navnet ditt. Godta bare invitasjoner du har fått direkte fra personen selv.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Denne kontakten finnes ikke.',
   'Your name for them': 'Ditt navn på personen',
   'Goes by “{name}”': 'Kaller seg «{name}»',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Forbindelsen og chathistorikken blir slettet på alle enhetene dine. Personen kan ikke lenger nå deg og får ikke vite det. Dere trenger en ny invitasjon for å bli koblet sammen igjen.',
   'Remove': 'Fjern',
   'Remove contact': 'Fjern kontakt',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Du trenger noen kontakter før du kan starte en gruppe.',
   'Add contact': 'Legg til kontakt',
   'For example, Family': 'For eksempel Familien',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Nyere treff',
   'No results': 'Ingen treff',
   'Close search': 'Lukk søket',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Melding i tråden {tag}',
   'Write in #{tag}': 'Skriv i #{tag}',
   'Attach': 'Legg ved',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Ting',
   'Symbols': 'Symboler',
   'Flags': 'Flagg',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Send bilde',
   'Send photos': 'Send bilder',
   'Send {n} photos': { one: 'Send {n} bilde', other: 'Send {n} bilder' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Laster opp',
   'Retry': 'Prøv igjen',
   'Discard': 'Forkast',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Ta et bilde',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto har ikke lov til å bruke kameraet. Gi tilgang i innstillingene på telefonen.',
   'More about these photos': 'Mer om disse bildene',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Posisjon i talemeldingen',
   'Your browser can’t play this recording': 'Nettleseren din kan ikke spille av dette opptaket',
   'Your device can’t play this recording': 'Enheten din kan ikke spille av dette opptaket',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Alle bildene dere sender hverandre, samles her.',
   'All the links from your messages end up here.': 'Alle lenkene fra meldingene deres samles her.',
   'All the files you send each other end up here.': 'Alle filene dere sender hverandre, samles her.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} element', other: '{n} elementer' },
   '{n} chats': { one: '{n} chat', other: '{n} chatter' },
   '{what} in {n} chats': { one: '{what} i {n} chat', other: '{what} i {n} chatter' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Navnet mitt',
   'My key': 'Nøkkelen min',
   'Back up secret key': 'Sikkerhetskopier hemmelig nøkkel',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Den hemmelige nøkkelen din',
   'Secret key copied': 'Hemmelig nøkkel kopiert',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'En passordbehandler er det beste stedet for den. Send den aldri til noen, heller ikke til brukerstøtten for en app.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Sikkerhetskopi',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Nøkkel, kontakter, historikk og innstillinger i én fil, kryptert med et passord. Bilder og filer er ikke med.',
   'Back up everything to a file': 'Sikkerhetskopier alt til en fil',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Vil du virkelig logge ut?',
   'Have you backed up your secret key? This can’t be undone.': 'Har du sikkerhetskopiert den hemmelige nøkkelen? Dette kan ikke angres.',
   'Yes, sign out and delete': 'Ja, logg ut og slett',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Hei',
   'Adjust': 'Tilpass',
   'Text size': 'Tekststørrelse',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rosé',
   'Night': 'Natt',
   'Ring': 'Ring',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Bli synlig i',
   'Strangers don’t see your name.': 'Fremmede ser ikke navnet ditt.',
   'You’re visible': 'Du er synlig',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Dette liker dere begge',
   'You could challenge each other on': 'Her kan dere utfordre hverandre',
   'Say hi': 'Si hei',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 time',
   'It’s over': 'Det er over',
   'You can see each other': 'Dere kan se hverandre',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Finner posisjonen din …',
   'Your location is a bit vague right now. It gets better outdoors.': 'Posisjonen din er litt unøyaktig akkurat nå. Det blir bedre utendørs.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Du deler til {time}, så lenge Accanto er åpen.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Dette brenner jeg for',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} vil gjerne utveksle Nostr-kontakter. Da kan dere også skrive til hverandre over internett.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Du og {name} har utvekslet Nostr-kontakter. Fra nå av kan dere også skrive til hverandre over internett.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} forslag', other: '{n} forslag' },
   '{n} of {max} selected': '{n} av {max} valgt',
   '{n} selected': { one: '{n} valgt', other: '{n} valgt' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Velg et spill',
   'Tic-tac-toe': 'Bondesjakk',
   'Checkers': 'Dam',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Juks: Flåten er ikke den som ble plassert ved starten',
   'Cheated: invalid fleet': 'Juks: ugyldig flåte',
   'Cheated: false answer': 'Juks: feil svar',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'kan ikke nås',
   '{1} is unreachable': '{1} kan ikke nås',
   'Timed out': 'Det tok for lang tid',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Opptaket ble avbrutt.',
   'The recording is too short.': 'Opptaket er for kort.',
   'Couldn’t start recording.': 'Kunne ikke starte opptaket.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Friluftsliv',
   'Hiking': 'Fotturer',
   'Canoeing and kayaking': 'Kano og kajakk',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Frivillig arbeid',
   'Electric cars': 'Elbiler',
   'Parenting': 'Livet med barn',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versjon {version}',
   'As of {date}': 'Oppdatert {date}',
   'About Accanto': 'Om Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Hopp over',
   'Page {n} of {total}: {title}': 'Side {n} av {total}: {title}',
   'Intro': 'Introduksjon',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Tysk tegnspråk',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Anrop',
   'Call in progress': 'Anrop pågår',
   'Call': 'Anrop',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Det er ikke en TURN-adresse, for eksempel turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Du kan bare ringe kontakter som har godtatt deg.',
   'Calls don’t work in this browser.': 'Anrop virker ikke i denne nettleseren.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Databruk',
   'via TURN server': 'via TURN-server',
   'direct connection': 'direkte forbindelse',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Under et anrop går lyd og video rett fra enhet til enhet, ende-til-ende-kryptert. Alle du snakker med, og STUN-serveren, som standard den til Cloudflare, ser IP-adressen din. Går anropet gjennom en TURN-server, ser den serveren den. Ingenting blir tatt opp.',
   'Join the call': 'Bli med i anropet',
   'The call is full.': 'Anropet er fullt.',

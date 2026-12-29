@@ -1,6 +1,6 @@
-// Ελληνικά. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Ελληνικά. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Πίσω',
   'Close': 'Κλείσιμο',
   'Cancel': 'Άκυρο',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Όπως η συσκευή',
   'Campfire': 'Φωτιά',
   'Nearby': 'Κοντά σου',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Το Accanto είναι ήδη ανοιχτό',
   'Close the other window and reload.': 'Κλείσε το άλλο παράθυρο και φόρτωσε ξανά.',
   'Accanto couldn’t start': 'Το Accanto δεν μπόρεσε να ξεκινήσει',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Μυστικό κλειδί',
   'Sign in with your key': 'Σύνδεση με το κλειδί σου',
   'What’s your name?': 'Πώς σε λένε;',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Συζητήσεις',
   'Pick a conversation on the left.': 'Διάλεξε μια συζήτηση στα αριστερά.',
   'Offline – messages will go out as soon as you’re back.': 'Εκτός σύνδεσης – τα μηνύματα θα φύγουν μόλις επανέλθει η σύνδεση.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Θέλει να σου γράψει',
   'Not delivered': 'Δεν παραδόθηκε',
   '{n} unread': { one: '{n} αδιάβαστο', other: '{n} αδιάβαστα' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Πρόσκληση και προσθήκη',
   'Scan code': 'Σάρωση κωδικού',
   'Invite link': 'Σύνδεσμος πρόσκλησης',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Αποδοχή και μήνυμα',
   'Just open the chat': 'Μόνο άνοιγμα συνομιλίας',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Το άτομο θα δει το όνομά σου. Να αποδέχεσαι μόνο προσκλήσεις που πήρες απευθείας από το ίδιο το άτομο.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Αυτή η επαφή δεν υπάρχει.',
   'Your name for them': 'Δικό σου όνομα για την επαφή',
   'Goes by “{name}”': 'Χρησιμοποιεί το όνομα «{name}»',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Η σύνδεση και το ιστορικό συνομιλίας θα διαγραφούν σε όλες τις συσκευές σου. Το άτομο δεν θα μπορεί πια να σου γράψει και δεν θα το μάθει. Για να συνδεθείτε ξανά θα χρειαστεί νέα πρόσκληση.',
   'Remove': 'Αφαίρεση',
   'Remove contact': 'Αφαίρεση επαφής',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Για να φτιάξεις ομάδα χρειάζεσαι πρώτα επαφές.',
   'Add contact': 'Προσθήκη επαφής',
   'For example, Family': 'Για παράδειγμα, Οικογένεια',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Νεότερο αποτέλεσμα',
   'No results': 'Κανένα αποτέλεσμα',
   'Close search': 'Κλείσιμο αναζήτησης',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Μήνυμα στο νήμα {tag}',
   'Write in #{tag}': 'Γράψε στο #{tag}',
   'Attach': 'Επισύναψη',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Αντικείμενα',
   'Symbols': 'Σύμβολα',
   'Flags': 'Σημαίες',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Αποστολή φωτογραφίας',
   'Send photos': 'Αποστολή φωτογραφιών',
   'Send {n} photos': { one: 'Αποστολή φωτογραφίας', other: 'Αποστολή {n} φωτογραφιών' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Μεταφόρτωση',
   'Retry': 'Επανάληψη',
   'Discard': 'Απόρριψη',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Λήψη φωτογραφίας',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Το Accanto δεν έχει άδεια για την κάμερα. Επίτρεψέ το στις ρυθμίσεις του κινητού σου.',
   'More about these photos': 'Περισσότερα για αυτές τις φωτογραφίες',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Θέση στο φωνητικό μήνυμα',
   'Your browser can’t play this recording': 'Ο browser σου δεν μπορεί να παίξει αυτή την ηχογράφηση',
   'Your device can’t play this recording': 'Η συσκευή σου δεν μπορεί να παίξει αυτή την ηχογράφηση',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Εδώ μαζεύονται όλες οι φωτογραφίες που στέλνετε μεταξύ σας.',
   'All the links from your messages end up here.': 'Εδώ μαζεύονται όλοι οι σύνδεσμοι από τα μηνύματά σας.',
   'All the files you send each other end up here.': 'Εδώ μαζεύονται όλα τα αρχεία που στέλνετε μεταξύ σας.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} στοιχείο', other: '{n} στοιχεία' },
   '{n} chats': { one: '{n} συνομιλία', other: '{n} συνομιλίες' },
   '{what} in {n} chats': { one: '{what} σε {n} συνομιλία', other: '{what} σε {n} συνομιλίες' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Το όνομά μου',
   'My key': 'Το κλειδί μου',
   'Back up secret key': 'Φύλαξη μυστικού κλειδιού',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Το μυστικό σου κλειδί',
   'Secret key copied': 'Το μυστικό κλειδί αντιγράφηκε',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Το καλύτερο μέρος να το φυλάξεις είναι ένας διαχειριστής κωδικών. Μην το στείλεις ποτέ σε κανέναν, ούτε στην υποστήριξη κάποιας εφαρμογής.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Αντίγραφο ασφαλείας',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Κλειδί, επαφές, ιστορικό και ρυθμίσεις σε ένα αρχείο, κρυπτογραφημένο με κωδικό πρόσβασης. Οι φωτογραφίες και τα αρχεία δεν περιλαμβάνονται.',
   'Back up everything to a file': 'Αντίγραφο όλων σε αρχείο',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Σίγουρα αποσύνδεση;',
   'Have you backed up your secret key? This can’t be undone.': 'Έχεις φυλάξει το μυστικό σου κλειδί; Αυτό δεν αναιρείται.',
   'Yes, sign out and delete': 'Ναι, αποσύνδεση και διαγραφή',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Γεια',
   'Adjust': 'Προσαρμογή',
   'Text size': 'Μέγεθος κειμένου',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Ροζέ',
   'Night': 'Νύχτα',
   'Ring': 'Δαχτυλίδι',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Να φαίνομαι για',
   'Strangers don’t see your name.': 'Οι άγνωστοι δεν βλέπουν το όνομά σου.',
   'You’re visible': 'Σε βλέπουν οι γύρω σου',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Σας αρέσουν και στους δύο',
   'You could challenge each other on': 'Θα μπορούσατε να προκαλέσετε ο ένας τον άλλον σε',
   'Say hi': 'Πες ένα γεια',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 ώρα',
   'It’s over': 'Τελείωσε',
   'You can see each other': 'Βλέπετε ο ένας τον άλλον',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Εντοπισμός της τοποθεσίας σου…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Η τοποθεσία σου δεν είναι ακριβής αυτή τη στιγμή. Έξω βελτιώνεται.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Μοιράζεσαι έως {time}, όσο το Accanto μένει ανοιχτό.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Τι αγαπώ',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} θέλει να ανταλλάξετε επαφές Nostr. Έτσι θα μπορείτε να γράφετε μεταξύ σας και μέσω ίντερνετ.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Εσύ και {name} ανταλλάξατε επαφές Nostr. Από εδώ και πέρα μπορείτε να γράφετε μεταξύ σας και μέσω ίντερνετ.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: 'Μία πρόταση', other: '{n} προτάσεις' },
   '{n} of {max} selected': 'Επιλεγμένα: {n} από {max}',
   '{n} selected': { one: 'Επιλέχθηκε {n}', other: 'Επιλέχθηκαν {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Διάλεξε παιχνίδι',
   'Tic-tac-toe': 'Τρίλιζα',
   'Checkers': 'Ντάμα',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Ζαβολιά: ο στόλος δεν είναι αυτός που δηλώθηκε στην αρχή',
   'Cheated: invalid fleet': 'Ζαβολιά: μη έγκυρος στόλος',
   'Cheated: false answer': 'Ζαβολιά: ψευδής απάντηση',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'μη προσβάσιμο',
   '{1} is unreachable': 'Δεν υπάρχει πρόσβαση: {1}',
   'Timed out': 'Έληξε ο χρόνος',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Η ηχογράφηση διακόπηκε.',
   'The recording is too short.': 'Η ηχογράφηση είναι πολύ σύντομη.',
   'Couldn’t start recording.': 'Η ηχογράφηση δεν ξεκίνησε.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Στην ύπαιθρο',
   'Hiking': 'Πεζοπορία',
   'Canoeing and kayaking': 'Κανό και καγιάκ',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Εθελοντισμός',
   'Electric cars': 'Ηλεκτρικά αυτοκίνητα',
   'Parenting': 'Ζωή με παιδιά',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Έκδοση {version}',
   'As of {date}': 'Από: {date}',
   'About Accanto': 'Σχετικά με το Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Παράλειψη',
   'Page {n} of {total}: {title}': 'Σελίδα {n} από {total}: {title}',
   'Intro': 'Εισαγωγή',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Γερμανική νοηματική γλώσσα',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Κλήσεις',
   'Call in progress': 'Κλήση σε εξέλιξη',
   'Call': 'Κλήση',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Αυτή δεν είναι διεύθυνση TURN, για παράδειγμα turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Μπορείς να καλέσεις μόνο επαφές που σε έχουν αποδεχτεί.',
   'Calls don’t work in this browser.': 'Οι κλήσεις δεν λειτουργούν σε αυτόν τον browser.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Χρήση δεδομένων',
   'via TURN server': 'μέσω διακομιστή TURN',
   'direct connection': 'απευθείας σύνδεση',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Σε μια κλήση, ήχος και εικόνα πάνε απευθείας από συσκευή σε συσκευή, κρυπτογραφημένα από άκρο σε άκρο. Όλοι όσοι μιλούν μαζί σου και ο διακομιστής STUN, από προεπιλογή της Cloudflare, βλέπουν τη διεύθυνση IP σου. Αν η κλήση περνά από διακομιστή TURN, τη βλέπει αυτός. Τίποτα δεν καταγράφεται.',
   'Join the call': 'Μπες στην κλήση',
   'The call is full.': 'Η κλήση είναι πλήρης.',

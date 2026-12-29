@@ -1,6 +1,6 @@
-// Slovenčina. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Slovenčina. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Späť',
   'Close': 'Zavrieť',
   'Cancel': 'Zrušiť',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Podľa zariadenia',
   'Campfire': 'Táborák',
   'Nearby': 'Nablízku',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto je už otvorené',
   'Close the other window and reload.': 'Zavri druhé okno a načítaj stránku znova.',
   'Accanto couldn’t start': 'Accanto sa nepodarilo spustiť',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Tajný kľúč',
   'Sign in with your key': 'Prihlásiť sa kľúčom',
   'What’s your name?': 'Ako sa voláš?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Konverzácie',
   'Pick a conversation on the left.': 'Vyber si konverzáciu vľavo.',
   'Offline – messages will go out as soon as you’re back.': 'Offline – správy odídu, len čo bude zase pripojenie.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Chce ti písať',
   'Not delivered': 'Nedoručené',
   '{n} unread': { one: '{n} neprečítaná', few: '{n} neprečítané', other: '{n} neprečítaných' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Pozvať a pridať',
   'Scan code': 'Naskenovať kód',
   'Invite link': 'Odkaz s pozvánkou',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Prijať a písať',
   'Just open the chat': 'Len do chatu',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Druhá strana uvidí tvoje meno. Prijímaj len pozvánky, ktoré máš priamo od daného človeka.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Tento kontakt neexistuje.',
   'Your name for them': 'Meno u teba',
   'Goes by “{name}”': 'Hovorí si „{name}“',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Spojenie aj história sa vymažú na všetkých tvojich zariadeniach. Tento človek ti už nenapíše a nedozvie sa o tom. Znova sa spojíte len cez novú pozvánku.',
   'Remove': 'Odstrániť',
   'Remove contact': 'Odstrániť kontakt',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Na skupinu potrebuješ najprv nejaké kontakty.',
   'Add contact': 'Pridať kontakt',
   'For example, Family': 'Napríklad Rodina',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Novší výsledok',
   'No results': 'Žiadne výsledky',
   'Close search': 'Zavrieť hľadanie',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Správa vo vlákne {tag}',
   'Write in #{tag}': 'Písať do #{tag}',
   'Attach': 'Pripojiť',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Predmety',
   'Symbols': 'Symboly',
   'Flags': 'Vlajky',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Odoslať fotku',
   'Send photos': 'Odoslať fotky',
   'Send {n} photos': { one: 'Odoslať fotku', few: 'Odoslať {n} fotky', other: 'Odoslať {n} fotiek' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Nahrávanie',
   'Retry': 'Skúsiť znova',
   'Discard': 'Zahodiť',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Odfotiť',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto nesmie používať tvoj fotoaparát. Povoľ to v nastaveniach telefónu.',
   'More about these photos': 'Viac k týmto fotkám',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Pozícia v hlasovej správe',
   'Your browser can’t play this recording': 'Tvoj prehliadač túto nahrávku neprehrá',
   'Your device can’t play this recording': 'Tvoje zariadenie túto nahrávku neprehrá',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Tu sa zbierajú všetky fotky, ktoré si pošlete.',
   'All the links from your messages end up here.': 'Tu sa zbierajú všetky odkazy z vašich správ.',
   'All the files you send each other end up here.': 'Tu sa zbierajú všetky súbory, ktoré si pošlete.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} položka', few: '{n} položky', other: '{n} položiek' },
   '{n} chats': { one: '{n} chat', few: '{n} chaty', other: '{n} chatov' },
   '{what} in {n} chats': { one: '{what} v {n} chate', few: '{what} v {n} chatoch', other: '{what} v {n} chatoch' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Moje meno',
   'My key': 'Môj kľúč',
   'Back up secret key': 'Zálohovať tajný kľúč',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Tvoj tajný kľúč',
   'Secret key copied': 'Tajný kľúč skopírovaný',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Najlepšie mu bude v správcovi hesiel. Nikdy ho nikomu neposielaj, ani podpore nejakej aplikácie.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Záloha',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Kľúč, kontakty, história a nastavenia v jednom súbore, zašifrovanom heslom. Fotky a súbory v ňom nie sú.',
   'Back up everything to a file': 'Zálohovať všetko do súboru',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Naozaj sa odhlásiť?',
   'Have you backed up your secret key? This can’t be undone.': 'Máš svoj tajný kľúč zálohovaný? Toto sa nedá vrátiť.',
   'Yes, sign out and delete': 'Áno, odhlásiť a vymazať',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Ahoj',
   'Adjust': 'Prispôsobiť',
   'Text size': 'Veľkosť textu',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Rosé',
   'Night': 'Noc',
   'Ring': 'Prsteň',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Ako dlho byť vidieť',
   'Strangers don’t see your name.': 'Cudzí ľudia tvoje meno nevidia.',
   'You’re visible': 'Vidno ťa',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Oboch vás baví',
   'You could challenge each other on': 'Tu sa môžete skúsiť presvedčiť',
   'Say hi': 'Pozdraviť',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 hodina',
   'It’s over': 'Koniec',
   'You can see each other': 'Vidíte sa navzájom',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Hľadám tvoju polohu…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Tvoja poloha je teraz trochu nepresná. Vonku sa to zlepší.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Zdieľaš do {time}, kým je Accanto otvorené.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Čo zbožňujem',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} si chce vymeniť kontakty na Nostri. Potom si môžete písať aj cez internet.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Ty a {name} ste si vymenili kontakty na Nostri. Odteraz si môžete písať aj cez internet.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: 'Jeden návrh', few: '{n} návrhy', other: '{n} návrhov' },
   '{n} of {max} selected': 'Vybrané {n} z {max}',
   '{n} selected': { one: 'Vybrané: {n}', few: 'Vybrané: {n}', other: 'Vybrané: {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Vyber hru',
   'Tic-tac-toe': 'Piškvorky',
   'Checkers': 'Dáma',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Podvod: flotila nie je tá zo začiatku',
   'Cheated: invalid fleet': 'Podvod: neplatná flotila',
   'Cheated: false answer': 'Podvod: falošná odpoveď',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nie je dostupný',
   '{1} is unreachable': '{1} nie je dostupný',
   'Timed out': 'Vypršal čas',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Nahrávanie sa prerušilo.',
   'The recording is too short.': 'Nahrávka je príliš krátka.',
   'Couldn’t start recording.': 'Nahrávanie sa nepodarilo spustiť.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'Vonku a na cestách',
   'Hiking': 'Turistika',
   'Canoeing and kayaking': 'Kanoe a kajak',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Dobrovoľníctvo',
   'Electric cars': 'Elektromobily',
   'Parenting': 'Život s deťmi',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Verzia {version}',
   'As of {date}': 'Stav: {date}',
   'About Accanto': 'O Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Preskočiť',
   'Page {n} of {total}: {title}': 'Strana {n} z {total}: {title}',
   'Intro': 'Úvod',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Nemecký posunkový jazyk',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Hovory',
   'Call in progress': 'Prebieha hovor',
   'Call': 'Hovor',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Toto nie je adresa TURN, napríklad turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Volať môžeš len kontaktom, ktoré ťa prijali.',
   'Calls don’t work in this browser.': 'V tomto prehliadači hovory nefungujú.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Prenesené dáta',
   'via TURN server': 'cez TURN server',
   'direct connection': 'priame spojenie',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'Pri hovore ide zvuk aj obraz priamo zo zariadenia do zariadenia, šifrovane od konca po koniec. Tvoju IP adresu vidia všetci, s ktorými hovoríš, a STUN server, predvolene od Cloudflare. Keď ide hovor cez TURN server, vidí ju tento server. Nič sa nenahráva.',
   'Join the call': 'Pripojiť sa k hovoru',
   'The call is full.': 'Hovor je plný.',

@@ -1,6 +1,6 @@
-// Română. Schlüssel ist der englische Satz aus dem Code, Anleitung in docs/SPRACHEN.md.
+// Română. The key is the English phrase from the code, instructions in docs/SPRACHEN.md.
 export default {
-  // --- Allgemeines ---
+  // --- General ---
   'Back': 'Înapoi',
   'Close': 'Închide',
   'Cancel': 'Anulează',
@@ -51,7 +51,7 @@ export default {
   'Same as device': 'Ca pe dispozitiv',
   'Campfire': 'Foc de tabără',
   'Nearby': 'În apropiere',
-  // --- Start, Anmelden ---
+  // --- Start, signing in ---
   'Accanto is already open': 'Accanto e deja deschis',
   'Close the other window and reload.': 'Închide cealaltă fereastră și reîncarcă pagina.',
   'Accanto couldn’t start': 'Accanto nu a putut porni',
@@ -66,7 +66,7 @@ export default {
   'Secret key': 'Cheie secretă',
   'Sign in with your key': 'Conectează-te cu cheia ta',
   'What’s your name?': 'Cum te cheamă?',
-  // --- Startbildschirm ---
+  // --- Home screen ---
   'Conversations': 'Conversații',
   'Pick a conversation on the left.': 'Alege o conversație din stânga.',
   'Offline – messages will go out as soon as you’re back.': 'Offline – mesajele pleacă imediat ce ai din nou conexiune.',
@@ -86,7 +86,7 @@ export default {
   'Wants to write to you': 'Vrea să-ți scrie',
   'Not delivered': 'Nelivrat',
   '{n} unread': { one: '{n} necitit', few: '{n} necitite', other: '{n} de necitite' },
-  // --- Einladen und hinzufügen ---
+  // --- Inviting and adding ---
   'Invite and add': 'Invită și adaugă',
   'Scan code': 'Scanează codul',
   'Invite link': 'Link de invitație',
@@ -143,7 +143,7 @@ export default {
   'Accept and write': 'Acceptă și scrie',
   'Just open the chat': 'Doar deschide chatul',
   'They’ll see your name. Only accept invites you got directly from the person.': 'Persoana îți va vedea numele. Acceptă numai invitații primite direct de la ea.',
-  // --- Kontakt ---
+  // --- Contact ---
   'This contact doesn’t exist.': 'Acest contact nu există.',
   'Your name for them': 'Numele pe care i-l dai',
   'Goes by “{name}”': 'Își spune „{name}”',
@@ -163,7 +163,7 @@ export default {
   'The connection and chat history will be deleted on all your devices. They can’t reach you anymore and won’t be told. You’ll need a new invite to reconnect.': 'Conexiunea și istoricul se șterg de pe toate dispozitivele tale. Persoana nu te mai poate contacta și nu va afla. Ca să vă reconectați, aveți nevoie de o invitație nouă.',
   'Remove': 'Elimină',
   'Remove contact': 'Elimină contactul',
-  // --- Gruppe, Infos ---
+  // --- Group, info ---
   'You need some contacts before you can start a group.': 'Pentru un grup ai nevoie mai întâi de contacte.',
   'Add contact': 'Adaugă un contact',
   'For example, Family': 'De exemplu, Familie',
@@ -219,7 +219,7 @@ export default {
   'Newer result': 'Rezultat mai nou',
   'No results': 'Niciun rezultat',
   'Close search': 'Închide căutarea',
-  // --- Eingabe ---
+  // --- Input ---
   'Message in thread {tag}': 'Mesaj în firul {tag}',
   'Write in #{tag}': 'Scrie în #{tag}',
   'Attach': 'Atașează',
@@ -254,7 +254,7 @@ export default {
   'Objects': 'Obiecte',
   'Symbols': 'Simboluri',
   'Flags': 'Steaguri',
-  // --- Bilder senden ---
+  // --- Sending pictures ---
   'Send photo': 'Trimite poza',
   'Send photos': 'Trimite pozele',
   'Send {n} photos': { one: 'Trimite {n} poză', few: 'Trimite {n} poze', other: 'Trimite {n} de poze' },
@@ -275,7 +275,7 @@ export default {
   'Uploading': 'Se încarcă pe server',
   'Retry': 'Reîncearcă',
   'Discard': 'Renunță',
-  // --- Nachrichten ---
+  // --- Messages ---
   'Take a photo': 'Fă o poză',
   'Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.': 'Accanto nu are voie să folosească camera. Permite accesul din setările telefonului.',
   'More about these photos': 'Mai multe despre aceste poze',
@@ -359,7 +359,7 @@ export default {
   'Position in the voice message': 'Poziția în mesajul vocal',
   'Your browser can’t play this recording': 'Browserul tău nu poate reda această înregistrare',
   'Your device can’t play this recording': 'Dispozitivul tău nu poate reda această înregistrare',
-  // --- Übersichten und Suche ---
+  // --- Overviews and search ---
   'All the photos you send each other end up here.': 'Aici se adună toate pozele pe care vi le trimiteți.',
   'All the links from your messages end up here.': 'Aici se adună toate linkurile din mesajele voastre.',
   'All the files you send each other end up here.': 'Aici se adună toate fișierele pe care vi le trimiteți.',
@@ -391,7 +391,7 @@ export default {
   '{n} items': { one: '{n} element', few: '{n} elemente', other: '{n} de elemente' },
   '{n} chats': { one: '{n} chat', few: '{n} chaturi', other: '{n} de chaturi' },
   '{what} in {n} chats': { one: '{what} în {n} chat', few: '{what} în {n} chaturi', other: '{what} în {n} de chaturi' },
-  // --- Einstellungen ---
+  // --- Settings ---
   'My name': 'Numele meu',
   'My key': 'Cheia mea',
   'Back up secret key': 'Salvează cheia secretă',
@@ -401,7 +401,7 @@ export default {
   'Your secret key': 'Cheia ta secretă',
   'Secret key copied': 'Cheie secretă copiată',
   'A password manager is the best place for it. Never send it to anyone, not even an app’s support team.': 'Cel mai bine o păstrezi într-un manager de parole. Nu o trimite nimănui, nici măcar echipei de asistență a unei aplicații.',
-  // --- Sicherung ---
+  // --- Backup ---
   'Backup': 'Copie de rezervă',
   'Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.': 'Cheia, contactele, istoricul și setările într-un singur fișier, criptat cu o parolă. Imaginile și fișierele nu sunt incluse.',
   'Back up everything to a file': 'Salvează tot într-un fișier',
@@ -490,7 +490,7 @@ export default {
   'Really sign out?': 'Sigur te deconectezi?',
   'Have you backed up your secret key? This can’t be undone.': 'Ți-ai salvat cheia secretă? Acțiunea nu poate fi anulată.',
   'Yes, sign out and delete': 'Da, deconectează-mă și șterge',
-  // --- Schriftstile ---
+  // --- Text styles ---
   'Hello': 'Salut',
   'Adjust': 'Ajustează',
   'Text size': 'Mărimea textului',
@@ -522,7 +522,7 @@ export default {
   'Rosé': 'Roz pal',
   'Night': 'Noapte',
   'Ring': 'Inel',
-  // --- Lagerfeuer ---
+  // --- Campfire ---
   'Become visible for': 'Arată-te timp de',
   'Strangers don’t see your name.': 'Străinii nu-ți văd numele.',
   'You’re visible': 'Acum te pot vedea ceilalți',
@@ -590,7 +590,7 @@ export default {
   'You’re both into': 'Aveți în comun',
   'You could challenge each other on': 'V-ați putea provoca la',
   'Say hi': 'Salută',
-  // --- Zueinander finden ---
+  // --- Finding each other ---
   '1 hour': '1 oră',
   'It’s over': 'S-a terminat',
   'You can see each other': 'Vă puteți vedea',
@@ -625,7 +625,7 @@ export default {
   'Finding your location…': 'Se caută locația ta…',
   'Your location is a bit vague right now. It gets better outdoors.': 'Locația ta e cam imprecisă acum. În aer liber merge mai bine.',
   'You’re sharing until {time}, as long as Accanto stays open.': 'Distribui până la {time}, cât timp Accanto rămâne deschis.',
-  // --- Dafür brenne ich ---
+  // --- What I love ---
   'What I love': 'Ce ador',
   '{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.': '{name} vrea să faceți schimb de contacte Nostr. Atunci vă puteți scrie și prin internet.',
   'You and {name} have exchanged Nostr contacts. From now on you can also message each other over the internet.': 'Tu și {name} ați făcut schimb de contacte Nostr. De acum vă puteți scrie și prin internet.',
@@ -817,7 +817,7 @@ export default {
   '{n} suggestions': { one: '{n} sugestie', few: '{n} sugestii', other: '{n} de sugestii' },
   '{n} of {max} selected': 'Selecție: {n} din {max}',
   '{n} selected': { one: 'Selecție: {n}', few: 'Selecție: {n}', other: 'Selecție: {n}' },
-  // --- Spiele ---
+  // --- Games ---
   'Pick a game': 'Alege un joc',
   'Tic-tac-toe': 'X și O',
   'Checkers': 'Dame',
@@ -1480,7 +1480,7 @@ export default {
   'Cheated: the fleet isn’t the one placed at the start': 'Trișat: flota nu e cea așezată la început',
   'Cheated: invalid fleet': 'Trișat: flotă nevalidă',
   'Cheated: false answer': 'Trișat: răspuns fals',
-  // --- Meldungen ---
+  // --- Notifications ---
   'not reachable': 'nu poate fi contactat',
   '{1} is unreachable': '{1} nu poate fi contactat',
   'Timed out': 'Timp depășit',
@@ -1553,7 +1553,7 @@ export default {
   'The recording was interrupted.': 'Înregistrarea a fost întreruptă.',
   'The recording is too short.': 'Înregistrarea e prea scurtă.',
   'Couldn’t start recording.': 'Înregistrarea nu a putut porni.',
-  // --- Themen. Jeder Name darf nur einmal vorkommen, höchstens 40 Zeichen. ---
+  // --- Topics. Each name may occur only once, at most 40 characters. ---
   'Outdoors': 'În aer liber',
   'Hiking': 'Drumeții',
   'Canoeing and kayaking': 'Canoe și caiac',
@@ -1594,7 +1594,7 @@ export default {
   'Volunteering': 'Voluntariat',
   'Electric cars': 'Mașini electrice',
   'Parenting': 'Viața cu copii',
-  // --- Einführung, „Über Accanto“ und Datenschutz ---
+  // --- Introduction, “About Accanto” and privacy ---
   'Version {version}': 'Versiunea {version}',
   'As of {date}': 'Data: {date}',
   'About Accanto': 'Despre Accanto',
@@ -1691,9 +1691,9 @@ export default {
   'Skip': 'Sari peste',
   'Page {n} of {total}: {title}': 'Pagina {n} din {total}: {title}',
   'Intro': 'Introducere',
-  // --- Gesprächssprachen: Nur was das Gerät nicht selbst benennen kann. Andere dürfen hier stehen, wenn dir der Name des Geräts nicht gefällt. ---
+  // --- Conversation languages: only what the device cannot name itself. Others may be listed here if you do not like the name the device gives. ---
   'German Sign Language': 'Limbajul semnelor german',
-  // --- Anrufe ---
+  // --- Calls ---
   'Calls': 'Apeluri',
   'Call in progress': 'Apel în curs',
   'Call': 'Apel',
@@ -1745,7 +1745,7 @@ export default {
   'That isn’t a TURN address, for example turn.example.org:3478': 'Aceasta nu e o adresă TURN, de exemplu turn.example.org:3478',
   'You can only call contacts who have accepted you.': 'Poți suna doar contacte care te-au acceptat.',
   'Calls don’t work in this browser.': 'Apelurile nu merg în acest browser.',
-  // --- Anrufe: Verbindungsdaten ---
+  // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
   '{n} ms': '{n} ms',
@@ -1758,7 +1758,7 @@ export default {
   'Data used': 'Date consumate',
   'via TURN server': 'prin server TURN',
   'direct connection': 'conexiune directă',
-  // --- Anrufe: Gruppen ---
+  // --- Calls: groups ---
   'During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.': 'În timpul unui apel, sunetul și imaginea merg direct de la dispozitiv la dispozitiv, criptate de la un capăt la altul. Toți cei cu care vorbești și serverul STUN, implicit cel de la Cloudflare, îți văd adresa IP. Dacă apelul trece printr-un server TURN, o vede acel server. Nu se înregistrează nimic.',
   'Join the call': 'Intră în apel',
   'The call is full.': 'Apelul e plin.',
