@@ -7,6 +7,7 @@ import { h, toast } from './dom.js';
 import { startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
+import { createNav } from './nav.js';
 import { startNotices } from './notices.js';
 import { startPlanned } from './planned.js';
 import { startTints } from './tint.js';
@@ -84,15 +85,17 @@ const ROUTES = [
   [/^sync$/, synclog, []],
 ];
 
+let started = null; // whether someone is logged in; null until everything has loaded
+const nav = createNav(() => { if (started !== null) route(); });
 const ctx = {
   m: null, platform,
-  go(path, { replace = false } = {}) { replace ? location.replace(`#/${path}`) : location.hash = `#/${path}`; },
+  go(path, { replace = false } = {}) { nav.go(path, replace); },
   // Even after a direct entry (link, reload), “Back” leads into the app, not out of it.
-  back() { history.state?.inside ? history.back() : ctx.go('', { replace: true }); },
+  back() { nav.back(); },
 };
 
 const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // do not let broken links crash the app
-let cleanMain, cleanList, started = false;
+let cleanMain, cleanList;
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
   cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
@@ -149,7 +152,6 @@ async function start() {
     if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
   });
   started = !!ctx.m.me;
-  window.addEventListener('hashchange', () => { history.replaceState({ inside: true }, ''); route(); });
   startTints(ctx.m); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   const present = () => { ctx.m.present().catch(e => console.warn('Last seen', e.message)); };
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); present(); };
@@ -165,7 +167,7 @@ async function start() {
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   const { m } = ctx, up = native.ready(), open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
-  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) location.hash = `#/${path}`; });
+  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) ctx.go(path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // in the background the pauses are long
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
