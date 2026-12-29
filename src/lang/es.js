@@ -2107,4 +2107,13 @@ export default {
   'Wolken': 'Nubes',
   'Spinnennetz': 'Telaraña',
   'Passend zur Schrift': 'A juego con la letra',
+  'Schreib mit Gefühl': 'Escribe con emoción',
+  'Neue Schriften nach Gefühl': 'Nuevas letras según la emoción',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'En la zona de estilo de un mensaje, elige primero una emoción y luego la letra. Hay 35 nuevas, de alegres a escalofriantes.',
+  'Ränder und Muster': 'Bordes y motivos',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Adorna tu mensaje con enredaderas, confeti, llamas y más. Se pueden combinar hasta cinco adornos.',
+  'Gefühle in Worten': 'Emociones en palabras',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Toca el mensaje para ver qué emoción expresa. Si lo lees todo con letra clara, aparece antes en cursiva.',
+  'Aufgeräumte Einstellungen': 'Ajustes más ordenados',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Ahora están repartidos en páginas pequeñas. Tu perfil y «Acerca de Accanto» tienen botones propios arriba en la pantalla de inicio.',
 };

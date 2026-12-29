@@ -2110,4 +2110,13 @@ export default {
   'Wolken': 'Nuages',
   'Spinnennetz': 'Toile d’araignée',
   'Passend zur Schrift': 'Assorti à la police',
+  'Schreib mit Gefühl': 'Écris avec émotion',
+  'Neue Schriften nach Gefühl': 'De nouvelles polices par émotion',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'Dans la zone de style d’un message, choisis d’abord une émotion, puis la police. Il y en a 35 nouvelles, des plus gaies aux plus effrayantes.',
+  'Ränder und Muster': 'Bordures et motifs',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Décore ton message avec des rinceaux fleuris, des confettis, des flammes et plus encore. Jusqu’à cinq décorations se combinent.',
+  'Gefühle in Worten': 'Les émotions en mots',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Touche un message pour voir l’émotion choisie. Si tu lis tout en écriture simple, elle est écrite devant en italique.',
+  'Aufgeräumte Einstellungen': 'Des réglages mieux rangés',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Ils sont maintenant répartis en petites pages. Ton profil et « À propos d’Accanto » ont leurs propres boutons en haut de l’écran d’accueil.',
 };

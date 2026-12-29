@@ -2103,4 +2103,13 @@ export default {
   'Wolken': 'Wolken',
   'Spinnennetz': 'Spinnenweb',
   'Passend zur Schrift': 'Passend bij het lettertype',
+  'Schreib mit Gefühl': 'Schrijf met gevoel',
+  'Neue Schriften nach Gefühl': 'Nieuwe lettertypen per gevoel',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'Kies bij de stijl van een bericht eerst een gevoel en daarna het lettertype. Er zijn 35 nieuwe, van vrolijk tot griezelig.',
+  'Ränder und Muster': 'Randen en patronen',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Versier je bericht met bloemranken, confetti, vlammen en meer. Je kunt tot vijf versieringen combineren.',
+  'Gefühle in Worten': 'Gevoelens in woorden',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Tik op een bericht om te zien welk gevoel bedoeld is. Lees je alles in gewone letters, dan staat het er cursief voor.',
+  'Aufgeräumte Einstellungen': 'Opgeruimde instellingen',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Ze zijn nu verdeeld over kleine pagina’s. Je profiel en ‘Over Accanto’ hebben eigen knoppen boven aan het startscherm.',
 };

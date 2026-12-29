@@ -2105,4 +2105,13 @@ export default {
   'Wolken': 'Bulutlar',
   'Spinnennetz': 'Örümcek ağı',
   'Passend zur Schrift': 'Yazı tipine uygun',
+  'Schreib mit Gefühl': 'Duyguyla yaz',
+  'Neue Schriften nach Gefühl': 'Duyguya göre yeni yazı tipleri',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'Bir mesajın stil alanında önce bir duygu, sonra ona uygun yazı tipini seç. Neşeliden ürkütücüye 35 yeni yazı tipi var.',
+  'Ränder und Muster': 'Kenarlar ve desenler',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Mesajını çiçekli dallar, konfeti, alevler ve daha fazlasıyla süsle. En fazla beş süsleme birleştirilebilir.',
+  'Gefühle in Worten': 'Duygular sözcüklerle',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Hangi duygunun kastedildiğini görmek için mesaja dokun. Her şeyi sade yazıyla okuyorsan duygu metnin önünde italik yazılır.',
+  'Aufgeräumte Einstellungen': 'Daha düzenli ayarlar',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Artık küçük sayfalara bölündü. Profilin ve “Accanto hakkında” başlangıç ekranının üstünde kendi düğmelerine sahip.',
 };

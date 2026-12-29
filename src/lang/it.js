@@ -2103,4 +2103,13 @@ export default {
   'Wolken': 'Nuvole',
   'Spinnennetz': 'Ragnatela',
   'Passend zur Schrift': 'Intonato al carattere',
+  'Schreib mit Gefühl': 'Scrivi con emozione',
+  'Neue Schriften nach Gefühl': 'Nuovi caratteri per emozione',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'Nell’area dello stile di un messaggio scegli prima un’emozione, poi il carattere. Ce ne sono 35 nuovi, dai più gioiosi ai più inquietanti.',
+  'Ränder und Muster': 'Bordi e motivi',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Decora il tuo messaggio con tralci fioriti, coriandoli, fiamme e altro. Puoi combinare fino a cinque decorazioni.',
+  'Gefühle in Worten': 'Le emozioni a parole',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Tocca un messaggio per vedere quale emozione esprime. Se leggi tutto in scrittura semplice, compare davanti in corsivo.',
+  'Aufgeräumte Einstellungen': 'Impostazioni più ordinate',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Ora sono divise in piccole pagine. Il tuo profilo e «Informazioni su Accanto» hanno pulsanti propri in alto nella schermata iniziale.',
 };

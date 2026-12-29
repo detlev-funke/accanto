@@ -2103,4 +2103,13 @@ export default {
   'Wolken': 'Nuvens',
   'Spinnennetz': 'Teia de aranha',
   'Passend zur Schrift': 'A combinar com a letra',
+  'Schreib mit Gefühl': 'Escreve com emoção',
+  'Neue Schriften nach Gefühl': 'Novas letras por emoção',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'Na área de estilo de uma mensagem, escolhe primeiro uma emoção e depois a letra. Há 35 novas, das alegres às arrepiantes.',
+  'Ränder und Muster': 'Bordas e padrões',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Enfeita a tua mensagem com ramos floridos, confetes, chamas e mais. É possível combinar até cinco decorações.',
+  'Gefühle in Worten': 'Emoções em palavras',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Toca numa mensagem para ver que emoção exprime. Se lês tudo em letra simples, aparece antes, em itálico.',
+  'Aufgeräumte Einstellungen': 'Definições mais arrumadas',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Estão agora divididas em páginas pequenas. O teu perfil e “Sobre o Accanto” têm botões próprios no topo do ecrã inicial.',
 };

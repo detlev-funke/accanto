@@ -6,6 +6,12 @@ import { page, section, topBar } from './parts.js';
 
 // Vor einem Release hier oben ergänzen; id zählt hoch. Punkt: [Symbol, Titel, Text, Adresse?, nur in der App?]
 const NEWS = [
+  { id: 5, title: tk('Schreib mit Gefühl'), items: [
+    ['style', tk('Neue Schriften nach Gefühl'), tk('Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.')],
+    ['star', tk('Ränder und Muster'), tk('Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.')],
+    ['info', tk('Gefühle in Worten'), tk('Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.'), 'settings/look'],
+    ['settings', tk('Aufgeräumte Einstellungen'), tk('Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.'), 'settings'],
+  ] },
   { id: 4, title: tk('Später senden und Tagebuch'), items: [
     ['pulse', tk('Gesundheitstagebuch'), tk('Halte Migräne und anderes mit einem Tippen fest, dazu, was du genommen hast und ob es half. Die Auswertung kannst du zum Arzttermin mitnehmen.'), 'health'],
     ['clock', tk('Nachrichten planen'), tk('Halte den Senden-Knopf gedrückt und such eine Zeit aus. In deinen Notizen wird daraus eine Erinnerung.')],

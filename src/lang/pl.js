@@ -2106,4 +2106,13 @@ export default {
   'Wolken': 'Chmury',
   'Spinnennetz': 'Pajęczyna',
   'Passend zur Schrift': 'Pasujące do czcionki',
+  'Schreib mit Gefühl': 'Pisz z uczuciem',
+  'Neue Schriften nach Gefühl': 'Nowe czcionki według nastroju',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'W stylu wiadomości wybierz najpierw nastrój, a potem czcionkę. Jest 35 nowych, od wesołych po upiorne.',
+  'Ränder und Muster': 'Ramki i wzory',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Ozdób wiadomość kwietnymi pnączami, konfetti, płomieniami i nie tylko. Możesz połączyć do pięciu ozdób.',
+  'Gefühle in Worten': 'Nastroje słowami',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Dotknij wiadomości, aby zobaczyć, o jaki nastrój chodzi. Jeśli czytasz wszystko zwykłym pismem, pojawia się przed tekstem kursywą.',
+  'Aufgeräumte Einstellungen': 'Uporządkowane ustawienia',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Są teraz podzielone na małe strony. Twój profil i „O Accanto” mają własne przyciski u góry ekranu startowego.',
 };

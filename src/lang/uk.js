@@ -2106,4 +2106,13 @@ export default {
   'Wolken': 'Хмари',
   'Spinnennetz': 'Павутина',
   'Passend zur Schrift': 'У тон шрифту',
+  'Schreib mit Gefühl': 'Пиши з почуттям',
+  'Neue Schriften nach Gefühl': 'Нові шрифти за настроєм',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'У стилі повідомлення вибери спершу настрій, а потім шрифт до нього. Є 35 нових: від радісних до моторошних.',
+  'Ränder und Muster': 'Рамки та візерунки',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Прикрась повідомлення квітковими лозами, конфеті, полум’ям тощо. Можна поєднати до п’яти прикрас.',
+  'Gefühle in Worten': 'Настрій словами',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Торкнися повідомлення, щоб побачити, який настрій мається на увазі. Якщо читаєш усе простим шрифтом, його написано курсивом перед текстом.',
+  'Aufgeräumte Einstellungen': 'Упорядковані налаштування',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'Тепер вони поділені на невеликі сторінки. Твій профіль і «Про Accanto» мають власні кнопки вгорі на початковому екрані.',
 };

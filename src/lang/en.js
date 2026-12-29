@@ -2102,4 +2102,13 @@ export default {
   'Wolken': 'Clouds',
   'Spinnennetz': 'Cobweb',
   'Passend zur Schrift': 'Matches the font',
+  'Schreib mit Gefühl': 'Write with feeling',
+  'Neue Schriften nach Gefühl': 'New fonts by mood',
+  'Such im Stil-Bereich einer Nachricht erst ein Gefühl aus, dann die Schrift dazu. Zur Wahl stehen 35 neue, von fröhlich bis gruselig.': 'In a message’s style area, first pick a mood, then a font to go with it. There are 35 new ones, from cheerful to creepy.',
+  'Ränder und Muster': 'Borders and patterns',
+  'Schmück deine Nachricht mit Blütenranken, Konfetti, Flammen und mehr. Bis zu fünf Dekorationen lassen sich kombinieren.': 'Decorate your message with flower vines, confetti, flames and more. You can combine up to five decorations.',
+  'Gefühle in Worten': 'Moods in words',
+  'Ein Tipp auf die Nachricht zeigt, welches Gefühl gemeint ist. Liest du alles in klarer Schrift, steht es kursiv davor.': 'Tap a message to see which mood is meant. If you read everything in plain type, it appears in italics before the text.',
+  'Aufgeräumte Einstellungen': 'Tidier settings',
+  'Sie sind jetzt in kleine Seiten geteilt. Dein Profil und „Über Accanto“ haben oben auf dem Startbildschirm eigene Knöpfe.': 'They are now split into small pages. Your profile and “About Accanto” have their own buttons at the top of the start screen.',
 };
