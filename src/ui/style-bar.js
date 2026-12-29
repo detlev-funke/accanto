@@ -30,11 +30,12 @@ export function createStyleBar({ m, onChange, text = () => '', label = t('Stil d
   const preview = h('div', { class: 'style-preview', 'aria-hidden': 'true' });
 
   function list(title, items, on) {
-    const s = sheet(h('div', { class: 'style-list' }, items.map(x => h('button', { type: 'button', 'data-id': x.id, 'aria-label': x.name, 'aria-pressed': String(x.id === on), onclick: () => { s.close(); x.run(); } }, x.show, x.note && h('span', { class: 'small muted' }, x.note)))), { title });
+    const s = sheet(h('div', { class: 'style-list' }, items.map(x => h('button', { type: 'button', 'data-id': x.id, 'aria-label': x.name, 'aria-pressed': String(x.id === on), class: x.title ? 'with-title' : '', onclick: () => { s.close(); x.run(); } }, x.title && h('span', { class: 'style-title' }, x.title), x.show, x.note && h('span', { class: 'small muted' }, x.note)))), { title });
     s.el.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
   }
   function chooseMood() {
-    list(t('Gefühl'), MOODS.map(x => { const first = x.id === 'klassik' ? 'mittelerde' : stylesOf(x.id)[0].id; return { id: x.id, name: t(x.label), show: sample(t(x.label), { id: first }), run: () => x.id !== styleOf(now.id).mood && pick(stylesOf(x.id)[0].id) }; }), styleOf(now.id).mood);
+    const all = probe(60), start = all.slice(0, 13).replace(/\s+\S*$/, '').toWellFormed(), words = all.length > 13 ? `${start}…` : all; // eine Zeile, möglichst ganze Wörter
+    list(t('Gefühl'), MOODS.map(x => { const first = x.id === 'klassik' ? 'mittelerde' : stylesOf(x.id)[0].id; return { id: x.id, name: t(x.label), title: t(x.label), show: sample(words, { id: first }), run: () => x.id !== styleOf(now.id).mood && pick(stylesOf(x.id)[0].id) }; }), styleOf(now.id).mood);
   }
   function chooseFont() {
     const words = probe(40);
