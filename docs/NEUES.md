@@ -6,6 +6,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Neu
 - **Im Hintergrund erreichbar:** Accanto meldet Nachrichten jetzt von Anfang an auch dann, wenn es geschlossen ist. Mit diesem Update wird das **einmalig bei allen eingeschaltet**, auch wenn du es vorher ausgeschaltet hattest. Es kostet etwas Akku.
 - **Ausschalten:** Das geht direkt in der Daueranzeige „Accanto ist erreichbar“ oder unter „Einstellungen“ → „Benachrichtigungen“. Danach bleibt es aus.
+- **Neues auf einen Blick:** Oben in der Statusleiste steht bei einer neuen Nachricht jetzt eine gefüllte Sprechblase. Läuft Accanto nur im Hintergrund, sind dort bloß zwei kleine Umrisse zu sehen.
 - **Keine Benachrichtigungen?** Unter „Einstellungen“ → „Benachrichtigungen“ steht jetzt, was sie aufhält, etwa eine fehlende Erlaubnis oder der Energiesparmodus. Ein Tipp führt an die richtige Stelle. Vom Akkusparen nimmt Android Accanto nur aus, wenn du zustimmst; dafür hat die App eine neue Berechtigung.
 
 ## Gut zu wissen

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From dev/symbole.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
+  <group android:scaleX=".6" android:scaleY=".6" android:translateX="9.6" android:translateY="12.6">
+    <path android:strokeColor="#ffffff" android:strokeWidth="3.6" android:strokeLineJoin="round" android:pathData="M4.92 39.3v-9.36a9 9 0 0 1 18 0v9.36zM8.16 14.46a5.76 5.76 0 1 1 11.52 0 5.76 5.76 0 0 1-11.52 0z" />
+    <path android:strokeColor="#ffffff" android:strokeWidth="3.6" android:strokeLineJoin="round" android:pathData="M25.08 39.3v-9.36a9 9 0 0 1 18 0v9.36zM28.32 14.46a5.76 5.76 0 1 1 11.52 0 5.76 5.76 0 0 1-11.52 0z" />
+  </group>
+</vector>

@@ -57,6 +57,17 @@ for (const [id, c] of Object.entries(COLORS)) {
   put(`${dir}manifest.webmanifest`, `${JSON.stringify({ ...manifest, start_url: '../../', scope: '../../', share_target: { ...manifest.share_target, action: '../../teilen' }, icons: manifest.icons.map(i => ({ ...i, src: i.src.replace('icons/', '') })) }, null, 2)}\n`);
 }
 for (const [name, size, view, scale, move] of [['icon_mono', 108, 108, '1.2', '25.2'], ['ic_note', 24, 24, '.5', '0']]) put(`android/res/drawable/${name}.xml`, vector('#ffffff', '#ffffff', size, view, scale, move));
+// In the status bar it has to be obvious whether there is something new: a filled bubble for that, small thin outlines while Accanto is merely reachable
+const small = inner => `<?xml version="1.0" encoding="utf-8"?>
+<!-- From dev/symbole.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">
+${inner}
+</vector>
+`;
+put('android/res/drawable/ic_new.xml', small(`  <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M9 3h30a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7H23l-10 8v-8H9a7 7 0 0 1-7-7V10a7 7 0 0 1 7-7zM11 32v-5a5.5 5.5 0 0 1 11 0v5zM13 16a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0zM26 32v-5a5.5 5.5 0 0 1 11 0v5zM28 16a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z" />`));
+put('android/res/drawable/ic_quiet.xml', small(`  <group android:scaleX=".6" android:scaleY=".6" android:translateX="9.6" android:translateY="12.6">
+${PATHS.map(d => `    <path android:strokeColor="#ffffff" android:strokeWidth="3.6" android:strokeLineJoin="round" android:pathData="${d}" />`).join('\n')}
+  </group>`));
 put('android/res/values/symbole.xml', `<?xml version="1.0" encoding="utf-8"?>\n<!-- From dev/symbole.mjs -->\n<resources>\n${Object.entries(COLORS).filter(([id]) => id !== 'pflaume').map(([id, [ground]]) => `  <color name="symbol_${id}">${ground}</color>\n`).join('')}</resources>\n`);
 put('css/symbol.css', `/* Colours of the symbol, from dev/symbole.mjs. The choice is set as data-symbol on the root (src/ui/symbol.js). */
 ${Object.entries(COLORS).map(([id, [ground, a, b, one, two]]) => `${id === 'pflaume' ? ':root, ' : ''}[data-symbol=${id}] { --symbol: ${ground}; --symbol-a: ${a}; --symbol-b: ${b}; --logo-a: light-dark(${one}); --logo-b: light-dark(${two}); }`.replaceAll(',#', ', #')).join('\n')}

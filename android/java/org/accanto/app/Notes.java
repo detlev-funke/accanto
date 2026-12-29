@@ -44,7 +44,7 @@ final class Notes {
   private static Notification.Builder builder(Context c, String channel, String tag, String path) {
     Intent open = new Intent(c, MainActivity.class).setIdentifier(tag).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     if (path != null) open.putExtra(PATH, path);
-    return new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.brand)).setVisibility(Notification.VISIBILITY_PRIVATE)
+    return new Notification.Builder(c, channel).setSmallIcon(channel.equals(BACKGROUND) ? R.drawable.ic_note : R.drawable.ic_new).setColor(c.getColor(R.color.brand)).setVisibility(Notification.VISIBILITY_PRIVATE)
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
@@ -80,7 +80,9 @@ final class Notes {
     if (BackgroundService.isSharing()) return builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "sharing", "You’re sharing your location")).setOngoing(true).setCategory(Notification.CATEGORY_SERVICE).build();
     Notification.Builder b = builder(c, BACKGROUND, "", null).setContentTitle(Memo.word(c, "title", "Accanto is reachable")).setContentText(Memo.word(c, "text", "Messages arrive in the background too."))
         .addAction(new Notification.Action.Builder(null, Memo.word(c, "stop", "Turn off"), PendingIntent.getService(c, 0, new Intent(c, BackgroundService.class).setAction(BackgroundService.STOP), PendingIntent.FLAG_IMMUTABLE)).build())
-        .setCategory(Notification.CATEGORY_SERVICE);
+        .setCategory(Notification.CATEGORY_SERVICE)
+        // Must not look like news: small outlines instead of the bubble, no colour, not on the lock screen, never bundled with messages
+        .setSmallIcon(R.drawable.ic_quiet).setColor(Notification.COLOR_DEFAULT).setVisibility(Notification.VISIBILITY_SECRET).setGroup(BACKGROUND);
     if (Build.VERSION.SDK_INT < 33) {
       Intent hide = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID, BACKGROUND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
       b.addAction(new Notification.Action.Builder(null, Memo.word(c, "hide", "Hide"), PendingIntent.getActivity(c, 1, hide, PendingIntent.FLAG_IMMUTABLE)).build());

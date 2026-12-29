@@ -112,6 +112,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Nach langer Pause: App offen lassen, Bildschirm aus, nach 5 Minuten eine Nachricht schicken lassen, erst nach weiteren Minuten zurückwechseln: Der Chat steht sofort da, kein leerer Schirm; ebenso über die Benachrichtigung
 - [ ] Akku: zwei Handys mit bekanntem Kontakt nebeneinander, Bildschirm aus, eine Stunde warten: `dumpsys batterystats --charged org.accanto.app` zeigt kaum Weckrufe und keine Bluetooth-Suche; dasselbe über Mobilfunk
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
+- [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
 - [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, beidseitiges Winken verbindet binnen einer Minute
 - [ ] „Benachrichtigungen“ in den Einstellungen: Mitteilungen in Android verbieten, Akkunutzung einschränken, Energiesparmodus an. Jedes Mal steht das Passende da, führt an die richtige Stelle und verschwindet danach
