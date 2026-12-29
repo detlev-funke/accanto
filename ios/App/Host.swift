@@ -1,6 +1,6 @@
 import CoreBluetooth
 
-/// GATT als Angewählter: ein Dienst mit einem Kanal (Schreiben hin, Benachrichtigen zurück), dazu Werbung und L2CAP-Annahme.
+/// GATT as the dialled side: one service with one channel (write in, notify back), plus advertising and accepting L2CAP.
 @MainActor final class Host: NSObject {
   private static let maxPeers = 16, maxUnknown = 4, joinWithin = 5_000
 
@@ -9,7 +9,7 @@ import CoreBluetooth
   private var channel: CBMutableCharacteristic?
   private var peers: [UUID: Peer] = [:]
   private var up = false, advertised: String?, since: Int64 = 0
-  private var unknown: [Pipe] = [] // angenommen, aber noch ohne Ausweis
+  private var unknown: [Pipe] = [] // accepted, but still without a pass
   private(set) var psm: UInt16 = 0
 
   init(_ radio: Radio) {
@@ -20,7 +20,7 @@ import CoreBluetooth
 
   var running: Bool { channel != nil }
 
-  /// Dienst anbieten und mit dieser Kennung werben.
+  /// Offer the service and advertise with this ID.
   func run(_ id: String) {
     if channel == nil {
       let c = CBMutableCharacteristic(type: Radio.channel, properties: [.write, .writeWithoutResponse, .notify], value: nil, permissions: [.writeable]), s = CBMutableService(type: Radio.service, primary: true)
@@ -32,7 +32,7 @@ import CoreBluetooth
     if !up || advertised == id && (manager.isAdvertising || Radio.now() - since < 9_000) { return }
     quiet()
     advertised = id; since = Radio.now()
-    // Nur die UUID mit der Kennung, 18 von 28 Byte, kein Name. Die Kennung als Name wäre unsicher: In der Scan-Antwort kürzt iOS ihn
+    // Only the UUID with the ID, 18 of 28 bytes, no name. The ID as a name would be unreliable: iOS shortens it in the scan response
     manager.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [CBUUID(string: Beacon.uuid(id))]])
   }
   func quiet() { if advertised != nil { manager.stopAdvertising() }; advertised = nil }
@@ -40,19 +40,19 @@ import CoreBluetooth
     if manager.state == .poweredOn { quiet(); manager.removeAllServices(); if psm != 0 { manager.unpublishL2CAPChannel(psm) } }
     lost()
   }
-  /// Bluetooth war aus: iOS hat alles vergessen.
+  /// Bluetooth was off: iOS has forgotten everything.
   func lost() {
     channel = nil; up = false; psm = 0; advertised = nil
     for p in Array(peers.values) { p.end() }
     for p in unknown { p.close() }
   }
 
-  /// Eine Gegenstelle; als Weg von der Verbindung getrennt, weil auf demselben Funkkontakt neu begrüßt werden kann.
+  /// A remote device; as a path separate from the connection, because a new greeting can come over the same radio contact.
   @MainActor final class Peer: @preconcurrency Transport {
     var free = true, since: Int64 = 0
     let fast = false
     var conn: Radio.Conn?
-    weak var link: Link? // die letzte, auch wenn sie schon verabschiedet ist
+    weak var link: Link? // the last one, even if it has already said goodbye
     private unowned let host: Host
     fileprivate var device: CBCentral
     private var packet: Bytes?
@@ -60,7 +60,7 @@ import CoreBluetooth
 
     var max: Int { min(device.maximumUpdateValueLength, 512) }
     func send(_ p: Bytes) { packet = p; flush() }
-    /// Ist die Warteschlange von iOS voll, geht es mit `peripheralManagerIsReady` weiter.
+    /// If the iOS queue is full, `peripheralManagerIsReady` carries on.
     func flush() {
       guard let p = packet, let channel = host.channel, host.manager.updateValue(Data(p), for: channel, onSubscribedCentrals: [device]) else { return }
       packet = nil
@@ -68,9 +68,9 @@ import CoreBluetooth
     }
     func receive(_ p: Bytes) {
       let hello = p.count >= 12 && p[0] == Link.HELLO
-      if hello, let c = conn, !c.link.greeted(by: p) { c.link.close("other side started over", polite: false) } // die frische Begrüßung zählt
+      if hello, let c = conn, !c.link.greeted(by: p) { c.link.close("other side started over", polite: false) } // the fresh greeting counts
       if hello, conn == nil { packet = nil; free = true; conn = host.radio.accept(self) }
-      if let conn { conn.link.receive(self, p) } else if !p.isEmpty, p[0] != Link.BYE, packet == nil { send([Link.BYE]) } // sonst sendet sie ins Leere weiter
+      if let conn { conn.link.receive(self, p) } else if !p.isEmpty, p[0] != Link.BYE, packet == nil { send([Link.BYE]) } // otherwise it keeps sending into the void
     }
     func end() { if host.peers[device.identifier] === self { host.peers[device.identifier] = nil }; conn?.link.detach(self) }
   }
@@ -81,23 +81,23 @@ import CoreBluetooth
 extension Host: @preconcurrency CBPeripheralManagerDelegate {
   func peripheralManagerDidUpdateState(_ m: CBPeripheralManager) { radio.changed() }
   func peripheralManager(_ m: CBPeripheralManager, didAdd service: CBService, error: Error?) {
-    if error == nil { up = running } else { channel = nil } // sonst versucht es converge in 10 s wieder
+    if error == nil { up = running } else { channel = nil } // otherwise converge tries again in 10 s
     if up { radio.converge() }
   }
   func peripheralManagerDidStartAdvertising(_ m: CBPeripheralManager, error: Error?) { if error != nil { advertised = nil } }
-  func peripheralManager(_ m: CBPeripheralManager, didPublishL2CAPChannel psm: CBL2CAPPSM, error: Error?) { if error == nil, running { self.psm = psm } } // sonst eben nur GATT
+  func peripheralManager(_ m: CBPeripheralManager, didPublishL2CAPChannel psm: CBL2CAPPSM, error: Error?) { if error == nil, running { self.psm = psm } } // otherwise just GATT
 
   func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didSubscribeTo c: CBCharacteristic) {
     if let p = peers[central.identifier] { p.device = central } else if peers.count < Self.maxPeers { peers[central.identifier] = Peer(self, central) }
   }
-  func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom c: CBCharacteristic) { peers[central.identifier]?.end() } // auch, wenn sie einfach weg ist
+  func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom c: CBCharacteristic) { peers[central.identifier]?.end() } // also when it is simply gone
   func peripheralManagerIsReady(toUpdateSubscribers m: CBPeripheralManager) { for p in Array(peers.values) { p.flush() } }
 
   func peripheralManager(_ m: CBPeripheralManager, didReceiveRead request: CBATTRequest) { m.respond(to: request, withResult: .readNotPermitted) }
   func peripheralManager(_ m: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
     guard let first = requests.first else { return }
     let ok = requests.allSatisfy { $0.offset == 0 && $0.value != nil && $0.characteristic.uuid == Radio.channel && peers[$0.central.identifier] != nil }
-    m.respond(to: first, withResult: ok ? .success : .writeNotPermitted) // eine Antwort gilt für alle
+    m.respond(to: first, withResult: ok ? .success : .writeNotPermitted) // one response covers all
     if ok { for r in requests { peers[r.central.identifier]?.receive(Bytes(r.value!)) } }
   }
 

@@ -1,10 +1,10 @@
 import AVFoundation
 import UIKit
 
-/// Liest einen QR-Code mit der Kamera. Antwortet genau einmal: Text, nil bei Abbruch oder ein Fehler.
+/// Reads a QR code with the camera. Answers exactly once: text, nil on cancel, or an error.
 @MainActor final class Scanner: UIViewController {
   private var then: Answer<String?>?
-  private let session = AVCaptureSession(), queue = DispatchQueue(label: "kamera") // Starten blockiert
+  private let session = AVCaptureSession(), queue = DispatchQueue(label: "kamera") // starting blocks
   private lazy var picture = AVCaptureVideoPreviewLayer(session: session)
 
   init(_ then: @escaping Answer<String?>) { self.then = then; super.init(nibName: nil, bundle: nil); modalPresentationStyle = .fullScreen }

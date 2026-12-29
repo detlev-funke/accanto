@@ -1,9 +1,9 @@
 import WebKit
 
-/// Liefert die Web-App aus dem App-Paket unter eigenem Schema. WebKit behandelt solche Seiten als sicheren Kontext, damit gehen
-/// Mikrofon, crypto.subtle, navigator.locks und dauerhafte IndexedDB. Unsere Adresse geht nie ins Netz.
+/// Serves the web app from the app bundle under its own scheme. WebKit treats such pages as a secure context, which enables
+/// microphone, crypto.subtle, navigator.locks and persistent IndexedDB. Our address never goes to the network.
 @MainActor final class WebFiles: NSObject, WKURLSchemeHandler {
-  // Der Hostname darf nicht „localhost“ heißen: Das hält die Seite für den Entwicklungsserver
+  // The host name must not be “localhost”: the page takes that for the development server
   static let scheme = "accanto", host = "accanto.localhost", start = URL(string: "\(scheme)://\(host)/index.html")!
   private static let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "json": "application/json; charset=utf-8",
     "webmanifest": "application/manifest+json; charset=utf-8", "svg": "image/svg+xml", "png": "image/png", "woff2": "font/woff2"]
@@ -12,7 +12,7 @@ import WebKit
   static func ours(_ o: WKSecurityOrigin) -> Bool { o.protocol == scheme && o.host == host }
   static func page(_ u: URL) -> Bool { ours(u) && ["", "/", "/index.html"].contains(u.path) }
 
-  private var open = Set<ObjectIdentifier>() // Bilder, auf die die Seite noch wartet. Eine abgebrochene Anfrage zu beantworten, ließe die App abstürzen
+  private var open = Set<ObjectIdentifier>() // Pictures the page is still waiting for. Answering a cancelled request would crash the app
 
   func webView(_ web: WKWebView, start task: WKURLSchemeTask) {
     let url = task.request.url ?? Self.start
@@ -26,7 +26,7 @@ import WebKit
   }
   func webView(_ web: WKWebView, stop task: WKURLSchemeTask) { open.remove(ObjectIdentifier(task as AnyObject)) }
 
-  private func file(_ url: URL, _ task: WKURLSchemeTask) { // antwortet sofort und ganz
+  private func file(_ url: URL, _ task: WKURLSchemeTask) { // answers at once and in full
     let path = Self.page(url) ? "index.html" : String(url.path.drop { $0 == "/" })
     let type = Self.types[(path as NSString).pathExtension]
     let body = Self.ours(url) && type != nil && task.request.httpMethod == "GET" && !path.contains("..")

@@ -1,7 +1,7 @@
 import UIKit
 import WebKit
 
-/// Das Dauerhafte der App: WebView, Brücke, Funk, Standort. Alles auf dem Haupt-Thread.
+/// The lasting parts of the app: WebView, bridge, radio, location. Everything on the main thread.
 @MainActor final class Shell: NSObject {
   static let shared = Shell()
   static var version: String { ["CFBundleShortVersionString", "CFBundleVersion"].compactMap { Bundle.main.infoDictionary?[$0] as? String }.joined(separator: ".") }
@@ -36,8 +36,8 @@ import WebKit
     let w = WKWebView(frame: .zero, configuration: c)
     w.navigationDelegate = self; w.uiDelegate = self
     w.allowsBackForwardNavigationGestures = true
-    w.allowsLinkPreview = false // eine Vorschau lüde fremde Seiten, ohne dass jemand darauf tippt
-    w.scrollView.contentInsetAdjustmentBehavior = .never // die Ränder kennt die Seite selbst (env(safe-area-inset-*))
+    w.allowsLinkPreview = false // a preview would load external pages without anyone tapping them
+    w.scrollView.contentInsetAdjustmentBehavior = .never // the page knows the insets itself (env(safe-area-inset-*))
     w.scrollView.bounces = false
     w.isOpaque = false
     w.backgroundColor = UIColor(named: "Paper"); w.scrollView.backgroundColor = w.backgroundColor
@@ -47,7 +47,7 @@ import WebKit
     return w
   }
 
-  /// Kontakte und Verlauf liegen in der IndexedDB und sollen nicht in Sicherungen landen (wie allowBackup=false bei Android).
+  /// Contacts and history are in IndexedDB and should not end up in backups (like allowBackup=false on Android).
   private func keepOutOfBackup() {
     guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
     var folder = library.appendingPathComponent("WebKit", isDirectory: true), values = URLResourceValues()
@@ -75,7 +75,7 @@ import WebKit
   func endScan() { scanner?.end(.success(nil)) }
 }
 
-/// Was die WebView laden darf: unsere Dateien; Relays und Dateiserver gehen wie im Browser ins Netz, Links nach draußen öffnet Safari.
+/// What the WebView may load: our files; relays and file servers go to the network as in the browser, Safari opens links to the outside.
 extension Shell: WKNavigationDelegate, WKUIDelegate {
   func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
     guard let u = action.request.url, action.targetFrame?.isMainFrame != false else { return decisionHandler(.cancel) }
@@ -88,9 +88,9 @@ extension Shell: WKNavigationDelegate, WKUIDelegate {
     return nil
   }
   func webView(_ w: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { bridge.newPage() }
-  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { UIApplication.shared.isIdleTimerDisabled = false; bridge.newPage(); w.load(URLRequest(url: WebFiles.start)) } // iOS beendet die Seite, wenn der Speicher knapp wird
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { UIApplication.shared.isIdleTimerDisabled = false; bridge.newPage(); w.load(URLRequest(url: WebFiles.start)) } // iOS terminates the page when memory runs low
 
-  /// Mikrofon und Kamera: Nach der App selbst fragt iOS dann einmal; hier fiele sonst bei jeder Aufnahme und jedem Anruf eine zweite Frage an.
+  /// Microphone and camera: iOS then asks once for the app itself; otherwise a second prompt would appear here for every recording and every call.
   func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) {
     decisionHandler(frame.isMainFrame && WebFiles.ours(origin) ? .grant : .deny)
   }

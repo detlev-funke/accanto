@@ -1,14 +1,14 @@
 import Photos
 import UniformTypeIdentifiers
 
-/// Bilder und Videos in die Fotos, alles andere in den Ordner der App („Dateien“ → „Auf meinem iPhone“ → „Accanto“).
+/// Pictures and videos to Photos, everything else to the app's folder (“Files” → “On My iPhone” → “Accanto”).
 enum Gallery {
   private static let photo = "foto:", file = "datei:"
   static let maxRead = 64 * 1024 * 1024
   private static var folder: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
 
   static func save(_ name: String, _ mime: String, _ data: Data) async throws -> String {
-    var clean = String(name.map { c in "/\\:*?\"<>|".contains(c) || c.unicodeScalars.contains { $0.properties.generalCategory == .control } ? "_" : c }.drop { $0 == "." }.suffix(120)) // die Endung zählt
+    var clean = String(name.map { c in "/\\:*?\"<>|".contains(c) || c.unicodeScalars.contains { $0.properties.generalCategory == .control } ? "_" : c }.drop { $0 == "." }.suffix(120)) // the extension matters
     if clean.isEmpty { clean = "Accanto" }
     if mime.hasPrefix("image/") || mime.hasPrefix("video/") { return photo + (try await keep(clean, mime, data)) }
     let target = free(clean)
@@ -24,7 +24,7 @@ enum Gallery {
   }
 
   private static func keep(_ name: String, _ mime: String, _ data: Data) async throws -> String {
-    // „Nur hinzufügen“ reicht nicht, weil die App ihre Bilder später wieder zeigt. Bei „Eingeschränkt“ sieht sie genau die eigenen und die freigegebenen
+    // “Add Only” is not enough, because the app shows its pictures again later. With “Limited” it sees exactly its own and the shared ones
     guard [.authorized, .limited].contains(await PHPhotoLibrary.requestAuthorization(for: .readWrite)) else {
       throw Fail("denied", "Accanto isn’t allowed to add pictures to your photos. Allow it in your phone’s settings.")
     }
@@ -43,7 +43,7 @@ enum Gallery {
   }
   private final class Made: @unchecked Sendable { var id: String? }
 
-  /// Inhalt einer selbst gespeicherten Datei; nil, wenn sie gelöscht ist oder wir sie nicht (mehr) sehen dürfen.
+  /// Content of a file we saved ourselves; nil if it is deleted or we may not see it (any more).
   static func read(_ uri: String) async throws -> (data: Data, mime: String)? {
     if uri.hasPrefix(file) {
       let name = String(uri.dropFirst(file.count)), url = folder.appendingPathComponent(name)
@@ -57,7 +57,7 @@ enum Gallery {
       let asset = PHAsset.fetchAssets(withLocalIdentifiers: [String(uri.dropFirst(photo.count))], options: nil).firstObject,
       let resource = PHAssetResource.assetResources(for: asset).first(where: { $0.type == .photo || $0.type == .video }) else { return nil }
     let options = PHAssetResourceRequestOptions()
-    options.isNetworkAccessAllowed = true // liegt vielleicht nur noch in iCloud
+    options.isNetworkAccessAllowed = true // may only be in iCloud by now
     var all = Data()
     do { for try await part in parts(resource, options) { all += part; if all.count > maxRead { throw big } } } catch let e as Fail { throw e } catch { return nil }
     return (all, mimeType(UTType(resource.uniformTypeIdentifier)))

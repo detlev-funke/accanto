@@ -1,4 +1,4 @@
-/// Uhr, die nicht zählt, solange iOS die App schlafen legt: Schlafen ist keine Funkstille. Muss dafür etwa jede Sekunde gefragt werden.
+/// Clock that does not count while iOS puts the app to sleep: sleeping is not radio silence. Must be asked about every second for that.
 final class WakeClock {
   private let real: Clock, step: Int64
   private var last: Int64, slept: Int64 = 0
@@ -11,6 +11,6 @@ final class WakeClock {
     last = r
     return r - slept
   }
-  /// Nach einer Zeit ohne Verbindungen, in der niemand gefragt hat.
+  /// After a time without connections in which nobody asked.
   func resume() { slept += real() - last; last = real() }
 }

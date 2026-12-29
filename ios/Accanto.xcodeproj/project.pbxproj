@@ -1,5 +1,5 @@
 // !$*UTF8*$!
-// Von Hand geschrieben und so gemeint: Neue Dateien in App/ und Link/Sources/AccantoLink nimmt Xcode von selbst auf (synchronisierte Ordner, ab Xcode 16).
+// Written by hand, and meant to be: Xcode picks up new files in App/ and Link/Sources/AccantoLink by itself (synchronised folders, from Xcode 16).
 {
 	archiveVersion = 1;
 	classes = {

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Startet die gebaute App zweimal im Simulator, prüft ihre Selbstauskunft (App/Probe.swift) und legt Bild und Protokoll ab.
-#   ios/simulator.sh <Accanto.app> <Ausgabeordner>
+# Starts the built app twice in the simulator, checks its self-report (App/Probe.swift) and saves picture and log.
+#   ios/simulator.sh <Accanto.app> <output folder>
 set -eu
 app=$1; out=$2; id=org.accanto.app; mkdir -p "$out"
 phone=$(xcrun simctl list devices available -j | python3 -c '
@@ -14,11 +14,11 @@ xcrun simctl uninstall "$phone" "$id" 2> /dev/null || true
 xcrun simctl install "$phone" "$app"
 xcrun simctl privacy "$phone" grant microphone "$id"
 data=$(xcrun simctl get_app_container "$phone" "$id" data)
-for run in 1 2; do # beim zweiten Mal muss die IndexedDB noch da sein
+for run in 1 2; do # the second time, the IndexedDB must still be there
   n=0; rm -f "$data/Documents/probe.json"
   xcrun simctl launch --terminate-running-process --console-pty "$phone" "$id" --probe > "$out/lauf$run.txt" 2>&1 &
   until [ -s "$data/Documents/probe.json" ]; do
-    n=$((n + 1)); [ "$n" -lt 300 ] || { echo "Die App meldet sich nicht." >&2; xcrun simctl io "$phone" screenshot "$out/fehler.png"; cat "$out/lauf$run.txt" >&2; [ ! -s "$data/Documents/probe.json" ] || { echo "Die Antwort kam erst jetzt:" >&2; cat "$data/Documents/probe.json" >&2; }; exit 1; } # die Rechner bei GitHub sind manchmal sehr langsam
+    n=$((n + 1)); [ "$n" -lt 300 ] || { echo "Die App meldet sich nicht." >&2; xcrun simctl io "$phone" screenshot "$out/fehler.png"; cat "$out/lauf$run.txt" >&2; [ ! -s "$data/Documents/probe.json" ] || { echo "Die Antwort kam erst jetzt:" >&2; cat "$data/Documents/probe.json" >&2; }; exit 1; } # the machines at GitHub are sometimes very slow
     sleep 1
   done
   echo "Lauf $run: Antwort nach $n Runden"

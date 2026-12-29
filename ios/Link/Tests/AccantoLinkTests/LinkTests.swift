@@ -1,7 +1,7 @@
 import XCTest
 @testable import AccantoLink
 
-/// Dieselben Fälle wie android/test/org/accanto/link/LinkTest.java.
+/// The same cases as android/test/org/accanto/link/LinkTest.java.
 final class LinkTests: XCTestCase {
   override func setUp() { continueAfterFailure = false }
 
@@ -28,24 +28,24 @@ final class LinkTests: XCTestCase {
   func testUebergroesseLeeresUeberfuellung() {
     let p = Pair(244, 244, 7).open(), big = Outcome(), empty = Outcome()
     p.a.link.send(Bytes(repeating: 0, count: Link.maxFrame + 1), big.done); p.a.link.send([], empty.done)
-    XCTAssertTrue(big.error != nil && empty.error != nil, "angenommen")
+    XCTAssertTrue(big.error != nil && empty.error != nil, "accepted")
     var refused = 0
     for _ in 0..<40 { let o = Outcome(); p.a.link.send(Bytes(repeating: 0, count: Link.maxFrame), o.done); if o.error != nil { refused += 1 } }
-    XCTAssertGreaterThanOrEqual(refused, 24, "Warteschlange unbegrenzt")
+    XCTAssertGreaterThanOrEqual(refused, 24, "queue unlimited")
     p.w.run(1_200_000)
-    XCTAssertTrue(p.a.link.idle && p.a.closes == 0, "steckt fest")
+    XCTAssertTrue(p.a.link.idle && p.a.closes == 0, "stuck")
     p.exchange(30_000, 100)
   }
 
   func testBehaupteteUebergroesse() {
     let p = Pair(244, 244, 8).open()
     p.b.link.receive(p.ba, [Link.DATA, 0, 0, 0, 0, 0x7f, 255, 255, 255])
-    XCTAssertEqual(p.b.closes, 1, "noch offen")
+    XCTAssertEqual(p.b.closes, 1, "still open")
     p.w.run(1000)
-    XCTAssertTrue(p.a.closes == 1 && p.a.reason!.contains("hung up"), "Gegenseite weiß nichts")
+    XCTAssertTrue(p.a.closes == 1 && p.a.reason!.contains("hung up"), "other side knows nothing")
     let q = Pair(244, 244, 8).open()
-    q.b.link.receive(q.ba, [Link.DATA, 0, 0, 0, 0, 255, 255, 255, 255]) // in Java eine negative Länge
-    XCTAssertEqual(q.b.closes, 1, "noch offen")
+    q.b.link.receive(q.ba, [Link.DATA, 0, 0, 0, 0, 255, 255, 255, 255]) // a negative length in Java
+    XCTAssertEqual(q.b.closes, 1, "still open")
   }
 
   func testUnsinn() {
@@ -62,10 +62,10 @@ final class LinkTests: XCTestCase {
         p.a.link.receive(p.ab, x); p.b.link.receive(p.ba, x)
       }
       p.w.run(100)
-      XCTAssertTrue(p.a.closes <= 1 && p.b.closes <= 1, "mehrfach zu")
+      XCTAssertTrue(p.a.closes <= 1 && p.b.closes <= 1, "closed several times")
     }
     let p = Pair(100, 100, 1).open()
-    p.b.link.receive(p.ba, [Link.DATA, 0x80, 0, 0, 0, 1, 2, 3]) // genau 2^31 daneben
+    p.b.link.receive(p.ba, [Link.DATA, 0x80, 0, 0, 0, 1, 2, 3]) // off by exactly 2^31
   }
 
   func testRahmenflut() {
@@ -74,7 +74,7 @@ final class LinkTests: XCTestCase {
     for i in stride(from: 5, to: flood.count, by: 5) { flood[i + 3] = 1 }
     var n = 0
     while n < 20, p.b.closes == 0 { flood[3] = UInt8((n * 500) >> 8); flood[4] = UInt8((n * 500) & 255); p.b.link.receive(p.ba, flood); n += 1 }
-    XCTAssertTrue(p.b.closes == 1 && p.b.got.count == Link.framesPerSecond, "offen nach \(p.b.got.count)")
+    XCTAssertTrue(p.b.closes == 1 && p.b.got.count == Link.framesPerSecond, "open after \(p.b.got.count)")
   }
 
   func testAbbruchMittenImRahmen() {
@@ -83,21 +83,21 @@ final class LinkTests: XCTestCase {
     p.w.run(300)
     p.a.link.detach(p.ab); p.b.link.detach(p.ba); p.a.link.detach(p.ab); p.a.link.close("nochmal", polite: true)
     XCTAssertTrue(p.a.closes == 1 && p.b.closes == 1 && p.b.got.isEmpty, "Ende")
-    XCTAssertTrue(o.calls == 1 && o.error != nil && o2.calls == 1 && o2.error != nil, "wartende Aufrufe")
+    XCTAssertTrue(o.calls == 1 && o.error != nil && o2.calls == 1 && o2.error != nil, "waiting calls")
     let late = Outcome()
     p.a.link.send([0], late.done)
-    XCTAssertNotNil(late.error, "Senden nach dem Ende")
+    XCTAssertNotNil(late.error, "sending after the end")
     p.w.run(60_000)
-    XCTAssertEqual([p.a.closes, p.b.closes], [1, 1], "doppelt gemeldet")
+    XCTAssertEqual([p.a.closes, p.b.closes], [1, 1], "reported twice")
   }
 
   func testToteGegenstelle() {
     let p = Pair(244, 244, 12).open()
     p.w.run(600_000)
-    XCTAssertEqual(p.a.closes + p.b.closes, 0, "in Ruhe beendet: \(p.a.reason ?? "")")
+    XCTAssertEqual(p.a.closes + p.b.closes, 0, "ended while quiet: \(p.a.reason ?? "")")
     p.ab.loss = 1; p.ba.loss = 1
     p.w.run(30_000)
-    XCTAssertEqual([p.a.closes, p.b.closes], [1, 1], "nicht bemerkt")
+    XCTAssertEqual([p.a.closes, p.b.closes], [1, 1], "not noticed")
   }
 
   func testHaengenderFunkauftrag() {
@@ -105,28 +105,28 @@ final class LinkTests: XCTestCase {
     p.ab.stuck = true
     p.a.link.send(Bytes(repeating: 0, count: 10), o.done)
     p.w.run(4_500)
-    XCTAssertTrue(p.a.closes == 1 && o.error != nil, "hängt")
+    XCTAssertTrue(p.a.closes == 1 && o.error != nil, "stuck")
   }
 
   func testSehrLangsamerFunk() {
     let p = Pair(244, 244, 14).open()
-    p.ab.perPacket = 120 // rund 2 kB/s
+    p.ab.perPacket = 120 // around 2 kB/s
     p.exchange(90_000, 60_000)
-    XCTAssertLessThan(Double(p.ab.packets), 60_000 / 239 * 1.3, "zu viele Wiederholungen")
+    XCTAssertLessThan(Double(p.ab.packets), 60_000 / 239 * 1.3, "too many retransmissions")
   }
 
   func testWechselDesWeges() {
     let p = Pair(100, 100, 15).open(), o = Outcome(), big = bytes(200_000, 1)
-    p.b.link.send(big, o.done) // die Annehmende hat viel: bittet die Anwählende um den schnellen Weg
+    p.b.link.send(big, o.done) // the accepting side has a lot: asks the dialling side for the fast path
     p.w.run(500)
-    XCTAssertEqual(p.a.loads, 1, "kein Wunsch angekommen")
+    XCTAssertEqual(p.a.loads, 1, "no request arrived")
     let (x, y) = p.fast(50)
     p.w.run(150)
-    XCTAssertTrue(o.calls == 0 && y.packets > 5, "schneller Weg ungenutzt")
+    XCTAssertTrue(o.calls == 0 && y.packets > 5, "fast path unused")
     x.stuck = true; y.stuck = true
     p.a.link.detach(x); p.b.link.detach(y)
     p.w.run(60_000)
-    XCTAssertTrue(o.ok && p.a.got.first == big, "nicht angekommen")
+    XCTAssertTrue(o.ok && p.a.got.first == big, "did not arrive")
     p.exchange(60_000, 3000, 10)
   }
 
@@ -135,10 +135,10 @@ final class LinkTests: XCTestCase {
     x.stuck = true
     p.a.link.send(bytes(5000, 1), o.done)
     p.w.run(20_000)
-    XCTAssertTrue(o.ok && p.a.closes == 0, "nicht zurückgefallen")
+    XCTAssertTrue(o.ok && p.a.closes == 0, "did not fall back")
   }
 
-  /// So auf echten Handys gesehen (WLAN aus): Der schnelle Weg endet nur auf einer Seite, die andere schreibt weiter hinein.
+  /// Seen like this on real phones (Wi-Fi off): the fast path ends on one side only, the other keeps writing into it.
   func testSchnellerWegEndetEinseitig() {
     for way in 0..<2 {
       let p = Pair(244, 244, 30 + way).open(), (x, y) = p.fast(70 + way)
@@ -147,9 +147,9 @@ final class LinkTests: XCTestCase {
       x.loss = 1; y.loss = 1
       here.link.detach(way == 0 ? x : y); p.w.run(300)
       there.link.send(bytes(200, 1), o.done); p.w.run(200)
-      XCTAssertTrue(o.ok && here.got.count == had + 1, "stockt")
+      XCTAssertTrue(o.ok && here.got.count == had + 1, "stalls")
       there.link.send(bytes(20_000, 1), big.done); p.w.run(1500)
-      XCTAssertTrue(big.ok && !there.link.isFast, "Großes stockt")
+      XCTAssertTrue(big.ok && !there.link.isFast, "large ones stall")
       p.exchange(3000, 300, 4000)
     }
   }
@@ -167,32 +167,32 @@ final class LinkTests: XCTestCase {
   func testGrundwegVerschlucktEineRichtung() {
     let p = Pair(244, 244, 46).open(), o = Outcome()
     p.ba.loss = 1; p.b.link.send(bytes(200, 1), o.done); p.w.run(4500)
-    XCTAssertTrue(p.b.closes == 1 && o.calls == 1 && o.error != nil, "hängt noch")
+    XCTAssertTrue(p.b.closes == 1 && o.calls == 1 && o.error != nil, "still stuck")
   }
 
   func testProbe() {
     let p = Pair(244, 244, 47).open()
     p.a.link.probe(); p.b.link.probe(); p.w.run(30_000)
-    XCTAssertTrue(p.a.closes + p.b.closes == 0 && !p.a.link.waiting, "Gesundes beendet")
+    XCTAssertTrue(p.a.closes + p.b.closes == 0 && !p.a.link.waiting, "healthy one ended")
     p.a.link.send(bytes(100_000, 1)) { _ in }; p.a.link.probe(); p.w.run(20_000)
-    XCTAssertEqual(p.a.closes, 0, "unter Last beendet")
+    XCTAssertEqual(p.a.closes, 0, "ended under load")
     p.ba.loss = 1; p.b.link.probe(); p.w.run(2_000)
-    XCTAssertEqual(p.b.closes, 1, "nicht bemerkt")
+    XCTAssertEqual(p.b.closes, 1, "not noticed")
   }
 
   func testAusweis() {
     let w = World(), p = Pair(244, 244, 17, w).open(), q = Pair(244, 244, 18, w).open()
-    XCTAssertTrue(!q.b.link.joined(by: p.a.link.join()) && p.b.link.joined(by: p.a.link.join()) && !p.b.link.joined(by: [Link.JOIN]), "verwechselt")
+    XCTAssertTrue(!q.b.link.joined(by: p.a.link.join()) && p.b.link.joined(by: p.a.link.join()) && !p.b.link.joined(by: [Link.JOIN]), "mixed up")
   }
 
   func testZweiGegenstellen() {
     let w = World(), p = Pair(244, 244, 19, w).faults(0.03, 0.03, 0).open(), q = Pair(100, 512, 20, w).open(), o = Outcome()
     q.a.link.send(bytes(80_000, 5), o.done)
     p.exchange(200_000, 20_000, 3, 4000)
-    XCTAssertTrue(o.ok && q.b.got == [bytes(80_000, 5)], "zweite gestört")
+    XCTAssertTrue(o.ok && q.b.got == [bytes(80_000, 5)], "second one disturbed")
     q.a.link.close("fertig", polite: true)
     w.run(1000)
-    XCTAssertTrue(q.b.closes == 1 && p.a.closes == 0, "Auflegen")
+    XCTAssertTrue(q.b.closes == 1 && p.a.closes == 0, "hanging up")
     p.exchange(60_000, 50)
   }
 
@@ -206,10 +206,10 @@ final class LinkTests: XCTestCase {
   func testVerloreneUndNeueBegruessung() {
     let p = Pair(244, 244, 23)
     p.ab.loss = 1; p.a.link.start(); p.w.run(1500); p.ab.loss = 0; p.w.run(3000)
-    XCTAssertEqual([p.a.ups, p.b.ups], [1, 1], "nicht wiederholt")
+    XCTAssertEqual([p.a.ups, p.b.ups], [1, 1], "not repeated")
     let again = [Link.HELLO, 1] + Bytes(repeating: 0, count: 10)
-    XCTAssertFalse(p.b.link.greeted(by: again), "Neubeginn unerkannt")
+    XCTAssertFalse(p.b.link.greeted(by: again), "restart not recognised")
     p.b.link.receive(p.ba, again)
-    XCTAssertEqual(p.b.closes, 1, "alte Verbindung lebt")
+    XCTAssertEqual(p.b.closes, 1, "old connection is alive")
   }
 }

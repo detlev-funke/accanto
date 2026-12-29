@@ -1,4 +1,4 @@
-/// Zuletzt gesehene Kennungen mit ihrem Gerät. Begrenzt, damit erfundene Kennungen weder Speicher noch Oberfläche fluten.
+/// Recently seen IDs with their device. Limited, so that made-up IDs flood neither memory nor UI.
 struct Seen<Device> {
   static var max: Int { 256 }
   static var reports: Int { 50 }
@@ -10,7 +10,7 @@ struct Seen<Device> {
   private var uses: UInt64 = 0
   private var reports = Budget(Self.reports, span: 1_000)
 
-  /// Merkt sich das Gerät; true, wenn die Sichtung gemeldet werden soll.
+  /// Remembers the device; true if the sighting should be reported.
   mutating func hit(_ id: String, _ device: Device, _ now: Int64) -> Bool {
     uses += 1
     var e = entries[id] ?? Entry(device: device, at: now, told: now - Self.every, used: uses)

@@ -13,11 +13,11 @@
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
   <key>LSRequiresIPhoneOS</key><true/>
 
-  <!-- Bestehende Bluetooth-Verbindungen dürfen die App im Hintergrund wecken; genutzt nur mit „Im Hintergrund erreichbar“ -->
+  <!-- Existing Bluetooth connections may wake the app in the background; only used with “Reachable in the background” -->
   <key>UIBackgroundModes</key>
   <array><string>bluetooth-central</string><string>bluetooth-peripheral</string><string>location</string></array>
 
-  <!-- Die Texte stehen in de.lproj und en.lproj; diese hier gelten, falls keiner davon passt -->
+  <!-- The texts are in de.lproj and en.lproj; these here apply if neither of them fits -->
   <key>NSBluetoothAlwaysUsageDescription</key><string>Accanto finds your contacts nearby and sends messages directly from phone to phone.</string>
   <key>NSCameraUsageDescription</key><string>Use the camera to scan invitations, take pictures to send and show yourself in video calls.</string>
   <key>NSMicrophoneUsageDescription</key><string>Accanto uses the microphone only while you record a voice message or are on a call.</string>
@@ -27,7 +27,7 @@
   <key>NSLocationTemporaryUsageDescriptionDictionary</key>
   <dict><key>Freunde</key><string>An approximate location is not enough to find anyone in a crowd.</string></dict>
 
-  <!-- Gespeicherte Dateien erscheinen in „Dateien“ unter „Auf meinem iPhone“ -->
+  <!-- Saved files appear in “Files” under “On My iPhone” -->
   <key>UIFileSharingEnabled</key><true/>
   <key>LSSupportsOpeningDocumentsInPlace</key><true/>
   <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key><true/>

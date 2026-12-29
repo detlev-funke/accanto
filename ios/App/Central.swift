@@ -1,11 +1,11 @@
 import CoreBluetooth
 
-/// GATT als Anwählender: verbinden → Dienst suchen → Benachrichtigungen an → Pakete. Jeder Schritt mit Frist; die Paketgröße handelt iOS selbst aus.
+/// GATT as the dialling side: connect → find service → notifications on → packets. Every step has a time limit; iOS negotiates the packet size itself.
 @MainActor final class Central: NSObject, @preconcurrency Transport {
   private static let connectTime = 7_000, stepTime = 4_000
 
   let peripheral: CBPeripheral
-  weak var link: Link? // sobald GATT steht
+  weak var link: Link? // once GATT is up
   var free = true, since: Int64 = 0
   let fast = false
   private unowned let radio: Radio
@@ -18,7 +18,7 @@ import CoreBluetooth
 
   var max: Int { min(peripheral.maximumWriteValueLength(for: .withoutResponse), 512) }
 
-  func open() { peripheral.delegate = self; expect(Self.connectTime); radio.central?.connect(peripheral, options: nil) } // iOS selbst kennt hier keine Frist
+  func open() { peripheral.delegate = self; expect(Self.connectTime); radio.central?.connect(peripheral, options: nil) } // iOS itself has no time limit here
 
   private func expect(_ ms: Int) {
     step += 1
@@ -42,12 +42,12 @@ import CoreBluetooth
 
   func pipe(_ psm: UInt16, _ then: @escaping (CBL2CAPChannel?) -> Void) { opened = then; peripheral.openL2CAPChannel(CBL2CAPPSM(psm)) }
 
-  // MARK: Senden
+  // MARK: Sending
 
   func send(_ p: Bytes) { packet = p; retries = 0; write() }
   private func write() {
     guard !over, let p = packet, let channel else { return }
-    // Die Begrüßung mit Antwort: Ein Gerät, das uns nicht (mehr) will, lehnt sie sofort ab
+    // The greeting with response: a device that does not want us (any more) rejects it at once
     if p[0] == Link.HELLO { return peripheral.writeValue(Data(p), for: channel, type: .withResponse) }
     if peripheral.canSendWriteWithoutResponse {
       packet = nil
@@ -55,7 +55,7 @@ import CoreBluetooth
       link?.sent(self)
       return
     }
-    // Verstopft: iOS meldet sich, wenn es weitergeht. Sicherheitshalber selbst nachsehen
+    // Congested: iOS tells us when it can go on. Check ourselves too, to be safe
     retries += 1
     let mine = retries
     later(100) { if mine == self.retries { self.write() } }

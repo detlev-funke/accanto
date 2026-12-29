@@ -2,7 +2,7 @@
 import UIKit
 import WebKit
 
-/// Selbstauskunft für ios/simulator.sh: Mit `--probe` gestartet, schreibt die App nach dem Laden auf, was die WebView unter unserer Adresse kann.
+/// Self-report for ios/simulator.sh: started with `--probe`, the app writes down after loading what the WebView can do under our address.
 @MainActor enum Probe {
   static func begin() {
     guard CommandLine.arguments.contains("--probe") else { return }
@@ -12,7 +12,7 @@ import WebKit
     later(2_000) { ask(15) }
   }
 
-  /// Beim ersten, langsamen Start kann die Seite erst nach der Frage da sein; dann bricht WebKit sie ab.
+  /// On the first, slow start the page may only be there after the question; WebKit then aborts it.
   private static func ask(_ tries: Int) {
     Shell.shared.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { r in
       var out: [String: Any]

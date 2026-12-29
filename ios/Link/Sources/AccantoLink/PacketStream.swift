@@ -1,10 +1,10 @@
-/// Pakete auf einem Byte-Strom (L2CAP): [Länge:2][Paket].
+/// Packets on a byte stream (L2CAP): [length:2][packet].
 struct PacketStream {
   static let max = 4096
   struct Broken: Error {}
   private var waiting: Bytes = []
 
-  /// Nimmt gelesene Bytes entgegen und liefert die Pakete, die damit vollständig sind.
+  /// Takes the bytes read and returns the packets they complete.
   mutating func feed(_ bytes: some Sequence<UInt8>) throws -> [Bytes] {
     waiting += bytes
     var out: [Bytes] = [], i = 0

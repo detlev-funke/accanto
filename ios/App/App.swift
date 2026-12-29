@@ -2,7 +2,7 @@ import UIKit
 
 @main final class App: UIResponder, UIApplicationDelegate {
   func application(_ app: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    Notes.begin() // muss stehen, bevor der Start fertig ist: Sonst ginge das Antippen einer Meldung verloren
+    Notes.begin() // must be in place before launch finishes: otherwise a tap on a notification would be lost
     #if DEBUG
     Probe.begin()
     #endif
@@ -10,14 +10,14 @@ import UIKit
   }
 }
 
-/// Das Fenster; in Info.plist als einziges eingetragen.
+/// The window; the only one listed in Info.plist.
 final class Scene: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
     guard let scene = scene as? UIWindowScene else { return }
     let w = UIWindow(windowScene: scene)
     w.rootViewController = Page()
-    w.overrideUserInterfaceStyle = Look.current.style // vor dem ersten Bild
+    w.overrideUserInterfaceStyle = Look.current.style // before the first frame
     w.makeKeyAndVisible()
     window = w
   }
@@ -25,7 +25,7 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
   func sceneDidEnterBackground(_ scene: UIScene) { Shell.shared.visible(false) }
 }
 
-/// Hell oder dunkel: wie das iPhone oder in Accanto gewählt (src/ui/look.js)
+/// Light or dark: like the iPhone or as chosen in Accanto (src/ui/look.js)
 @MainActor enum Look: String {
   case auto, light, dark
   private static let key = "ansicht"

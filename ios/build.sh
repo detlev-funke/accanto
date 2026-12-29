@@ -1,10 +1,10 @@
 #!/bin/sh
-# Baut die App auf einem Mac mit Xcode (ab 16).
-#   ios/build.sh             für den Simulator, ohne Signatur und Apple-Konto
-#   ios/build.sh iphone      für ein echtes iPhone; braucht ACCANTO_TEAM (Kennung des Apple-Teams, 10 Zeichen)
-#   ios/build.sh datei       Accanto.ipa für echte iPhones, noch ohne Signatur; die setzt erst das Programm, das sie aufspielt
-#   ACCANTO_OUT              Ausgabeordner, sonst ~/.cache/accanto/ios
-#   ACCANTO_BUNDLE           andere Bundle-Kennung, falls org.accanto.app schon vergeben ist
+# Builds the app on a Mac with Xcode (16 or later).
+#   ios/build.sh             for the simulator, without signature and Apple account
+#   ios/build.sh iphone      for a real iPhone; needs ACCANTO_TEAM (ID of the Apple team, 10 characters)
+#   ios/build.sh datei       Accanto.ipa for real iPhones, still unsigned; the program that installs it adds the signature
+#   ACCANTO_OUT              output folder, otherwise ~/.cache/accanto/ios
+#   ACCANTO_BUNDLE           different bundle ID, in case org.accanto.app is already taken
 set -eu
 here=$(cd "$(dirname "$0")" && pwd); repo=$(dirname "$here")
 out=${ACCANTO_OUT:-${XDG_CACHE_HOME:-$HOME/.cache}/accanto/ios}; mkdir -p "$out"
