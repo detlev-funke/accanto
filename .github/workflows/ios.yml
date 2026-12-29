@@ -1,4 +1,4 @@
-# iPhone-Hülle: Modultests, Bau ohne Signatur, Probelauf im Simulator. Braucht keine Geheimnisse.
+# iPhone shell: unit tests, unsigned build, trial run in the simulator. Needs no secrets.
 name: iPhone
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # die Versionsnummer zählt Commits
+          fetch-depth: 0 # the version number counts commits
           persist-credentials: false
       - name: Fassungen
         run: sw_vers; xcodebuild -version; swift --version
