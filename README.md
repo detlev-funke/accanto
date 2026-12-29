@@ -4,7 +4,7 @@
 
 <p align="center"><a href="docs/README.de.md">Deutsch</a> · <b>English</b></p>
 
-<p align="center">A private chat for the people close to you. No phone number, no email address, no account needed.</p>
+<p align="center">A private chat for the people close to you, and a way to meet the ones who happen to be nearby.<br>No phone number, no email address, no account needed.</p>
 
 <p align="center">
   <a href="https://detlev-funke.github.io/accanto/"><b>▶ Open in your browser</b></a>
@@ -32,7 +32,7 @@
 > [!NOTE]
 > Accanto is still young. Nobody independent has reviewed its encryption and protocol yet. What that means is explained under [Privacy](#privacy).
 
-**Contents:** [Getting started](#getting-started) · [What you can do with it](#what-you-can-do-with-it) · [In the browser and on your computer](#in-the-browser-and-on-your-computer) · [Android app](#android-app) · [Privacy](#privacy) · [Have your say](#have-your-say) · [For developers](#for-developers) · [Licence](#licence)
+**Contents:** [Getting started](#getting-started) · [Get to know people near you](#get-to-know-people-near-you) · [What you can do with it](#what-you-can-do-with-it) · [In the browser and on your computer](#in-the-browser-and-on-your-computer) · [Android app](#android-app) · [Privacy](#privacy) · [Have your say](#have-your-say) · [For developers](#for-developers) · [Licence](#licence)
 
 ## Getting started
 
@@ -42,6 +42,22 @@
 4. **Back up:** Create a backup under “Settings” → “Key and backup”. Without it or a written-down secret key, everything is gone if you lose the device.
 
 ## What you can do with it
+
+### Get to know people near you
+
+You keep seeing the same faces and never say hello? Accanto makes the first step easier. Your phones find each other over **Bluetooth**, with no internet and no public profile.
+
+<p align="center">
+  <img src="docs/bilder/en/lagerfeuer.webp" width="31%" alt="Campfire at night in the woods, with six glowing sparks around it. The numbers in them show how many areas you have in common">
+  <img src="docs/bilder/en/funke.webp" width="31%" alt="“Someone nearby”: four areas in common, they love cats, guitar and climbing just like you, and you both speak German and English. Below it the “Wave” button">
+  <img src="docs/bilder/en/gefunden.webp" width="31%" alt="“You found each other”: you and Kim have both waved and can now chat over Bluetooth">
+</p>
+
+1. **Sit down by the campfire.** Choose how long you want to be visible, from 15 minutes to 8 hours. Everyone nearby who does the same appears as a spark, without a name. The more areas you have in common, the brighter it glows. If you prefer it plain, the start screen shows the same people as a list.
+2. **Wave.** Tap a spark to see what you share, such as music, travel or a language. The other person only finds out about your wave if they wave at you too.
+3. **Say hi.** Once you’ve both waved, you see each other’s names and can chat over Bluetooth right away. Can’t think of anything to say? Accanto suggests a first line. If you want to stay in touch, you both tap to exchange contacts and can then reach each other over the internet too.
+
+This works between phones with the [Android app](#android-app). Browsers can’t do it. Your exact interests only show up before you’ve both waved if you turn that on.
 
 ### Write the way you feel
 
@@ -189,7 +205,7 @@ Everything else works in the browser too: fonts, threads, photos, voice messages
 Only available here:
 
 - **Chat over Bluetooth**, even without any internet, when you’re close to each other
-- **Find people nearby:** Make yourself visible for a while. Others who do the same then appear without a name in the list or as sparks at the **campfire**. You only see broad areas such as music or sports, and only get to know each other if you both wave. Only when you both tap to do so do you exchange your Nostr contacts and can also reach each other over the internet. If you like, you can show your exact topics beforehand.
+- **[Get to know people near you](#get-to-know-people-near-you)** at the campfire
 - **Notifications and ringing** in the background
 - **Photos** straight into the gallery
 
@@ -247,6 +263,7 @@ With GitHub Pages: Settings → Pages → “Deploy from a branch”, choose the
 | [ios/README.md](ios/README.md) | The same shell for iPhone in Swift, so far only tested in the simulator. |
 | [docs/SPRACHEN.md](docs/SPRACHEN.md) | Adding and checking translations |
 | `dev/bilder.mjs` | Recreates the pictures on this page from the real app with invented people: `node dev/bilder.mjs --en`, or without `--en` for the [German page](docs/README.de.md) (needs Playwright with Chromium) |
+| `dev/bilder-naehe.mjs` | The same for the campfire pictures, with simulated Bluetooth |
 
 ## Licence
 

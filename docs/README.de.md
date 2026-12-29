@@ -4,7 +4,7 @@
 
 <p align="center"><b>Deutsch</b> · <a href="../README.md">English</a></p>
 
-<p align="center">Ein privater Chat für die Menschen, die dir nahe sind. Ohne Telefonnummer, ohne E-Mail-Adresse, kein Konto nötig.</p>
+<p align="center">Ein privater Chat für die Menschen, die dir nahe sind, und ein Weg, die kennenzulernen, die gerade in deiner Nähe sind.<br>Ohne Telefonnummer, ohne E-Mail-Adresse, kein Konto nötig.</p>
 
 <p align="center">
   <a href="https://detlev-funke.github.io/accanto/"><b>▶ Im Browser öffnen</b></a>
@@ -32,7 +32,7 @@
 > [!NOTE]
 > Accanto ist noch jung. Verschlüsselung und Protokoll hat bisher niemand Unabhängiges geprüft. Was das heißt, steht unter [Privatsphäre](#privatsphäre).
 
-**Inhalt:** [Loslegen](#loslegen) · [Was du damit machen kannst](#was-du-damit-machen-kannst) · [Im Browser und am Rechner](#im-browser-und-am-rechner) · [Android-App](#android-app) · [Privatsphäre](#privatsphäre) · [Mitreden](#mitreden) · [Für Entwickler](#für-entwickler) · [Lizenz](#lizenz)
+**Inhalt:** [Loslegen](#loslegen) · [Menschen in deiner Nähe kennenlernen](#menschen-in-deiner-nähe-kennenlernen) · [Was du damit machen kannst](#was-du-damit-machen-kannst) · [Im Browser und am Rechner](#im-browser-und-am-rechner) · [Android-App](#android-app) · [Privatsphäre](#privatsphäre) · [Mitreden](#mitreden) · [Für Entwickler](#für-entwickler) · [Lizenz](#lizenz)
 
 ## Loslegen
 
@@ -42,6 +42,22 @@
 4. **Sichern:** Leg unter „Einstellungen“ → „Schlüssel und Sicherung“ eine Sicherung an. Ohne sie oder deinen notierten geheimen Schlüssel ist alles weg, wenn das Gerät verloren geht.
 
 ## Was du damit machen kannst
+
+### Menschen in deiner Nähe kennenlernen
+
+Immer dieselben Gesichter, und nie sagt jemand Hallo? Accanto macht den ersten Schritt leichter. Eure Handys finden sich über **Bluetooth**, ohne Internet und ohne öffentliches Profil.
+
+<p align="center">
+  <img src="bilder/lagerfeuer.webp" width="31%" alt="Lagerfeuer nachts im Wald, darum sechs leuchtende Funken. Die Zahlen darin zeigen, wie viele Bereiche ihr gemeinsam habt">
+  <img src="bilder/funke.webp" width="31%" alt="„Jemand in der Nähe“: vier gemeinsame Bereiche, brennt wie du für Katzen, Klettern und Gitarre, ihr sprecht beide Deutsch und Englisch. Darunter der Knopf „Zuwinken“">
+  <img src="bilder/gefunden.webp" width="31%" alt="„Ihr habt euch gefunden“: Du und Kim habt euch beide zugewunken und könnt euch jetzt über Bluetooth schreiben">
+</p>
+
+1. **Setz dich ans Lagerfeuer.** Du wählst, wie lange du sichtbar sein möchtest, von 15 Minuten bis 8 Stunden. Wer das in deiner Nähe auch tut, erscheint als Funke, ohne Namen. Je mehr Bereiche ihr gemeinsam habt, desto heller leuchtet er. Wer es schlicht mag, sieht dieselben Menschen auf der Startseite als Liste.
+2. **Wink.** Tippe einen Funken an und du siehst, was euch verbindet, etwa Musik, Reisen oder eine Sprache. Die andere Person erfährt von deinem Winken nur, wenn sie dir auch zuwinkt.
+3. **Sag Hallo.** Habt ihr euch beide zugewunken, seht ihr eure Namen und könnt euch sofort über Bluetooth schreiben. Dir fällt nichts ein? Accanto schlägt dir einen ersten Satz vor. Wollt ihr in Kontakt bleiben, tippt ihr beide auf Austauschen und erreicht euch dann auch über das Internet.
+
+Das geht zwischen Handys mit der [Android-App](#android-app), im Browser nicht. Deine genauen Interessen sind vor dem Winken nur zu sehen, wenn du das einschaltest.
 
 ### Schreiben, wie dir zumute ist
 
@@ -189,7 +205,7 @@ Alles andere geht auch im Browser: Schriften, Threads, Bilder, Sprachnachrichten
 Nur hier gibt es:
 
 - **Chatten über Bluetooth**, auch ganz ohne Internet, wenn ihr nah beieinander seid
-- **Menschen in der Nähe finden:** Mach dich für eine Weile sichtbar. Dann stehen andere, die das auch tun, ohne Namen in der Liste oder als Funken am **Lagerfeuer**. Ihr seht nur grobe Bereiche wie Musik oder Sport und lernt euch erst kennen, wenn beide winken. Erst wenn beide es antippen, tauscht ihr eure Nostr-Kontakte und erreicht euch auch über das Internet. Wer mag, zeigt seine genauen Themen schon vorher.
+- **[Menschen in deiner Nähe kennenlernen](#menschen-in-deiner-nähe-kennenlernen)** am Lagerfeuer
 - **Benachrichtigungen und Klingeln** im Hintergrund
 - **Bilder** direkt in der Galerie
 
@@ -247,6 +263,7 @@ Mit GitHub Pages: Settings → Pages → „Deploy from a branch“, Branch wäh
 | [ios/README.md](../ios/README.md) | Dieselbe Hülle für das iPhone in Swift, bisher nur im Simulator geprüft. |
 | [docs/SPRACHEN.md](SPRACHEN.md) | Übersetzungen ergänzen und prüfen |
 | `dev/bilder.mjs` | Macht die Bilder auf dieser Seite neu, aus der echten App mit erfundenen Leuten: `node dev/bilder.mjs`, mit `--en` für die [englische Seite](../README.md) (braucht Playwright mit Chromium) |
+| `dev/bilder-naehe.mjs` | Dasselbe für die Bilder vom Lagerfeuer, mit nachgestelltem Bluetooth |
 
 ## Lizenz
 

@@ -18,5 +18,6 @@ test('Link arrives unchanged, even with special characters in the name', () => {
 });
 test('Manifest accepts the links the dialog points to', () => {
   const manifest = readFileSync(new URL('../android/AndroidManifest.xml', import.meta.url), 'utf8');
-  assert.match(manifest, /package="org\.accanto\.app"/); assert.match(manifest, /android:scheme="https" android:host="detlev-funke\.github\.io" android:pathPrefix="\/accanto\/"/);
+  assert.match(manifest, /package="org\.accanto\.app"/); const link = manifest.match(/<intent-filter>(?:(?!<\/intent-filter>)[^])*?android:host="detlev-funke\.github\.io"[^]*?<\/intent-filter>/)[0];
+  assert.match(link, /android:scheme="https"/); assert.deepEqual([...link.matchAll(/android:path\w*="[^"]*"/g)].map(m => m[0]), ['android:path="/accanto/"', 'android:path="/accanto/index.html"'], 'the app itself, but not the posters');
 });

@@ -16,7 +16,7 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
 | `poster/` | Poster als eigenständige Webseiten, Englisch in `poster/en/` | gehören nicht zur App (nicht in `FILES`), laden nichts nach, drucken in A3 |
 
-UI-Texte englisch, locker und immer durch `t()` und Verwandte aus `src/ui/lang.js`, Bezeichner englisch, Kommentare deutsch und sparsam. ES-Module, relative Pfade
+UI-Texte englisch, locker und immer durch `t()` und Verwandte aus `src/ui/lang.js`, Bezeichner englisch, Kommentare englisch und sparsam. ES-Module, relative Pfade
 (die App muss auch unter einem Unterpfad wie `/accanto/` laufen). CSP verbietet Inline-Skripte und
 Inline-`style`-Attribute in HTML-Strings; Styles per Klasse oder `el.style.setProperty`. Nie `innerHTML` mit fremden Daten.
 
