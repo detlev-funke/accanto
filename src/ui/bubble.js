@@ -1,11 +1,11 @@
 // A message as a bubble. Gets a “view” from the chat screen:
-// { ctx, m, tag, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
+// { ctx, m, tag, play, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
 import { extractTags, isEmojiOnly } from '../core/text.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { callCard } from './call.js';
 import { findCard } from './find.js';
-import { gameCard } from './game.js';
+import { gameCard, titled } from './game.js';
 import { t, tk } from './lang.js';
 import { interestName } from './names.js';
 import { richText } from './richtext.js';
@@ -35,7 +35,8 @@ export const signOf = msg => TYPE[msg.type]?.[0];
 /** Is the message currently shown without style? Can be toggled individually, relative to the general setting. */
 export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain.has(msg.id);
 
-export function bubble(msg, view, { first, last }) {
+/** going: the message above comes from the same game, its sign is already there */
+export function bubble(msg, view, { first, last, going }) {
   const { m } = view, name = m.displayName(msg.from);
   const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && !msg.about && isEmojiOnly(msg.text);
   const inline = msg.type === 'text' ? extractTags(msg.text) : [];
@@ -47,7 +48,7 @@ export function bubble(msg, view, { first, last }) {
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
-    threadChips(threads, view),
+    threadChips(threads, view, !msg.deleted && !going && msg.play),
     msg.forwarded && !msg.deleted && forwardedNote(),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
@@ -68,7 +69,11 @@ export function bubble(msg, view, { first, last }) {
     reactions);
 }
 
-export const threadChips = (tags, view) => tags.length > 0 && h('div', { class: 'msg-threads' }, tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Open thread {tag}', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
+/** play: written during this game; tapping leads there */
+export function threadChips(tags, view, play) {
+  const g = play && play !== view.play && view.m.game(play);
+  return (tags.length > 0 || g) && h('div', { class: 'msg-threads' }, g && h('button', { type: 'button', class: 'msg-thread msg-play', 'aria-label': titled(view.m, g), onclick: () => view.ctx.go(`game/${play}`) }, icon('game'), t(g.engine.title)), tags.map(tag => h('button', { type: 'button', class: 'msg-thread', 'aria-label': t('Open thread {tag}', { tag }), onclick: () => view.openTag(tag) }, `#${tag}`)));
+}
 
 function content(msg, view, plain) {
   if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), richText(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Write in the diary')));

@@ -96,6 +96,16 @@ describe('Messenger', { concurrency: true }, () => {
     assert.equal(a.message(m2.id).text, 'Bleibt'); assert.equal(a.message(m2.id).deleted, false);
   });
 
+  test('Chat in a game: marked with the game, everything else stays outside, junk is ignored', async () => {
+    const [a, b, toB, toA] = await pair(s), g = await a.invitePlay(toB, 'chess'); await got(b, g.id);
+    const said = await a.send(toB, { text: 'Dein Zug! #abend', play: g.id }), other = await a.send(toB, { text: 'Und sonst?' }), pic = await a.sendFile(toB, { bytes: new Uint8Array(20), mime: 'image/png', play: g.id });
+    for (const x of [said, other, pic]) await got(b, x.id);
+    assert.deepEqual([said, other, pic].map(x => b.message(x.id).play), [g.id, undefined, g.id]); assert.deepEqual(b.message(said.id).tags, ['abend'], 'the game is not a hashtag');
+    await b.markRead(toA, undefined, g.id); assert.deepEqual([said, other, pic].map(x => b.message(x.id).unread), [false, true, false], 'in the game only its own counts as read');
+    await a.edit(said.id, { text: 'Dein Zug!' }); await until(() => b.message(said.id).editedAt, 'edited'); assert.equal(b.message(said.id).play, g.id);
+    const bad = await a.send(toB, { text: 'x', play: 'schach' }); assert.equal((await got(b, bad.id)).play, undefined);
+  });
+
   test('Files: encrypted on the server, verified, metadata, deleting cleans up', async () => {
     const [a, b, toB] = await pair(s);
     const bytes = crypto.getRandomValues(new Uint8Array(50_000));

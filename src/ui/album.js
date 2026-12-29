@@ -20,7 +20,7 @@ export function albumEnd(list, i) { let end = i + 1; while (sameAlbum(list[end -
 const stage = (msg, m) => ({ failed: -2, pending: -1 })[msg.status] ?? reached(msg, m).all;
 
 /** run: messages of this tile, ups: those of its pictures still uploading (uploads.js) */
-export function albumBubble(run, ups, view, { first, last }) {
+export function albumBubble(run, ups, view, { first, last, going }) {
   const { m } = view, live = run.filter(x => !x.deleted), gone = run.length - live.length, head = run[0], mine = !head || head.mine;
   const all = [...live, ...ups], shown = all.slice(0, SHOWN), more = all.length > SHOWN ? all.length - SHOWN + 1 : 0, failed = ups.filter(u => u.error);
   const cells = shown.map((x, i) => {
@@ -40,7 +40,7 @@ export function albumBubble(run, ups, view, { first, last }) {
   const answers = live.find(x => x.replyTo), talks = live.find(x => x.about), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.displayName(head.from);
   const box = h('div', { class: `bubble ${mine ? 'own' : 'other'} type-image type-album ${failed.length ? 'upload-failed' : ''}` },
     view.group && !mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(head.from), onclick: () => view.ctx.go(`contact/${head.from}`) }, name),
-    threadChips(tags, view),
+    threadChips(tags, view, !going && live[0]?.play),
     live.some(x => x.forwarded) && forwardedNote(),
     answers && quote(m.message(answers.replyTo), answers, view),
     talks && loveNote(talks, view),

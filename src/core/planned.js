@@ -1,5 +1,5 @@
 // Planned messages: they wait on exactly this device and go out from here when the time comes. No server knows about them.
-// Row: { id, conv, at, text, style, replyTo, thread, about, silent, created }; begun: sending has started; failed: it did not work.
+// Row: { id, conv, at, text, style, replyTo, thread, play, about, silent, created }; begun: sending has started; failed: it did not work.
 // The diary reminder is the same row to myself, only with clock ('21:00', every day) and last (the one sent most recently).
 import { bytesToHex, randomBytes, utf8ToBytes } from './bytes.js';
 import { dayOf } from './jots.js';
@@ -41,11 +41,11 @@ export class Planned {
     if (utf8ToBytes(JSON.stringify(text)).length > MAX_BYTES) throw new Error('The message is too long');
     return text;
   }
-  async add(conv, { at, text, style, replyTo, thread, about, silent }) {
+  async add(conv, { at, text, style, replyTo, thread, play, about, silent }) {
     text = this.#text(text);
     if (this.#rows.size >= MAX) throw new Error('You can’t schedule any more');
     if (!this.env.exists(conv)) throw new Error('Conversation not found');
-    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), replyTo: replyTo ?? null, thread: thread ?? null, about: about ?? null, silent: !!silent, created: this.env.now() };
+    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), replyTo: replyTo ?? null, thread: thread ?? null, ...(play && { play }), about: about ?? null, silent: !!silent, created: this.env.now() };
     await this.#put(row); this.#tell(row); this.run();
     return row;
   }

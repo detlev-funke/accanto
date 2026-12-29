@@ -130,6 +130,8 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Hashtags an Bildern und Dateien** (`written()` in `src/ui/composer.js`, `hashtags` in `sendFile`): Im Thread bekommt alles Eingefügte dessen Tag. Dazu kommen die Hashtags aus dem Text, der gerade im Eingabefeld steht. Das Bilderblatt und die Rückfrage bei Dateien zeigen sie vorher (`tagMarks`).
 
+**Chat in der Partie** (`play` an Nachricht, `render` in `src/ui/chat.js`, `sit()` in `src/ui/game.js`): kein Hashtag, sondern `["play", <Kennung der Partie>]`. So bleiben zwei Schachpartien getrennt, und zwischen den eigenen Themen steht nichts Fremdes. Die Partie bettet die Chatansicht ein, gefiltert auf diese Kennung. Im normalen Chat steht alles, die Partie zeigt nur ihres.
+
 **Hashtags vorschlagen** (`src/ui/tag-tips.js`, `m.usedTags(conv)`): beim Tippen von `#`, erst die dieses Gesprächs, dann andere; Wortanfänge vor Treffern mittendrin. Tab nimmt den ersten, Pfeile wählen, Enter nimmt nur Gewähltes und sendet sonst.
 
 **To-dos und Tagebuch** (`jots.js`, `src/ui/mine.js`, `todos.js`, `diary.js`): Tabellen `todos` und `diary`, nur für die eigenen Geräte. Sie liegen in einer zweiten Ablage unter einem eigenen Schlüssel (`accanto/notizbuch`), weil sie über Jahre wachsen: Geholt wird nur, was seit dem letzten Abgleich dazukam, einmal die Woche alles. Deshalb trägt das Ereignis dort die Zeit des Verschickens; was zählt, steht in der Zeile (`v`, `at`).

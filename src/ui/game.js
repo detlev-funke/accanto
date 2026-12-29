@@ -6,8 +6,9 @@ import { COLUMNS, ROWS } from '../games/vier.js';
 import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
 import { capital, t, tk, tn } from './lang.js';
-import { live, page, section, topBar } from './parts.js';
+import { fitKeyboard, live, page, section, topBar } from './parts.js';
 import { gameArt } from './game-art.js';
+import * as chat from './chat.js';
 import * as pong from './pong.js';
 
 const ABOUT = {
@@ -32,7 +33,7 @@ export const gameTiles = (m, conv, done) => h('div', { class: 'mini-games' }, Ob
 const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, vier: 'M4 8v27h32V8M11 24a4 4 0 1 0 .01 0zM29 24a4 4 0 1 0 .01 0zM20 24a4 4 0 1 0 .01 0zM20 12a4 4 0 1 0 .01 0z', chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
-const titled = (m, g) => t('{game} with {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
+export const titled = (m, g) => t('{game} with {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
 const waiting = (m, g) => g.turn || (!g.over && m.awaits(g.id));
 /** Games in progress, first those where someone is waiting on the playing field right now. In the chat, unanswered ones fade after three days. */
 const current = (m, conv) => m.plays().filter(g => !g.over && (!conv || (g.conv === conv && (waiting(m, g) || Date.now() / 1000 - (g.moves.at(-1)?.ts ?? m.message(g.id).ts) < 3 * 86400))))
@@ -120,8 +121,15 @@ export function render(root, { id }, ctx) {
   const { m } = ctx;
   if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
   let path = [], fleet = null, sending = false, shown = '', fell = -Infinity;
-  const bar = h('div'), body = h('div', { class: 'game' });
-  root.append(bar, page(body));
+  const bar = h('div'), body = h('div', { class: 'game' }), table = h('div', { class: 'game-table' }, page(body));
+  root.append(bar, table);
+  let talk = null, leave = null, seat = ''; // Chat below or next to the board: the same view as the conversation, only with what was written in this game
+  function sit(conv) {
+    if (seat === conv) return;
+    leave?.(); talk?.remove(); seat = conv; talk = h('div', { class: 'game-chat' }); table.append(talk);
+    leave = chat.render(talk, { id: conv, play: id }, ctx);
+  }
+  const unfit = fitKeyboard(root);
 
   async function play(move) {
     if (sending) return;
@@ -132,7 +140,7 @@ export function render(root, { id }, ctx) {
   function draw(force) {
     const g = m.game(id);
     if (!g) { bar.replaceChildren(topBar(ctx, t('Game'))); return body.replaceChildren(h('div', { class: 'empty' }, h('p', {}, t('This game isn’t here anymore.')))); }
-    if (!document.hidden) m.markSeen(id);
+    sit(g.conv); if (!document.hidden) m.markSeen(id);
     const sig = `${g.last} ${path} ${m.displayName(g.conv)}`;
     if (!force && sig === shown) return;
     if (shown.split(' ')[0] !== g.last) { path = []; if (shown) fell = performance.now(); }
@@ -211,11 +219,11 @@ export function render(root, { id }, ctx) {
     }));
   }
 
-  const onChange = ({ detail: { type, message } }) => { if ((type === 'message' && message.id === id) || type === 'contacts') draw(); };
+  const onChange = ({ detail: { type, message } }) => { if ((type === 'message' && message.id === id) || ['contacts', 'moved'].includes(type)) draw(); };
   const onShow = () => draw();
   m.addEventListener('change', onChange); document.addEventListener('visibilitychange', onShow);
   draw(); settle(m, id);
-  return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); };
+  return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); leave?.(); unfit(); };
 }
 
 // --- Pieces ---

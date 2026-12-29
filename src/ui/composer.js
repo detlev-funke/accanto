@@ -37,9 +37,9 @@ export function handOver(conv, { text, files }) {
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
-/** on: { sent() } */
-export function createComposer({ ctx, conv, tag, on }) {
-  const { m, platform } = ctx, key = `${conv.id}/${tag ?? ''}`;
+/** on: { sent() }; play: id of the game this is written in */
+export function createComposer({ ctx, conv, tag, play, on }) {
+  const { m, platform } = ctx, key = `${conv.id}/${play ?? tag ?? ''}`;
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Structure ---
@@ -127,7 +127,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   /** The draft stays until a time is chosen. */
   function later() {
     pickTime(ctx, { own: conv.notes, plan: async (at, silent) => {
-      await m.plan(conv.id, { at, silent, text: outgoing(), style, replyTo, about, thread: tag });
+      await m.plan(conv.id, { at, silent, text: outgoing(), style, replyTo, about, thread: tag, play });
       tips.hide(); restore(null); if (m.livesTo(conv.id)) m.typing(conv.id, false);
       if (conv.notes) platform.native?.allowNotify().catch(() => {});
       toast(t('Scheduled: {time}', { time: planTime(at) }));
@@ -144,7 +144,7 @@ export function createComposer({ ctx, conv, tag, on }) {
     const draft = { text: field.value, style, replyTo, about };
     tips.hide(); restore(null); // clear at once so a second Enter does not send anything twice
     if (drawerKind) toggleDrawer(drawerKind);
-    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, about: draft.about, thread: tag, silent }); on.sent(msg); } catch (e) {
+    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
       toast(t(e.message));
     }
@@ -165,7 +165,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs, silent) {
     const first = takeContext();
-    enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, silent, ...(!i && first) })));
+    enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, play, silent, ...(!i && first) })));
     on.sent();
   }
   /** photo: just taken with the camera and not yet in the user's gallery */
@@ -225,7 +225,7 @@ export function createComposer({ ctx, conv, tag, on }) {
   }
 
   restore(drafts.get(key));
-  if (!tag && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
+  if (!tag && !play && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
   const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest,

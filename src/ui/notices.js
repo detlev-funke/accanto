@@ -12,9 +12,9 @@ const HOUR = 3600, FOREVER = 9_999_999_999;
 export function startNotices(ctx, native, up) {
   const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Without text it only says who something came from. */
-  const tell = (conv, title, text, plain, still, silent) => {
+  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`) => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, `chat/${conv}`, still, silent).catch(() => {});
+    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent).catch(() => {});
   };
   // Deleted or taken back: the text should no longer be in the notification either.
   const shownText = new Map(); // Conversation → message whose text is shown there
@@ -30,7 +30,7 @@ export function startNotices(ctx, native, up) {
     if (!msg.unread || looking() || !(isNew || msg.game) || !conv?.accepted) return;
     log('Notice', () => `for ${cut(msg.id)}${conv.muted ? ', muted' : ''}`);
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
-    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent);
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, msg.play && m.game(msg.play) ? `game/${msg.play}` : undefined);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();

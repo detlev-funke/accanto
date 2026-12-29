@@ -77,3 +77,15 @@
 .pong-who .small { display: flex; align-items: center; gap: 4px; } .pong-who .here .small { color: var(--ok); } .pong-who .icon { width: 16px; height: 16px; stroke-width: 2.6; } .pong-ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .pong-ask .btn { min-width: 120px; }
 .pong-over:is(.pause, .fertig, .offen) { inset: 0; background: color-mix(in srgb, var(--surface) 82%, transparent); }
 .mini-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; } .mini-game { flex: 0 1 calc((100% - 16px) / 3); min-width: 0; display: grid; gap: 4px; padding: 0 0 6px; border-radius: 12px; text-align: center; font-size: .82rem; line-height: 1.2; } .mini-game .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 12px; } .mini-name { overflow-wrap: anywhere; }
+/* Chat of a game: below the board, next to it on wide screens. As long as nothing has been written, only the input is there. */
+.game-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.game-table > .scroll > .page { padding-bottom: 16px; }
+.game-chat { flex: none; display: flex; flex-direction: column; min-width: 0; max-height: 40%; border-top: 1px solid var(--line); } .keys > .game-table > .game-chat { max-height: 65%; }
+.game-chat .chat-head:empty { display: none; } .game-chat .chat-body { flex: 0 1 auto; } .game-chat .chat-foot { padding-top: 6px; }
+.play-empty { padding: 20px; } .msg-play > .icon { width: 14px; height: 14px; margin: -2px 4px -2px -2px; vertical-align: middle; }
+@media (max-width: 1099px) { .game-chat .timeline:has(> .play-empty) { display: none; } }
+@media (min-width: 1100px) {
+  .game-table { flex-direction: row; }
+  .game-table > .game-chat, .keys > .game-table > .game-chat { width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--line); } .game-chat .chat-body { flex: 1; }
+  .game-chat .compose { grid-template: 'field field' auto 'tools send' auto / 1fr auto; }
+}

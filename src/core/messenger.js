@@ -1244,9 +1244,9 @@ export class Messenger extends EventTarget {
     await this.#change('groups', id, { name: title }, { ts: event.created_at });
   }
 
-  /** tag: only messages of this thread */
-  async markRead(id, tag) {
-    const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)));
+  /** tag: only messages of this thread; play: only what was written in this game */
+  async markRead(id, tag, play) {
+    const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)) && (!play || m.play === play));
     for (const m of unread) await this.#see(m);
     if (unread.length) { this.#emit('conversations'); this.#receiptSoon(id); }
   }
@@ -1755,7 +1755,7 @@ export class Messenger extends EventTarget {
     const text = r.kind === TEXT ? r.content : '', file = r.kind === FILE ? parseFile(r) : null;
     const msg = {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', type: file ? fileType(file.mime) : game ? 'game' : until ? 'find' : r.kind === CALL ? 'call' : 'text', game, until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
-      text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)),
+      text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)), ...((r.kind === TEXT || file) && isHex64(tagValue(r.tags, 'play')) && { play: tagValue(r.tags, 'play') }),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
       links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
@@ -2014,26 +2014,26 @@ export class Messenger extends EventTarget {
 
   // Timestamps only have seconds and clocks differ: new messages still always come after what is already visible.
   #nextTs(conv) { const last = this.#list(conv).at(-1); return Math.max(nostr.now(), last ? last.ts + 1 : 0); }
-  /** about: entry from “What I love” that this is about: { title, topic } */
-  async #post(conv, { kind, content, tags, replyTo, thread, hashtags = [], about, silent, forwarded, planned }) {
-    const all = [...tags, ...(silent ? [['silent', '1']] : []), ...(forwarded ? [['forwarded', '1']] : [])], [item] = about ? cleanLikes([about]) : [];
+  /** about: entry from “What I love” that this is about: { title, topic }; play: id of the game it was written in */
+  async #post(conv, { kind, content, tags, replyTo, thread, hashtags = [], play, about, silent, forwarded, planned }) {
+    const all = [...tags, ...(silent ? [['silent', '1']] : []), ...(forwarded ? [['forwarded', '1']] : []), ...(play ? [['play', play]] : [])], [item] = about ? cleanLikes([about]) : [];
     if (item) all.push(['love', item.title, item.topic.id, item.topic.text]);
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
     for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : []), ...hashtags.map(cleanTag)])) all.push(['t', t]);
     let msg;
     await this.#dispatch(conv, { kind, content, tags: all, created_at: this.#nextTs(conv) }, async (event, via) => { msg = await this.#addMessage(event, conv, true, 'pending', via); });
-    if (!planned) await this.markRead(conv, thread && cleanTag(thread)); // sent by itself: nobody has read anything there
+    if (!planned) await this.markRead(conv, thread && cleanTag(thread), play); // sent by itself: nobody has read anything there
     return msg;
   }
   /** silent: arrives without a sound; forwarded: forwarded, nobody says from whom; planned: went out by itself; diary: diary reminder */
-  send(convId, { text, style, replyTo, thread, about, silent, forwarded, planned, diary }) {
+  send(convId, { text, style, replyTo, thread, play, about, silent, forwarded, planned, diary }) {
     if (this.livesTo(convId) && !planned) this.#sendDraft(convId, null); // the draft is now a message
     const tag = styleToTag(cleanStyle(style));
-    return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, about, silent, forwarded, planned });
+    return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, play, about, silent, forwarded, planned });
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery; hashtags: further threads it belongs to, from the text written along with it */
-  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, hashtags, about, silent, forwarded, album, saved: there }, onProgress) {
+  async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, hashtags, play, about, silent, forwarded, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Conversation not found');
     const enc = await blossom.encryptFile(bytes);
     const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
@@ -2045,7 +2045,7 @@ export class Messenger extends EventTarget {
     if (duration) tags.push(['duration', String(duration)]);
     if (waveform?.length) tags.push(['waveform', waveform.join(' ')]);
     if (isAlbum(album)) tags.push(['album', album]);
-    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, hashtags, about, silent, forwarded }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
+    const msg = await this.#post(convId, { kind: FILE, content: url, tags, replyTo, thread, hashtags, play, about, silent, forwarded }), saved = there ?? this.blobs.find(b => b.id === hash)?.saved;
     if (saved) await this.setSaved(msg.id, saved);
     return msg;
   }
