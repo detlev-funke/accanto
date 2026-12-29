@@ -71,6 +71,13 @@ describe('Status pictures', { concurrency: 4 }, () => {
     await b.removeContact(anna); assert.ok(!JSON.stringify([...b.rows.pics.values()]).includes('Bild 2')); await until(() => !b2.isContact(anna), 'removed'); await until(() => !JSON.stringify([...b2.rows.pics.values()]).includes('Bild 2'), 'there too'); await b.join(await link(a)); await until(() => b.shots(anna).length, 'back again'); assert.equal(a.pictures(ben).shown, true); a2.stop(); b2.stop(); await end();
   });
 
+  test('Contact removed on a device that knew less than my other one: no pictures stay behind on either, not even from before this was cleaned up', async () => {
+    const { s, a, b, ben, anna, end } = await friends(); await a.addShot(shot(1)); await sees(b, anna, 'Bild 1'); const b2 = await user(s, '', { nsec: b.me.nsec }); await sees(b2, anna, 'Bild 1');
+    b.stop(); await pause(1100); await a.addShot(shot(2)); await sees(b2, anna, 'Bild 1', 'Bild 2'); await pause(200); const left = m => JSON.stringify([...m.rows.pics.values()]).includes('Bild');
+    await b.removeContact(anna); const c = await new Messenger({ store: b.mem, defaults: b.defaults }).start(); assert.ok(!c.isContact(anna)); await until(() => !b2.isContact(anna), 'removed'); await until(() => !left(c) && !left(b2), 'gone from both'); await pause(2000); assert.ok(!left(c) && !left(b2), 'and it stays that way');
+    await c.join(await link(a)); await until(() => c.shots(anna).length === 2 && b2.shots(anna).length === 2, 'back after reconnecting'); await pause(2000); assert.equal(b2.shots(anna).length, 2); assert.ok(a.isContact(ben)); b2.stop(); c.stop(); await end();
+  });
+
   test('Order: rearranging reaches contacts, viewed ones stay viewed', async () => {
     const { a, b, anna, end } = await friends(); for (const n of [1, 2, 3]) await a.addShot(shot(n)); await sees(b, anna, 'Bild 1', 'Bild 2', 'Bild 3'); const [one, two, three] = b.shots(anna).map(s => s.x); await b.seeShot(anna, one);
     await a.moveShot(one, 2); await sees(b, anna, 'Bild 2', 'Bild 3', 'Bild 1'); assert.deepEqual(b.shots(anna).map(s => s.fresh), [true, true, false]); await a.moveShot(three, 0); await sees(b, anna, 'Bild 3', 'Bild 2', 'Bild 1');

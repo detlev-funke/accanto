@@ -114,6 +114,7 @@ export class Messenger extends EventTarget {
       this.#connect(); this.#syncHome();
       if (this.rows.favorites.size) this.#share(8000); // in case the app closed before sending
       for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
+      this.#cutGone();
       if ([...this.rows.pics.values()].some(r => r.status?.list.some(s => s.until))) this.#later(() => this.#endShots().catch(e => console.warn('Status pictures', e.message)), 50); // what expired while the app was closed
     }
     return this;
@@ -218,7 +219,7 @@ export class Messenger extends EventTarget {
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
-    this.#timers.clear(); this.#receipts.clear();
+    this.#timers.clear(); this.#receipts.clear(); this.#cutting = null;
   }
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); return t; }
 
@@ -474,6 +475,7 @@ export class Messenger extends EventTarget {
       if (!local || !rows.same(row, local) || row.v !== local.v) await this.#keep(table, { ...local, ...row });
       if (row.v !== remote.v) this.#publishRow(table, row, rows.same(row, local) ? [relay] : undefined);
       else if (row.v !== local?.v) this.#later(() => this.#spread(table, row.id), 1000);
+      if (['contacts', 'pics'].includes(table)) this.#cutGone();
     }).catch(e => console.error('Sync', e));
   }
   /** Something new came from a relay: whatever another relay that is already synced does not have afterwards, it gets from me. */
@@ -886,6 +888,15 @@ export class Messenger extends EventTarget {
     const { status } = this.rows.pics.get(pubkey + SHOTS) ?? {};
     if (status) await this.#change('pics', pubkey + SHOTS, { status: null, seen: [] }, { ts: status.at + 1 });
   }
+  /** Another of my devices may have known newer pictures than the one the contact was removed on. A moment later, in case the contact is just coming back. */
+  #cutGone() {
+    if (this.#cutting) return;
+    this.#cutting = this.#later(async () => {
+      this.#cutting = null;
+      for (const { id, status } of [...this.rows.contacts.values()]) if (status === 'gone') await this.#cutPics(id).catch(e => console.warn('Pictures', e.message));
+    }, 1500);
+  }
+  #cutting = null;
   async #movePics(from, to) {
     for (const tail of ['', OWN]) {
       const pic = this.rows.pics.get(from + tail)?.pic;
