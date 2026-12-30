@@ -12,16 +12,16 @@ const HOUR = 3600, FOREVER = 9_999_999_999;
 export function startNotices(ctx, native, up) {
   const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Without text it only says who something came from. game: nothing but invites and moves is waiting in this chat, which gets a symbol of its own. */
-  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false) => {
+  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false, kind = m.isContact(conv) ? 'messages' : 'others') => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent, game).catch(() => {});
+    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent, game, kind).catch(() => {});
   };
   // Deleted or taken back: the text should no longer be in the notification either.
   const rung = new Map(); // game → the move already reported
   const shownText = new Map(); // Conversation → message whose text is shown there
   const takeBack = ({ id, conv: at, mine }, conv) => {
     if (mine || looking()) return;
-    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames); }
+    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames, conv.onlyGames ? 'games' : undefined); }
   };
   // Read here or on another of the user's own devices: nothing is waiting there any more.
   m.addEventListener('change', async ({ detail: { type, conv } }) => {
@@ -42,7 +42,7 @@ export function startNotices(ctx, native, up) {
     if (last) { if (rung.get(g.id) === last) return; rung.set(g.id, last); }
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
     // A move, an invite or something written in a game leads right into it
-    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined, conv.onlyGames);
+    shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`, t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined, conv.onlyGames, msg.type === 'game' ? 'games' : undefined);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();
@@ -65,8 +65,8 @@ export function startNotices(ctx, native, up) {
     if (type === 'message' && !late && msg.type === 'call' && (msg.call?.how || (isNew && Date.now() / 1000 - msg.ts > 50))) { await up; missed(msg); }
   });
   m.addEventListener('change', ({ detail: e }) => {
-    if (e.type === 'sparked' && !looking()) { const text = t('{name} waved to you too.', { name: name(e.conv) }); tell(e.conv, t('You found each other'), text, text); }
-    if (e.type === 'swap' && !looking()) { const text = t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: name(e.conv) }); tell(e.conv, name(e.conv), text, text); }
+    if (e.type === 'sparked' && !looking()) { const text = t('{name} waved to you too.', { name: name(e.conv) }); tell(e.conv, t('You found each other'), text, text, false, false, undefined, false, 'others'); }
+    if (e.type === 'swap' && !looking()) { const text = t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: name(e.conv) }); tell(e.conv, name(e.conv), text, text, false, false, undefined, false, 'others'); }
   });
   // New people nearby: only exists while you are visible yourself
   const known = new Set(); let shown = false, last = 0, candidates = new Set();

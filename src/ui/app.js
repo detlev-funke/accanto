@@ -181,7 +181,7 @@ async function startNative(native) {
   // “Turn off” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
   const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
+  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages from contacts'), others: t('Groups and everything else'), games: t('Games'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
   window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
   m.addEventListener('change', ({ detail: e }) => {

@@ -9,48 +9,69 @@ import android.content.Intent;
 import android.media.AudioAttributes;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import java.util.Arrays;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Notifications. */
 final class Notes {
   static final String PATH = "org.accanto.path";
-  private static final String BACKGROUND = "hintergrund", CALLS = "anrufe", SILENT = "lautlos";
-  private static final String STILL = "nachrichten"; // for messages up to version 0.2.0.209, without vibration
+  private static final String BACKGROUND = "hintergrund", SILENT = "lautlos", CALLS = "calls";
+  private static final String STILL = "nachrichten"; // up to version 0.2.0.209 for messages, games and everything else, without vibration
+  private static final String[] KINDS = {"messages", "others", "games", CALLS}; // each with its own channel, so that sound and vibration can differ
   private static final int MESSAGE = 1;
   static final int SERVICE = 2;
 
+  private static String base(String kind) { return switch (kind) { case "messages" -> "kontakte"; case "games" -> "spiele"; case CALLS -> "anrufe"; default -> "sonstige"; }; }
+  private static String name(Context c, String kind) { return Memo.word(c, kind, switch (kind) { case "messages" -> "Messages from contacts"; case "games" -> "Games"; case CALLS -> "Calls"; default -> "Groups and everything else"; }); }
+  /** Pause, buzz, pause, buzz …, one of those in vibration.js. A call repeats it for as long as it rings, hence the pause at its end. */
+  private static long[] rhythm(String kind) { return switch (kind) { case "messages" -> new long[]{0, 150, 120, 150}; case "games" -> new long[]{0, 150, 120, 150, 120, 150}; case CALLS -> new long[]{0, 600, 400, 600, 1000}; default -> new long[]{0, 200}; }; }
+
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);
-    if (m.getNotificationChannel(Memo.channel(c)) == null) channels(c, m);
+    if (channel(c, m, "messages") == null) channels(c, m);
     return m;
   }
+  private static NotificationChannel channel(Context c, NotificationManager m, String kind) { return m.getNotificationChannel(Memo.channel(c, base(kind))); }
   private static void channels(Context c, NotificationManager m) {
-    String id = Memo.channel(c); NotificationChannel a = m.getNotificationChannel(id);
-    if (a == null) { messages(c, m, id, m.getNotificationChannel(STILL), true); m.deleteNotificationChannel(STILL); }
-    else { a.setName(Memo.word(c, "messages", "Messages")); m.createNotificationChannel(a); }
+    NotificationChannel still = m.getNotificationChannel(STILL);
+    for (String kind : KINDS) {
+      NotificationChannel n = channel(c, m, kind);
+      if (n == null) create(c, m, kind, kind.equals(CALLS) ? null : still, rhythm(kind)); else { n.setName(name(c, kind)); m.createNotificationChannel(n); }
+    }
+    if (still != null) m.deleteNotificationChannel(STILL);
     NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Reachable in the background"), NotificationManager.IMPORTANCE_LOW);
     b.setShowBadge(false);
-    NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Calls"), NotificationManager.IMPORTANCE_HIGH);
-    x.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-    x.enableVibration(true); x.setVibrationPattern(new long[]{0, 600, 400, 600, 1000});
     NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Silent messages"), NotificationManager.IMPORTANCE_LOW);
-    m.createNotificationChannel(s); m.createNotificationChannel(b); m.createNotificationChannel(x);
+    m.createNotificationChannel(s); m.createNotificationChannel(b);
   }
-  /** Whether a channel vibrates is fixed once it exists, only the user can still change it in Android. So a change means a new channel; what someone has set on the old one stays. */
-  private static void messages(Context c, NotificationManager m, String id, NotificationChannel old, boolean vibrate) {
-    NotificationChannel a = new NotificationChannel(id, Memo.word(c, "messages", "Messages"), old == null ? NotificationManager.IMPORTANCE_HIGH : old.getImportance());
-    if (old != null) {
-      a.setSound(old.getSound(), old.getAudioAttributes()); a.setShowBadge(old.canShowBadge()); a.setLockscreenVisibility(old.getLockscreenVisibility()); a.enableLights(old.shouldShowLights());
-      if (old.getVibrationPattern() != null) a.setVibrationPattern(old.getVibrationPattern());
+  /** old: what someone has set there stays */
+  private static void create(Context c, NotificationManager m, String kind, NotificationChannel old, long[] rhythm) {
+    NotificationChannel n = new NotificationChannel(Memo.channel(c, base(kind)), name(c, kind), old == null ? NotificationManager.IMPORTANCE_HIGH : old.getImportance());
+    if (old != null) { n.setSound(old.getSound(), old.getAudioAttributes()); n.setShowBadge(old.canShowBadge()); n.setLockscreenVisibility(old.getLockscreenVisibility()); n.enableLights(old.shouldShowLights()); }
+    else if (kind.equals(CALLS)) n.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+    if (rhythm.length > 0) n.setVibrationPattern(rhythm);
+    n.enableVibration(rhythm.length > 0);
+    m.createNotificationChannel(n);
+  }
+  /** Per kind as Android has it now; empty when off, a single 0 when the phone chose the rhythm. */
+  static JSONObject vibration(Context c) {
+    NotificationManager m = manager(c); JSONObject all = new JSONObject();
+    for (String kind : KINDS) {
+      NotificationChannel n = channel(c, m, kind); long[] p = n == null || !n.shouldVibrate() ? new long[0] : n.getVibrationPattern() == null ? new long[1] : n.getVibrationPattern();
+      JSONArray a = new JSONArray(); int end = p.length > 1 && p.length % 2 == 1 ? p.length - 1 : p.length; // without the pause at the end
+      for (int i = 0; i < end; i++) a.put(p[i]);
+      try { all.put(kind, a); } catch (JSONException e) { throw new IllegalStateException(e); }
     }
-    a.enableVibration(vibrate); // last, because a pattern would decide about it too
-    m.createNotificationChannel(a);
+    return all;
   }
-  static boolean vibrates(Context c) { return manager(c).getNotificationChannel(Memo.channel(c)).shouldVibrate(); }
-  static void vibrate(Context c, boolean on) {
-    NotificationManager m = manager(c); String was = Memo.channel(c); NotificationChannel old = m.getNotificationChannel(was);
-    if (old.shouldVibrate() == on) return;
-    String id = Memo.nextChannel(c); // never one from before: Android would bring that back with its old settings
-    messages(c, m, id, old, on); m.deleteNotificationChannel(was);
+  /** How a channel vibrates is fixed once it exists, only the user can still change it in Android. So a change means a new channel; everything else set on the old one stays. */
+  static void vibrate(Context c, String kind, long[] rhythm) {
+    NotificationManager m = manager(c); String was = Memo.channel(c, base(kind)); NotificationChannel old = m.getNotificationChannel(was);
+    if (kind.equals(CALLS) && rhythm.length > 0) { rhythm = Arrays.copyOf(rhythm, rhythm.length + 1); rhythm[rhythm.length - 1] = 1000; }
+    Memo.nextChannel(c, base(kind)); // never one from before: Android would bring that back with its old settings
+    create(c, m, kind, old, rhythm); m.deleteNotificationChannel(was);
   }
   /** If the channels already exist, Android only changes their name. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
@@ -67,11 +88,11 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. game: only invites and moves, no message. */
-  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent, boolean game) {
+  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. game: only invites and moves, no message. kind: which channel. */
+  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent, boolean game, String kind) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
-    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : Memo.channel(c), tag, path).setSmallIcon(game ? R.drawable.ic_game : R.drawable.ic_new).setContentTitle(title).setContentText(text)
+    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : Memo.channel(c, base(kind)), tag, path).setSmallIcon(game ? R.drawable.ic_game : R.drawable.ic_new).setContentTitle(title).setContentText(text)
         .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
     return true;
   }
@@ -79,15 +100,15 @@ final class Notes {
   static boolean ring(Context c, String tag, String title, String text, String path) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
-    Notification n = builder(c, CALLS, tag, path).setContentTitle(title).setContentText(text).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setTimeoutAfter(50_000).build();
+    Notification n = builder(c, Memo.channel(c, base(CALLS)), tag, path).setContentTitle(title).setContentText(text).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setTimeoutAfter(50_000).build();
     n.flags |= Notification.FLAG_INSISTENT;
     m.notify(tag, MESSAGE, n);
     return true;
   }
-  /** Neither switched off altogether nor only the one for messages */
+  /** Neither switched off altogether nor only the one for messages from contacts */
   static boolean allowed(Context c) {
     NotificationManager m = manager(c);
-    return m.areNotificationsEnabled() && m.getNotificationChannel(Memo.channel(c)).getImportance() != NotificationManager.IMPORTANCE_NONE;
+    return m.areNotificationsEnabled() && channel(c, m, "messages").getImportance() != NotificationManager.IMPORTANCE_NONE;
   }
   /** Without tag: all messages; the service's ongoing notification stays. */
   static void clear(Context c, String tag) { if (tag.isEmpty()) manager(c).cancelAll(); else manager(c).cancel(tag, MESSAGE); }

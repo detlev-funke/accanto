@@ -14,7 +14,7 @@ final class Reach {
   static JSONObject state(Context c) {
     PowerManager p = c.getSystemService(PowerManager.class);
     String battery = c.getSystemService(ActivityManager.class).isBackgroundRestricted() ? "limited" : p.isIgnoringBatteryOptimizations(c.getPackageName()) ? "free" : "saving";
-    return Bridge.json("notes", Notes.allowed(c), "battery", battery, "saver", p.isPowerSaveMode(), "vibrates", Notes.vibrates(c));
+    return Bridge.json("notes", Notes.allowed(c), "battery", battery, "saver", p.isPowerSaveMode(), "vibration", Notes.vibration(c));
   }
   /** Android asks in a dialog of its own. */
   static Intent free(Context c) { return new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", c.getPackageName(), null)); }

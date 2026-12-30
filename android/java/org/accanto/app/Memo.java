@@ -8,10 +8,10 @@ import android.content.res.Configuration;
 import android.os.Build;
 import org.json.JSONObject;
 
-/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether it should be reachable in the background, whether someone tapped “Turn off” when something planned is due and which channel messages use. */
+/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether it should be reachable in the background, whether someone tapped “Turn off” when something planned is due and which notification channels are in use. */
 final class Memo {
-  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund", CHANNEL = "kanal";
-  static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "background", "calls", "talking", "sharing", "silent"};
+  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund", CHANNEL = "kanal.";
+  static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "others", "games", "background", "calls", "talking", "sharing", "silent"};
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("huelle", Context.MODE_PRIVATE); }
 
@@ -25,9 +25,9 @@ final class Memo {
   static long due(Context c) { return prefs(c).getLong(DUE, 0); }
   static void due(Context c, long at) { if (due(c) != at) prefs(c).edit().putLong(DUE, at).apply(); }
 
-  /** Id of the notification channel for messages, see Notes.vibrate */
-  static String channel(Context c) { return "nachrichten" + prefs(c).getInt(CHANNEL, 2); }
-  static String nextChannel(Context c) { prefs(c).edit().putInt(CHANNEL, prefs(c).getInt(CHANNEL, 2) + 1).apply(); return channel(c); }
+  /** Current id of a notification channel, see Notes.vibrate */
+  static String channel(Context c, String base) { int n = prefs(c).getInt(CHANNEL + base, 0); return n == 0 ? base : base + n; }
+  static void nextChannel(Context c, String base) { prefs(c).edit().putInt(CHANNEL + base, prefs(c).getInt(CHANNEL + base, 0) + 1).apply(); }
 
   static String word(Context c, String name, String german) { return prefs(c).getString("text." + name, german); }
   /** @return whether anything has changed */

@@ -109,10 +109,10 @@ export const native = bridge ? {
   calling: on => call('call', { on }),
   /** Android: keep a video call in a small window when someone leaves the app. { on, w, h: aspect ratio of the picture, muted, mic, end: labels }. Events: small { on }, press { key: mic or end } */
   smallCall: bridge.qr ? null : want => call('call.small', want), quiet: async () => !bridge.qr && (await call('quiet')).quiet,
-  /** still: if the notification is already there, only its text changes. silent: without sound, the sender does not want to disturb */
-  notify: (tag, title, text, path, still = false, silent = false, game = false) => call('notify', { tag, title, text, path, still, silent, game }), clear: tag => call('notify.clear', { tag }),
-  /** Android: what is in the way of messages while the app is closed, see ui/reach.js → { notes: may notify, battery: free, saving or limited, saver: battery saver is on, vibrates: at new messages } */
-  reach: () => call('reach'), vibrate: on => call('notify.vibrate', { on }), exempt: () => call('reach.free'), noteSettings: () => call('reach.notes'), appSettings: () => call('settings'),
+  /** still: if the notification is already there, only its text changes. silent: without sound, the sender does not want to disturb. kind: messages (from contacts), games or others, decides how it sounds and vibrates */
+  notify: (tag, title, text, path, still = false, silent = false, game = false, kind = 'others') => call('notify', { tag, title, text, path, still, silent, game, kind }), clear: tag => call('notify.clear', { tag }),
+  /** Android: what is in the way of messages while the app is closed, see ui/reach.js → { notes: may notify, battery: free, saving or limited, saver: battery saver is on, vibration: { messages, others, games, calls }: each [pause, buzz, pause, buzz … in ms], empty when off, [0] when it is not one of ours } */
+  reach: () => call('reach'), vibrate: (kind, rhythm) => call('notify.vibrate', { kind, rhythm }), exempt: () => call('reach.free'), noteSettings: () => call('reach.notes'), appSettings: () => call('settings'),
   allowNotify: () => call('notify.permit'), background: on => call('background', { on }),
   /** Only on the iPhone, whose WebView cannot read codes: a view of the shell's own. Returns the text or null if cancelled. */
   scan: bridge.qr ? async signal => {

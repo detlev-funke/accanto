@@ -1,8 +1,9 @@
 // Notifications of the native shell: where tapping them leads
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { startServer } from '../dev/server.mjs';
-import { got, pair, pause, until, user } from './helpers.mjs';
+import { connect, got, pair, pause, until, user } from './helpers.mjs';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), document: { hidden: true, addEventListener() {} }, addEventListener() {} });
 const { startNotices } = await import('../src/ui/notices.js');
@@ -11,9 +12,9 @@ describe('Notifications', () => {
   let server; before(async () => { server = await startServer({ port: 0 }); }); after(() => server.close());
 
   test('Whatever belongs to a game leads into the game, everything else into the chat', async () => {
-    const [a, b, toB, fromA] = await pair(server), told = []; let symbol;
-    startNotices({ m: b }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path, still, silent, game) => { told.push(path); symbol = game; } }, Promise.resolve());
-    const next = async (path, what, game) => { await until(() => told.length, what); assert.deepEqual(told.splice(0), [path], what); assert.equal(symbol, game, `${what}: symbol for games`); };
+    const [a, b, toB, fromA] = await pair(server), told = []; let symbol, kind;
+    startNotices({ m: b }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path, still, silent, game, k) => { told.push(path); symbol = game; kind = k; } }, Promise.resolve());
+    const next = async (path, what, game, move = game) => { await until(() => told.length, what); assert.deepEqual(told.splice(0), [path], what); assert.equal(symbol, game, `${what}: symbol for games`); assert.equal(kind, move ? 'games' : 'messages', `${what}: how it vibrates`); };
     const { id } = await a.invitePlay(toB, 'ttt');
     await next(`game/${id}`, 'invite', true);
     const mine = () => b.game(id).turn;
@@ -27,7 +28,17 @@ describe('Notifications', () => {
     await next(`chat/${fromA}`, 'ordinary message', false);
     // A move while a message is still unread must not hide that
     if (b.game(id).turn) { await b.playMove(id, '1'); await until(() => a.game(id).turn, 'their turn again'); }
-    await a.playMove(id, '8'); await next(`game/${id}`, 'move next to an unread message', false);
+    await a.playMove(id, '8'); await next(`game/${id}`, 'move next to an unread message', false, true);
+    const c = await user(server, 'Cem'); await connect(a, c);
+    const group = await a.createGroup([toB, c.me.pubkey], 'Runde'); await until(() => b.conversation(group), 'group arrived'); await a.send(group, { text: 'hallo zusammen' });
+    await until(() => kind === 'others', 'a group is not a contact');
+  });
+
+  test('Android starts out with rhythms that can also be chosen', async () => {
+    const { RHYTHMS } = await import('../src/ui/vibration.js'), java = await readFile(new URL('../android/java/org/accanto/app/Notes.java', import.meta.url), 'utf8');
+    const start = [...java.split('long[] rhythm(String kind)')[1].split('\n')[0].matchAll(/new long\[\]\{([\d, ]+)\}/g)].map(m => m[1].split(', ').map(Number));
+    assert.equal(start.length, 4);
+    for (const p of start) assert.ok(Object.values(RHYTHMS).some(r => String(r) === String(p.length % 2 ? p.slice(0, -1) : p)), String(p));
   });
 
   test('Read on another of my devices: the notification goes, but not before everything there is read', async () => {

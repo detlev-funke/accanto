@@ -202,11 +202,15 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
       case "reach": ui(r, () -> r.ok(Reach.state(shell.app))); break;
       case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;
       case "reach.notes": ui(r, () -> { if (!shell.start(Reach.notes(shell.app))) shell.appSettings(); r.ok(null); }); break;
-      case "notify.vibrate": { boolean on = a.getBoolean("on"); ui(r, () -> { Notes.vibrate(shell.app, on); r.ok(null); }); break; }
+      case "notify.vibrate": {
+        String kind = a.getString("kind"); JSONArray p = a.getJSONArray("rhythm"); if (p.length() > 10) throw new Fail("args", "rhythm too long");
+        long[] rhythm = new long[p.length()]; for (int i = 0; i < rhythm.length; i++) rhythm[i] = Math.max(0, Math.min(p.getInt(i), 2000));
+        ui(r, () -> { Notes.vibrate(shell.app, kind, rhythm); r.ok(null); }); break;
+      }
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
-        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent"), game = a.optBoolean("game");
-        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent, game)))); break;
+        String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"), kind = a.optString("kind"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent"), game = a.optBoolean("game");
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent, game, kind)))); break;
       }
       case "ring": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");

@@ -5,6 +5,7 @@ import { tuneSheet } from './call-tune.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
 import { guard } from './parts.js';
+import { callBuzz } from './vibration.js';
 
 /** Lines for the camera. In a group nobody gets the full picture, taking it would only make the phone hot. */
 const lines = (m, conv) => Math.min(m.settings.callLines, m.groupCreator(conv) ? 1080 : Infinity);
@@ -163,10 +164,12 @@ export function startCalls(ctx) {
 
   // --- Ringing, keeping the screen on ---
   /** When not visible in the native shell, its notification rings (notices.js). Muted ones only show up. */
+  let buzz = null;
   function ring(v) {
     const want = v?.state === 'call' && v.there ? 'wait' : v?.state === 'ring' && !m.isMuted(v.conv) && !(native && !native.visible) ? 'ring' : '';
-    if (want === sound) { if (want === 'ring' && beat++ % 3 === 0) navigator.vibrate?.([400, 250, 400]); return; }
-    tone?.(); tone = null; if (sound === 'ring') navigator.vibrate?.(0); sound = want; beat = 0;
+    if (want === sound) { if (want === 'ring' && buzz && beat++ % 3 === 0) navigator.vibrate?.(buzz); return; }
+    tone?.(); tone = null; if (sound === 'ring') navigator.vibrate?.(0); sound = want; beat = 0; buzz = null;
+    if (want === 'ring') callBuzz(native).then(b => { buzz = b; }, e => console.warn('Vibration', e.message));
     if (want) Promise.resolve(want === 'ring' && native?.quiet().catch(() => false)).then(quiet => { if (!quiet && sound === want && !tone) tone = play(want); });
   }
   function keepOn(on) {
