@@ -149,7 +149,7 @@
 .tag-menu .row { gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 12px; } .tag-menu .icon { width: 18px; height: 18px; flex: none; color: var(--thread); } .tag-menu .new .icon { color: var(--muted); }
 .tools { grid-area: tools; display: flex; min-width: 0; color: var(--muted); } .tools .icon-btn { flex: 0 1 44px; min-width: 0; } .tools .active { color: var(--brand); } .tools [aria-expanded=true] { background: var(--brand-soft); color: var(--brand); }
 .send { grid-area: send; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--brand); color: var(--on-brand); } .in-thread .send { background: var(--thread); color: light-dark(#fff, #2b1b00); }
-@media (min-width: 1000px) { .compose { grid-template: 'tools field send' auto / auto 1fr auto; } }
+@media (min-width: 1000px) { .compose { grid-template: 'field tools send' auto / 1fr auto auto; } .tag-menu { left: auto; right: 4px; } }
 .context { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; color: var(--brand); } .context .grow { flex: 1; min-width: 0; font-size: .88rem; }
 .recording { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 24px; background: var(--surface); border: 1px solid var(--danger); min-height: 54px; }
 .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--danger); animation: pulse 1.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; } }

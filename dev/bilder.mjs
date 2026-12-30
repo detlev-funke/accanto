@@ -39,7 +39,7 @@ async function open(id, name, { size = PHONE, look = 'light', key } = {}) {
     globalThis.shift = ms;
     const Real = Date, now = () => Real.now() + globalThis.shift;
     globalThis.Date = class extends Real { constructor(...x) { x.length ? super(...x) : super(now()); } static now() { return now(); } };
-    localStorage.setItem('accanto-einfuehrung', '1'); localStorage.setItem('accanto-ansicht', look);
+    localStorage.setItem('accanto-einfuehrung', '1'); localStorage.setItem('accanto-neues', '999'); localStorage.setItem('accanto-ansicht', look);
     // Camera: a drawn picture that moves a little; microphone: silence
     navigator.mediaDevices.getUserMedia = async want => {
       const stream = new MediaStream();

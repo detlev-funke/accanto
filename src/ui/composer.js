@@ -37,7 +37,7 @@ export function handOver(conv, { text, files }) {
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
-/** on: { sent() }; play: id of the game this is written in */
+/** on: { sent(), last(): the user's newest text here }; play: id of the game this is written in */
 export function createComposer({ ctx, conv, tag, play, on }) {
   const { m, platform } = ctx, key = `${conv.id}/${play ?? tag ?? ''}`;
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
@@ -152,6 +152,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   }
   field.addEventListener('keydown', e => {
     if (tips.key(e)) return;
+    if (e.key === 'ArrowUp' && !field.value && !editing && !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing)) { const msg = on.last(); if (msg) { e.preventDefault(); edit(msg); } return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches) { e.preventDefault(); if (canSend()) send(); }
     if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });

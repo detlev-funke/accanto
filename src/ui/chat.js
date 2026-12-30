@@ -261,7 +261,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (kind === footKind) return;
     footKind = kind;
     composer?.destroy(); composer = null;
-    if (kind === 'compose') { composer = createComposer({ ctx, conv, tag, play: match, on: { sent: () => { toBottom(); schedule(); } } }); foot.replaceChildren(composer.el); composer.refresh(); if (!match) composer.focus(); return; }
+    if (kind === 'compose') { composer = createComposer({ ctx, conv, tag, play: match, on: { sent: () => { toBottom(); schedule(); }, last: () => all.findLast(x => x.mine && x.type === 'text' && !x.deleted) } }); foot.replaceChildren(composer.el); composer.refresh(); if (!match) composer.focus(); return; }
     if (kind === 'blocked') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, t('You’ve blocked {name}.', { name: conv.name })), h('button', { class: 'btn', onclick: () => m.unblock(id) }, t('Unblock'))));
     foot.replaceChildren(requestBar());
   }
