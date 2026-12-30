@@ -87,11 +87,11 @@ const ROUTES = [
 ];
 
 let started = null; // whether someone is logged in; null until everything has loaded
-const nav = createNav(() => { if (started !== null) route(); });
+const nav = createNav(() => { if (started !== null) route(); }, id => ctx.m?.game(id)?.conv);
 const ctx = {
   m: null, platform,
-  go(path, { replace = false } = {}) { nav.go(path, replace); },
-  // Even after a direct entry (link, reload), “Back” leads into the app, not out of it.
+  go(path, how) { nav.go(path, how); },
+  // One level up, even after a direct entry (link, reload)
   back() { nav.back(); },
 };
 
@@ -107,7 +107,7 @@ function route() {
     cleanMain = onboarding.render(main, {}, ctx);
     return;
   }
-  cleanList ??= home.render(list, {}, ctx);
+  cleanList ??= home.render(list, {}, Object.assign(Object.create(ctx), { go: (path, how) => nav.go(path, { ...how, top: true }) })); // whatever is on screen next to it
   for (const [re, screen, names] of ROUTES) {
     const m = path.match(re);
     if (!m) continue;
@@ -158,7 +158,9 @@ async function start() {
   const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); present(); };
   document.addEventListener('visibilitychange', seen);
   window.addEventListener('online', () => ctx.m.wake());
-  ctx.m.calm = document.hidden; if (!document.hidden) present(); updateBadge(); route();
+  ctx.m.calm = document.hidden; if (!document.hidden) present(); updateBadge();
+  if (started && (ctx.platform.native || matchMedia('(display-mode: standalone)').matches)) nav.settle();
+  route();
   if (!ctx.platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); watchState(ctx.m); }
   if (ctx.platform.native) return startNative(ctx.platform.native);
   startPlanned(ctx);
@@ -168,7 +170,7 @@ async function start() {
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   const { m } = ctx, up = native.ready(), open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
-  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) ctx.go(path); });
+  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) nav.go(path, { top: true }); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('net', () => m.wake()); // in the background the pauses are long
   native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });

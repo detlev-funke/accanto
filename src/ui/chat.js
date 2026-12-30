@@ -34,7 +34,6 @@ import { openViewer } from './viewer.js';
 
 const PAGE = 60, GROUP_GAP = 300;
 const plain = new Set(); // Messages whose style the user has toggled here
-let previous = null; // the chat just left, for “Back to chat” without a duplicate history entry
 
 /** play: only what was written in this game, embedded in its screen (game.js) */
 export function render(root, { id, tag, msgId, play: match }, ctx) {
@@ -46,8 +45,6 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     root.append(h('header', { class: 'bar' }, iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' })), h('div', { class: 'empty' }, h('p', {}, t('This conversation isn’t here.'))));
     return () => {};
   }
-  const fromChat = previous?.id === id && !previous.tag;
-  const toChat = () => fromChat ? history.back() : ctx.go(`chat/${id}`, { replace: true });
   const notes = conv.peers[0] === m.me.pubkey;
 
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: the history is there all the way to its start
@@ -221,7 +218,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (match) return head.replaceChildren(); // the game has its own header
-    if (tag) return head.replaceChildren(iconBtn('back', t('Back to chat'), toChat), h('div', { class: 'title' }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
+    if (tag) return head.replaceChildren(iconBtn('back', t('Back'), ctx.back), h('button', { type: 'button', class: 'title thread-title', title: t('Back to chat'), onclick: () => ctx.go(`chat/${id}`) }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
     const face = avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true });
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
@@ -326,6 +323,5 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
     seen.disconnect(); sight.disconnect(); sizes.disconnect(); tint(root, '');
-    if (!match) previous = { id, tag }; setTimeout(() => { previous = null; });
   };
 }

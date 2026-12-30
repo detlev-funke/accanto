@@ -10,7 +10,7 @@
 
 /* Thread: a colour of its own, so you always know where you are writing */
 .thread-head { background: var(--thread-soft); color: var(--thread); border-bottom-color: color-mix(in srgb, var(--thread) 30%, transparent); }
-.thread-head h1 { font-size: 1.3rem; }
+.thread-head h1 { font-size: 1.3rem; } .thread-title { min-height: 48px; border-radius: 14px; text-align: left; }
 .in-thread .compose { border-color: color-mix(in srgb, var(--thread) 45%, var(--line)); }
 .thread-bar { padding: 8px 12px; border-bottom: 1px solid var(--line); flex: none; }
 .tag-tips { display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .tag-tips[hidden] { display: none; } .tag-tips .chip { min-height: 40px; gap: 4px; max-width: 70%; padding: 0 14px 0 10px; } .tag-tips .chip .icon { width: 16px; height: 16px; flex: none; } .tag-tips .chip[aria-selected=true] { background: var(--thread); color: var(--bg); }

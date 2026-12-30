@@ -190,7 +190,8 @@ final class Shell {
   /** Back: close an open sheet, otherwise go back in the history, otherwise send the app to the background. */
   void back() {
     if (web == null || !loaded) { leave(); return; }
-    web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d||history.state?.viewer&&d.matches('.viewer'))return false;"
+    web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d||history.state?.viewer&&d.matches('.viewer')){"
+        + "if(!history.state?.inside)return false;history.back();return true}" // from the page: WebView skips entries nobody has touched yet
         + "if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",
         r -> { if ("true".equals(r)) return; if (web != null && web.canGoBack()) web.goBack(); else leave(); });
   }

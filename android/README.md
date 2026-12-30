@@ -105,7 +105,7 @@ Wählen sich zwei gleichzeitig an, entstehen zwei Verbindungen. Welche bleibt, e
 Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zwei Handys verschiedener Hersteller, eines davon mit Android 10 oder 11:
 
 - [ ] Start, Hell/Dunkel umschalten, Drehen: Gespräch bleibt stehen, nichts liegt unter Leisten oder Tastatur
-- [ ] Zurück schließt Blatt, Bild und Gespräch, zuletzt geht die App in den Hintergrund
+- [ ] Zurück schließt Blatt und Bild, dann geht es eine Ebene nach oben (Partie → Chat → Übersicht), zuletzt geht die App in den Hintergrund; ebenso, wenn eine Mitteilung die geschlossene App direkt in eine Partie öffnet
 - [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
 - [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
 - [ ] Foto aufnehmen und senden: liegt einmal in „Bilder/Accanto“. In der Kamera abbrechen, das Bildblatt schließen, das Recht ablehnen: Dort bleibt nichts, und die App erklärt das fehlende Recht

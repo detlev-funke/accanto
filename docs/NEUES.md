@@ -10,6 +10,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Einführung im Browser:** Die letzte Seite erzählt jetzt, wie man über Bluetooth und gemeinsame Interessen neuen Leuten näherkommt.
 - **Dateien öffnen:** Ein Tipp auf eine Datei öffnet sie, zum Beispiel ein PDF: am Computer in einem neuen Tab, auf dem Handy in der App dafür.
 - **Nach einem Neustart erreichbar:** Startet dein Handy neu oder wird Accanto aktualisiert, empfängt es danach von selbst wieder Nachrichten. Bisher musstest du es erst öffnen. Öffne Accanto nach diesem Update noch einmal, danach geht es von allein.
+- **Zurück:** Der Knopf geht jetzt immer eine Ebene nach oben: von der Partie oder dem Thread in den Chat, vom Chat in die Übersicht, egal wie viele Chats du vorher offen hattest. Hast du etwas aus der Suche oder einer Liste geöffnet, kommst du wieder dorthin. Tippst du in einem Thread oben auf den Titel, bist du im ganzen Chat.
 - **Woanders gelesen:** Liest du eine Nachricht am Computer, verschwindet ihre Benachrichtigung jetzt auch auf deinem Handy.
 - **Schreiben am Computer:** Die Pfeiltaste nach oben holt im leeren Eingabefeld deine letzte Nachricht zum Bearbeiten, Esc bricht ab. Die Symbole stehen dort jetzt rechts neben dem Senden-Knopf, das Schreiben beginnt ganz links.
 - **Datenschutz:** Ein eigener Abschnitt erklärt, was passiert, wenn du jemanden blockierst.
