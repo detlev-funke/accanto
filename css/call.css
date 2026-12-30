@@ -50,14 +50,15 @@ dialog.call[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / min
 .chips.tune { flex-wrap: wrap; gap: 5px; } .chips.tune .chip { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 8px; border-radius: 22px; font-size: .86rem; } .chips.tune.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .chips.tune.grid .chip { padding: 0 4px; } .tune-now { font-variant-numeric: tabular-nums; }
 /* Connection data: small next to the picture; .over: translucent on top of it when there is no free space beside it (call-info.js). In a group, one line between pictures and buttons. */
 .call-head .unready { visibility: hidden; } .call-head [aria-pressed=true] { background: var(--key); }
-.call-info { --down: light-dark(#257de0, #338ced); --up: light-dark(#dc5a18, #e76624); position: absolute; z-index: 1; left: var(--x, 0); top: var(--y, 0); width: var(--w, 320px); padding: 6px 10px; border-radius: 14px; font-variant-numeric: tabular-nums; touch-action: none; }
+.call-info { --down: light-dark(#257de0, #338ced); --up: light-dark(#dc5a18, #e76624); position: absolute; z-index: 1; left: var(--x, 0); top: var(--y, 0); width: var(--w, 320px); padding: 6px 10px; border-radius: 14px; font-variant-numeric: tabular-nums; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.call-info.loose { background: color-mix(in srgb, var(--surface) 95%, transparent); } .call-info.held { cursor: grabbing; box-shadow: var(--shadow); }
 .call:is(.seeing, .crowd) .call-info { --down: #338ced; --up: #e76624; } .call-info.over { background: rgb(20 8 24 / .66); }
 .info-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; } .tall .info-cells { grid-template-columns: minmax(0, 1fr); }
 .info-cell { display: grid; min-width: 0; line-height: 1.25; } .info-cell > * { min-width: 0; white-space: nowrap; overflow: hidden; } .info-name { font-size: .74rem; opacity: .85; text-overflow: ellipsis; } .info-now { font-size: .95rem; }
 .tall .info-cell { grid-template-columns: 1fr auto; align-items: baseline; } .tall .info-bars { grid-column: 1 / -1; }
 .info-bars { display: block; width: 100%; height: 26px; margin-top: 2px; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); } .info-bars rect { fill: currentColor; } .info-bars.down rect { fill: var(--down); } .info-bars.up rect { fill: var(--up); } .info-bars:has(.on) rect:not(.on) { opacity: .45; }
 .info-sum { margin: 5px 0 0; font-size: .74rem; line-height: 1.35; } .info-sum > * { white-space: nowrap; } .narrow .ways { display: none; }
-.call.crowd .call-info { position: relative; left: auto; top: auto; grid-area: 3 / 1; justify-self: center; width: min(100% - 12px, 460px); }
+.call.crowd .call-info:not(.loose) { position: relative; left: auto; top: auto; grid-area: 3 / 1; justify-self: center; width: min(100% - 12px, 460px); }
 .call.crowd.informed[open] { grid-template-rows: auto minmax(0, 1fr) auto auto; } .crowd.informed .call-keys { grid-row: 4; padding-top: 14px; }
 
 /* Landscape on a phone: buttons on the right, so the picture has room */

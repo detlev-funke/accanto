@@ -75,7 +75,7 @@ export function startCalls(ctx) {
   function inform(on) {
     const { meter } = phone().view() ?? {};
     if (on && meter) { info = infoStrip({ meter, people: () => phone().view()?.people ?? [], stage: { screen: el, head: el.front, keys: el.keys, me: el.me, tile: () => el.stage.firstElementChild } }); el.insertBefore(info.el, el.say); } else if (info) { info.end(); info = null; }
-    el.more.setAttribute('aria-pressed', String(!!info)); el.classList.toggle('informed', !!info); draw();
+    el.more.setAttribute('aria-pressed', String(!!info)); draw();
   }
   function adjust() {
     tuning = tuneSheet(m, { onclose: () => { tuning = null; }, change: async () => { const { video } = phone().view()?.media ?? {}; if (video) await setLines(video, facing, lines(m, was)); phone().refit(); } });

@@ -4,10 +4,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Nach einem Neustart erreichbar:** Startet dein Handy neu oder wird Accanto aktualisiert, empfängt es danach von selbst wieder Nachrichten. Bisher musstest du es erst öffnen. Öffne Accanto nach diesem Update noch einmal, danach geht es von allein.
-- **Zurück:** Der Knopf geht jetzt immer eine Ebene nach oben: von der Partie oder dem Thread in den Chat, vom Chat in die Übersicht, egal wie viele Chats du vorher offen hattest. Hast du etwas aus der Suche oder einer Liste geöffnet, kommst du wieder dorthin. Tippst du in einem Thread oben auf den Titel, bist du im ganzen Chat.
-- **Woanders gelesen:** Liest du eine Nachricht am Computer, verschwindet ihre Benachrichtigung jetzt auch auf deinem Handy.
-- **Schreiben am Computer:** Die Pfeiltaste nach oben holt im leeren Eingabefeld deine letzte Nachricht zum Bearbeiten, Esc bricht ab. Die Symbole stehen dort jetzt rechts neben dem Senden-Knopf, das Schreiben beginnt ganz links.
+- **Verbindungsdaten im Anruf:** Die Anzeige mit Latenz und Datenraten lässt sich jetzt mit Finger oder Maus dorthin ziehen, wo sie dich nicht stört. Accanto merkt sich den Platz für den nächsten Anruf.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

@@ -1,4 +1,4 @@
-// During a call: latency, data rates of the last minute as small bars, and the amount of data. Placed beside the picture rather than on it where possible. Measured in core/meter.js.
+// During a call: latency, data rates of the last minute as small bars, and the amount of data. Placed beside the picture rather than on it where possible. It can be dragged elsewhere. Measured in core/meter.js.
 import { bins, ceiling } from '../core/meter.js';
 import { fmtSize, h } from './dom.js';
 import { num, t } from './lang.js';
@@ -31,12 +31,15 @@ function picture(video) {
   return { left: r.left + x, right: r.right - x, top: r.top + y, bottom: r.bottom - y };
 }
 const ROW = { w: 280, h: 90 }, COLUMN = { w: 118, h: 216 }; // how much space it needs side by side and stacked
+const KEPT = 'accanto-anruf-info', clamp = (x, max) => Math.min(Math.max(x, 0), Math.max(max, 0));
+/** Where someone dragged it to: x and y from 0 to 1 within the free area, so it also fits after turning the phone */
+const kept = () => { try { const s = JSON.parse(localStorage.getItem(KEPT)); return [s?.x, s?.y, s?.w].every(Number.isFinite) ? s : null; } catch { return null; } };
 
 /** people() → [{ id, name, v }]; stage: { screen, head, keys, me, tile() } */
 export function infoStrip({ meter, people, stage }) {
   const cells = [cell('rtt', '', t('Latency'), fmtMs), cell('down', '↓ ', t('Received|Data'), fmtRate), cell('up', '↑ ', t('Sent|Data'), fmtRate)], sum = h('p', { class: 'info-sum' });
-  let at = null;
-  const el = h('section', { class: 'call-info', 'aria-label': t('Connection details') }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
+  let at = null, spot = kept(), grab = null;
+  const el = h('section', { class: 'call-info', tabIndex: 0, 'aria-label': t('Connection details'), 'aria-keyshortcuts': 'ArrowLeft ArrowRight ArrowUp ArrowDown' }, h('div', { class: 'info-cells' }, cells.map(c => c.el)), sum);
   function draw() {
     const last = meter.points.at(-1) ?? { rtt: null, up: null, down: null }, [rtt, down, up] = cells.map(c => bins(meter.points, c.key, meter.keep, N)), top = list => Math.max(0, ...list.filter(x => x !== null));
     const rate = ceiling(top([...down, ...up]), 100_000); // both directions at the same scale
@@ -46,25 +49,62 @@ export function infoStrip({ meter, people, stage }) {
       : [t('{n} s ago', { n: (N - 1 - at) * meter.keep / N / 1000 })]);
     place();
   }
-  /** Beside, above or below the picture; only if nothing is free there, translucent on top of it */
+  /** Between header and buttons, so that it never covers “Hang up” */
+  function room() {
+    const { screen, head, keys } = stage, all = screen.getBoundingClientRect(), k = keys.getBoundingClientRect(), side = k.top < all.height / 3 && k.left > all.width / 2;
+    return { left: 8, right: side ? k.left : all.width - 8, top: head.getBoundingClientRect().bottom, bottom: side ? all.height - 8 : k.top + 12 };
+  }
+  /** Where it was dragged to. Otherwise beside, above or below the picture; only if nothing is free there, translucent on top of it */
   function place() {
-    const { screen, head, keys, me, tile } = stage;
-    if (screen.classList.contains('crowd')) { el.classList.remove('over', 'tall'); return; } // in a group, a row of its own between pictures and buttons
-    const all = screen.getBoundingClientRect(), k = keys.getBoundingClientRect(), side = k.top < all.height / 3 && k.left > all.width / 2, box = tile(), seen = box?.classList.contains('seen');
-    const area = { left: 8, right: side ? k.left : all.width - 8, top: head.getBoundingClientRect().bottom, bottom: side ? all.height - 8 : k.top + 12 };
+    const { screen, me, tile } = stage, crowd = screen.classList.contains('crowd');
+    el.classList.toggle('loose', !!spot); screen.classList.toggle('informed', !spot);
+    if (spot) {
+      const area = room(), wide = Math.min(spot.w, area.right - area.left);
+      el.classList.toggle('over', crowd || screen.classList.contains('seeing')); el.classList.toggle('tall', !!spot.tall); el.classList.toggle('narrow', wide < 330);
+      el.style.setProperty('--w', `${Math.round(wide)}px`);
+      el.style.setProperty('--x', `${Math.round(area.left + spot.x * (area.right - area.left - wide))}px`); el.style.setProperty('--y', `${Math.round(area.top + spot.y * Math.max(area.bottom - area.top - el.offsetHeight, 0))}px`);
+      return;
+    }
+    if (crowd) { el.classList.remove('over', 'tall', 'narrow'); return; } // in a group, a row of its own between pictures and buttons
+    const area = room(), box = tile(), seen = box?.classList.contains('seen');
     const rects = list => list.filter(x => x && !x.hidden).map(x => x.getBoundingClientRect()), own = rects([me]), taken = !box ? [] : seen ? [picture(box.querySelector('video'))] : rects([box.querySelector('.avatar'), box.querySelector('.call-quiet')]);
     const free = list => list.reduce((areas, x) => areas.flatMap(a => cut(a, x)), [area]), fits = (r, s) => r.right - r.left >= s.w && r.bottom - r.top >= s.h, big = (a, b) => (b.right - b.left) * (b.bottom - b.top) - (a.right - a.left) * (a.bottom - a.top);
     const open = free([...taken, ...own]).sort(big), row = open.filter(r => fits(r, ROW)).sort((a, b) => b.top - a.top)[0], column = !row && open.find(r => fits(r, COLUMN)), over = !row && !column;
-    const spot = row || column || free(own).filter(r => fits(r, ROW)).sort((a, b) => b.bottom - a.bottom || big(a, b))[0] || area, wide = Math.min(column ? 190 : 440, spot.right - spot.left - 8);
+    const best = row || column || free(own).filter(r => fits(r, ROW)).sort((a, b) => b.bottom - a.bottom || big(a, b))[0] || area, wide = Math.min(column ? 190 : 440, best.right - best.left - 8);
     el.classList.toggle('over', over && seen); el.classList.toggle('tall', !!column);
     el.classList.toggle('narrow', wide < 330);
-    el.style.setProperty('--w', `${Math.round(wide)}px`); el.style.setProperty('--x', `${Math.round((spot.left + spot.right - wide) / 2)}px`);
-    el.style.setProperty('--y', `${Math.round(over ? spot.bottom - el.offsetHeight : (spot.top + spot.bottom - el.offsetHeight) / 2)}px`);
+    el.style.setProperty('--w', `${Math.round(wide)}px`); el.style.setProperty('--x', `${Math.round((best.left + best.right - wide) / 2)}px`);
+    el.style.setProperty('--y', `${Math.round(over ? best.bottom - el.offsetHeight : (best.top + best.bottom - el.offsetHeight) / 2)}px`);
   }
-  // Look back with finger or pointer
-  el.addEventListener('pointermove', e => { const bars = cells.find(c => c.el.contains(e.target))?.canvas.getBoundingClientRect(); at = bars ? Math.max(0, Math.min(N - 1, Math.floor((e.clientX - bars.left) / bars.width * N))) : null; draw(); });
+  /** Narrow enough to go sideways on a phone too; in a group its row is gone, that makes room */
+  function loosen() { if (!spot) { spot = { x: 0, y: 0, w: Math.min(el.offsetWidth, ROW.w), tall: el.classList.contains('tall') }; place(); } }
+  /** Upper left corner to this point on the screen, as far as there is room */
+  function moveTo(left, top) {
+    loosen();
+    const area = room(), { offsetWidth: w, offsetHeight: high } = el, x = area.right - area.left - w, y = area.bottom - area.top - high;
+    spot = { x: x > 0 ? clamp(left - area.left, x) / x : 0, y: y > 0 ? clamp(top - area.top, y) / y : 0, w: spot.w, tall: spot.tall };
+    place();
+  }
+  const keep = () => { try { localStorage.setItem(KEPT, JSON.stringify(spot)); } catch { /* then only for this time */ } };
+  el.addEventListener('pointerdown', e => {
+    if (grab || e.button) return;
+    const r = el.getBoundingClientRect(); grab = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top, on: false }; el.setPointerCapture(e.pointerId); look(e);
+  });
+  el.addEventListener('pointermove', e => {
+    if (grab?.id !== e.pointerId) return grab ? undefined : look(e);
+    const x = e.clientX - grab.x, y = e.clientY - grab.y;
+    if (!grab.on) { if (Math.hypot(x, y) < 6) return; grab.on = true; at = null; el.classList.add('held'); const w = el.offsetWidth; loosen(); draw(); grab.left = grab.x - (grab.x - grab.left) * el.offsetWidth / w; }
+    moveTo(grab.left + x, grab.top + y);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => { if (grab?.id !== e.pointerId) return; if (grab.on) keep(); grab = null; el.classList.remove('held'); });
+  el.addEventListener('keydown', e => {
+    const [x, y] = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key] ?? []; if (x === undefined) return;
+    e.preventDefault(); const r = el.getBoundingClientRect(); moveTo(r.left + x, r.top + y); keep();
+  });
+  // Look back with the pointer or by holding a finger on it
+  const look = e => { const bars = cells.find(c => c.el.contains(e.target))?.canvas.getBoundingClientRect(); at = bars ? Math.max(0, Math.min(N - 1, Math.floor((e.clientX - bars.left) / bars.width * N))) : null; draw(); };
   for (const type of ['pointerleave', 'pointercancel', 'pointerup']) el.addEventListener(type, e => { if (type !== 'pointerup' || e.pointerType !== 'mouse') { at = null; draw(); } });
   const sizes = new ResizeObserver(place); sizes.observe(stage.screen); sizes.observe(stage.keys);
   meter.onpoint = () => { if (el.isConnected) draw(); };
-  return { el, draw, end() { sizes.disconnect(); meter.onpoint = null; el.remove(); } };
+  return { el, draw, end() { sizes.disconnect(); meter.onpoint = null; el.remove(); stage.screen.classList.remove('informed'); } };
 }
