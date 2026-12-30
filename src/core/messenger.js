@@ -1259,7 +1259,7 @@ export class Messenger extends EventTarget {
   async markRead(id, tag, play) {
     const unread = this.#list(id).filter(m => m.unread && (!tag || inThread(m.tags, tag)) && (!play || this.playOf(m) === play));
     for (const m of unread) await this.#see(m);
-    if (unread.length) { this.#emit('conversations'); this.#receiptSoon(id); }
+    if (unread.length) { this.#emit('conversations'); this.#emit('read', { conv: id }); this.#receiptSoon(id); }
   }
   async #see(msg) {
     msg.unread = false;
@@ -1270,7 +1270,7 @@ export class Messenger extends EventTarget {
   /** Writes only what still applies: the message may have been deleted here during the wait. */
   async #save(msg) { if (this.msgs.get(msg.id) === msg) await this.#store(msg); }
   /** Only this one, such as a game that is currently open. */
-  async markSeen(id) { const msg = this.message(id); if (msg?.unread) { await this.#see(msg); this.#emit('conversations'); this.#receiptSoon(msg.conv); } }
+  async markSeen(id) { const msg = this.message(id); if (msg?.unread) { await this.#see(msg); this.#emit('conversations'); this.#emit('read', { conv: msg.conv }); this.#receiptSoon(msg.conv); } }
   /** now: only what is in memory right now */
   async messages(id, { now } = {}) { if (!now) await this.#load(id); return this.#list(id).filter(m => !m.gone && !this.#double(m)); }
   /** Is anything still asleep here that messages(id) would have to load first? */
@@ -1391,15 +1391,17 @@ export class Messenger extends EventTarget {
     if (quiet) { conv = tagValue(r.tags, 'c'); via = undefined; if (!this.conversation(conv)) return; }
     const targets = uniq(tagValues(r.tags, 'e').filter(isHex64)).slice(0, 100), missing = targets.filter(t => !this.msgs.has(t) && !this.ops.has(t));
     const op = { id: r.id, conv, via, kind: RECEIPT, quiet, still: tagValue(r.tags, 'still') === '1', from: r.pubkey, ts: r.created_at, targets: missing, content: r.content === '2' ? '2' : '1' };
-    let changed = false;
+    let changed = false, read = false;
     for (const t of targets) {
       const move = quiet && this.ops.get(t), msg = await this.#msg(move?.kind === MOVE ? move.targets[0] : t);
       if (!msg || msg.gone || msg.conv !== conv) continue;
+      const { unread } = msg;
       if (move) { msg.seenMove = msg.notedMove = t; this.#turn(msg); } else if (!this.#receipt(msg, op)) continue;
-      changed = true; await this.#save(msg); this.#emit('message', { message: msg, isNew: false });
+      changed = true; read ||= unread && !msg.unread; await this.#save(msg); this.#emit('message', { message: msg, isNew: false });
     }
     if (missing.length && !this.ops.has(op.id)) { this.ops.set(op.id, op); this.#indexOp(op); await this.store.put('ops', op); }
     if (changed) this.#emit('conversations');
+    if (read) this.#emit('read', { conv }); // on another of my devices
   }
   #receipt(msg, { from, content, quiet, still, ts }) {
     const level = Number(content);
@@ -2028,13 +2030,13 @@ export class Messenger extends EventTarget {
     const known = this.msgs.has(row.id) && await this.#msg(row.id);
     if (known) {
       if (known.gone) return false;
-      const before = JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]);
+      const { unread } = known, before = JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]);
       if (row.quiet) known.quiet = true; // read quietly over there: otherwise this device would give it away
       if (!row.unread) known.unread = false;
       for (const [p, level] of Object.entries(row.got ?? {})) if ((known.got?.[p] ?? 0) < level) known.got = { ...known.got, [p]: level };
       for (const [p, at] of Object.entries(row.gotAt ?? {})) known.gotAt = { ...known.gotAt, [p]: reachedAt(known.gotAt?.[p], at) };
       known.told = Math.max(known.told ?? 0, row.told ?? 0) || undefined; known.noted ||= row.noted;
-      if (JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); }
+      if (JSON.stringify([known.unread, known.got, known.gotAt, known.told, known.noted, known.quiet]) !== before) { await this.#save(known); this.#emit('message', { message: known, isNew: false }); this.#emit('conversations'); if (unread && !known.unread) this.#emit('read', { conv: known.conv }); }
       return false;
     }
     const { way, marks, ...msg } = row;

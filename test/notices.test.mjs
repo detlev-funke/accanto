@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { startServer } from '../dev/server.mjs';
-import { pair, until } from './helpers.mjs';
+import { got, pair, pause, until, user } from './helpers.mjs';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), document: { hidden: true, addEventListener() {} }, addEventListener() {} });
 const { startNotices } = await import('../src/ui/notices.js');
@@ -28,6 +28,22 @@ describe('Notifications', () => {
     // A move while a message is still unread must not hide that
     if (b.game(id).turn) { await b.playMove(id, '1'); await until(() => a.game(id).turn, 'their turn again'); }
     await a.playMove(id, '8'); await next(`game/${id}`, 'move next to an unread message', false);
+  });
+
+  test('Read on another of my devices: the notification goes, but not before everything there is read', async () => {
+    const [a, b, toB, fromA] = await pair(server), b2 = await user(server, '', { nsec: b.me.nsec }), told = [], gone = [];
+    await until(() => b2.isContact(fromA), 'second device');
+    startNotices({ m: b2 }, { visible: false, on() {}, clear: async tag => { gone.push(tag); }, ring: async () => {}, notify: async tag => { told.push(tag); } }, Promise.resolve());
+    for (const receipts of [true, false]) { // without read receipts only my own devices learn of it
+      await b.setSettings({ receipts }); told.length = gone.length = 0;
+      const x = await a.send(toB, { text: 'eins', thread: 'reise' }), y = await a.send(toB, { text: 'zwei' });
+      await until(() => told.length === 2, 'both notified'); await Promise.all([x, y].map(({ id }) => got(b, id)));
+      await b.markRead(fromA, 'reise'); await got(b2, x.id, m => !m.unread); await pause(50); assert.deepEqual(gone, [], 'one is still unread');
+      await b.markRead(fromA); await until(() => gone.length, 'notification gone'); assert.deepEqual(gone, [fromA]);
+    }
+    // A move in a game, seen in the game itself
+    const { id } = await a.invitePlay(toB, 'ttt'); await until(() => told.length === 3, 'invite'); await got(b, id); gone.length = 0;
+    await b.markSeen(id); await until(() => gone.includes(fromA), 'invite seen');
   });
 
   test('Battleship: the answer sent ahead arrives, and nobody is notified twice', async () => {

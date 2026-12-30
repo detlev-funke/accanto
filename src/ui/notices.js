@@ -23,6 +23,12 @@ export function startNotices(ctx, native, up) {
     if (mine || looking()) return;
     if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames); }
   };
+  // Read here or on another of the user's own devices: nothing is waiting there any more.
+  m.addEventListener('change', async ({ detail: { type, conv } }) => {
+    if (type !== 'read') return;
+    await up;
+    if (!m.conversation(conv)?.unread) { shownText.delete(conv); native.clear(conv).catch(() => {}); }
+  });
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type !== 'message' || late || msg.type === 'call') return; // late: passed on later by one of the user's own devices
     await up; // before that it is unclear whether anyone is looking
