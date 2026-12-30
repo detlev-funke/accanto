@@ -695,6 +695,8 @@ export default {
   'Notifications': 'Bildirimler',
   'Notify me about new things': 'Yenilikleri bildir',
   'You can mute single chats on the contact or group page.': 'Tek tek sohbetleri kişi ya da grup sayfasından sessize alabilirsin.',
+  'Vibrate': 'Titreşim',
+  'For new messages, even when the screen is locked.': 'Yeni mesajlarda, ekran kilitliyken bile.',
   'Show text in notifications': 'Bildirimde metni göster',
   'When off, they only say who it came from.': 'Kapalıyken yalnızca kimden geldiği yazar.',
   'New people nearby': 'Yakındaki yeni kişiler',

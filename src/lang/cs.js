@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Oznámení',
   'Notify me about new things': 'Oznamovat novinky',
   'You can mute single chats on the contact or group page.': 'Jednotlivé chaty ztlumíš na stránce kontaktu nebo skupiny.',
+  'Vibrate': 'Vibrace',
+  'For new messages, even when the screen is locked.': 'U nových zpráv, i když je obrazovka zamčená.',
   'Show text in notifications': 'Zobrazit text v oznámení',
   'When off, they only say who it came from.': 'Když je to vypnuté, stojí tam jen, od koho něco přišlo.',
   'New people nearby': 'Noví lidé poblízku',

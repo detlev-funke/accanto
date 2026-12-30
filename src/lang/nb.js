@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Varsler',
   'Notify me about new things': 'Varsle meg om nytt',
   'You can mute single chats on the contact or group page.': 'Du kan dempe enkeltchatter på siden til kontakten eller gruppen.',
+  'Vibrate': 'Vibrasjon',
+  'For new messages, even when the screen is locked.': 'Ved nye meldinger, også når skjermen er låst.',
   'Show text in notifications': 'Vis tekst i varsler',
   'When off, they only say who it came from.': 'Når det er av, står det bare hvem det kom fra.',
   'New people nearby': 'Nye folk i nærheten',

@@ -695,6 +695,8 @@ export default {
   'Notifications': 'Meldingen',
   'Notify me about new things': 'Nieuws melden',
   'You can mute single chats on the contact or group page.': 'Losse chats demp je bij het contact of in de groep.',
+  'Vibrate': 'Trillen',
+  'For new messages, even when the screen is locked.': 'Bij nieuwe berichten, ook als het scherm vergrendeld is.',
   'Show text in notifications': 'Tekst in de melding tonen',
   'When off, they only say who it came from.': 'Uitgeschakeld staat er alleen van wie iets kwam.',
   'New people nearby': 'Nieuwe mensen in de buurt',

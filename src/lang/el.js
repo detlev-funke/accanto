@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Ειδοποιήσεις',
   'Notify me about new things': 'Ειδοποίηση για ό,τι νέο',
   'You can mute single chats on the contact or group page.': 'Μπορείς να βάλεις μεμονωμένες συνομιλίες σε σίγαση από τη σελίδα της επαφής ή της ομάδας.',
+  'Vibrate': 'Δόνηση',
+  'For new messages, even when the screen is locked.': 'Για νέα μηνύματα, ακόμα και όταν η οθόνη είναι κλειδωμένη.',
   'Show text in notifications': 'Εμφάνιση κειμένου στις ειδοποιήσεις',
   'When off, they only say who it came from.': 'Όταν είναι κλειστό, γράφουν μόνο από ποιον ήρθε κάτι.',
   'New people nearby': 'Νέα άτομα κοντά σου',

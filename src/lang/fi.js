@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Ilmoitukset',
   'Notify me about new things': 'Ilmoita uusista asioista',
   'You can mute single chats on the contact or group page.': 'Yksittäisen keskustelun voit mykistää kontaktin tai ryhmän sivulla.',
+  'Vibrate': 'Värinä',
+  'For new messages, even when the screen is locked.': 'Uusista viesteistä, myös kun näyttö on lukittu.',
   'Show text in notifications': 'Näytä teksti ilmoituksissa',
   'When off, they only say who it came from.': 'Kun tämä on pois päältä, ilmoitus kertoo vain, keneltä jotain tuli.',
   'New people nearby': 'Uusia ihmisiä lähellä',

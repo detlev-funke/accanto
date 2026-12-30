@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Paziņojumi',
   'Notify me about new things': 'Paziņot par jaunumiem',
   'You can mute single chats on the contact or group page.': 'Atsevišķām sarunām skaņu vari izslēgt kontakta vai grupas lapā.',
+  'Vibrate': 'Vibrācija',
+  'For new messages, even when the screen is locked.': 'Saņemot jaunas ziņas, arī tad, ja ekrāns ir bloķēts.',
   'Show text in notifications': 'Rādīt tekstu paziņojumos',
   'When off, they only say who it came from.': 'Ja izslēgts, redzams tikai, no kā.',
   'New people nearby': 'Jauni cilvēki tuvumā',

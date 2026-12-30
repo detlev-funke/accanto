@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Уведомления',
   'Notify me about new things': 'Сообщать о новом',
   'You can mute single chats on the contact or group page.': 'Отключить уведомления для отдельных чатов можно на странице контакта или группы.',
+  'Vibrate': 'Вибрация',
+  'For new messages, even when the screen is locked.': 'При новых сообщениях, даже если экран заблокирован.',
   'Show text in notifications': 'Показывать текст в уведомлениях',
   'When off, they only say who it came from.': 'Если выключить, там будет только имя отправителя.',
   'New people nearby': 'Новые люди рядом',

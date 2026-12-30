@@ -695,6 +695,8 @@ export default {
   'Notifications': 'Сповіщення',
   'Notify me about new things': 'Сповіщати про нове',
   'You can mute single chats on the contact or group page.': 'Окремі чати можна вимкнути на сторінці контакту або групи.',
+  'Vibrate': 'Вібрація',
+  'For new messages, even when the screen is locked.': 'Для нових повідомлень, навіть коли екран заблоковано.',
   'Show text in notifications': 'Показувати текст у сповіщенні',
   'When off, they only say who it came from.': 'Якщо вимкнено, видно лише, від кого щось надійшло.',
   'New people nearby': 'Нові люди поруч',

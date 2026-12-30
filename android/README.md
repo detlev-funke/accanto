@@ -45,7 +45,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
-`reach` (nur Android) sagt, was Mitteilungen im Weg steht: `{notes, battery: free|saving|limited, saver}`; `reach.free` lässt Android fragen, ob Accanto vom Akkusparen ausgenommen wird, `reach.notes` öffnet die Mitteilungseinstellungen.
+`reach` (nur Android) sagt, was Mitteilungen im Weg steht: `{notes, battery: free|saving|limited, saver, vibrates}`; `notify.vibrate {on}` schaltet das Vibrieren bei Nachrichten um (dafür legt `Notes` einen neuen Benachrichtigungskanal an und übernimmt den Rest, denn an einem bestehenden darf eine App das nicht mehr ändern); `reach.free` lässt Android fragen, ob Accanto vom Akkusparen ausgenommen wird, `reach.notes` öffnet die Mitteilungseinstellungen.
 `copy.image {mime, job}` legt ein Bild, das vorher mit `gallery.part` herüberkam, in die Zwischenablage. `share.files {files: [{job, name, mime}], text}` öffnet damit das Teilen-Menü. `open.file {job, name, mime}` zeigt eine Datei: Android mit der App dafür (`ACTION_VIEW`), das iPhone in seiner eigenen Vorschau (Quick Look). Auf Android warten die Dateien dafür im Zwischenspeicher (`Handed`), höchstens einen Tag, in der Zwischenablage immer nur die letzte.
 `notify` liefert `{shown}`; `game: true` zeigt die Figuren mit Gamepad statt der Sprechblase. Fehlercodes des Funks: `unseen`, `full`, `timeout`, `failed`, `stopped`, `closed`, `refused`.
 
@@ -121,7 +121,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Akku: zwei Handys mit bekanntem Kontakt nebeneinander, Bildschirm aus, eine Stunde warten: `dumpsys batterystats --charged org.accanto.app` zeigt kaum Weckrufe und keine Bluetooth-Suche; dasselbe über Mobilfunk
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
 - [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase, ein Spielzug allein die Figuren mit Gamepad; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
-- [ ] Nachricht bei gesperrtem Bildschirm: Handy vibriert und klingt; lautlos gesendet: weder noch. Nach dem Update von 0.2.0.209 sind ein selbst gewählter Ton und abgeschaltete Mitteilungen noch so eingestellt
+- [ ] Nachricht bei gesperrtem Bildschirm: Handy vibriert und klingt; lautlos gesendet: weder noch. Nach dem Update von 0.2.0.209 sind ein selbst gewählter Ton und abgeschaltete Mitteilungen noch so eingestellt. Schalter „Vibrieren“ aus und an, auch in den Android-Einstellungen ändern: Er zeigt danach das Richtige, der gewählte Ton bleibt
 - [ ] „Ausblenden“ in der Daueranzeige: öffnet die Einstellung des Kanals; dort abgeschaltet ist die Anzeige weg, Nachrichten kommen weiter sofort
 - [ ] Handy neu starten und entsperren, Accanto nicht öffnen: Die Daueranzeige erscheint, eine Nachricht wird gemeldet. Ebenso nach einem Update. Nach „Ausschalten“ bleibt beides aus
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch

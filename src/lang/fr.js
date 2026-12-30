@@ -695,6 +695,8 @@ export default {
   'Notifications': 'Notifications',
   'Notify me about new things': 'Signaler les nouveautés',
   'You can mute single chats on the contact or group page.': 'Tu peux mettre un chat en sourdine depuis le contact ou le groupe.',
+  'Vibrate': 'Vibration',
+  'For new messages, even when the screen is locked.': 'Pour les nouveaux messages, même quand l’écran est verrouillé.',
   'Show text in notifications': 'Afficher le texte dans la notification',
   'When off, they only say who it came from.': 'Si c’est désactivé, elle indique seulement de qui ça vient.',
   'New people nearby': 'Nouvelles personnes à proximité',

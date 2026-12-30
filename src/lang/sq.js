@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Njoftimet',
   'Notify me about new things': 'Më njofto për gjëra të reja',
   'You can mute single chats on the contact or group page.': 'Bisedat e veçanta mund t’i vësh në heshtje te faqja e kontaktit ose e grupit.',
+  'Vibrate': 'Dridhja',
+  'For new messages, even when the screen is locked.': 'Për mesazhet e reja, edhe kur ekrani është i kyçur.',
   'Show text in notifications': 'Trego tekstin në njoftime',
   'When off, they only say who it came from.': 'Kur është çaktivizuar, tregojnë vetëm nga kush erdhi.',
   'New people nearby': 'Njerëz të rinj afër',

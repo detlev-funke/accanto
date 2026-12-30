@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Märguanded',
   'Notify me about new things': 'Anna uuest teada',
   'You can mute single chats on the contact or group page.': 'Üksikuid vestlusi saad vaigistada kontakti või grupi lehel.',
+  'Vibrate': 'Vibratsioon',
+  'For new messages, even when the screen is locked.': 'Uute sõnumite puhul, ka siis, kui ekraan on lukus.',
   'Show text in notifications': 'Näita märguandes teksti',
   'When off, they only say who it came from.': 'Kui see on väljas, on seal kirjas ainult see, kellelt midagi tuli.',
   'New people nearby': 'Uued inimesed läheduses',

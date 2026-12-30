@@ -58,13 +58,23 @@ function overview(root, ctx) {
 }
 
 function notesPage(ctx) {
-  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx);
+  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrateToggle(platform);
   const off = live(ctx, ['settings'], () => background?.draw?.()); // can also be turned off in Android's ongoing notification
   return { body: [h('div', { class: 'rows' },
     toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
-    background?.el,
+    background?.el, buzz?.el,
     toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
-    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el], off: () => { off(); reach.off(); } };
+    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el], off: () => { off(); reach.off(); buzz?.off(); } };
+}
+
+/** Android keeps this setting and can change it too: so the switch asks there instead of remembering it. */
+function vibrateToggle({ native }) {
+  const fail = e => { console.warn('Vibration', e.message); toast(t('That didn’t work')); };
+  const draw = async () => { box.checked = !!(await native.reach()).vibrates; };
+  const box = h('input', { type: 'checkbox', role: 'switch', onchange: async () => { const on = box.checked; try { await native.vibrate(on); if (on) navigator.vibrate?.(250); } catch (e) { fail(e); } draw().catch(fail); } });
+  const look = () => { if (!document.hidden) draw().catch(e => console.warn('Vibration', e.message)); }; // back from Android's settings
+  look(); document.addEventListener('visibilitychange', look);
+  return { el: h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Vibrate'), h('span', { class: 'block muted small' }, t('For new messages, even when the screen is locked.'))), box), off: () => document.removeEventListener('visibilitychange', look) };
 }
 
 /** The switch falls back if it did not work. */

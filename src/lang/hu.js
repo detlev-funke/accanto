@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Értesítések',
   'Notify me about new things': 'Értesítést kérek az újdonságokról',
   'You can mute single chats on the contact or group page.': 'Az egyes csevegéseket az ismerős vagy a csoport oldalán némíthatod.',
+  'Vibrate': 'Rezgés',
+  'For new messages, even when the screen is locked.': 'Új üzeneteknél, akkor is, ha a képernyő zárolva van.',
   'Show text in notifications': 'Szöveg az értesítésekben',
   'When off, they only say who it came from.': 'Kikapcsolva csak azt írják, kitől jött valami.',
   'New people nearby': 'Új emberek a közelben',

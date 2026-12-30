@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Notifikationer',
   'Notify me about new things': 'Giv mig besked om nyt',
   'You can mute single chats on the contact or group page.': 'Du kan slå lyden fra for enkelte chats på siden for kontakten eller gruppen.',
+  'Vibrate': 'Vibration',
+  'For new messages, even when the screen is locked.': 'Ved nye beskeder, også når skærmen er låst.',
   'Show text in notifications': 'Vis tekst i notifikationer',
   'When off, they only say who it came from.': 'Når det er slået fra, står der kun, hvem det kom fra.',
   'New people nearby': 'Nye folk i nærheden',

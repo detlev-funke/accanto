@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Notificări',
   'Notify me about new things': 'Anunță-mă când apare ceva nou',
   'You can mute single chats on the contact or group page.': 'Poți pune pe silențios fiecare chat în parte, din pagina contactului sau a grupului.',
+  'Vibrate': 'Vibrații',
+  'For new messages, even when the screen is locked.': 'La mesaje noi, chiar și când ecranul este blocat.',
   'Show text in notifications': 'Arată textul în notificări',
   'When off, they only say who it came from.': 'Când e oprit, scrie doar de la cine vine.',
   'New people nearby': 'Oameni noi în apropiere',

@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Obavijesti',
   'Notify me about new things': 'Javljaj mi novosti',
   'You can mute single chats on the contact or group page.': 'Pojedine chatove možeš utišati na stranici kontakta ili grupe.',
+  'Vibrate': 'Vibracija',
+  'For new messages, even when the screen is locked.': 'Za nove poruke, i kad je zaslon zaključan.',
   'Show text in notifications': 'Prikaži tekst u obavijestima',
   'When off, they only say who it came from.': 'Kad je isključeno, u njima piše samo od koga je nešto stiglo.',
   'New people nearby': 'Novi ljudi u blizini',

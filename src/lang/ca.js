@@ -693,6 +693,8 @@ export default {
   'Notifications': 'Notificacions',
   'Notify me about new things': 'Avisa’m de les novetats',
   'You can mute single chats on the contact or group page.': 'Pots silenciar xats concrets a la pàgina del contacte o del grup.',
+  'Vibrate': 'Vibració',
+  'For new messages, even when the screen is locked.': 'Amb els missatges nous, fins i tot amb la pantalla bloquejada.',
   'Show text in notifications': 'Mostra el text a les notificacions',
   'When off, they only say who it came from.': 'Si està desactivat, només diuen de qui ve.',
   'New people nearby': 'Gent nova a prop',
