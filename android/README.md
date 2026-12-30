@@ -121,6 +121,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Akku: zwei Handys mit bekanntem Kontakt nebeneinander, Bildschirm aus, eine Stunde warten: `dumpsys batterystats --charged org.accanto.app` zeigt kaum Weckrufe und keine Bluetooth-Suche; dasselbe über Mobilfunk
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
 - [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase, ein Spielzug allein die Figuren mit Gamepad; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
+- [ ] Nachricht bei gesperrtem Bildschirm: Handy vibriert und klingt; lautlos gesendet: weder noch. Nach dem Update von 0.2.0.209 sind ein selbst gewählter Ton und abgeschaltete Mitteilungen noch so eingestellt
 - [ ] „Ausblenden“ in der Daueranzeige: öffnet die Einstellung des Kanals; dort abgeschaltet ist die Anzeige weg, Nachrichten kommen weiter sofort
 - [ ] Handy neu starten und entsperren, Accanto nicht öffnen: Die Daueranzeige erscheint, eine Nachricht wird gemeldet. Ebenso nach einem Update. Nach „Ausschalten“ bleibt beides aus
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch

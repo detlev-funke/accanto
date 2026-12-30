@@ -13,17 +13,24 @@ import android.service.notification.StatusBarNotification;
 /** Notifications. */
 final class Notes {
   static final String PATH = "org.accanto.path";
-  private static final String MESSAGES = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe", SILENT = "lautlos";
+  private static final String MESSAGES = "nachrichten2", STILL = "nachrichten", BACKGROUND = "hintergrund", CALLS = "anrufe", SILENT = "lautlos";
+  // STILL: up to version 0.2.0.209, without vibration. Android never lets an app change that on an existing channel, so messages got a new one
   private static final int MESSAGE = 1;
   static final int SERVICE = 2;
 
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);
-    if (m.getNotificationChannel(SILENT) == null) channels(c, m);
+    if (m.getNotificationChannel(MESSAGES) == null) channels(c, m);
     return m;
   }
   private static void channels(Context c, NotificationManager m) {
-    NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Messages"), NotificationManager.IMPORTANCE_HIGH);
+    NotificationChannel a = new NotificationChannel(MESSAGES, Memo.word(c, "messages", "Messages"), NotificationManager.IMPORTANCE_HIGH), old = m.getNotificationChannel(STILL);
+    a.enableVibration(true);
+    if (old != null && m.getNotificationChannel(MESSAGES) == null) { // what someone has set there stays
+      a.setImportance(old.getImportance()); a.setSound(old.getSound(), old.getAudioAttributes()); a.setShowBadge(old.canShowBadge()); a.setLockscreenVisibility(old.getLockscreenVisibility());
+      a.enableLights(old.shouldShowLights()); if (old.getVibrationPattern() != null) a.setVibrationPattern(old.getVibrationPattern());
+      a.enableVibration(true); // last, because a pattern would decide about it too
+    }
     NotificationChannel b = new NotificationChannel(BACKGROUND, Memo.word(c, "background", "Reachable in the background"), NotificationManager.IMPORTANCE_LOW);
     b.setShowBadge(false);
     NotificationChannel x = new NotificationChannel(CALLS, Memo.word(c, "calls", "Calls"), NotificationManager.IMPORTANCE_HIGH);
@@ -31,6 +38,7 @@ final class Notes {
     x.enableVibration(true); x.setVibrationPattern(new long[]{0, 600, 400, 600, 1000});
     NotificationChannel s = new NotificationChannel(SILENT, Memo.word(c, "silent", "Silent messages"), NotificationManager.IMPORTANCE_LOW);
     m.createNotificationChannel(s); m.createNotificationChannel(a); m.createNotificationChannel(b); m.createNotificationChannel(x);
+    if (old != null) m.deleteNotificationChannel(STILL);
   }
   /** If the channels already exist, Android only changes their name. */
   static void renamed(Context c) { channels(c, c.getSystemService(NotificationManager.class)); }
