@@ -10,6 +10,7 @@ import WebKit
   private(set) var radio: Radio!
   private(set) var place: Place!
   private(set) var dictation: Dictation!
+  private(set) var earpiece: Earpiece!
   private(set) var bridge: Bridge!
   private(set) var web: WKWebView!
   private(set) var isVisible = false
@@ -23,6 +24,7 @@ import WebKit
     radio = Radio(events: bridge)
     place = Place(events: bridge)
     dictation = Dictation(events: bridge)
+    earpiece = Earpiece(events: bridge)
     keepOutOfBackup()
     web = build()
     web.load(URLRequest(url: WebFiles.start))
@@ -61,7 +63,7 @@ import WebKit
   func visible(_ on: Bool) {
     if isVisible == on { return }
     isVisible = on
-    radio.visible(on); place.visible(on); bridge.visible(on)
+    radio.visible(on); place.visible(on); earpiece.visible(on); bridge.visible(on)
   }
 
   private func external(_ u: URL) { if ["http", "https", "mailto", "tel"].contains(u.scheme?.lowercased() ?? "") { UIApplication.shared.open(u) } }

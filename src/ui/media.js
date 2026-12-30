@@ -1,7 +1,8 @@
 // Overviews: images, links, files, audio – across all chats or for one.
 import { tokenize } from '../core/text.js';
+import { createPlayer } from '../platform/player.js';
 import { fmtDuration, fmtSize, fmtWhen, h, icon, iconBtn, toast } from './dom.js';
-import { TILE, canOpen, fileName, fileUrl, imageUrl, openFile, readyUrl, saveFile } from './files.js';
+import { TILE, canOpen, fileBytes, fileName, fileUrl, imageUrl, openFile, readyUrl, saveFile } from './files.js';
 import { capital, date, t, tk } from './lang.js';
 import { chunked, guard, live, topBar } from './parts.js';
 import { allowLoad, mayLoad, openViewer } from './viewer.js';
@@ -118,7 +119,7 @@ function files(ctx, body, items, all) {
 
 // --- Audio: only ever one recording at a time ---
 function audio(ctx, body, items, all) {
-  const list = h('ul', { class: 'entries' }), player = new Audio(); let current;
+  const list = h('ul', { class: 'entries' }), player = createPlayer(); let current;
   body.append(list);
   const paint = () => {
     if (!current) return;
@@ -138,7 +139,7 @@ function audio(ctx, body, items, all) {
       time.textContent = t('Loading…');
       const url = await fileUrl(ctx, msg);
       if (current.msg !== msg) return;
-      player.src = url;
+      player.src = url; player.bytes = () => fileBytes(ctx, msg);
       try { await player.play(); } catch (e) { current = null; time.textContent = ''; if (e.name !== 'AbortError') toast(t('Your device can’t play this recording')); }
     }) }, icon('play'));
     return h('li', { class: 'entry' }, btn, h('div', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, msg.mine ? t('You') : ctx.m.displayName(msg.from)), h('div', { class: 'sound' }, bar, time), h('span', { class: 'block muted small' }, fmtWhen(msg.ts), all && !msg.mine && ctx.m.conversation(msg.conv)?.group ? ` · ${ctx.m.conversation(msg.conv).name}` : '')), toChat(ctx, msg));

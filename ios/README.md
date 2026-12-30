@@ -43,6 +43,7 @@ Die Projektdatei ist von Hand geschrieben und lesbar. Neue Dateien in `App/` und
 | `App/WebFiles` | liefert die Web-App unter `accanto://accanto.localhost/` |
 | `App/Radio`, `Central`, `Host`, `Pipe` | Werben, Suchen, Anwählen; GATT in beide Richtungen, L2CAP |
 | `App/Place`, `Gallery`, `Notes`, `Scanner` | Standort, Fotos und Dateien, Benachrichtigungen, QR-Code |
+| `App/Earpiece` | Sprachnachrichten am Ohr über die Hörmuschel, Aufrufe wie bei Android (`ear.*`) |
 | `App/Dictation` | Sprachnachrichten in Text, nur mit der Erkennung auf dem iPhone; `Link/…/Pieces` schneidet und setzt zusammen |
 | `App/Probe` | nur im Debug-Bau: Selbstauskunft für `simulator.sh` |
 
@@ -105,6 +106,7 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] Rechte: Jede Frage kommt erst beim Benutzen, auf Deutsch und Englisch; nach Ablehnen erklärt die App den Weg
 - [ ] QR-Code scannen, abbrechen, fremden Code zeigen
 - [ ] Sprachnachricht iPhone → Android und zurück, auch auf iOS 16
+- [ ] Sprachnachricht abspielen und ans Ohr halten: Hörmuschel, Bildschirm aus; wieder weg: laut an derselben Stelle weiter; auch mit AirPods, danach spielt Musik wie vorher
 - [ ] „Als Text“ kurz und über zwei Minuten mit Pausen, auch im Flugmodus: nichts fehlt, nichts steht doppelt, an den Schnitten geht kein Wort verloren. App währenddessen verlassen und zurückkehren
 - [ ] „Als Text“ bei ausgeschalteter Diktierfunktion und in einer Sprache, die das iPhone nicht ohne Netz kann
 - [ ] Bild empfangen und in „Fotos“ sehen, auch mit „Eingeschränkter Zugriff“; PDF in „Dateien“

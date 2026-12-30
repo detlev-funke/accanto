@@ -45,6 +45,7 @@ final class Shell {
   final Bridge bridge;
   final Nap nap;
   final Talk talk;
+  final Earpiece earpiece;
   final Update update;
   final Small small;
   private final MutableContextWrapper context;
@@ -66,6 +67,7 @@ final class Shell {
     update = new Update(app);
     small = new Small(this);
     bridge = new Bridge(this);
+    earpiece = new Earpiece(this, bridge);
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
     speech = new Speech(app, bridge);
@@ -149,7 +151,7 @@ final class Shell {
   /** Ends the page and frees its memory. */
   void close(String path) {
     if (web == null) return;
-    talk.set(false);
+    earpiece.off(); talk.set(false);
     WebView old = web;
     web = null; loaded = false; hash = null;
     if (back == null || !path.isEmpty()) back = path; // woken in the background and gone back to sleep: the old place still applies
@@ -169,7 +171,7 @@ final class Shell {
   void keepScreen(boolean on) { if (web != null) web.setKeepScreenOn(on); }
 
   /** When the page ends, so does its call. */
-  void loading() { loaded = false; talk.set(false); small.wish(window, false, 0, 0, false, "", ""); }
+  void loading() { loaded = false; earpiece.off(); talk.set(false); small.wish(window, false, 0, 0, false, "", ""); }
   void loaded() {
     loaded = true; applyInsets();
     if (hash != null) { String h = hash; hash = null; go(h); }
@@ -179,7 +181,7 @@ final class Shell {
   void crashed(WebView old) {
     if (old != web) return;
     Trail.note("Page", "ended, loading a new one");
-    talk.set(false);
+    earpiece.off(); talk.set(false);
     web = null; loaded = false;
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
     old.destroy();
@@ -278,6 +280,7 @@ final class Shell {
     }
     radio.visible(on);
     place.visible(on);
+    earpiece.visible(on);
     bridge.visible(on);
   }
 

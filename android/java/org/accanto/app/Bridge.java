@@ -24,7 +24,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** window.accantoNative.call(id, method, args) in, window.accantoEvent(json) out. Counterpart: src/platform/native.js */
-final class Bridge implements Radio.Events, Place.Events, Speech.Events {
+final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiece.Events {
   private static final int MAX_WAITING = 200;
 
   static final class Fail extends Exception {
@@ -94,6 +94,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
   @Override public void place(double lat, double lon, double acc, long at) { emit(json("t", "place", "lat", lat, "lon", lon, "acc", acc, "at", at), false); }
   @Override public void heading(double deg) { emit(json("t", "heading", "deg", deg), false); }
 
+  @Override public void near(boolean on) { emit(json("t", "near", "on", on), false); }
+  @Override public void ear(String job, boolean played, double at) { emit(json("t", "ear", "job", job, "played", played, "at", at), false); }
   @Override public void speech(String job, String text) { emit(json("t", "speech", "job", job, "text", text), false); }
   @Override public void speechLoad(int percent) { emit(json("t", "speechLoad", "percent", percent), false); }
 
@@ -156,6 +158,10 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events {
       case "speech.feed": { String job = a.getString("job"); byte[] d = data(a); ui(r, () -> shell.speech.feed(job, d, r)); break; }
       case "speech.end": { String job = a.getString("job"); ui(r, () -> shell.speech.end(job, r)); break; }
       case "speech.stop": { String job = a.getString("job"); ui(r, () -> { shell.speech.stop(job); r.ok(null); }); break; }
+      case "ear.watch": { boolean on = a.getBoolean("on"); ui(r, () -> { shell.earpiece.watch(on); r.ok(null); }); break; }
+      case "ear.start": { String job = a.getString("job"); double speed = a.optDouble("speed", 1); ui(r, () -> { shell.earpiece.start(job, speed); r.ok(null); }); break; }
+      case "ear.feed": { String job = a.getString("job"); byte[] d = data(a); boolean last = a.optBoolean("last"); ui(r, () -> { shell.earpiece.feed(job, d, last); r.ok(null); }); break; }
+      case "ear.stop": { String job = a.getString("job"); ui(r, () -> r.ok(json("at", shell.earpiece.stop(job)))); break; }
       case "gallery.part": { // Pictures come in pieces, otherwise the page would stand still that long
         String job = a.getString("job"); byte[] d = data(a);
         ByteArrayOutputStream all = parts.computeIfAbsent(job, x -> new ByteArrayOutputStream());

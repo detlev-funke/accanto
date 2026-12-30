@@ -1,7 +1,8 @@
 // Pictures, voice messages and files in a bubble. Nothing is loaded until it is needed.
 import { fmtDuration, fmtSize, h, icon, iconBtn, toast } from './dom.js';
-import { BUBBLE, canOpen, fileUrl, imageUrl, onceReachable, openFile, saveFile, trusted } from './files.js';
+import { BUBBLE, canOpen, fileBytes, fileUrl, imageUrl, onceReachable, openFile, saveFile, trusted } from './files.js';
 import { num, t } from './lang.js';
+import { createPlayer } from '../platform/player.js';
 
 /** Reserve space in advance so nothing jumps while loading. */
 export function imageBox(el, w, h) {
@@ -42,7 +43,7 @@ export function fileNode(msg, view) {
 }
 
 // --- Voice messages: only one plays at a time. ---
-const player = new Audio();
+const player = createPlayer();
 let active = null; // {id, node, tick, reset}
 let rate = 1;
 const RATES = [1, 1.5, 2], speedLabel = () => `${num(rate)}×`;
@@ -98,7 +99,7 @@ export function audioNode(msg, view) {
     try {
       const url = await fileUrl(view.ctx, msg);
       if (!mine()) return;
-      player.src = url;
+      player.src = url; player.bytes = () => fileBytes(view.ctx, msg);
       player.playbackRate = player.defaultPlaybackRate = rate;
       if (start) player.currentTime = start;
       await player.play();

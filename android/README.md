@@ -40,6 +40,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Place` | Standort (GPS und „fused“, ohne Play-Dienste) und Blickrichtung; bei verstecktem Accanto nur während des Live-Standorts |
 | `Talk` | Während eines Anrufs: Ton über Kopfhörer oder Lautsprecher, Bildschirm an |
 | `Small` | Videoanruf im kleinen Fenster (Bild-in-Bild), solange man in einer anderen App ist |
+| `Earpiece` | Sprachnachrichten am Ohr: Näherungssensor, Bildschirm aus, Ton aus der Hörmuschel |
 | `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
@@ -56,6 +57,9 @@ Mit `pace` (Sekunden) geht es in diesem Takt auch bei verstecktem Accanto weiter
 `quiet {}` → `{quiet}` sagt der offenen App, ob sie still klingeln soll. `call {on}` schaltet auf `MODE_IN_COMMUNICATION`, wählt Bluetooth- oder Kabel-Kopfhörer, sonst den Lautsprecher, hält den Bildschirm an und
 gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiterläuft. Danach und wenn die Seite verschwindet, gilt wieder der alte Stand. Die Kamera geht aus, sobald man die App verlässt, und beim Zurückkehren wieder an, außer es gibt ein kleines Fenster:
 `call.small {on, w, h, muted, mic, end}` meldet an, dass ein Videoanruf beim Verlassen der App als Bild-in-Bild weiterläuft (`w`, `h`: Seitenverhältnis, `mic`, `end`: Beschriftung der Knöpfe). Ab Android 12 öffnet es das System von selbst, davor `onUserLeaveHint`. Ereignisse: `{t:'small', on}` und `{t:'press', key: 'mic'|'end'}`. Im kleinen Fenster gilt die App als nicht sichtbar (`visible: false`), damit Nachrichten weiter gemeldet und nicht als gelesen gewertet werden. Mit `on: false` geht das Fenster zu.
+
+**Sprachnachrichten am Ohr:** `ear.watch {on}` heißt, dass etwas spielt; dann kommt `{t:'near', on}`, sobald das Handy ans Ohr kommt oder wieder weg ist (nicht bei Kopfhörern, nicht im Anruf, nicht bei verstecktem Accanto).
+`ear.start {job, speed}`, dann `ear.feed {job, data, last}` mit 16 Bit, 16 kHz, mono, spielt über die Hörmuschel. `ear.stop {job}` → `{at}` in Sekunden Ton (−1: läuft nicht mehr). War alles zu hören oder braucht ein Anruf oder eine andere App den Ton, kommt `{t:'ear', job, played, at}`.
 
 **Sprachnachrichten in Text:** `speech.info {langs}` → `{load, langs: [{id, state}]}` oder null, wenn das Gerät es nicht kann (`langs` leer: Es verrät seine Sprachen nicht). `speech.start {job, lang}` fragt nötigenfalls nach dem Mikrofon,
 weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
@@ -107,6 +111,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Start, Hell/Dunkel umschalten, Drehen: Gespräch bleibt stehen, nichts liegt unter Leisten oder Tastatur
 - [ ] Zurück schließt Blatt und Bild, dann geht es eine Ebene nach oben (Partie → Chat → Übersicht), zuletzt geht die App in den Hintergrund; ebenso, wenn eine Mitteilung die geschlossene App direkt in eine Partie öffnet
 - [ ] Einladungslink aus einer anderen App öffnet Accanto (Android 12+: erst unter „Standardmäßig öffnen“ freigeben)
+- [ ] Sprachnachricht abspielen und ans Ohr halten: Lautsprecher sofort still, Ton in der Hörmuschel, Bildschirm aus, Lautstärketasten wirken; wieder weg: geht laut an derselben Stelle weiter. Auch mit 2×, bis zum Ende am Ohr, mit Bluetooth- und Kabel-Kopfhörern (schaltet nicht um), mit einem Anruf mittendrin; danach spielt Musik wie vorher
 - [ ] Bilder wählen, Sprachnachricht, QR-Code scannen, Bild in „Bilder/Accanto“, PDF in „Downloads/Accanto“
 - [ ] Foto aufnehmen und senden: liegt einmal in „Bilder/Accanto“. In der Kamera abbrechen, das Bildblatt schließen, das Recht ablehnen: Dort bleibt nichts, und die App erklärt das fehlende Recht
 - [ ] In der Tastatur ein GIF aussuchen (Gboard, Samsung): Das Sendeblatt öffnet sich, das GIF kommt bewegt an

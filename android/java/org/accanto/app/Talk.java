@@ -34,6 +34,7 @@ final class Talk {
     Trail.note("Call", want ? "running" : "over");
     if (want) {
       shell.speech.stop(null); // a recognition starts over afterwards
+      shell.earpiece.cut();
       mode = audio.getMode(); speaker = loud();
       audio.requestAudioFocus(focus); audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
       audio.registerAudioDeviceCallback(changes, null); // reports at once with everything that is already there

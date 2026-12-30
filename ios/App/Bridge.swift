@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// window.accantoNative.call(id, method, args) in, window.accantoEvent(json) out. Counterpart: src/platform/native.js
-@MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events, Dictation.Events {
+@MainActor final class Bridge: NSObject, WKScriptMessageHandler, Radio.Events, Place.Events, Dictation.Events, Earpiece.Events {
   static let name = "accanto"
   /// Runs before the page; `qr` tells it that the native shell can scan codes (Safari has no BarcodeDetector).
   static let script = "window.accantoNative = { call: (id, method, args) => webkit.messageHandlers.\(name).postMessage([id, method, args]), qr: true };"
@@ -58,12 +58,14 @@ import WebKit
   func closed(_ link: Int, silent: Bool) { emit(["t": "closed", "link": link, "silent": silent]) }
   func place(_ lat: Double, _ lon: Double, _ acc: Double, _ at: Int64) { emit(["t": "place", "lat": lat, "lon": lon, "acc": acc, "at": at]) }
   func heading(_ deg: Double) { emit(["t": "heading", "deg": deg]) }
+  func near(_ on: Bool) { emit(["t": "near", "on": on]) }
+  func ear(_ job: String, played: Bool, at: Double) { emit(["t": "ear", "job": job, "played": played, "at": at]) }
   func speech(_ job: String, _ text: String) { emit(["t": "speech", "job": job, "text": text]) }
 
   var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
 
   /// The page is being (re)loaded.
-  func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); if ready { ready = false; shell.radio.stop() } }
+  func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); shell.earpiece.off(); if ready { ready = false; shell.radio.stop() } }
 
   private func ready(_ r: Reply) {
     if ready { ready = false; shell.radio.stop() } // called twice: start over
@@ -129,6 +131,10 @@ import WebKit
     case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
     case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
+    case "ear.watch": shell.earpiece.watch(try a.need("on")); r.ok()
+    case "ear.start": try shell.earpiece.start(try a.need("job"), speed: a.all["speed"] as? Double ?? 1); r.ok()
+    case "ear.feed": try shell.earpiece.feed(try a.need("job"), try a.data(), last: a.all["last"] as? Bool ?? false); r.ok()
+    case "ear.stop": r.ok(["at": shell.earpiece.stop(try a.need("job"))])
     case "gallery.part": // Pictures come in pieces, otherwise the page would freeze for that long
       let job: String = try a.need("job"), all = (parts[job] ?? Data()) + (try a.data())
       if all.count > Gallery.maxRead { parts[job] = nil; throw Fail("size", "The file is too large.") }
@@ -159,7 +165,10 @@ import WebKit
     case "notify":
       let tag: String = try a.need("tag")
       Task { r.ok(["shown": await Notes.show(tag, a.text("title"), a.text("text"), a.text("path"), still: a.all["still"] as? Bool ?? false, silent: a.all["silent"] as? Bool ?? false)]) }
-    case "call": UIApplication.shared.isIdleTimerDisabled = try a.need("on"); r.ok()
+    case "call":
+      let on: Bool = try a.need("on")
+      if on { shell.earpiece.cut() }
+      UIApplication.shared.isIdleTimerDisabled = on; r.ok()
     case "due.set":
       let list = (a.all["list"] as? [[String: Any]] ?? []).compactMap { x -> (at: Date, title: String, text: String, path: String)? in
         guard let at = x["at"] as? Double, let title = x["title"] as? String, let text = x["text"] as? String, let path = x["path"] as? String else { return nil }
