@@ -11,7 +11,7 @@ import org.json.JSONObject;
 /** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether it should be reachable in the background, whether someone tapped “Turn off” when something planned is due and which notification channels are in use. */
 final class Memo {
   private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund", CHANNEL = "kanal.";
-  static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "others", "games", "background", "calls", "talking", "sharing", "silent"};
+  static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "others", "games", "nearby", "background", "calls", "talking", "sharing", "silent"};
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("huelle", Context.MODE_PRIVATE); }
 

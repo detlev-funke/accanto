@@ -19,14 +19,14 @@ final class Notes {
   static final String PATH = "org.accanto.path";
   private static final String BACKGROUND = "hintergrund", SILENT = "lautlos", CALLS = "calls";
   private static final String STILL = "nachrichten"; // up to version 0.2.0.209 for messages, games and everything else, without vibration
-  private static final String[] KINDS = {"messages", "others", "games", CALLS}; // each with its own channel, so that sound and vibration can differ
+  private static final String[] KINDS = {"messages", "others", "nearby", "games", CALLS}; // each with its own channel, so that sound and vibration can differ
   private static final int MESSAGE = 1;
   static final int SERVICE = 2;
 
-  private static String base(String kind) { return switch (kind) { case "messages" -> "kontakte"; case "games" -> "spiele"; case CALLS -> "anrufe"; default -> "sonstige"; }; }
-  private static String name(Context c, String kind) { return Memo.word(c, kind, switch (kind) { case "messages" -> "Messages from contacts"; case "games" -> "Games"; case CALLS -> "Calls"; default -> "Groups and everything else"; }); }
-  /** Pause, buzz, pause, buzz …, one of those in vibration.js. A call repeats it for as long as it rings, hence the pause at its end. */
-  private static long[] rhythm(String kind) { return switch (kind) { case "messages" -> new long[]{0, 150, 120, 150}; case "games" -> new long[]{0, 150, 120, 150, 120, 150}; case CALLS -> new long[]{0, 600, 400, 600, 1000}; default -> new long[]{0, 200}; }; }
+  private static String base(String kind) { return switch (kind) { case "messages" -> "kontakte"; case "games" -> "spiele"; case "nearby" -> "naehe"; case CALLS -> "anrufe"; default -> "sonstige"; }; }
+  private static String name(Context c, String kind) { return Memo.word(c, kind, switch (kind) { case "messages" -> "Messages from contacts"; case "games" -> "Games"; case "nearby" -> "New people nearby"; case CALLS -> "Calls"; default -> "Groups and everything else"; }); }
+  /** Pause, buzz, pause, buzz …, at first one of those in vibration.js. A call repeats it for as long as it rings, hence the pause at its end. */
+  private static long[] rhythm(String kind) { return switch (kind) { case "messages" -> new long[]{0, 150, 120, 150}; case "games" -> new long[]{0, 150, 120, 150, 120, 150}; case "nearby" -> new long[]{0, 150, 150, 600}; case CALLS -> new long[]{0, 600, 400, 600, 1000}; default -> new long[]{0, 200}; }; }
 
   private static NotificationManager manager(Context c) {
     NotificationManager m = c.getSystemService(NotificationManager.class);

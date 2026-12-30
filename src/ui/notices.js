@@ -84,7 +84,7 @@ export function startNotices(ctx, native, up) {
     last = Date.now() / 1000; shown = true;
     const topics = [...new Set(fresh.flatMap(p => [...p.topics.filter(x => x.both).map(interestName), ...p.areas.map(a => areaNames([a]))]))].slice(0, 3);
     log('Notice', `new nearby: ${fresh.length}`);
-    native.notify(NEARBY, t('Someone new is nearby'), m.settings.noteText && topics.length ? t('You have this in common: {topics}', { topics: list(topics) }) : t('Take a look and wave if you like.'), '').catch(() => {});
+    native.notify(NEARBY, t('Someone new is nearby'), m.settings.noteText && topics.length ? t('You have this in common: {topics}', { topics: list(topics) }) : t('Take a look and wave if you like.'), '', false, false, false, 'nearby').catch(() => {});
   }, LOOK);
 }
 

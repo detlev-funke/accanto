@@ -35,10 +35,12 @@ describe('Notifications', () => {
   });
 
   test('Android starts out with rhythms that can also be chosen', async () => {
-    const { RHYTHMS } = await import('../src/ui/vibration.js'), java = await readFile(new URL('../android/java/org/accanto/app/Notes.java', import.meta.url), 'utf8');
+    const { RHYTHMS, rhythmOf } = await import('../src/ui/vibration.js'), java = await readFile(new URL('../android/java/org/accanto/app/Notes.java', import.meta.url), 'utf8');
     const start = [...java.split('long[] rhythm(String kind)')[1].split('\n')[0].matchAll(/new long\[\]\{([\d, ]+)\}/g)].map(m => m[1].split(', ').map(Number));
-    assert.equal(start.length, 4);
+    assert.equal(start.length, 5);
     for (const p of start) assert.ok(Object.values(RHYTHMS).some(r => String(r) === String(p.length % 2 ? p.slice(0, -1) : p)), String(p));
+    assert.deepEqual(rhythmOf([[1000, 1203], [1400, 1410], [1420, 9000]]), [0, 203, 197, 30, 30, 2000], 'knocked: exactly as pressed, only never too short or too long');
+    assert.equal(rhythmOf(Array.from({ length: 30 }, (_, i) => [i * 300, i * 300 + 100])).length, 40, 'no more than Android is given');
   });
 
   test('Read on another of my devices: the notification goes, but not before everything there is read', async () => {

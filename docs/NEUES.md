@@ -5,7 +5,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 
 ## Neu
 - **Sprachnachrichten am Ohr:** Hältst du das Handy beim Abhören ans Ohr, kommt der Ton leise aus der Hörmuschel statt aus dem Lautsprecher, und der Bildschirm geht aus. Nimmst du es wieder weg, geht es über den Lautsprecher weiter.
-- **Vibration:** Das Handy vibriert jetzt nicht mehr nur bei Anrufen, auch mit gesperrtem Bildschirm. Nachrichten von Kontakten, Gruppen, Spiele und Anrufe haben jeweils einen eigenen Rhythmus. Unter „Einstellungen“ → „Benachrichtigungen“ probierst du die Rhythmen aus, wählst einen anderen oder schaltest sie einzeln ab.
+- **Vibration:** Das Handy vibriert jetzt nicht mehr nur bei Anrufen, auch mit gesperrtem Bildschirm. Nachrichten von Kontakten, Gruppen, neue Leute in der Nähe, Spiele und Anrufe haben jeweils einen eigenen Rhythmus. Unter „Einstellungen“ → „Benachrichtigungen“ probierst du die Rhythmen aus, klopfst deinen ganz eigenen oder schaltest sie einzeln ab.
 - **Verbindungsdaten im Anruf:** Die Anzeige mit Latenz und Datenraten lässt sich jetzt mit Finger oder Maus dorthin ziehen, wo sie dich nicht stört. Accanto merkt sich den Platz für den nächsten Anruf.
 
 ## Gut zu wissen

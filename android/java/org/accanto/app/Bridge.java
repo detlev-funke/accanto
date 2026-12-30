@@ -203,7 +203,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
       case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;
       case "reach.notes": ui(r, () -> { if (!shell.start(Reach.notes(shell.app))) shell.appSettings(); r.ok(null); }); break;
       case "notify.vibrate": {
-        String kind = a.getString("kind"); JSONArray p = a.getJSONArray("rhythm"); if (p.length() > 10) throw new Fail("args", "rhythm too long");
+        String kind = a.getString("kind"); JSONArray p = a.getJSONArray("rhythm"); if (p.length() > 40) throw new Fail("args", "rhythm too long");
         long[] rhythm = new long[p.length()]; for (int i = 0; i < rhythm.length; i++) rhythm[i] = Math.max(0, Math.min(p.getInt(i), 2000));
         ui(r, () -> { Notes.vibrate(shell.app, kind, rhythm); r.ok(null); }); break;
       }

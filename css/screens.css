@@ -30,7 +30,9 @@ a.notice { text-decoration: none; }
 .notice.action .icon:last-child { transform: rotate(-90deg); }
 
 /* Choice and switch rows */
-.rhythm { display: flex; flex: none; } .rhythm i { height: 14px; } .rhythm .buzz { border-radius: 4px; background: var(--brand); }
+.rhythm { display: flex; flex: none; } .rhythm i { height: 14px; } .rhythm .buzz { min-width: 3px; border-radius: 4px; background: var(--brand); }
+.rhythm-pad { display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; min-height: 132px; margin-top: 8px; padding: 16px; border: 2px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rhythm-pad[hidden] { display: none; } .rhythm-pad.held { border-color: var(--brand); background: var(--brand-soft); color: var(--ink); } .rhythm-shown { display: grid; min-height: 14px; } .rhythm-pad > * { pointer-events: none; }
 .pick, .toggle { cursor: pointer; } .pick { position: relative; }
 .pick input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .pick .tick { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid var(--line); color: transparent; }
