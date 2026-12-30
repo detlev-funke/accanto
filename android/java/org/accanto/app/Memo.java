@@ -8,15 +8,19 @@ import android.content.res.Configuration;
 import android.os.Build;
 import org.json.JSONObject;
 
-/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether someone tapped “Turn off” and when something planned is due. */
+/** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether it should be reachable in the background, whether someone tapped “Turn off” and when something planned is due. */
 final class Memo {
-  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig";
+  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund";
   static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "background", "calls", "talking", "sharing", "silent"};
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("huelle", Context.MODE_PRIVATE); }
 
   static boolean stopped(Context c) { return prefs(c).getBoolean(STOPPED, false); }
   static void stopped(Context c, boolean on) { if (stopped(c) != on) prefs(c).edit().putBoolean(STOPPED, on).apply(); }
+
+  /** What the user wants, not what is running right now */
+  static boolean background(Context c) { return prefs(c).getBoolean(BACKGROUND, false); }
+  static void background(Context c, boolean on) { if (background(c) != on) prefs(c).edit().putBoolean(BACKGROUND, on).apply(); }
 
   static long due(Context c) { return prefs(c).getLong(DUE, 0); }
   static void due(Context c, long at) { if (due(c) != at) prefs(c).edit().putLong(DUE, at).apply(); }

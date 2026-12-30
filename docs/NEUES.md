@@ -9,6 +9,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Uhrzeit:** Am Desktop lag die Uhrzeit manchmal über dem Ende der Nachricht. Außerdem steht dort bei englisch eingestelltem Computer in Europa jetzt 22:48 statt 10:48 PM.
 - **Einführung im Browser:** Die letzte Seite erzählt jetzt, wie man über Bluetooth und gemeinsame Interessen neuen Leuten näherkommt.
 - **Dateien öffnen:** Ein Tipp auf eine Datei öffnet sie, zum Beispiel ein PDF: am Computer in einem neuen Tab, auf dem Handy in der App dafür.
+- **Nach einem Neustart erreichbar:** Startet dein Handy neu oder wird Accanto aktualisiert, empfängt es danach von selbst wieder Nachrichten. Bisher musstest du es erst öffnen. Öffne Accanto nach diesem Update noch einmal, danach geht es von allein.
 - **Woanders gelesen:** Liest du eine Nachricht am Computer, verschwindet ihre Benachrichtigung jetzt auch auf deinem Handy.
 - **Schreiben am Computer:** Die Pfeiltaste nach oben holt im leeren Eingabefeld deine letzte Nachricht zum Bearbeiten, Esc bricht ab. Die Symbole stehen dort jetzt rechts neben dem Senden-Knopf, das Schreiben beginnt ganz links.
 - **Datenschutz:** Ein eigener Abschnitt erklärt, was passiert, wenn du jemanden blockierst.

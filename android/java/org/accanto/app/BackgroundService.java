@@ -12,7 +12,7 @@ import android.util.Log;
 public final class BackgroundService extends Service {
   private static BackgroundService running;
   private static boolean wanted, talking, sharing;
-  static final String STOP = "org.accanto.stop";
+  static final String STOP = "org.accanto.stop", REVIVE = "org.accanto.revive";
 
   static boolean isRunning() { return running != null; }
   static boolean isTalking() { return talking; }
@@ -38,11 +38,17 @@ public final class BackgroundService extends Service {
 
   static void set(Context c, boolean on) throws Bridge.Fail {
     boolean before = wanted;
-    wanted = on;
+    wanted = on; Memo.background(c, on);
     if (!on) { if (running != null) { if (busy()) running.show(); else running.stop(); } return; } // if it is still starting, it ends right afterwards: stopService would crash the app then
     if (running != null && before) return;
     try { c.startForegroundService(new Intent(c, BackgroundService.class)); }
     catch (IllegalStateException e) { throw new Bridge.Fail("background", "This only works while the app is open."); }
+  }
+
+  /** The phone has restarted or Accanto was updated: carry on as before without anyone having to open the app. Only right after these two does Android allow this from the background. */
+  static void revive(Context c) {
+    if (running != null || wanted || !Memo.background(c)) return;
+    try { c.startForegroundService(new Intent(c, BackgroundService.class).setAction(REVIVE)); } catch (IllegalStateException e) { Log.w("Accanto", "Not started again"); }
   }
 
   /** The texts of the ongoing notification have changed. */
@@ -52,15 +58,16 @@ public final class BackgroundService extends Service {
 
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
     if (intent != null && STOP.equals(intent.getAction())) {
-      wanted = false;
+      wanted = false; Memo.background(this, false);
       Shell.get(this).stopped();
       if (running != null && busy()) show(); else stop();
       return START_NOT_STICKY;
     }
     if (!show()) { stopSelf(); return START_NOT_STICKY; }
-    if (running == null) Trail.note("App", "background service running" + (intent == null ? ", restarted by Android" : ""));
+    boolean revived = intent == null || REVIVE.equals(intent.getAction()); // null: Android ended the process and restarted the service
+    if (running == null) Trail.note("App", "background service running" + (intent == null ? ", restarted by Android" : revived ? ", after a restart or an update" : ""));
     running = this;
-    if (intent == null && !wanted) { wanted = true; Shell.get(this).open(null); } // Android ended the process and restarted the service
+    if (revived && !wanted) { wanted = true; Shell.get(this).open(null); }
     if (!wanted && !busy()) { stop(); return START_NOT_STICKY; }
     return wanted ? START_STICKY : START_NOT_STICKY;
   }

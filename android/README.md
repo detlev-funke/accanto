@@ -30,7 +30,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Shell` | Einmal je Prozess: WebView, Brücke, Funk. Überlebt das Fenster, solange der Dienst läuft |
 | `MainActivity` | Fenster, Ränder, Tastatur, Antworten auf Rückfragen |
 | `Symbol` | Farbe des Symbols auf dem Startbildschirm: schaltet zwischen den Einträgen im Manifest um |
-| `Due` | Wecker für geplante Nachrichten |
+| `Due` | Wecker für geplante Nachrichten; startet nach Handy-Neustart und Update den Hintergrunddienst wieder |
 | `Update` | neue Fassungen von GitHub laden, prüfen und Android übergeben |
 | `Bridge` | Aufrufe und Ereignisse, Gegenstück zu `src/platform/native.js` |
 | `Pages`, `Assets`, `Requests`, `Camera` | Was die WebView laden darf; Dateiauswahl, Mikrofon, Kamera |
@@ -117,6 +117,7 @@ Funk, Rechte-Dialoge, Ränder und Tastatur, Hintergrundbetrieb. Am besten mit zw
 - [ ] Wecker im Tiefschlaf: Bildschirm aus, `dumpsys deviceidle force-idle`, eine Stunde warten: „wirbt als …“ wechselt etwa alle 11 bis 19 Minuten, und nach „Seite schläft“ gibt es keinen WebView-Prozess mehr. Danach `dumpsys deviceidle unforce`
 - [ ] Statusleiste: Daueranzeige zeigt kleine Umrisse, eine neue Nachricht eine gefüllte Sprechblase, ein Spielzug allein die Figuren mit Gamepad; beides getrennt in der Liste, die Daueranzeige nicht auf dem Sperrbildschirm
 - [ ] „Ausblenden“ in der Daueranzeige: öffnet die Einstellung des Kanals; dort abgeschaltet ist die Anzeige weg, Nachrichten kommen weiter sofort
+- [ ] Handy neu starten und entsperren, Accanto nicht öffnen: Die Daueranzeige erscheint, eine Nachricht wird gemeldet. Ebenso nach einem Update. Nach „Ausschalten“ bleibt beides aus
 - [ ] „Im Hintergrund erreichbar“: App wegwischen, Bildschirm 30 min aus; Nachricht über Bluetooth und Relay wird gemeldet, Antippen öffnet das Gespräch
 - [ ] Lagerfeuer auf beiden Handys anzünden (Konten ohne gemeinsamen Kontakt): Funke erscheint in wenigen Sekunden, wandert beim Weggehen nach außen, beidseitiges Winken verbindet binnen einer Minute
 - [ ] „Benachrichtigungen“ in den Einstellungen: Mitteilungen in Android verbieten, Akkunutzung einschränken, Energiesparmodus an. Jedes Mal steht das Passende da, führt an die richtige Stelle und verschwindet danach

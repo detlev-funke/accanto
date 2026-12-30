@@ -14,7 +14,7 @@ import android.provider.Settings;
 
 /**
  * Alarm for planned messages and the diary reminder. The shell only knows the next point in time; what happens then is known to the page alone.
- * It is started for this if need be, even without background operation. After a phone restart alarms are gone, so it is set again here.
+ * It is started for this if need be, even without background operation. After a phone restart alarms are gone, so it is set again here; the background service starts again from here too, likewise after an update.
  */
 public final class Due extends BroadcastReceiver {
   private static final String RING = "org.accanto.app.FAELLIG";
@@ -36,7 +36,12 @@ public final class Due extends BroadcastReceiver {
   }
 
   @Override public void onReceive(Context c, Intent i) {
-    if (!RING.equals(i.getAction())) { arm(c); return; } // phone restarted or permission changed
+    String what = i.getAction();
+    if (!RING.equals(what)) { // phone restarted, Accanto updated or permission changed
+      arm(c);
+      if (Intent.ACTION_BOOT_COMPLETED.equals(what) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(what)) BackgroundService.revive(c.getApplicationContext());
+      return;
+    }
     Context app = c.getApplicationContext();
     PowerManager.WakeLock wake = app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accanto:faellig");
     wake.acquire(HOLD);
