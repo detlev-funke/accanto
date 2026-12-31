@@ -275,4 +275,4 @@ Wer eine veränderte Fassung weitergibt, muss auch deren Quelltext unter dieser 
 `vendor/noble` – auditierte Kryptografie von Paul Miller, MIT (`dev/vendor.sh` holt sie neu) · Schriften: [fonts/LIZENZEN.md](../fonts/LIZENZEN.md) ·
 Emoji-Namen: Unicode CLDR über emojibase-data, MIT.
 
-Grenzen und Städte der Karte ohne Netz: Natural Earth (gemeinfrei). Karte im Bild zum Live-Standort: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.
+Grenzen der Karte ohne Netz: Natural Earth (gemeinfrei). Städte: © [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), ausgewählt und gekürzt. Karte im Bild zum Live-Standort: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.

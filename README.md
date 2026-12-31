@@ -275,4 +275,4 @@ If you pass on a modified version, you must also pass on its source code under t
 `vendor/noble` – audited cryptography by Paul Miller, MIT (`dev/vendor.sh` fetches it again) · Fonts: [fonts/LIZENZEN.md](fonts/LIZENZEN.md) ·
 Emoji names: Unicode CLDR via emojibase-data, MIT.
 
-Country borders and towns on the offline map: Natural Earth (public domain). Map in the live location picture: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.
+Country borders on the offline map: Natural Earth (public domain). Towns: © [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), selected and shortened. Map in the live location picture: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.

@@ -62,5 +62,7 @@ export function render(root, { pubkey }, ctx) {
   };
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['contacts', 'groups', 'invites', 'pics', 'state', 'seen'], () => { if (!typing()) draw(); });
+  const off = live(ctx, ['contacts', 'groups', 'invites', 'pics', 'state', 'seen'], () => { if (!typing()) draw(); });
+  const towns = () => { if (!typing()) draw(); }; document.addEventListener('towns', towns); // names of towns load on first use
+  return () => { off(); document.removeEventListener('towns', towns); };
 }

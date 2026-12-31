@@ -43,7 +43,7 @@ export function render(root, _params, ctx) {
       h('a', { class: 'row', href: '#/feedback' }, icon('edit'), h('span', { class: 'grow' }, t('Give feedback')), icon('next')),
       h('a', { class: 'row', href: '#/privacy' }, icon('lock'), h('span', { class: 'grow' }, t('Privacy')), icon('next')),
       h('a', { class: 'row', href: '#/tech' }, icon('sliders'), h('span', { class: 'grow' }, t('Technical details')), icon('next'))),
-    h('p', { class: 'muted small' }, t('Includes the “noble” encryption library by Paul Miller (MIT license) and free fonts (OFL, LPPL and Apache licence).')),
+    h('p', { class: 'muted small' }, t('Includes the “noble” encryption library by Paul Miller (MIT license) and free fonts (OFL, LPPL and Apache licence).'), ' Natural Earth. © GeoNames (geonames.org, CC BY 4.0).'),
     native?.debug && h('button', { class: 'faint', onclick: () => shareLog(native) }, t('Share log'))));
 }
 
