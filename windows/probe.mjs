@@ -10,11 +10,13 @@ const exe = resolve(process.argv[2]), out = resolve(process.argv[3]), DEBUG = 93
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, what, ms = 20_000) { const end = Date.now() + ms; let last; while (Date.now() < end) { try { const x = await fn(); if (x) return x; } catch (e) { last = e; } await pause(150); } throw new Error(`Timed out: ${what}${last ? ` (${last.message})` : ''}`); }
 const shell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; ${script}`], { encoding: 'utf8', timeout: 40_000 }).trim();
-const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr x); [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();';`;
+const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr x); [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, System.UIntPtr e);';`;
 const screen = name => shell(`${API} [void][P.U]::SetProcessDPIAware(); Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $r.Width,$r.Height; $g=[System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location,[System.Drawing.Point]::Empty,$r.Size); $b.Save('${join(out, name)}.png')`);
 const windowOf = pid => shell(`(Get-Process -Id ${pid}).MainWindowHandle`) !== '0';
 const closeWindow = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x112,[IntPtr]0xF060,0)`); // like a click on the X
 const press = (...keys) => shell(`${API} ${keys.map(k => `[P.U]::keybd_event(${k},0,0,[UIntPtr]::Zero);`).join('')} ${keys.toReversed().map(k => `[P.U]::keybd_event(${k},0,2,[UIntPtr]::Zero);`).join('')}`);
+
+const click = (x, y) => shell(`${API} [void][P.U]::SetProcessDPIAware(); [void][P.U]::SetCursorPos(${x},${y}); Start-Sleep -Milliseconds 300; [P.U]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [P.U]::mouse_event(4,0,0,0,[UIntPtr]::Zero)`);
 
 /** The page through the browser's debugging port */
 async function page() {
@@ -39,10 +41,10 @@ await step('Connect with Ben', async () => {
   me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await pause(300); screen('3-chat');
 });
 await step('Closing keeps it running, a message is reported', async () => {
-  press(0x5B, 0x4E); await pause(2500); press(0x20); await pause(500); screen('4-a'); press(0x1B); await pause(500); // “do not disturb” is on here at first
+  press(0x5B, 0x4E); await pause(2500); press(0x20); await pause(500); press(0x1B); await pause(500); // “do not disturb” is on here at first
   await p.js('location.hash = "#/"'); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden'); assert.ok(!app.gone); assert.ok(!windowOf(app.pid));
-  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); screen('4-b'); const direct = await p.js(`new Promise(r => { chrome.webview.addEventListener('message', e => e.data.id === 'probe' && r(JSON.stringify(e.data))); chrome.webview.postMessage({ id: 'probe', method: 'notify', args: { tag: 'x', title: 'Probe', text: 'Direkt', path: '' } }); })`); await pause(1500); screen('4-c');
-  shell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $n=New-Object System.Windows.Forms.NotifyIcon; $n.Icon=[System.Drawing.SystemIcons]::Information; $n.Visible=$true; $n.ShowBalloonTip(5000,'Vergleich','Von PowerShell','Info'); Start-Sleep 2`); screen('4-d'); press(0x5B, 0x4E); await pause(2500); screen('4-mitteilung'); press(0x1B); await pause(500); return direct;
+  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); screen('4-mitteilung');
+  click(800, 650); await until(() => p.js('!document.hidden && location.hash.startsWith("#/chat/") && document.title === "Accanto"'), 'a click leads into the chat, and it counts as read'); await pause(500); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden once more');
 });
 await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
 await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });
