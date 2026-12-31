@@ -1,5 +1,6 @@
 // Small helpers for the UI. Text always ends up in the DOM as text nodes, never as HTML.
 import { plainText } from '../core/markdown.js';
+import { pollLine, taskLine } from './lines.js';
 import { capital, date, list, num, t, tn } from './lang.js';
 
 /** h('button', {class: 'btn', onclick: fn}, 'Text', node, null) */
@@ -21,6 +22,8 @@ const ICONS = {
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7', checks: 'M1.5 12.5L6 17l9.5-10M11 16l1 1 10-10.5',
   pulse: 'M3.5 12.5H8l2.2-6 4 11.5 2.3-5.5h4', live: 'M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM8.3 8.3a5.2 5.2 0 0 0 0 7.4M15.7 8.3a5.2 5.2 0 0 1 0 7.4M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8',
   pin: 'M9 3.5h6M10 3.5v6l-3 3.5v1.5h10V13l-3-3.5v-6M12 14.5V21',
+  poll: 'M5 20V11h3.5v9zM10.2 20V4.5h3.6V20zM15.5 20v-6H19v6z', cards: 'M9.5 4.5h8A1.5 1.5 0 0 1 19 6v10a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 8 16V6a1.5 1.5 0 0 1 1.5-1.5zM8 7.5H6.5A1.5 1.5 0 0 0 5 9v10a1.5 1.5 0 0 0 1.5 1.5h8A1.5 1.5 0 0 0 16 19v-1.5M13.5 8l2.2 3-2.2 3-2.2-3z',
+  tasks: 'M4 6.5l1.5 1.5L8.5 5M4 12.5L5.5 14l3-3M4 18.5L5.5 20l3-3M12 6.5h8M12 12.5h8M12 18.5h8',
   flag: 'M6 21V4M6 4.5c4-2 7 2 12 0v9c-5 2-8-2-12 0',
   find: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
   compass: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z', map: 'M4 6.5l5.3-2 5.4 2 5.3-2v13l-5.3 2-5.4-2-5.3 2zM9.3 4.5v13M14.7 6.5v13', minus: 'M5 12h14',
@@ -54,6 +57,7 @@ const ICONS = {
   globe: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c4.6 4.6 4.6 11.4 0 16M12 4c-4.6 4.6-4.6 11.4 0 16',
   info: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01', lock: 'M7 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   phone: 'M6.6 4h2.9l1.6 4.2-2 1.6a11.5 11.5 0 0 0 5.1 5.1l1.6-2 4.2 1.6v2.9a1.6 1.6 0 0 1-1.7 1.6A14.8 14.8 0 0 1 5 5.7 1.6 1.6 0 0 1 6.6 4z', hangup: 'M3.6 13.9c-.8-.9-.8-2.2.1-3a13 13 0 0 1 16.6 0c.9.8.9 2.1.1 3l-1.7 1.8-4-1.8v-2.6a11 11 0 0 0-5.4 0v2.6l-4 1.8z',
+  screen: 'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5zM8.5 20.5h7M12 14V8.5M9.5 10.8L12 8.3l2.5 2.5',
   video: 'M4 7.5A1.5 1.5 0 0 1 5.5 6h8A1.5 1.5 0 0 1 15 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16.5zM15 10.8l5-3v8.4l-5-3', videoOff: 'M8 6h5.5A1.5 1.5 0 0 1 15 7.5V13M15 16.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16.5v-9M15 10.8l5-3v8.4l-3-1.8M4 4l16 16',
   micOff: 'M9 9v3a3 3 0 0 0 4.5 2.6M15 11.5V7a3 3 0 0 0-5.7-1.3M6 11.5a6 6 0 0 0 9.5 4.9M18 11.5a6 6 0 0 1-.6 2.6M12 17.5V21M4 4l16 16', flip: 'M4.8 10a7.6 7.6 0 0 1 13-3.2l1.7 1.9M19.5 4.7v4h-4M19.2 14a7.6 7.6 0 0 1-13 3.2l-1.7-1.9M4.5 19.3v-4h4',
   block: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 6.5l11 11', key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3',
@@ -228,6 +232,8 @@ export function preview(msg, m, n = 1) {
   if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Game')}`; }
   if (msg.type === 'love') return `⭐ ${t('Now also loves {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
   if (msg.type === 'crew') return crewText(msg, m);
+  if (msg.type === 'poll') return `📊 ${pollLine(msg)}`;
+  if (msg.type === 'task') return `☑️ ${taskLine(msg, m)}`;
   if (msg.type === 'find') return `📍 ${t('Live location')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
   return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? (msg.md ? plainText(msg.text) : msg.text).replace(/\s+/g, ' ');

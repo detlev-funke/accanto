@@ -1,0 +1,45 @@
+/* Polls, poker and shared tasks: cards in the chat and pages (src/ui/poll.js, tasks.js). */
+.poll, .task-card { min-width: min(260px, 100vw - 136px); } .poll { display: grid; gap: 8px; }
+.poll-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 4px 0; text-align: left; } .poll-head .grow { flex: 1; min-width: 0; } .poll-head > .icon { flex: none; opacity: .7; }
+.poll-kind { opacity: .75; } .poll-more { width: 100%; }
+.bubble .poll-option, .bubble .poll-card, .bubble .poll-more { background-color: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink); }
+
+.poll-options { display: grid; gap: 6px; }
+.poll-option { position: relative; z-index: 0; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; overflow: hidden; text-align: left; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.poll-option::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: var(--w, 0%); background: color-mix(in srgb, var(--brand) 22%, transparent); transition: width .3s; }
+.poll-option .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .poll-option.on, .poll-option.best { box-shadow: inset 0 0 0 2px var(--brand); }
+.poll-mark { display: grid; flex: none; width: 22px; height: 22px; place-items: center; border: 2px solid var(--muted); border-radius: 7px; } .poll-mark.one { border-radius: 50%; } .poll-mark .icon { width: 15px; height: 15px; stroke-width: 3; }
+.on > .poll-mark { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.poll-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 4px; } .poll-faces .avatar { width: 22px; height: 22px; font-size: .6rem; }
+.poll-best { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; color: var(--brand); font-weight: 650; } .poll-best .icon { width: 15px; height: 15px; }
+
+.poll-deck, .poll-table { display: flex; flex-wrap: wrap; gap: 8px; }
+.poll-card { display: grid; min-width: 44px; height: 60px; padding: 0 8px; place-items: center; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); font: 700 1.05rem/1 var(--display); }
+button.poll-card[aria-pressed=true] { background: var(--brand); color: var(--on-brand); box-shadow: none; translate: 0 -4px; }
+.poll-played { display: grid; justify-items: center; gap: 4px; max-width: 72px; } .poll-played .avatar { width: 24px; height: 24px; font-size: .62rem; margin-top: -14px; box-shadow: 0 0 0 2px var(--surface); } .poll-played .ellipsis { max-width: 100%; }
+.poll-played.edge > .poll-card { box-shadow: inset 0 0 0 2px var(--thread); }
+
+.poll-page h1 { overflow-wrap: anywhere; } .poll-done { display: flex; align-items: center; gap: 8px; font-weight: 650; } .poll-done .icon { color: var(--ok); }
+.poll-field, .poll-rate { display: grid; gap: 8px; min-width: 0; } .poll-asked { font-weight: 650; overflow-wrap: anywhere; }
+.poll-field.lacking { padding: 10px; border-radius: 14px; box-shadow: 0 0 0 2px var(--danger); }
+.poll-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .poll-levels.three { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 1 270px; }
+.poll-levels label, .poll-scale label { position: relative; display: grid; min-height: 48px; cursor: pointer; } .poll-levels input, .poll-scale input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.poll-levels span, .poll-scale span { display: grid; padding: 4px; place-items: center; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: .85rem; line-height: 1.15; text-align: center; hyphens: auto; }
+.poll-levels :checked + span { background: var(--tone); color: light-dark(#fff, #161118); box-shadow: none; font-weight: 700; } .poll-scale :checked + span { background: var(--brand); color: var(--on-brand); box-shadow: none; font-weight: 700; }
+.poll-levels :focus-visible + span, .poll-scale :focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.level-3 { --tone: light-dark(#23723d, #7fd49a); } .level-2 { --tone: light-dark(#0b5cad, #8fc3ff); } .level-1 { --tone: light-dark(#8a5200, #f3bd58); } .level-0 { --tone: light-dark(#b3261e, #ff9d94); }
+.poll-date { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; } .poll-date .grow { flex: 1 1 110px; font-weight: 600; }
+.poll-scale { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; } .poll-ends { display: flex; justify-content: space-between; gap: 12px; } .poll-number { align-items: center; }
+
+.poll-result { gap: 10px; } .poll-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; } .poll-fact { display: grid; } .poll-fact b { font: 700 1.35rem/1.2 var(--display); }
+.poll-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; } .poll-columns > div { display: grid; grid-template-rows: auto 72px auto; justify-items: center; } .poll-columns i { align-self: end; width: min(100%, 40px); height: max(3px, var(--w)); border-radius: 4px 4px 0 0; background: var(--brand); }
+.poll-said { display: flex; gap: 10px; } .poll-said p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.poll-choice { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); } .poll-choice.picked { box-shadow: inset 0 0 0 2px var(--brand); } .poll-choice-head { display: flex; flex-wrap: wrap; align-items: baseline; } .poll-choice-head .grow { flex: 1; overflow-wrap: anywhere; }
+.poll-split { display: flex; gap: 2px; height: 12px; } .poll-split i { flex: var(--n); border-radius: 3px; background: var(--tone); }
+.poll-level > i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--tone); }
+.poll-question { gap: 10px; } .poll-question:not(.alone) { padding: 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); } .poll-question .toggle { padding: 0; min-height: 44px; } .poll-inputs { display: grid; gap: 8px; } .poll-inputs .inline > :first-child { flex: 1.4; }
+
+.task-card { display: flex; align-items: flex-start; margin-left: -8px; } .task-card .grow { flex: 1; min-width: 0; text-align: left; } .task-card .todo-check { margin-top: 10px; } .task > .grow { text-align: left; }
+.task-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; } .task-facts > span { display: inline-flex; align-items: center; gap: 4px; } .task-facts .icon { width: 15px; height: 15px; } .task .task-facts { color: var(--muted); }
+.task-facts .late { color: var(--danger); font-weight: 650; } .bubble.own .late { color: inherit; text-decoration: underline; } .task-pair > * { flex: 1; min-width: 0; }
+@media (max-width: 360px) { .poll-head .game-sign { display: none; } }

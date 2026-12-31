@@ -135,6 +135,16 @@ describe('Calls', () => {
     Object.assign(wish, { lines: 0, squeeze: '' }); a.phone.refit(); await net.run(100); assert.equal(sent(a).maxBitrate, undefined); assert.equal(sent(a).scaleResolutionDownBy, 1); assert.equal(net.offers, n, 'nothing renegotiated'); a.phone.close();
   });
 
+  test('Sharing the screen: the other side knows it is one, and it is sent sharp rather than smooth', async () => {
+    const hd = { width: 1920, height: 1080 }; assert.deepEqual(limits(1, { screen: true, lines: 360, squeeze: 'high' }, hd), { bits: 2_500_000, rate: 15, scale: 1 }, 'the choice for the camera does not count here');
+    assert.deepEqual(limits(4, { screen: true }, hd), { bits: 800_000, rate: 8, scale: 1.2 });
+    const net = new Net(), a = net.device('A'), b = net.device('B'); await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(a) === 'on' && at(b) === 'on'); await net.run(100);
+    const sent = () => net.pcs.find(p => p.owner === a).kinds.find(t => t.receiver.track.kind === 'video').sender.p.encodings[0], seen = () => b.phone.view().people[0], n = net.offers;
+    const screen = fakeTrack('video'); a.phone.use('video', screen, true); await net.run(100); assert.equal(a.phone.view().scr, true); assert.deepEqual([seen().v, seen().scr], [true, true]); assert.equal(sent().maxFramerate, 15);
+    a.phone.ended(screen); await net.run(100); assert.deepEqual([seen().v, seen().scr], [false, false]); assert.ok(!a.phone.view().scr);
+    a.phone.use('video', screen, true); a.phone.use('video', fakeTrack('video')); await net.run(100); assert.deepEqual([seen().v, seen().scr], [true, false], 'back to the camera'); assert.equal(sent().maxFramerate, undefined); assert.equal(net.offers, n); a.phone.close();
+  });
+
   test('If someone calls again after a crash, it rings again', async () => {
     const net = new Net(), a = net.device('A'), b = net.device('B'); await a.phone.start('B', media()); await net.run(200); assert.equal(at(b), 'ring'); a.gone = true;
     const again = net.device('A'); await again.phone.start('B', media()); await net.run(200); assert.equal(at(b), 'ring'); assert.equal(b.phone.view().id, again.phone.view().id);

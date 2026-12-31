@@ -30,9 +30,9 @@ export function render(root, _params, ctx) {
   let nearby = null, shown = ''; const shelf = h('div', { class: 'shelf first' }), nearbyBox = h('div');
   function drawModules() {
     if (!m.me) return;
-    const on = [...['interests', 'play', 'tags', 'pins', 'todos', 'diary', 'meet'].filter(id => m.uses(id)), ...m.teams.all().map(x => x.id + x.name)].join();
+    const on = [...['interests', 'play', 'tags', 'pins', 'tasks', 'todos', 'diary', 'meet'].filter(id => m.uses(id)), ...m.teams.all().map(x => x.id + x.name)].join();
     if (on === shown) return; shown = on;
-    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash'), m.uses('pins') && tile('pins', t('Decisions|Tile'), 'flag'), ...m.teams.all().map(x => tile(`team/${x.id}`, x.name, 'work'))].filter(Boolean)); shelf.classList.toggle('many', shelf.childElementCount > 4);
+    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash'), m.uses('pins') && tile('pins', t('Decisions|Tile'), 'flag'), m.uses('tasks') && tile('tasks', t('Tasks|Tile'), 'tasks'), ...m.teams.all().map(x => tile(`team/${x.id}`, x.name, 'work'))].filter(Boolean)); shelf.classList.toggle('many', shelf.childElementCount > 4);
     const want = !!ctx.platform.native && ctx.radio && m.uses('meet');
     if (want && !nearby) { nearby = nearbyPanel(ctx); nearbyBox.replaceChildren(nearby.el); } else if (!want && nearby) { nearby.destroy(); nearby = null; nearbyBox.replaceChildren(); }
   }

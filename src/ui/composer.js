@@ -18,6 +18,8 @@ import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
 import { createTagMenu, createTagTips, NAMES } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
+import { startPoll } from './poll.js';
+import { newTask } from './tasks.js';
 import { enqueue } from './uploads.js';
 
 const drafts = new Map(); // per profile, chat and thread, only while the app is open
@@ -66,7 +68,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   let drawerKind = null, panel;
   // Tapping the buttons should not close the keyboard.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
-  const clipBtn = iconBtn('clip', t('Attach picture, file, game or location'), () => attach(), keep);
+  const clipBtn = iconBtn('clip', t('Attach'), () => attach(), keep);
   const emojiBtn = iconBtn('smile', t('Emoji'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
   const styleBtn = iconBtn('style', t('Style for this message'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const liveBtn = !conv.group && !conv.notes && iconBtn('live', t('Live typing'), guard(async () => { await toggleLive(ctx, conv.id); showLive(); if (m.livesTo(conv.id)) typed(); }), { 'aria-pressed': 'false' });
@@ -172,6 +174,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   // --- Attachments ---
   const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() },
     m.uses('play') && m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
+    m.uses('polls') && conv.id !== m.me.pubkey && { icon: 'poll', label: t('Poll or poker'), run: () => startPoll(ctx, conv.id, { thread: tag, done: () => on.sent() }) }, m.uses('tasks') && conv.id !== m.me.pubkey && { icon: 'tasks', label: t('Shared task'), run: () => newTask(ctx, conv.id, { title: editing ? '' : field.value.trim() }, { thread: tag, done: msg => { if (!editing) restore(null); on.sent(msg); } }) },
     m.uses('place') && m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   /** Hashtags in the text being written also count for what is attached to it. */

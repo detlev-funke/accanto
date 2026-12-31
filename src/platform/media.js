@@ -27,6 +27,15 @@ export async function openMedia(video, lines = 0) {
   try { return { audio, video: await openCamera('user', lines) }; } catch (e) { return { audio, video: null, problem: e.message }; }
 }
 async function both(lines) { const s = await open({ audio: SOUND, video: picture('user', lines) }, {}, 'Couldn’t open the camera.'); return [s.getAudioTracks()[0], s.getVideoTracks()[0]]; }
+/** Only browsers on a computer can do this. */
+export const canShare = () => !!navigator.mediaDevices?.getDisplayMedia;
+/** Track of the screen, a window or a tab, whichever the browser's own dialog lets people pick; null if they changed their mind. */
+export async function openScreen() {
+  try {
+    const [track] = (await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 }, width: { max: 2560 }, height: { max: 1600 } }, audio: false })).getVideoTracks();
+    track.contentHint = 'detail'; return track;
+  } catch (e) { if (['NotAllowedError', 'AbortError'].includes(e.name)) return null; throw new Error('Couldn’t share your screen.', { cause: e }); }
+}
 export const cameras = async () => (await navigator.mediaDevices?.enumerateDevices?.().catch(() => []) ?? []).filter(d => d.kind === 'videoinput').length;
 
 // [pitch, start, length] in seconds; then from the beginning again

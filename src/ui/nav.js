@@ -1,8 +1,8 @@
 // Moving between screens. “Back” leads one level up instead of through everything that was opened along the way:
 // game or thread → its chat → overview. What was opened from a list or a search leads back to that list.
 // Every history entry knows the paths below it (trail); the entries that really are below it always match.
-const LIST = /^(search|tags|todos|games|fire|favorites|news|pins)$|^(todos|media|months|pins|team)\//;
-const PART = /^(settings|diary|health|todos)\/./, OF_CHAT = /^(?:info|find|months|pins|media\/\w+)\/(\w+)$/;
+const LIST = /^(search|tags|todos|games|fire|favorites|news|pins|tasks)$|^(todos|media|months|pins|team|tasks)\//;
+const PART = /^(settings|diary|health|todos)\/./, OF_CHAT = /^(?:info|find|months|pins|tasks|media\/\w+)\/(\w+)$/;
 const DEEP = 50;
 const isGame = path => /^game\/\w+$/.test(path), isThread = path => /^chat\/\w+\/t\//.test(path);
 const chatIn = path => path?.match(/^chat\/(\w+)/)?.[1], isChat = path => !!chatIn(path) && !isThread(path);

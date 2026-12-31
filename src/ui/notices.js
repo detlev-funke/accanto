@@ -5,6 +5,7 @@ import { date, list, t } from './lang.js';
 import { areaNames } from './fire.js';
 import { interestName } from './names.js';
 import { guard } from './parts.js';
+import { taskLine } from './lines.js';
 
 const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, RELEASE = 20_000, AGAIN = 10 * 60; // every ten minutes at most; anyone who only flashes up briefly does not count
 const HOUR = 3600, FOREVER = 9_999_999_999;
@@ -54,6 +55,10 @@ export function startNotices(ctx, native, up) {
     const urgent = msg.through && m.hushed(), text = m.calls(msg) ? t('{name} mentioned you: {text}', { name: name(msg.from), text: preview(msg, m) }) : `${conv.group ? `${name(msg.from)}: ` : ''}${preview(msg, m, n)}`;
     if (!urgent && held.has(msg.conv) && m.message(shownText.get(msg.conv))?.ts > msg.ts) return; // overtaken on the way: after the quiet time the newest one counts
     shownText.set(msg.conv, msg.id); tell(msg.conv, conv.name, urgent ? t('Urgent: {text}', { text }) : text, urgent ? t('Urgent message') : t('New message'), n > 1, msg.silent, g ? `game/${g.id}` : undefined, conv.onlyGames, msg.type === 'game' ? 'games' : undefined, urgent ? msg.id : null, m.calls(msg, true)); // whoever is meant by name hears it even in a muted group
+  });
+  m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
+    if (type !== 'assigned') return; await up; if (looking()) return;
+    const text = taskLine(msg, m); tell(msg.conv, m.conversation(msg.conv)?.name ?? name(msg.conv), text, t('New task'), false, false, `chat/${msg.conv}/m/${msg.id}`);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();

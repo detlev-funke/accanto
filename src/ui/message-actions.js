@@ -8,6 +8,7 @@ import { pinItems } from './pins.js';
 import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
 import { canTag, tagSheet } from './tagging.js';
+import { newTask } from './tasks.js';
 import { mayLoad } from './viewer.js';
 
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
@@ -22,6 +23,7 @@ export function openActions(view, msg, on) {
     canCopy(ctx, msg) && mayLoad(ctx, msg) && { icon: 'copy', label: t('Copy photo'), run: () => copyPhoto(ctx, msg) },
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     m.uses('todos') && !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
+    m.uses('tasks') && msg.type !== 'task' && !msg.deleted && msg.conv !== m.me.pubkey && { icon: 'tasks', label: t('Make it a shared task'), run: () => newTask(ctx, msg.conv, { title: todoText(msg, m).replace(/\s+/g, ' ').slice(0, 300) }, { replyTo: msg.id }) },
     m.uses('tags') && canTag(msg) && { icon: 'hash', label: t('Tags'), run: () => tagSheet(m, msg.conv, [msg]) },
     ...pinItems(m, msg),
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },

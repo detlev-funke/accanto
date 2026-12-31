@@ -10,7 +10,7 @@ import { Air } from './radio.mjs';
 
 suite('Modules', { concurrency: true }, () => {
   test('Everything there was before is on, writing with formatting is not', () => {
-    assert.deepEqual(Object.keys(MODULES).filter(id => !uses({}, id)), ['pins', 'format']); assert.equal(uses(undefined, 'play'), true); assert.equal(uses({ play: false }, 'play'), false);
+    assert.deepEqual(Object.keys(MODULES).filter(id => !uses({}, id)), ['polls', 'tasks', 'pins', 'format']); assert.equal(uses(undefined, 'play'), true); assert.equal(uses({ play: false }, 'play'), false);
     assert.deepEqual(cleanModules({ play: false, format: true, tags: 'no', nonsense: true, constructor: true }), { play: false, format: true });
     for (const x of [null, 'x', 7, undefined]) assert.deepEqual(cleanModules(x), {});
   });

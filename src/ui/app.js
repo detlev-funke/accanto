@@ -27,6 +27,8 @@ import * as favorites from './favorites.js';
 import * as pins from './pins.js';
 import * as places from './places.js';
 import * as todos from './todos.js';
+import * as poll from './poll.js';
+import * as tasks from './tasks.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
 import * as game from './game.js';
@@ -74,6 +76,7 @@ const ROUTES = [
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
   [/^team\/(\w+)$/, team, ['id']],
+  [/^poll\/(\w+)$/, poll, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
   [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],

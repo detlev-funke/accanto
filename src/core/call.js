@@ -23,11 +23,14 @@ export const CROWD = 5;
 const BEATS = [900, 1600, 2500], BEAT = 5000, GONE = 13_000, AGAIN = 17_000, SETTLE = 10_000, TWINS = 15;
 /** My picture to one person when I have this many: bits per second, lines of the shorter side, frames per second. With just one, the browser decides. */
 const SHARE = [[], [900_000, 480, 30], [500_000, 360, 24], [350_000, 270, 20]];
+/** The same for a shared screen: text has to stay readable, motion matters less. Here with just one person too. */
+const SCREEN = [[2_500_000, 1440, 15], [1_500_000, 1080, 12], [1_000_000, 1080, 10], [800_000, 900, 8]];
 /** What people can choose for their own picture. Lines of the shorter side, 0: up to the browser, 2160: as much as the camera has; squeeze: how hard it is compressed, '': up to the browser */
 export const LINES = [0, 360, 480, 720, 1080, 2160], SQUEEZE = { '': 0, high: .45, medium: 1, low: 2 };
 const usual = lines => 1_800_000 * (lines / 720) ** 1.65;
 /** Limits for my picture to one person: { bits, rate } (undefined: none) and scale. With several people, the choice can only make it smaller, not larger. Above 720 lines browsers would by themselves send too little for it, hence a limit of its own. */
-export function limits(others, { lines = 0, squeeze = '' } = {}, { width = 0, height = 0 } = {}) {
+export function limits(others, { lines = 0, squeeze = '', screen = false } = {}, { width = 0, height = 0 } = {}) {
+  if (screen) { const [bits, top, rate] = SCREEN[Math.min(others, SCREEN.length) - 1], own = Math.min(width, height); return { bits, rate, scale: own > top ? own / top : 1 }; }
   const [most, top, rate] = SHARE[Math.min(others, SHARE.length) - 1] ?? [], own = Math.min(width, height), want = Math.min(lines || Infinity, top ?? Infinity), shown = Math.min(own || 720, want);
   return { bits: SQUEEZE[squeeze] ? Math.round(Math.min(usual(shown), most ?? Infinity) * SQUEEZE[squeeze]) : most ?? (lines > 720 ? Math.round(usual(shown)) : undefined), rate, scale: own > want ? own / want : 1 };
 }
@@ -49,14 +52,14 @@ const state = pc => pc.connectionState ?? { checking: 'connecting', completed: '
 
 /** Connection to a session. first: I make the offers and renew. g counts the rounds, each is an offer with an answer. */
 class Link {
-  g = 0; up = false; was = false; closed = false; failed = false; tracks = {}; their = { a: true, v: false };
+  g = 0; up = false; was = false; closed = false; failed = false; told = false; tracks = {}; their = { a: true, v: false, scr: false };
   #pc; #line; #senders = {}; #print = ''; #work = Promise.resolve(); #cands = []; #early = []; #taken = new Set(); #answered = false; #ready = false; #heard = 0; #sent = false; #turn = 0; #stop = new Map(); #mended = 0;
   constructor(phone, call, id, s, first) {
     Object.assign(this, { phone, call, id, s, first });
     const pc = this.#pc = phone.io.rtc({ iceServers: phone.io.servers(), bundlePolicy: 'max-bundle' });
     this.#line = pc.createDataChannel('anruf', { negotiated: true, id: 0 });
     this.#line.onopen = () => this.tell();
-    this.#line.onmessage = ({ data }) => { let x; try { x = JSON.parse(data); } catch { return; } if (x?.bye) phone.left(this); else this.shows(x); };
+    this.#line.onmessage = ({ data }) => { let x; try { x = JSON.parse(data); } catch { return; } if (x?.bye) phone.left(this); else { this.told = true; this.shows(x); } };
     pc.onicecandidate = ({ candidate }) => { if (candidate?.candidate) { this.#cands.push(candidate.toJSON?.() ?? candidate); if (this.#sent) this.#in('cand', LATE, () => this.#sayCands()); } };
     pc.ontrack = ({ track }) => { this.tracks = { ...this.tracks, [track.kind]: track }; phone.changed(); };
     pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => this.#moved();
@@ -109,7 +112,7 @@ class Link {
   #known(sdp) { const p = prints(sdp); if (this.#print && this.#print !== p) return false; this.#print = p; return true; }
 
   hear(y, x) {
-    if (y === 'desc' || y === 'here') this.shows(x);
+    if (y === 'desc' || y === 'here') this.shows(x, true);
     if (y === 'desc') return this.#do(() => this.#onDesc(x));
     if (y === 'cand') return this.#do(async () => {
       if (x.g !== this.g || !this.#ready) return void (Number.isInteger(x.g) && x.g >= this.g && x.g <= this.g + 1 && this.#early.length < 20 && this.#early.push(x)); // was faster than the description
@@ -165,7 +168,8 @@ class Link {
   }
 
   // --- Sound and picture ---
-  shows({ a, v }) { if (typeof a !== 'boolean' || typeof v !== 'boolean' || (a === this.their.a && v === this.their.v)) return; this.their = { a, v }; this.phone.changed(); }
+  /** a: microphone on, v: picture on, scr: the picture is their screen. late: through a relay, so possibly older than what came directly */
+  shows({ a, v, scr }, late = false) { if (late && this.told && this.up) return; scr = v === true && scr === true; if (typeof a !== 'boolean' || typeof v !== 'boolean' || (a === this.their.a && v === this.their.v && scr === this.their.scr)) return; this.their = { a, v, scr }; this.phone.changed(); }
   tell(x = this.phone.shows()) { if (this.#line.readyState === 'open') try { this.#line.send(JSON.stringify(x)); } catch { /* just closed */ } }
   use(kind, track) { return this.#do(() => this.#senders[kind]?.replaceTrack(track)); }
   /** The more people are watching, the smaller my picture goes to each: others = number of connections; wish: see limits */
@@ -209,7 +213,7 @@ export class Phone {
   #after(call, ms, fn) { call.stop.add(this.io.later(() => { if (this.#mine(call)) fn(); }, ms)); }
   #note(id, x) { Promise.resolve(this.io.note(id, x)).catch(e => log('Call', () => `${cut(id)}: ${e.message}`)); }
   #met(x) { this.#known.set(x.id, x); if (this.#known.size > 200) this.#known.delete(this.#known.keys().next().value); }
-  shows() { const { audio, video } = this.call?.media ?? {}; return { a: !!audio?.enabled, v: !!video?.enabled }; }
+  shows() { const { audio, video } = this.call?.media ?? {}; return { a: !!audio?.enabled, v: !!video?.enabled, ...(video?.enabled && this.call.screen && { scr: true }) }; }
   say(call, y, { to = call.conv, ...x } = {}) { if (call.id) this.io.send(call.conv, to, { c: call.id, s: call.s, n: ++call.n, y, ...x }); }
 
   // --- Calling and being called ---
@@ -340,7 +344,8 @@ export class Phone {
     if (!call.links.size && call.state !== 'call') { if (call.since || !call.out) return this.#over(call, 'end'); if (this.io.now() - call.j > (RING + PATIENCE) * 1000) return this.#over(call, 'none'); call.state = 'call'; }
     this.#fit(call); this.changed();
   }
-  #fit(call) { for (const l of call.links.values()) if (l.was) l.fit(call.links.size, this.io.wish()); }
+  #fit(call) { for (const l of call.links.values()) if (l.was) l.fit(call.links.size, this.#wish(call)); }
+  #wish(call) { return { ...this.io.wish(), screen: !!call.screen }; }
   /** What I chose for my picture has changed. */
   refit() { if (this.busy) this.#fit(this.call); }
   /** Two calls in the same group, started almost at the same time: everyone moves to the one with the smaller ID. */
@@ -483,7 +488,7 @@ export class Phone {
     }
     if (room?.began && (!call.since || room.began < call.since)) { call.began = room.began; if (call.since) call.since = room.began; }
     if (this.#crowded(call)) return this.#over(call, 'full');
-    if (y === 'in') { const now = this.#peer(call, from, x); now?.shows(x); return; }
+    if (y === 'in') { const now = this.#peer(call, from, x); now?.shows(x, true); return; }
     // Connection data can overtake the first message
     const own = link?.s === s ? link : ['here', 'desc'].includes(y) ? this.#peer(call, from, { s, j: room?.people.get(from)?.s === s ? room.people.get(from).j : link ? 0 : NaN }) : null;
     own?.hear(y, x);
@@ -510,7 +515,7 @@ export class Phone {
     if (!this.#mine(call)) return;
     call.state = 'on'; call.since ||= call.began || this.io.now();
     log('Call', () => `${cut(call.id)} connected`);
-    link.tell(); link.fit(call.links.size, this.io.wish()); this.changed();
+    link.tell(); link.fit(call.links.size, this.#wish(call)); this.changed();
   }
   left(link) { if (!this.#mine(link.call) || link.call.links.get(link.id) !== link) return; if (link.call.group) this.#drop(link); else this.#over(link.call, 'end', { quiet: true }); }
   /** In a group the call stays as long as I am connected to anyone; a single connection keeps trying. */
@@ -522,12 +527,13 @@ export class Phone {
   mute(on) { const { audio } = this.call?.media ?? {}; if (audio) { audio.enabled = !on; this.#tell(); } }
   /** The system has taken away the camera or microphone. */
   ended(track) { const { media } = this.call ?? {}; if (this.busy && track) for (const k of ['audio', 'video']) if (media[k] === track) { if (k === 'video') this.use(k, null); else this.changed(); } }
-  /** New track for picture or sound, null turns the camera off entirely. The old one is stopped. */
-  use(kind, track) {
+  /** New track for picture or sound, null turns the camera off entirely. The old one is stopped. screen: the picture is my screen, not the camera */
+  use(kind, track, screen = false) {
     const call = this.call;
     if (!this.busy || call.state === 'ring') return track?.stop();
     const old = call.media[kind];
     if (kind === 'audio' && old && track) track.enabled = old.enabled;
+    if (kind === 'video') call.screen = !!track && screen;
     call.media = { ...call.media, [kind]: track }; if (old !== track) old?.stop();
     for (const l of call.links.values()) l.use(kind, track);
     if (track) this.#fit(call);

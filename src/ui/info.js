@@ -40,6 +40,7 @@ export function render(root, { id }, ctx) {
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('Search this chat'))),
         m.uses('months') && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
         (m.uses('pins') || pins.length > 0) && link(`#/pins/${id}`, 'pin', t('Pins and decisions'), pins.length),
+        !notes && (m.uses('tasks') || m.tasks(id).length > 0) && link(`#/tasks/${id}`, 'tasks', t('Shared tasks'), m.tasks(id).filter(x => !x.task.done).length),
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),

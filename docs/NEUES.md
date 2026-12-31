@@ -20,6 +20,10 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Festgehalten:** Halte wichtige Nachrichten oben im Chat fest oder merke sie als Entscheidung vor. Einschalten unter Einstellungen → Module.
 - **Teams:** Im Arbeitsprofil legst du ein Team an. Ein Link bringt neue Leute auf einmal in alle passenden Gruppen, und alle im Team können sich schreiben. Geht jemand, nimmst du die Person auf einmal überall heraus; ein Profil, das für das Team angelegt wurde, löscht sich dabei und meldet das.
 - **Eigener Datei-Server fürs Team:** Bilder und Dateien landen verschlüsselt auf eurem eigenen Server. Ein kleiner Server liegt bei, eine Anleitung auch.
+- **Umfragen:** Frag den Chat, mit einer oder vielen Fragen: Auswahl, Termin, Skala, Zahl oder freier Text. Auf Wunsch bleiben die Antworten bis zum Ende verdeckt. Einschalten unter Einstellungen → Module, im Arbeitsprofil ist es schon an. Antworten kann jeder mit dieser Fassung.
+- **Planungspoker und Entscheidungspoker:** Alle legen verdeckt eine Karte, dann werden alle auf einmal umgedreht. Beim Planen wählst du Karten und Einheit selbst, zum Beispiel Tage oder Komplexität. Beim Entscheiden reicht es von „voll dafür“ bis „Veto“, und das Ergebnis steht danach als Entscheidung im Chat.
+- **Gemeinsame Aufgaben:** Aufgaben, die alle im Chat sehen, mit Zuständigkeit, Datum und geschätztem Aufwand. Einschalten unter Einstellungen → Module.
+- **Bildschirm teilen:** Im Anruf am Computer zeigst du deinen Bildschirm, ein Fenster oder einen Tab. Wer am Handy zusieht, vergrößert die Stelle mit einem Tipp.
 - **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Module. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.
 
 ## Gut zu wissen
