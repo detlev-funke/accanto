@@ -109,7 +109,7 @@ export function diaryReminder(ctx) {
 /** Tells when something was due and keeps the shell's alarm up to date. */
 const lists = new Map(); let told = ''; // profile → { at, list }: the shell has only one alarm for all of them
 export function startPlanned(ctx, up) {
-  const { m, platform: { native } } = ctx, { tag, link, label: named } = ctx.outside, looking = () => !document.hidden && (!native || native.visible);
+  const { m, platform: { native, desk } } = ctx, { tag, link, label: named } = ctx.outside, shell = native ?? desk, looking = () => !document.hidden && (!shell || shell.visible);
   let timer = 0;
   const label = conv => m.conversation(conv)?.name ?? '';
   function dues() {
@@ -136,7 +136,7 @@ export function startPlanned(ctx, up) {
     const { conv, text, diary } = msg, own = conv === m.me.pubkey;
     if (looking()) { if (!location.hash.startsWith(`#/chat/${conv}`)) toast(own ? text : t('Scheduled message to {name} has gone out', { name: label(conv) }), 5000); return; }
     await up;
-    if (own && native && m.settings.notes) native.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
+    if (own && shell && m.settings.notes) shell.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
   });
   // This uses up the alarm, even if nothing changes in the list
   native?.on('due', () => { told = ''; m.wake().catch(() => {}); soon(); });

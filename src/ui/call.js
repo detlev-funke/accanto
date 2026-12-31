@@ -44,7 +44,7 @@ const farewell = (why, name) => ({
 }[why] ?? '');
 
 export function startCalls(ctx) {
-  const { m, platform: { native } } = ctx, name = id => called(m, id), phone = () => m.phone;
+  const { m, platform: { native, desk } } = ctx, name = id => called(m, id), phone = () => m.phone;
   let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null, folded = false, asked = '', picked = null;
   const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map(), shared = new Map(); // person → tile, person → tile for their screen
   document.body.prepend(bar);
@@ -209,7 +209,7 @@ export function startCalls(ctx) {
     if (was && !small && folded) { folded = false; el.close(); }
     seen();
   });
-  native?.on('press', ({ key: name }) => { const v = phone().view(); if (!was || !v) return; if (name === 'end') hangup(); else phone().mute(v.a); });
+  (native ?? desk)?.on('press', ({ key: name }) => { const v = phone().view(); if (!was || !v) return; if (name === 'end') hangup(); else phone().mute(v.a); });
   addEventListener('hashchange', () => { tuning?.close(); if (el?.open && phone().view()?.state !== 'ring') el.close(); });
   addEventListener('online', () => phone().refresh()); addEventListener('pagehide', () => phone().close());
   navigator.mediaDevices?.addEventListener?.('devicechange', () => was && count());

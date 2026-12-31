@@ -1,0 +1,59 @@
+// Trial run on Windows: starts Accanto.exe against the development server, with a second person in Node, and takes pictures. Usage: node windows/probe.mjs Accanto.exe FOLDER
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { startServer } from '../dev/server.mjs';
+import { user } from '../test/helpers.mjs';
+
+const exe = resolve(process.argv[2]), out = resolve(process.argv[3]), DEBUG = 9333; mkdirSync(out, { recursive: true });
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, what, ms = 20_000) { const end = Date.now() + ms; let last; while (Date.now() < end) { try { const x = await fn(); if (x) return x; } catch (e) { last = e; } await pause(150); } throw new Error(`Timed out: ${what}${last ? ` (${last.message})` : ''}`); }
+const shell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; ${script}`], { encoding: 'utf8' }).trim();
+const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr x); [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();';`;
+const screen = name => shell(`${API} [void][P.U]::SetProcessDPIAware(); Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $r.Width,$r.Height; $g=[System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location,[System.Drawing.Point]::Empty,$r.Size); $b.Save('${join(out, name)}.png')`);
+const windowOf = pid => shell(`(Get-Process -Id ${pid}).MainWindowHandle`) !== '0';
+const closeWindow = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x10,0,0)`);
+const press = (...keys) => shell(`${API} ${keys.map(k => `[P.U]::keybd_event(${k},0,0,[UIntPtr]::Zero);`).join('')} ${keys.toReversed().map(k => `[P.U]::keybd_event(${k},0,2,[UIntPtr]::Zero);`).join('')}`);
+
+/** The page through the browser's debugging port */
+async function page() {
+  const { webSocketDebuggerUrl: url } = await until(async () => (await (await fetch(`http://127.0.0.1:${DEBUG}/json`)).json()).find(x => x.type === 'page'), 'debugging port', 60_000);
+  const ws = new WebSocket(url), waiting = new Map(); let n = 0; await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  ws.onmessage = ({ data }) => { const x = JSON.parse(data); if (x.method === 'Runtime.exceptionThrown' || (x.method === 'Runtime.consoleAPICalled' && x.params.type === 'error')) console.log('  page:', JSON.stringify(x.params.exceptionDetails ?? x.params.args).slice(0, 400)); waiting.get(x.id)?.(x); waiting.delete(x.id); };
+  const send = (method, params = {}) => new Promise(r => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  await send('Runtime.enable');
+  const js = async code => { const { result } = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true, userGesture: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text); return result.result.value; };
+  const button = text => `[...document.querySelectorAll('button, a.btn, a.row')].find(b => !b.hidden && b.textContent.includes(${JSON.stringify(text)}))`;
+  return { js, close: () => ws.close(), click: text => until(() => js(`(b => b && (b.click(), true))(${button(text)})`), `button ${text}`), sees: text => until(() => js(`document.body.innerText.includes(${JSON.stringify(text)})`), `text ${text}`),
+    fill: (css, text) => js(`(f => { f.focus(); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector(${JSON.stringify(css)}))`), picture: async name => writeFileSync(join(out, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64')) };
+}
+
+let bad = 0; const step = async (name, fn) => { const t = Date.now(); try { const x = await fn(); console.log('ok  ', name, `${Date.now() - t} ms`, x ?? ''); } catch (e) { bad++; console.log('FAIL', name, e.message); try { screen(`fehler-${bad}`); } catch { /* no picture then */ } } };
+const s = await startServer({ port: 0 }), args = [`--home=${s.http}/`, `--data=${join(out, 'daten')}`, `--debug=${DEBUG}`], start = (...more) => { const p = spawn(exe, [...args, ...more], { stdio: 'inherit' }); p.on('exit', code => { p.gone = true; console.log('  ended with', code); }); return p; };
+const ben = await user(s, 'Ben'); let app = start(), p, me;
+await step('Window and page', async () => { p = await page(); await p.js('localStorage.setItem("accanto-sprache", "de")'); await until(() => p.js('!!globalThis.accantoDesk && document.querySelector("input")'), 'first page'); screen('1-start'); return p.js('accantoDesk.version + " " + navigator.userAgent'); });
+await step('Set up a profile', async () => { await p.fill('input', 'Anna'); await p.js(`document.querySelector('input').closest('form')?.requestSubmit() ?? document.querySelector('.btn.primary').click()`); await until(() => p.js('location.hash === "#/" || !!document.querySelector(".pane-list, #list .conv, .home")').catch(() => false), 'start page', 5000).catch(() => {}); await p.picture('2-seite'); });
+await step('Connect with Ben', async () => {
+  const code = ben.inviteCode(await ben.newInvite()); await p.js(`location.hash = '#/add/${code}?n=Ben'`); await until(() => p.js('!!document.querySelector("main .btn.primary")'), 'invite'); await p.js('document.querySelector("main .btn.primary").click()');
+  me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await p.picture('3-chat');
+});
+await step('Closing keeps it running, a message is reported', async () => {
+  await p.js('location.hash = "#/"'); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden'); assert.ok(!app.gone); assert.ok(!windowOf(app.pid));
+  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); screen('4-mitteilung');
+});
+await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
+await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });
+await step('Settings', async () => { await p.js('location.hash = "#/settings/desk"'); await until(() => p.js('document.querySelectorAll("main .row").length >= 3'), 'rows'); await p.picture('6-einstellungen'); await p.js('location.hash = "#/settings/notes"'); await pause(300); await p.picture('7-mitteilungen'); });
+await step('Links go to the browser, not into the window', async () => { await p.js('location.href = "https://example.org/"').catch(() => {}); await pause(1500); assert.equal(await p.js('location.origin'), s.http); });
+await step('Sharing the screen', async () => { await p.js('globalThis.got = ""; navigator.mediaDevices.getDisplayMedia({ video: true }).then(x => { got = "yes"; }, e => { got = e.name; }); 0'); await pause(3000); screen('8-bildschirm'); return p.js('got'); });
+await step('Remembers everything and starts next to the clock', async () => {
+  p.close(); shell(`Stop-Process -Id ${app.pid} -Force`); await until(() => app.gone, 'ended'); await pause(1500); app = start('--tray'); p = await page(); await until(() => p.js('document.title.includes("Accanto") && document.hidden'), 'hidden from the start'); assert.ok(!windowOf(app.pid));
+  await ben.send(me, { text: 'Bist du da?' }); await until(() => p.js('/^\\([12]\\)/.test(document.title)'), 'arrives without a window'); await pause(1000); screen('9-ohne-fenster'); p.close(); shell(`Stop-Process -Id ${app.pid} -Force`);
+});
+await step('Set up and remove', async () => {
+  const home = join(process.env.LOCALAPPDATA, 'Programs', 'Accanto', 'Accanto.exe'), key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Accanto';
+  execFileSync(exe, ['--install'], { timeout: 30_000 }); assert.ok(existsSync(home) && readFileSync(home).equals(readFileSync(exe))); assert.ok(existsSync(join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Accanto.lnk'))); const version = shell(`(Get-ItemProperty '${key}').DisplayVersion`);
+  execFileSync(home, ['--remove', '--quiet'], { timeout: 30_000 }); await until(() => !existsSync(home), 'gone'); assert.equal(shell(`Test-Path '${key}'`), 'False'); return version;
+});
+ben.stop(); await s.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);

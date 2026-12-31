@@ -7,6 +7,7 @@ import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
+import { deskNow, deskOffer, deskPage, onWindows } from './desk.js';
 import { bridgesNow, bridgesPage, bridgesShown } from './bridge.js';
 import { modulesNow, modulesPage } from './modules.js';
 import { quietPart } from './state.js';
@@ -24,7 +25,8 @@ const trouble = state => ({ off: t('Bluetooth is off.'), denied: t('Accanto isn�
 /** Address → { icon, title, shown: does it exist here?, later: is that only certain shortly after the start?, now: state in one line, page: ctx → { body, off } } */
 const PARTS = {
   keys: { icon: 'key', title: () => t('Key and backup'), now: ({ m }) => m.devices ? t('On several devices') : t('Only on this device'), page: keysPage },
-  notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: async ctx => !ctx.m.settings.notes ? t('Off') : await reachState(ctx) || (ctx.m.settings.noteText ? t('On, with text') : t('On, without text')), page: notesPage },
+  notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!(platform.native ?? platform.desk), now: async ctx => !ctx.m.settings.notes ? t('Off') : await reachState(ctx) || (ctx.m.settings.noteText ? t('On, with text') : t('On, without text')), page: notesPage },
+  desk: { icon: 'screen', title: () => t('On this computer'), shown: ({ platform }) => !!platform.desk, now: deskNow, page: deskPage },
   near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ctx => !!ctx.platform.native && ctx.radio, now: nearNow, page: nearPage },
   privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
   modules: { icon: 'modules', title: () => t('Modules'), now: modulesNow, page: modulesPage },
@@ -32,7 +34,7 @@ const PARTS = {
   look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
   images: { icon: 'image', title: () => t('Photos'), now: imagesNow, page: imagesPage },
   servers: { icon: 'globe', title: () => t('Servers'), now: ({ m }) => { const all = m.relays(); return all.some(r => r.connected) ? `${tn(all.length, '{n} relay', '{n} relays')}, ${keepName(m.settings.keep)}` : t('Not connected'); }, page: serversPage },
-  install: { icon: 'download', title: () => t('Install the app'), shown: ({ platform }) => !platform.native && !standalone(), now: ({ platform }) => appFits(platform) ? t('For Android or as a web app') : t('Then opens from your home screen'), page: installPage },
+  install: { icon: 'download', title: () => t('Install the app'), shown: ({ platform }) => !platform.native && !platform.desk && !standalone(), now: ({ platform }) => appFits(platform) ? t('For Android or as a web app') : onWindows() ? t('For Windows or as a web app') : t('Then opens from your home screen'), page: installPage },
   updates: { icon: 'download', title: () => t('Updates'), shown: ({ platform: { native } }) => !!(native?.staysAwake && native.updates), later: ({ platform: { native } }) => !!native?.staysAwake, now: ({ platform }) => updateState(platform.native), page: updatesPage },
 };
 
@@ -64,13 +66,13 @@ function overview(root, ctx) {
 }
 
 function notesPage(ctx) {
-  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrationPart(ctx), quiet = quietPart(ctx);
+  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), awake = platform.native?.staysAwake, background = awake && backgroundToggle(ctx), buzz = awake && vibrationPart(ctx), quiet = quietPart(ctx);
   const off = live(ctx, ['settings'], () => background?.draw?.()); // can also be turned off in Android's ongoing notification
   return { body: [h('div', { class: 'rows' },
-    toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
+    toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native?.allowNotify()),
     background?.el,
     toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
-    ctx.radio && m.uses('meet') && toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), quiet.el, reach.el, buzz?.el], off: () => { off(); quiet.off(); reach.off(); buzz?.off(); } };
+    platform.native && ctx.radio && m.uses('meet') && toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), quiet.el, reach.el, buzz?.el], off: () => { off(); quiet.off(); reach.off(); buzz?.off(); } };
 }
 
 /** The switch falls back if it did not work. */
@@ -165,7 +167,7 @@ function installPage(ctx) {
   function drawInstall() {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const say = text => h('p', { class: 'muted small' }, text);
-    const app = appFits(platform) ? [say(t('The Android app notifies you of new messages in the background and can do Bluetooth chat.')), h('button', { class: 'btn wide', onclick: () => chooseApp(ctx) }, icon('download'), t('Android app'))] : [];
+    const app = appFits(platform) ? [say(t('The Android app notifies you of new messages in the background and can do Bluetooth chat.')), h('button', { class: 'btn wide', onclick: () => chooseApp(ctx) }, icon('download'), t('Android app'))] : onWindows() ? deskOffer(ctx.m) : [];
     box.replaceChildren(...app, ...(standalone() ? [h('p', { class: 'state-ok' }, icon('check'), t('Accanto is installed on this device.'))]
       : installPrompt ? [say(t('Then you can open Accanto from your home screen like any other app.')), h('button', { class: 'btn wide', onclick: guard(async () => { await installPrompt.prompt(); installPrompt = null; drawInstall(); }) }, icon('download'), t('Add to home screen'))]
         : ios ? [say(t('In Safari, tap “Share” and then “Add to Home Screen”. It’s worth it: Safari deletes the data of websites you haven’t visited in a while. Then sign in to the installed app with your secret key.'))]

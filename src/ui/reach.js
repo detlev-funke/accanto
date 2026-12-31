@@ -58,14 +58,14 @@ async function hurdles({ m, platform: { native } }) {
 /** One line for the overview of the settings; empty when nothing is in the way */
 export async function reachState(ctx) {
   const { m, platform: { native } } = ctx;
-  if (!native.staysAwake || !m.settings.notes) return '';
+  if (!native?.staysAwake || !m.settings.notes) return '';
   return (await hurdles(ctx)).some(x => !x.soft) ? t('On, but something is holding them back') : '';
 }
 
 /** For the notifications page: { el, off } */
 export function reachPart(ctx) {
   const { m, platform: { native } } = ctx, el = h('div', { class: 'stack' }); let turn = 0;
-  if (!native.staysAwake) return { el, off() {} };
+  if (!native?.staysAwake) return { el, off() {} };
   const draw = async () => {
     const mine = ++turn, all = await hurdles(ctx);
     if (mine !== turn) return; // something newer is already on its way

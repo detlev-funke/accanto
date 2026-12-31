@@ -3,6 +3,7 @@ import { QUALITIES, copyImage, encodeFace, encodeShot, encodeImage, isMoving, op
 import { startRecording } from './recorder.js';
 import { gallery, safeName, saveManually } from './gallery.js';
 import { native, nativeGallery } from './native.js';
+import { desk } from './desk.js';
 import { openFile, opens } from './open.js';
 import { place } from './place.js';
 import { canScan, qrSvg, scan } from './qr.js';
@@ -15,4 +16,4 @@ const share = native ? native.share : navigator.share && (text => navigator.shar
 const shareFiles = native ? native.shareFiles : navigator.share && (async (files, text) => navigator.share({ ...(files.length && { files }), ...(text && { text }) }));
 const home = native?.home ?? `${location.origin}${location.pathname}`;
 
-export const platform = { QUALITIES, encodeImage, encodeFace, encodeShot, openFace, isMoving, readFile, copyImage: native ? async blob => native.copyImage(await blob) : copyImage, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, opens, openFile, native, place, share, shareFiles, speech, home, qrSvg, canScan, scan };
+export const platform = { QUALITIES, encodeImage, encodeFace, encodeShot, openFace, isMoving, readFile, copyImage: native ? async blob => native.copyImage(await blob) : copyImage, startRecording, gallery: native ? nativeGallery : gallery, saveManually: native ? keep : saveManually, opens, openFile, native, desk, place, share, shareFiles, speech, home, qrSvg, canScan, scan };

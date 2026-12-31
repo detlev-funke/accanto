@@ -11,7 +11,7 @@ export const tellLook = native => native?.look(look()).catch(() => {});
 export function pickLook({ platform: { native } }, then) {
   const choose = mode => {
     try { mode === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, mode); } catch { /* private mode: applies until reload */ }
-    globalThis.accantoLook(mode); tellLook(native); s.close(); then();
+    globalThis.accantoLook(mode); tellLook(native); globalThis.dispatchEvent(new Event('look')); s.close(); then();
   };
   const s = sheet(h('div', { class: 'rows' }, Object.keys(MODES).map(mode => h('button', { type: 'button', class: 'row', 'aria-pressed': String(look() === mode), onclick: () => choose(mode) }, h('span', { class: 'grow' }, lookName(mode)), look() === mode && icon('check')))), { title: t('Light or dark') });
 }

@@ -57,6 +57,7 @@ import { startUpdates } from './update.js';
 import * as tags from './tags.js';
 import * as team from './team.js';
 import * as bridge from './bridge.js';
+import { startDesk, wireDesk } from './desk.js';
 import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
@@ -159,6 +160,7 @@ function route() {
 function updateBadge() {
   const unread = all.filter(c => c.m?.me).flatMap(c => c.m.conversations()).filter(c => c.accepted && !c.muted).reduce((n, c) => n + c.unread, 0);
   document.title = unread ? `(${unread}) Accanto` : 'Accanto';
+  platform.desk?.badge(unread).catch(() => {});
   unread ? navigator.setAppBadge?.(unread).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
 }
 
@@ -185,11 +187,12 @@ async function start() {
   startTints(() => now); showFacesOf(() => now); all.forEach(wire);
   document.addEventListener('visibilitychange', look); window.addEventListener('online', wake);
   look(); updateBadge();
-  if (started && (platform.native || matchMedia('(display-mode: standalone)').matches)) nav.settle();
+  if (started && (platform.native || platform.desk || matchMedia('(display-mode: standalone)').matches)) nav.settle();
   route(); tellClosed();
   if (!platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); for (const c of all) if (c.m) watchState(c.m); }
   if (platform.native) return startNative(platform.native);
-  for (const c of all) if (c.m) startPlanned(c);
+  if (platform.desk) up = startDesk(platform.desk, { show: goTo, open: () => open() && now.outside.tag(open()) });
+  for (const c of all) if (c.m) { if (platform.desk) wireDesk(c, platform.desk, up); startPlanned(c, up); }
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
 
@@ -264,10 +267,12 @@ async function addProfile(kind) {
   if (ctx) { ctx.profile = await profiles.change(ctx.profile.id, kind); return ctx; }
   ctx = contextOf(await profiles.add(kind)); all.push(ctx);
   await boot(ctx); await ctx.m.setSettings({ background: ctx.main.m.settings.background });
-  wire(ctx); if (platform.native) wireNative(ctx, platform.native, up); else startPlanned(ctx);
+  wire(ctx); if (platform.native) wireNative(ctx, platform.native, up); else { if (platform.desk) wireDesk(ctx, platform.desk, up); startPlanned(ctx, up); }
   told(ctx); return ctx;
 }
 
+/** From a notification: the profile may be another one */
+const goTo = path => { const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); };
 let up = null; // the shell has answered: from then on it is clear whether anyone is looking
 /** The conversation on screen */
 const open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
@@ -285,7 +290,7 @@ function wireNative(ctx, native, up) {
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
-  native.on('open', ({ path }) => { if (!/^[\w/?=&%.~-]*$/.test(path)) return; const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); });
+  native.on('open', ({ path }) => { if (/^[\w/?=&%.~-]*$/.test(path)) goTo(path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('answer', ({ key }) => { const to = readPath(String(key)), ctx = all.find(c => c.m && c.profile.id === (to.id ?? FIRST)); if (/^[0-9a-f]{64}$/.test(to.path)) ctx?.m.refuse(to.path, t('Can’t right now')).catch(e => console.warn('Answer', e.message)); });
   native.on('net', wake); // in the background the pauses are long
