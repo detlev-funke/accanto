@@ -16,9 +16,10 @@ function urlOf(m, id) {
   urls.set(id, { data, url }); if (old.url) setTimeout(() => URL.revokeObjectURL(old.url), 1000);
   return url;
 }
+/** now(): the profile on screen */
+export const showFacesOf = now => useFaces(id => { const m = now()?.m; return m ? urlOf(m, id) : ''; }, id => { const m = now()?.m; return !!m?.me && m.shots(id).some(s => s.fresh); });
 export function startFaces(ctx) {
   const { m } = ctx;
-  useFaces(id => urlOf(m, id), id => !!m.me && m.shots(id).some(s => s.fresh));
   live(ctx, ['pics', 'contacts', 'account'], showFaces);
   m.addEventListener('change', ({ detail: { type, conv } }) => { if (type === 'picwish' && !document.hidden && !location.hash.startsWith(`#/chat/${conv}`)) toast(t('{name} would like to swap pictures with you', { name: m.displayName(conv) })); });
 }

@@ -9,6 +9,8 @@ import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js
 import { reachRow } from './reach.js';
 import { resetSearch } from './search.js';
 import { overdueRow } from './planned.js';
+import { profileTabs } from './profiles.js';
+import { faced } from './state.js';
 import { updateRow } from './update.js';
 
 const OFFLINE_DELAY = 4000;
@@ -21,21 +23,21 @@ export function render(root, _params, ctx) {
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Allow gallery access again')), icon('down'));
   const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx), reach = ctx.platform.native?.staysAwake && reachRow(ctx);
   notices.append(offline, gallery, overdue.el, reach?.el ?? '', update?.el ?? '', news.el, plays.el);
-  const profile = iconBtn('user', t('My profile'), () => go('profile')); // with its own picture as soon as there is one
-  const drawMe = () => { if (m.me) profile.replaceChildren(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user')); };
+  const profile = iconBtn('user', t('My profile'), () => go('profile')), tabs = profileTabs(ctx); // with its own picture as soon as there is one
+  const drawMe = () => { if (m.me) profile.replaceChildren(faced(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user'), m)); };
   // The parts that can be switched off, see modules.js. Browsers cannot be found by people nearby.
   let nearby = null, shown = ''; const shelf = h('div', { class: 'shelf first' }), nearbyBox = h('div');
   function drawModules() {
     if (!m.me) return;
     const on = ['interests', 'play', 'tags', 'todos', 'diary', 'meet'].filter(id => m.uses(id)).join();
     if (on === shown) return; shown = on;
-    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash')].filter(Boolean));
-    const want = !!ctx.platform.native && m.uses('meet');
+    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash')].filter(Boolean));
+    const want = !!ctx.platform.native && ctx.radio && m.uses('meet');
     if (want && !nearby) { nearby = nearbyPanel(ctx); nearbyBox.replaceChildren(nearby.el); } else if (!want && nearby) { nearby.destroy(); nearby = null; nearbyBox.replaceChildren(); }
   }
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
-      iconBtn('search', t('Search'), () => { resetSearch(); go('search'); }), iconBtn('info', t('About Accanto'), () => go('about')), iconBtn('settings', t('Settings'), () => go('settings')), profile),
+      iconBtn('search', t('Search'), () => { resetSearch(); go('search'); }), iconBtn('info', t('About Accanto'), () => go('about')), iconBtn('settings', t('Settings'), () => go('settings')), profile), tabs.el,
     h('div', { class: 'scroll' },
       h('nav', { 'aria-label': t('Overviews') }, shelf, h('div', { class: 'shelf' }, tile('media/image', t('Photos'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Files'), 'file'), tile('media/audio', t('Audio'), 'mic'))),
       notices, nearbyBox, list),
@@ -64,7 +66,7 @@ export function render(root, _params, ctx) {
   function row(c) {
     const { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
     const who = last && !last.deleted && last.type !== 'game' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
-    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }),
+    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id),
       h('span', { class: 'grow' },
         h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Muted'))), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),
@@ -84,7 +86,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [() => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
+  const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();

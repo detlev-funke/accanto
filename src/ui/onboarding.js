@@ -32,7 +32,7 @@ export function render(root, _params, ctx) {
   return () => { view.destroy(); intro.destroy(); };
 }
 
-function importKey(m) {
+export function importKey(m) {
   const key = h('input', { class: 'input mono', type: 'password', name: 'nsec', required: true, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: 'nsec1…' });
   const error = h('p', { class: 'danger small', role: 'alert' });
   const submit = h('button', { class: 'btn primary wide' }, t('Sign in'));

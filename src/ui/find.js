@@ -19,15 +19,20 @@ const eighth = deg => Math.round(((deg % 360) + 360) % 360 / 45) % 8;
 // --- Location: runs as long as I am sharing anywhere, even when the screen is closed ---
 let heading = null, blocked = false, running = false, pace = 0, fine = false, check = () => {};
 const watchers = new Set(), changed = () => watchers.forEach(fn => fn());
+const sharers = new Set(); // all profiles; one location serves them all
 export function watchFinding({ m, platform: { place } }) {
+  sharers.add(m); if (sharers.size > 1) return follow(m);
   check = () => {
-    const want = !!m.me && m.finding().length > 0;
-    if (want === running) { const now = `${m.settings.livePace} ${fine}`; if (want && pace !== now) { pace = now; place.pace(m.settings.livePace, fine); } return; }
-    running = want; pace = `${m.settings.livePace} ${fine}`; heading = null; blocked = false;
+    const live = [...sharers].filter(x => x.me && x.finding().length > 0), want = live.length > 0, livePace = Math.min(...live.map(x => x.settings.livePace));
+    if (want === running) { const now = `${livePace} ${fine}`; if (want && pace !== now) { pace = now; place.pace(livePace, fine); } return; }
+    running = want; pace = `${livePace} ${fine}`; heading = null; blocked = false;
     if (!want) return place.stop();
-    place.start({ onfix: fix => { if (blocked) blocked = false; m.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: off => { blocked = off ? 'off' : true; changed(); }, pace: m.settings.livePace, fine })
+    place.start({ onfix: fix => { if (blocked) blocked = false; for (const x of sharers) if (x.me && x.finding().length) x.setPlace(fix); }, onheading: deg => { heading = deg; changed(); }, onblocked: off => { blocked = off ? 'off' : true; changed(); }, pace: livePace, fine })
       .catch(() => { blocked = true; changed(); });
   };
+  follow(m);
+}
+function follow(m) {
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'find' || type === 'account') check(); });
   addEventListener('pagehide', () => m.finding().forEach(conv => m.stopFind(conv))); // the others should not wait for someone who is gone
 }

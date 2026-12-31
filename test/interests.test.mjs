@@ -9,7 +9,7 @@ test('Catalogue and languages: ids and texts are unique, every entry finds itsel
     for (const { id, text } of list) { assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/); assert.ok(text && [...text].length <= 40); }
   }
   for (const { id, text } of CATALOG) assert.deepEqual(toInterest(text), { id, text });
-  assert.ok(CATALOG.length >= 150 && new Set(CATALOG.map(c => c.group)).size === 12);
+  assert.ok(CATALOG.length >= 150 && new Set(CATALOG.map(c => c.group)).size === 13);
 });
 
 test('toInterest unifies spellings', () => {

@@ -6,28 +6,37 @@ import { areaNames } from './fire.js';
 import { interestName } from './names.js';
 import { guard } from './parts.js';
 
-const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, AGAIN = 10 * 60; // every ten minutes at most; anyone who only flashes up briefly does not count
+const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, RELEASE = 20_000, AGAIN = 10 * 60; // every ten minutes at most; anyone who only flashes up briefly does not count
 const HOUR = 3600, FOREVER = 9_999_999_999;
 
 export function startNotices(ctx, native, up) {
-  const { m } = ctx, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
+  const { m } = ctx, { tag, link, label } = ctx.outside, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Without text it only says who something came from. game: nothing but invites and moves is waiting in this chat, which gets a symbol of its own. */
+  const held = new Map(); // came in during quiet times: conversation → the last notification, shown afterwards if it is still unread
   const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false, kind = m.isContact(conv) ? 'messages' : 'others') => {
     if (!m.settings.notes || m.isMuted(conv)) return;
-    native.notify(conv, title, m.settings.noteText ? text : plain, path, still, silent, game, kind).catch(() => {});
+    if (m.hushed()) return void held.set(conv, [conv, title, text, plain, still, silent, path, game, kind]);
+    native.notify(tag(conv), label(title), m.settings.noteText ? text : plain, link(path), still, silent, game, kind).catch(() => {});
   };
+  const release = () => {
+    if (!held.size || m.hushed()) return;
+    const all = [...held.values()]; held.clear(); if (looking()) return;
+    all.filter(([conv]) => m.conversation(conv)?.unread).forEach((x, i) => { if (i) x[4] = true; tell(...x); }); // sounds only once
+  };
+  setInterval(release, RELEASE).unref?.(); m.addEventListener('change', ({ detail: { type } }) => { if (type === 'state' || type === 'settings') release(); });
   // Deleted or taken back: the text should no longer be in the notification either.
   const rung = new Map(); // game → the move already reported
   const shownText = new Map(); // Conversation → message whose text is shown there
   const takeBack = ({ id, conv: at, mine }, conv) => {
     if (mine || looking()) return;
-    if (!conv?.unread) { shownText.delete(at); native.clear(at).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames, conv.onlyGames ? 'games' : undefined); }
+    if (!conv?.unread) held.delete(at); else if (held.has(at)) held.get(at)[2] = held.get(at)[3];
+    if (!conv?.unread) { shownText.delete(at); native.clear(tag(at)).catch(() => {}); } else if (shownText.get(at) === id) { shownText.delete(at); tell(at, conv.name, t('New message'), t('New message'), true, false, undefined, conv.onlyGames, conv.onlyGames ? 'games' : undefined); }
   };
   // Read here or on another of the user's own devices: nothing is waiting there any more.
   m.addEventListener('change', async ({ detail: { type, conv } }) => {
     if (type !== 'read') return;
     await up;
-    if (!m.conversation(conv)?.unread) { shownText.delete(conv); native.clear(conv).catch(() => {}); }
+    if (!m.conversation(conv)?.unread) { shownText.delete(conv); native.clear(tag(conv)).catch(() => {}); }
   });
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type !== 'message' || late || msg.type === 'call') return; // late: passed on later by one of the user's own devices
@@ -54,9 +63,9 @@ export function startNotices(ctx, native, up) {
     told.add(msg.id); tell(msg.conv, room(msg.conv), title, title);
   };
   const ring = async () => {
-    const v = m.me && m.phone.view(), id = v?.state === 'ring' && !m.isMuted(v.conv) && m.settings.notes ? v.id : '';
+    const v = m.me && m.phone.view(), id = v?.state === 'ring' && !m.isMuted(v.conv) && m.settings.notes && !m.hushed() ? v.id : '';
     await up;
-    if (id && id !== rings && !looking()) { rings = id; log('Notice', () => `Call ${cut(id)}`); native.ring(RINGING, room(v.conv), `${v.group ? `${name(v.from)}: ` : ''}${v.video ? t('Video call') : t('Voice call')}`, `chat/${v.conv}`).catch(() => {}); }
+    if (id && id !== rings && !looking()) { rings = id; log('Notice', () => `Call ${cut(id)}`); native.ring(RINGING, label(room(v.conv)), `${v.group ? `${name(v.from)}: ` : ''}${v.video ? t('Video call') : t('Voice call')}`, link(`chat/${v.conv}`)).catch(() => {}); }
     else if (rings && (!id || looking())) { rings = ''; native.clear(RINGING).catch(() => {}); }
   };
   native.on('visible', ring);
@@ -79,7 +88,7 @@ export function startNotices(ctx, native, up) {
     if (shown && !here.length) clear(); // all gone again
     const fresh = here.filter(p => !known.has(p.id) && candidates.has(p.id)); // seen twice in a row
     candidates = new Set(here.map(p => p.id));
-    if (!fresh.length || !m.settings.notes || !m.settings.noteNew || Date.now() / 1000 - last < AGAIN) return;
+    if (!fresh.length || !m.settings.notes || m.hushed() || !m.settings.noteNew || Date.now() / 1000 - last < AGAIN) return;
     for (const p of here) known.add(p.id);
     last = Date.now() / 1000; shown = true;
     const topics = [...new Set(fresh.flatMap(p => [...p.topics.filter(x => x.both).map(interestName), ...p.areas.map(a => areaNames([a]))]))].slice(0, 3);

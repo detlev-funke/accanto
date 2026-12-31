@@ -1,10 +1,11 @@
 // Startup and navigation. Every screen: render(root, params, ctx) → cleanup function.
+import { databaseOf, FIRST, pathOf, Profiles, readPath, tagOf } from '../core/profiles.js';
 import { Locked, SealedStore } from '../core/sealed.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
 import { h, toast } from './dom.js';
-import { startFaces } from './faces.js';
+import { showFacesOf, startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
 import { createNav } from './nav.js';
@@ -40,7 +41,8 @@ import { NamedMessenger } from './names.js';
 import * as onboarding from './onboarding.js';
 import * as profile from './profile.js';
 import * as shots from './shots.js';
-import { startReach } from './reach.js';
+import { profileName, profileTabs } from './profiles.js';
+import { forAll, startReach } from './reach.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
@@ -86,14 +88,36 @@ const ROUTES = [
   [/^sync$/, synclog, []],
 ];
 
-let started = null; // whether someone is logged in; null until everything has loaded
-const nav = createNav(() => { if (started !== null) route(); }, id => ctx.m?.game(id)?.conv);
-const ctx = {
-  m: null, platform,
-  go(path, how) { nav.go(path, how); },
-  // One level up, even after a direct entry (link, reload)
-  back() { nav.back(); },
-};
+// Several profiles run side by side, each with a context of its own; one of them is on screen. Notifications and links name the profile they belong to.
+const HERE = 'accanto-profile', all = [];
+let profiles = null, now = null, started = null; // started: whether someone is logged in here; null until everything has loaded
+const asked = readPath(location.hash.replace(/^#\/?/, ''));
+if (asked.id) history.replaceState(history.state, '', `#/${asked.path}`);
+const nav = createNav(() => { if (started !== null) route(); }, id => now?.m?.game(id)?.conv);
+function contextOf(profile) {
+  const ctx = {
+    m: null, shut: null, platform, radio: false, all, profile, show, addProfile,
+    get main() { return all.find(c => c.m) ?? ctx; },
+    go(path, how) { if (now === ctx) nav.go(path, how); else show(ctx.profile.id, path); },
+    // One level up, even after a direct entry (link, reload)
+    back() { nav.back(); },
+    async changeProfile(patch) { ctx.profile = await profiles.change(ctx.profile.id, patch); told(); },
+    /** For what leaves the page: notifications, alarms */
+    outside: { tag: tag => tagOf(ctx.profile, tag), link: path => pathOf(ctx.profile, path), label: text => all.length > 1 && ctx.profile.id !== all[0].profile.id ? `${text} · ${profileName(ctx.profile)}` : text },
+  };
+  return ctx.self = ctx;
+}
+const told = added => document.dispatchEvent(new CustomEvent('profiles', { detail: { added } }));
+/** Switch to another profile. The way back never leads into the previous one. */
+function show(id, path = '') {
+  const next = all.find(c => c.profile.id === id); if (!next) return;
+  if (next !== now) {
+    now = next; started = !!now.shut || !!now.m.me; try { localStorage.setItem(HERE, id); } catch { /* private mode: the first one opens again */ }
+    cleanMain?.(); cleanMain = null; main.replaceChildren(); cleanList?.(); cleanList = null; list.replaceChildren(); search.resetSearch(); look();
+    if (location.hash.replace(/^#\/?/, '') === path) return route();
+  }
+  nav.go(path, { top: true });
+}
 
 const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // do not let broken links crash the app
 let cleanMain, cleanList;
@@ -101,6 +125,9 @@ function route() {
   const path = location.hash.replace(/^#\/?/, '');
   cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
   document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close());
+  const ctx = now, [, elsewhere] = path.match(/^p\/(\w+)/) ?? [];
+  if (elsewhere) return void queueMicrotask(() => { const to = readPath(path); show(all.some(c => c.profile.id === to.id) ? to.id : ctx.profile.id, to.path); });
+  if (ctx.shut) { app.dataset.pane = 'main'; const tabs = profileTabs(ctx); locked.render(main, ctx.shut.store, ctx.shut.error); main.prepend(tabs.el); cleanMain = tabs.off; return; }
   if (!ctx.m.me) {
     cleanList?.(); cleanList = null; list.replaceChildren();
     app.dataset.pane = 'main';
@@ -120,7 +147,7 @@ function route() {
 }
 
 function updateBadge() {
-  const unread = ctx.m.me ? ctx.m.conversations().filter(c => c.accepted && !c.muted).reduce((n, c) => n + c.unread, 0) : 0;
+  const unread = all.filter(c => c.m?.me).flatMap(c => c.m.conversations()).filter(c => c.accepted && !c.muted).reduce((n, c) => n + c.unread, 0);
   document.title = unread ? `(${unread}) Accanto` : 'Accanto';
   unread ? navigator.setAppBadge?.(unread).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {});
 }
@@ -132,68 +159,123 @@ async function start() {
   // Two open windows would get in each other's way when saving: only one works.
   if (navigator.locks) {
     // The native shell has only one window: at most, the previous page is just going to sleep there
-    const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !ctx.platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
+    const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
     if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto is already open')), h('p', {}, t('Close the other window and reload.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Reload')))); app.dataset.pane = 'main'; return; }
   }
-  let store = await IdbStore.open();
-  if (ctx.platform.native) {
-    tellLook(ctx.platform.native); tellSymbol(ctx.platform.native);
-    store = new SealedStore(store, ctx.platform.native.safe);
-    try { await store.unlock(); } catch (e) {
-      if (!(e instanceof Locked)) throw e;
-      console.warn('Keychain', e.cause?.message); app.dataset.pane = 'main';
-      return locked.render(main, store, e);
-    }
-  }
-  ctx.m = new NamedMessenger({ store, defaults: { ...local, ...(platform.native?.staysAwake && { background: true }) } }); ctx.m.where = platform.native ? 'app' : 'web'; await ctx.m.start();
+  if (platform.native) { tellLook(platform.native); tellSymbol(platform.native); }
+  profiles = await new Profiles(await IdbStore.open('accanto-profiles')).load();
+  all.push(...profiles.list.map(contextOf)); await Promise.all(all.map(boot));
+  // Adding a profile was begun and then left
+  for (const c of all.filter(c => c.m && !c.m.me)) if (all.length > 1) await drop(c);
+  const last = (() => { try { return localStorage.getItem(HERE); } catch { return null; } })();
+  (all.find(c => c.m && c.profile.kind !== 'work') ?? all.find(c => c.m) ?? all[0]).radio = true; // there is only one Bluetooth
+  now = all.find(c => c.profile.id === asked.id) ?? all.find(c => c.profile.id === last) ?? all[0];
   navigator.storage?.persist?.();
-  ctx.m.addEventListener('change', e => {
-    if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
-    if (e.detail.type === 'account' && !ctx.m.me) { location.hash = ''; return location.reload(); } // leave nothing of the old account in memory
-    if (e.detail.type === 'account' && !!ctx.m.me !== started) { started = !!ctx.m.me; route(); }
-  });
-  started = !!ctx.m.me;
-  startTints(ctx.m); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(ctx.m); fire.watchHearts(ctx.m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
-  const present = () => { ctx.m.present().catch(e => console.warn('Last seen', e.message)); };
-  const seen = () => { ctx.m.calm = document.hidden; if (document.hidden) freeFiles(); else ctx.m.wake(); present(); };
-  document.addEventListener('visibilitychange', seen);
-  window.addEventListener('online', () => ctx.m.wake());
-  ctx.m.calm = document.hidden; if (!document.hidden) present(); updateBadge();
-  if (started && (ctx.platform.native || matchMedia('(display-mode: standalone)').matches)) nav.settle();
+  started = !!now.shut || !!now.m.me;
+  startTints(() => now); showFacesOf(() => now); all.forEach(wire);
+  document.addEventListener('visibilitychange', look); window.addEventListener('online', wake);
+  look(); updateBadge();
+  if (started && (platform.native || matchMedia('(display-mode: standalone)').matches)) nav.settle();
   route();
-  if (!ctx.platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); watchState(ctx.m); }
-  if (ctx.platform.native) return startNative(ctx.platform.native);
-  startPlanned(ctx);
+  if (!platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); for (const c of all) if (c.m) watchState(c.m); }
+  if (platform.native) return startNative(platform.native);
+  for (const c of all) if (c.m) startPlanned(c);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
 
-/** What only the native shell can do: Bluetooth, notifications, running on in the background. */
-async function startNative(native) {
-  const { m } = ctx, up = native.ready(), open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
-  native.on('open', ({ path }) => { if (/^[\w/?=%.~-]*$/.test(path)) nav.go(path, { top: true }); });
-  native.radio.watch(() => document.dispatchEvent(new Event('radio')));
-  native.on('net', () => m.wake()); // in the background the pauses are long
-  native.on('visible', e => { if (e.on) { m.wake(); if (open()) native.clear(open()); } });
-  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));
-  native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
-  startNotices(ctx, native, up); startPlanned(ctx, up); startShortcuts(ctx, native);
-  up.then(() => startUpdates(ctx, native)).catch(() => {});
-  // “Turn off” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
-  const stopped = async () => { await m.setSettings({ background: false }); await native.background(false); };
-  native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
-  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages from contacts'), others: t('Groups and everything else'), games: t('Games'), nearby: t('New people nearby'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
-  window.addEventListener('hashchange', () => { if (open()) native.clear(open()).catch(() => {}); });
-  m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account' && !m.me) native.background(false).catch(() => {}); });
+const wake = () => { for (const c of all) c.m?.wake(); };
+/** Someone is looking, or no longer: only the profile on screen says that I am here. */
+function look() {
+  const present = () => { if (now.m?.me) now.m.present().catch(e => console.warn('Last seen', e.message)); };
+  for (const c of all) if (c.m) c.m.calm = document.hidden || c !== now;
+  if (document.hidden) freeFiles(); else wake();
+  present();
+}
+
+/** Opens the database of a profile. If its key is locked, the others still work. */
+async function boot(ctx) {
+  const { native } = platform;
+  let store = await IdbStore.open(databaseOf(ctx.profile)); ctx.close = () => store.close();
+  if (native) {
+    // All profiles share the key in the device's keychain: signing out of one must not take it away from the others
+    const { safe } = native, own = { seal: safe.seal, open: safe.open, forget: async () => { if (profiles.list.length < 2) await safe.forget(); }, get failed() { return safe.failed; }, set failed(on) { safe.failed = on; } };
+    const sealed = new SealedStore(store, own);
+    try { await sealed.unlock(); } catch (error) {
+      if (!(error instanceof Locked)) throw error;
+      console.warn('Keychain', error.cause?.message); ctx.shut = { store: sealed, error }; return;
+    }
+    const plain = store; store = Object.assign(sealed, { close: () => plain.close() });
+  }
+  const others = () => all.filter(c => c !== ctx && c.m);
+  ctx.m = new NamedMessenger({ store, defaults: { ...local, ...(native?.staysAwake && { background: true }) }, elsewhere: { has: key => others().some(c => c.m.me?.pubkey === key), calling: () => others().some(c => c.m.phone.busy) } });
+  ctx.m.where = native ? 'app' : 'web'; await ctx.m.start();
+}
+async function drop(ctx) {
+  const { id } = ctx.profile; ctx.m?.stop(); ctx.close?.(); await profiles.remove(id);
+  if (id !== FIRST) indexedDB.deleteDatabase(databaseOf({ id }));
+  all.splice(all.indexOf(ctx), 1);
+}
+/** What every profile does all the time, on screen or not */
+function wire(ctx) {
+  const { m } = ctx; if (!m) return;
+  let here = !!m.me;
+  m.addEventListener('change', async e => {
+    if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
+    if (e.detail.type !== 'account' || !!m.me === here) return;
+    here = !!m.me; told();
+    if (here) { if (now === ctx) { started = true; route(); } else show(ctx.profile.id); return; }
+    if (all.length > 1) await drop(ctx).catch(err => console.warn('Profile', err.message));
+    history.replaceState(null, '', '#/'); location.reload(); // leave nothing of the old account in memory. A changed hash would start a walk back that calls the reload off
+  });
+  startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
+  if (ctx.radio) fire.watchHearts(m);
+}
+/** Opens an empty profile next to the others; it appears as soon as it has a key. One that was left halfway is used again. */
+async function addProfile(kind) {
+  let ctx = all.find(c => c.m && !c.m.me);
+  if (ctx) { ctx.profile = await profiles.change(ctx.profile.id, kind); return ctx; }
+  ctx = contextOf(await profiles.add(kind)); all.push(ctx);
+  await boot(ctx); await ctx.m.setSettings({ background: ctx.main.m.settings.background });
+  wire(ctx); if (platform.native) wireNative(ctx, platform.native, up); else startPlanned(ctx);
+  told(ctx); return ctx;
+}
+
+let up = null; // the shell has answered: from then on it is clear whether anyone is looking
+/** The conversation on screen */
+const open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
+const clearOpen = native => { if (open()) native.clear(now.outside.tag(open())).catch(() => {}); };
+function wireNative(ctx, native, up) {
+  const { m } = ctx;
+  startNotices(ctx, native, up); startPlanned(ctx, up);
   m.addEventListener('change', ({ detail: e }) => {
-    if (!native.visible || document.hidden) return; // then notices.js reports it
+    if (!native.visible || document.hidden || now !== ctx) return; // then notices.js reports it
     if (e.type === 'sparked') fire.celebrate(ctx, e);
     if (e.type === 'swap' && open() !== e.conv) toast(t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: m.displayName(e.conv) }), 5000);
+    if (e.type === 'moved') toast(swapTold(m.displayName(e.to)), 6000);
   });
-  m.addEventListener('change', ({ detail: e }) => { if (e.type === 'moved' && native.visible && !document.hidden) toast(swapTold(m.displayName(e.to)), 6000); });
-  if ((await up).debug) { startTrail(native.log); watchState(m); }
-  await m.useRadio(native.radio);
-  await startReach(ctx, native, (await up).stopped);
-  watchIdle(ctx);
+}
+/** What only the native shell can do: Bluetooth, notifications, running on in the background. */
+async function startNative(native) {
+  up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
+  native.on('open', ({ path }) => { if (!/^[\w/?=%.~-]*$/.test(path)) return; const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); });
+  native.radio.watch(() => document.dispatchEvent(new Event('radio')));
+  native.on('net', wake); // in the background the pauses are long
+  native.on('visible', e => { if (e.on) { wake(); clearOpen(native); } });
+  native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));
+  native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
+  for (const c of able) wireNative(c, native, up);
+  if (!main.m) return;
+  startShortcuts(main, native);
+  up.then(() => startUpdates(main, native)).catch(() => {});
+  // “Turn off” in the ongoing notification, perhaps while no page was running at all. Record it first, then tell the native shell that it arrived
+  const stopped = async () => { await forAll(main, false); await native.background(false); };
+  native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
+  if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages from contacts'), others: t('Groups and everything else'), games: t('Games'), nearby: t('New people nearby'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
+  window.addEventListener('hashchange', () => clearOpen(native));
+  if ((await up).debug) { startTrail(native.log); for (const c of able) watchState(c.m); }
+  if (radio) await radio.m.useRadio(native.radio);
+  await startReach(main, native, (await up).stopped);
+  watchIdle(main);
 }
 
 start().catch(e => {

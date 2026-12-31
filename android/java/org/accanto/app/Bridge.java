@@ -139,10 +139,15 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
       case "radio.rotate": radio.rotate(radioId(a), as("radio", r)); break;
       case "radio.eager": { radio.eager(a.getBoolean("on")); r.ok(null); break; }
       case "nap.listen": {
-        List<String> relays = strings(a.getJSONArray("relays")), filters = strings(a.getJSONArray("filters"));
-        for (String f : filters) new JSONObject(f); // must be valid, is passed on to the relay
-        String slow = a.isNull("slow") ? null : a.getString("slow"); if (slow != null) new JSONObject(slow); long minutes = a.getLong("minutes"); boolean near = a.optBoolean("near", true);
-        ui(r, () -> shell.nap.listen(relays, filters, slow, minutes, near, r)); break;
+        List<Nap.Group> groups = new ArrayList<>(); JSONArray all = a.getJSONArray("groups"); long minutes = a.getLong("minutes"); boolean near = a.optBoolean("near", true);
+        for (int i = 0; i < all.length(); i++) {
+          JSONObject g = all.getJSONObject(i); List<String> filters = strings(g.getJSONArray("filters")); String slow = g.isNull("slow") ? null : g.getString("slow");
+          for (String f : filters) new JSONObject(f); // must be valid, is passed on to the relay
+          if (slow != null) new JSONObject(slow);
+          groups.add(new Nap.Group(strings(g.getJSONArray("relays")), filters, slow));
+        }
+        if (groups.isEmpty()) throw new Fail("args", "nothing to listen for");
+        ui(r, () -> shell.nap.listen(groups, minutes, near, r)); break;
       }
       case "nap.sleep": { String path = a.optString("path"); ui(r, () -> shell.nap.sleep(path)); break; }
       case "nap.awake": ui(r, () -> { shell.nap.awake(); r.ok(null); }); break;

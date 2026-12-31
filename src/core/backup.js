@@ -8,6 +8,7 @@ import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
 import { cleanModules } from './modules.js';
+import { cleanQuiet, cleanState } from './quiet.js';
 import { marksOf, wayOf } from './rows.js';
 import { withoutCode } from './markdown.js';
 import { cleanStyle, isColor } from './styles.js';
@@ -65,7 +66,7 @@ const row = (id, fields, own = {}) => {
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
 const told = maybe(obj({ state: str(40), at: ts })); // what a contact last received of my pictures
-const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool, lastSeen: bool, show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
+const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), color, live: bool, lastSeen: bool, show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -98,7 +99,7 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { on: bool, name, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
@@ -117,7 +118,7 @@ const KV = {
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),
  * planned (otherwise two devices would send the same thing), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
  */
-const LEFT = { contacts: ['_area', '_region', '_seen'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
+const LEFT = { contacts: ['_area', '_region', '_seen', '_state'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
 /** Checked row or null; also for what another of the user's own devices sends (sync.js) */
 export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };
@@ -203,8 +204,9 @@ export async function secretOf(bytes, password) {
   throw new Error(BROKEN);
 }
 
-/** Restores a backup into an empty store. If it does not fully succeed, the store stays empty. */
-export async function unpack(store, bytes, password) {
+const TAKEN = 'You already have a profile with this key here.';
+/** taken(pubkey): another profile in this app already uses this key. Restores a backup into an empty store. If it does not fully succeed, the store stays empty. */
+export async function unpack(store, bytes, password, taken) {
   const stream = await open(bytes, password), kv = {}, wait = new Map();
   const flush = async table => { const rows = wait.get(table); if (rows?.length) { wait.set(table, []); await store.fill(table, rows); } };
   await store.clear(); await store.put('kv', { k: HALF, v: true });
@@ -212,7 +214,7 @@ export async function unpack(store, bytes, password) {
     for await (const line of linesOf(stream)) {
       const parts = JSON.parse(line), [table, x] = Array.isArray(parts) ? parts : [], row = checked(table, x);
       if (row === BAD) continue;
-      if (Object.hasOwn(KV, table)) { kv[table] = row; if (table === 'account') store.use?.(row); continue; } // use: sealed.js seals the following rows with it
+      if (Object.hasOwn(KV, table)) { if (table === 'account' && taken?.(getPublicKey(row.sk))) throw new Error(TAKEN); kv[table] = row; if (table === 'account') store.use?.(row); continue; } // use: sealed.js seals the following rows with it
       if (!wait.has(table)) wait.set(table, []);
       if (wait.get(table).push(row) >= BATCH) await flush(table);
     }
@@ -222,6 +224,6 @@ export async function unpack(store, bytes, password) {
     await store.delete('kv', HALF);
   } catch (e) {
     await store.clear().catch(() => {});
-    throw new Error(e?.name === 'QuotaExceededError' ? 'Your device is out of space.' : BROKEN, { cause: e });
+    throw new Error(e?.name === 'QuotaExceededError' ? 'Your device is out of space.' : e?.message === TAKEN ? TAKEN : BROKEN, { cause: e });
   }
 }

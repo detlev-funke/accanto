@@ -19,29 +19,30 @@ import { createTagMenu, createTagTips } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
-const drafts = new Map(); // per chat and thread, only while the app is open
+const drafts = new Map(); // per profile, chat and thread, only while the app is open
+const keyOf = (m, conv, part = '') => `${m.me.pubkey}/${conv}/${part}`;
 let writing = null;
 /** Is there anything unfinished anywhere? */
 export const unsent = () => drafts.size > 0 || !!writing?.();
 /** Opens the chat; the entry is already attached to the next message, the text is up to the user. */
 export function talkAbout(ctx, conv, item) {
-  const key = `${conv}/`;
+  const key = keyOf(ctx.m, conv);
   drafts.set(key, { text: '', style: null, ...drafts.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
   ctx.go(`chat/${conv}`);
 }
 const waiting = new Map(); // conversation → files from another app
 /** Puts shared content into this chat. It is not sent until the user does so there. */
-export function handOver(conv, { text, files }) {
-  const key = `${conv}/`, d = { text: '', style: null, ...drafts.get(key) };
+export function handOver(m, conv, { text, files }) {
+  const key = keyOf(m, conv), d = { text: '', style: null, ...drafts.get(key) };
   if (text) drafts.set(key, { ...d, text: [d.text, text].filter(Boolean).join('\n') });
-  if (files.length) waiting.set(conv, files);
+  if (files.length) waiting.set(key, files);
 }
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const isImage = f => f.type.startsWith('image/');
 
 /** on: { sent(), last(): the user's newest text here }; play: id of the game this is written in */
 export function createComposer({ ctx, conv, tag, play, on }) {
-  const { m, platform } = ctx, key = `${conv.id}/${play ?? tag ?? ''}`;
+  const { m, platform } = ctx, key = keyOf(m, conv.id, play ?? tag);
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Structure ---
@@ -235,7 +236,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   }
 
   restore(drafts.get(key));
-  if (!tag && !play && waiting.has(conv.id)) { const list = waiting.get(conv.id); waiting.delete(conv.id); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
+  if (!tag && !play && waiting.has(key)) { const list = waiting.get(key); waiting.delete(key); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
   const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest,

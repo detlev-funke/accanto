@@ -4,11 +4,16 @@ import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from '.
 import { appButton, offerApp } from './in-app.js';
 import { t } from './lang.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
+import { profileTabs } from './profiles.js';
 
 const cardPath = (code, name) => `add/${code}?n=${encodeURIComponent(name || '')}`;
 const inviteLink = ({ m, platform }, id) => `${platform.home}#/${cardPath(m.inviteCode(id), m.me.name)}`;
 
-export function render(root, { code }, ctx) { return code ? confirm(root, ctx) : overview(root, ctx); }
+export function render(root, { code }, ctx) {
+  if (!code) return overview(root, ctx);
+  confirm(root, ctx); // with several profiles: which one is this person for?
+  const tabs = profileTabs(ctx, { stay: true }); root.firstElementChild.after(tabs.el); return tabs.off;
+}
 
 function overview(root, ctx) {
   const { m, platform, go } = ctx;
@@ -41,7 +46,7 @@ function overview(root, ctx) {
   }
 
   root.append(topBar(ctx, t('Invite and add')), page(mine,
-    platform.native && section(t('Standing side by side?'), h('p', { class: 'muted small' }, t('Find each other over Bluetooth, even without internet. Both of you need to open this search.')), h('button', { class: 'btn primary wide', onclick: () => nearbySheet(ctx) }, icon('near'), t('Search nearby'))),
+    platform.native && ctx.radio && section(t('Standing side by side?'), h('p', { class: 'muted small' }, t('Find each other over Bluetooth, even without internet. Both of you need to open this search.')), h('button', { class: 'btn primary wide', onclick: () => nearbySheet(ctx) }, icon('near'), t('Search nearby'))),
     section(t('Got an invite?'), h('div', { class: 'stack' }, scan,
       h('form', { class: 'inline', onsubmit: guard(() => check(link.value)) }, link, h('button', { class: 'btn' }, t('Next'))))),
     others));

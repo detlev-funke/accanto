@@ -3,6 +3,7 @@ import { tagTree } from '../core/text.js';
 import { avatar, confirmSheet, h, icon, toast } from './dom.js';
 import { bigAvatar, faceForRow } from './faces.js';
 import { loves } from './favorites.js';
+import { faced } from './state.js';
 import { pickGame } from './game.js';
 import { num, t } from './lang.js';
 import { muteRow } from './notices.js';
@@ -31,7 +32,7 @@ export function render(root, { id }, ctx) {
       conv.group && rename(conv),
       m.uses('interests') && !conv.group && !notes && loves(ctx, id, conv.name, { state, few: 5 }),
       h('div', { class: 'rows' },
-        !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'))),
+        !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'), m.role(id) && h('span', { class: 'block muted small ellipsis' }, m.role(id)))),
         m.uses('play') && m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Play together'))),
         !notes && conv.accepted && muteRow(ctx, id, draw),
         conv.group && conv.accepted && faceForRow(ctx, id, conv.name), (conv.group ? conv.accepted : m.isContact(id)) && colorRow(ctx, id, draw),
@@ -42,7 +43,7 @@ export function render(root, { id }, ctx) {
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),
       conv.group && section(t('Members'), h('div', { class: 'rows' },
         h('div', { class: 'row' }, avatar(m.me.pubkey, m.displayName(m.me.pubkey), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(m.me.pubkey)), h('span', { class: 'muted small' }, t('You'))),
-        conv.peers.map(p => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${p}` }, avatar(p, m.displayName(p), { small: true }), h('span', { class: 'grow ellipsis' }, m.displayName(p))),
+        conv.peers.map(p => h('div', { class: 'member' }, h('a', { class: 'row', href: `#/contact/${p}` }, faced(avatar(p, m.displayName(p), { small: true }), m, p), h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, m.displayName(p)), m.role(p) && h('span', { class: 'block muted small ellipsis' }, m.role(p)))),
           !m.contact(p) && (m.asked(p) ? h('span', { class: 'muted small asked' }, t('Requested')) : h('button', { class: 'btn small', onclick: guard(async () => { await m.askMember(p); draw(); toast(t('{name} will get your request', { name: m.displayName(p) })); }) }, t('Add|Contact'))))))),
       h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: guard(async () => {
         if (!await confirmSheet(conv.group ? { title: t('Leave this group?'), text: t('The history disappears from all your devices and you won’t get anything from the group anymore. The only way back is a new group.'), ok: t('Leave'), danger: true }
@@ -59,5 +60,5 @@ export function render(root, { id }, ctx) {
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['conversations', 'contacts', 'pics'], () => { if (!typing() && !root.querySelector(':popover-open')) draw(); }, 200);
+  return live(ctx, ['conversations', 'contacts', 'pics', 'state'], () => { if (!typing() && !root.querySelector(':popover-open')) draw(); }, 200);
 }

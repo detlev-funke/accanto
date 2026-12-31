@@ -9,17 +9,18 @@ import { callBuzz } from './vibration.js';
 
 /** Lines for the camera. In a group nobody gets the full picture, taking it would only make the phone hot. */
 const lines = (m, conv) => Math.min(m.settings.callLines, m.groupCreator(conv) ? 1080 : Infinity);
-let ui = null; // { show, busy } after startCalls
+const screens = new Map(); // profile → { show } after startCalls; at most one of them has a call
+const ongoing = () => [...screens].find(([m]) => m.phone.busy)?.[1];
 
 /** Start a call. If something is already going on with this person, go back to it. */
 const call = (ctx, id, video) => guard(async () => {
-  if (ctx.m.phone.busy) return ui.show();
+  if (ongoing()) return ongoing().show();
   if (ctx.m.phone.inside(ctx.m.phone.running(id)).length > 4) throw new Error(tk('The call is full.'));
   const { problem, ...media } = await openMedia(video, lines(ctx.m, id)), open = ctx.m.phone.running(id), now = ctx.m.phone.view(); // one may have started in the meantime
   if (now?.state === 'ring' && now.conv === id) await ctx.m.acceptCall(media); else if (open) await ctx.m.joinCall(open, media, video); else await ctx.m.startCall(id, media, video);
   if (problem) toast(t(problem), 5000);
 });
-export const askCall = (ctx, id) => ctx.m.phone.busy ? ui.show() : ctx.m.phone.running(id) ? menuSheet([
+export const askCall = (ctx, id) => ongoing() ? ongoing().show() : ctx.m.phone.running(id) ? menuSheet([
   { icon: 'video', label: t('With video'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Sound only'), run: call(ctx, id, false) },
 ], { title: t('Join the call') }) : menuSheet([
   { icon: 'video', label: t('Video call'), run: call(ctx, id, true) }, { icon: 'phone', label: t('Voice call'), run: call(ctx, id, false) },
@@ -160,13 +161,13 @@ export function startCalls(ctx) {
     clearInterval(ears); ears = on && setInterval(() => { const now = Date.now(); for (const [id, level] of phone().levels()) { const x = tiles.get(id); if (!x) continue; if (level > .02) x.loud = now; x.box.classList.toggle('talks', now - (x.loud ?? 0) < 700); } }, 200);
   }
   function show() { if (el && !el.open) { el.showModal(); draw(); } }
-  ui = { show };
+  screens.set(m, { show });
 
   // --- Ringing, keeping the screen on ---
   /** When not visible in the native shell, its notification rings (notices.js). Muted ones only show up. */
   let buzz = null;
   function ring(v) {
-    const want = v?.state === 'call' && v.there ? 'wait' : v?.state === 'ring' && !m.isMuted(v.conv) && !(native && !native.visible) ? 'ring' : '';
+    const want = v?.state === 'call' && v.there ? 'wait' : v?.state === 'ring' && !m.isMuted(v.conv) && !m.hushed() && !(native && !native.visible) ? 'ring' : '';
     if (want === sound) { if (want === 'ring' && buzz && beat++ % 3 === 0) navigator.vibrate?.(buzz); return; }
     tone?.(); tone = null; if (sound === 'ring') navigator.vibrate?.(0); sound = want; beat = 0; buzz = null;
     if (want === 'ring') callBuzz(native).then(b => { buzz = b; }, e => console.warn('Vibration', e.message));

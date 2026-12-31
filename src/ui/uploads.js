@@ -12,13 +12,13 @@ const entries = new Set(), listeners = new Set(), queues = new Map();
 const changed = () => listeners.forEach(fn => fn());
 export const onUploads = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 export const uploading = () => entries.size > 0;
-export const uploadsFor = (conv, tag, play) => [...entries].filter(e => e.conv === conv && (!play || e.play === play) && (!tag || inThread([e.thread, ...(e.hashtags ?? [])].filter(Boolean), tag)));
+export const uploadsFor = (m, conv, tag, play) => [...entries].filter(e => e.m === m && e.conv === conv && (!play || e.play === play) && (!tag || inThread([e.thread, ...(e.hashtags ?? [])].filter(Boolean), tag)));
 
 /** job: { kind: 'image'|'audio'|'file'|'text', preview: Blob?, src: finished address instead of preview, label, w, h, duration, size, replyTo, thread, hashtags, play, silent, album, prepare() → data for sendFile or send }
  * album: the chat shows images with the same marker in one tile (album.js); node is then only the single image in it. */
 export function enqueue(ctx, conv, jobs) {
   for (const job of jobs) {
-    const entry = { ...job, conv, key: `up-${crypto.randomUUID()}` };
+    const entry = { ...job, m: ctx.m, conv, key: `up-${crypto.randomUUID()}` };
     entry.url = job.preview && URL.createObjectURL(job.preview); entry.src = entry.url || job.src;
     entry.node = entry.album ? cell(entry) : node(ctx, entry);
     entries.add(entry);

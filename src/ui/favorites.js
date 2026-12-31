@@ -14,6 +14,10 @@ const LISTS = [
 ];
 const FEW = 12, MORE = 100;
 
+/** In a profile for work it is about what someone knows */
+const atWork = ctx => ctx.profile.kind === 'work';
+export const lovesTitle = (ctx, name) => atWork(ctx) ? t('What you can ask {name} about', { name }) : t('What {name} loves', { name });
+
 export function render(root, _params, ctx) {
   const { m } = ctx, chosen = {}, spoken = new Map(languages().map(l => [l.id, l]));
   let saving = 0, last = Promise.resolve();
@@ -27,11 +31,11 @@ export function render(root, _params, ctx) {
     last = last.then(() => m.setSettings({ [key]: value })).catch(e => toast(t(e.message))).finally(() => { if (!--saving) refresh(); });
   }
   const refresh = () => { if (saving) return; read(); pickers.forEach(p => p.draw()); };
-  const pickers = LISTS.map(l => picker(l, chosen, () => save(l), () => m.topics())), mine = collection(m);
+  const work = atWork(ctx), pickers = LISTS.filter(l => !work || l.spoken).map(l => picker(l, chosen, () => save(l), () => m.topics())), mine = collection(m, work);
   const secret = h('span'), open = h('input', { type: 'checkbox', role: 'switch', onchange: guard(async () => { try { await m.setSettings({ openTopics: open.checked }); } finally { drawOpen(); } }) });
   function drawOpen() {
     open.checked = m.settings.openTopics;
-    secret.textContent = open.checked ? t('Your contacts can see what’s here. Strangers nearby see your categories and the languages you share, but not your name or your entries.')
+    secret.textContent = work ? t('Your contacts can see what’s here.') : open.checked ? t('Your contacts can see what’s here. Strangers nearby see your categories and the languages you share, but not your name or your entries.')
       : t('Your contacts can see what’s here. Strangers nearby only see which broad areas, like music or sports, and which languages you have in common. You only see more once you’ve both waved.');
   }
   drawOpen();
@@ -39,10 +43,10 @@ export function render(root, _params, ctx) {
   const others = theirs(ctx), own = h('div', { class: 'stack lists' },
     mine.el,
     h('div', { class: 'who-sees' }, h('p', { class: 'secret-note' }, icon('user'), secret),
-      h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Show categories to everyone nearby'), h('span', { class: 'block muted small' }, t('For example “Chess” instead of “Games and puzzles”, even before waving. Categories you wrote yourself are only seen by people who have the same one.'))), open)),
+      !work && h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, t('Show categories to everyone nearby'), h('span', { class: 'block muted small' }, t('For example “Chess” instead of “Games and puzzles”, even before waving. Categories you wrote yourself are only seen by people who have the same one.'))), open)),
     pickers.map(p => p.el));
   const both = twoTabs([[t('Me'), own], [t('My contacts'), others.el]]);
-  root.append(topBar(ctx, t('Interests')), both.bar, page(own, others.el));
+  root.append(topBar(ctx, work ? t('Expertise') : t('Interests')), both.bar, page(own, others.el));
   const off = [live(ctx, ['contacts', 'favorites'], others.draw), live(ctx, ['settings'], () => { refresh(); drawOpen(); }), live(ctx, ['favorites'], () => { mine.draw(); pickers.forEach(p => p.draw()); })];
   return () => { off.forEach(f => f()); pickers.forEach(p => p.close()); };
 }
@@ -84,7 +88,7 @@ export function loves(ctx, id, name, { state = {}, few } = {}) {
   if (!items.length) return null;
   const mine = new Set(m.topics().map(x => x.id)), both = m.topics(items).filter(x => mine.has(x.id)), talk = m.isContact(id), list = favoriteList(m, () => items, talk && (f => talkAbout(ctx, id, f)), undefined, few);
   list.only = state.only ?? null; list.draw(); list.el.addEventListener('click', () => { state.only = list.only; });
-  return h('section', { class: 'stack' }, h('h2', {}, t('What {name} loves', { name })), both.length > 0 && h('p', { class: 'muted' }, t('You’re both into: {topics}.', { topics: both.map(interestName).join(', ') })), talk && h('p', { class: 'muted small' }, t('Tap something to talk about it.')), list.el);
+  return h('section', { class: 'stack' }, h('h2', {}, lovesTitle(ctx, name)), both.length > 0 && !atWork(ctx) && h('p', { class: 'muted' }, t('You’re both into: {topics}.', { topics: both.map(interestName).join(', ') })), talk && h('p', { class: 'muted small' }, t('Tap something to talk about it.')), list.el);
 }
 /** [[title, content], …], one visible */
 let lastTab = 0;
@@ -95,18 +99,18 @@ function twoTabs(tabs) {
   show(lastTab);
   return { bar };
 }
-function collection(m) {
-  const none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, h('strong', { class: 'block' }, t('What do you love?')), t('Climbing, a book, a place, cooking for friends: write it down whenever something comes to mind, and pick a category for it.')));
-  const list = favoriteList(m, () => m.favorites(), f => edit(m, f)), draw = () => { list.draw(); none.hidden = !!m.favorites().length; };
+function collection(m, work) {
+  const none = h('div', { class: 'favorites-none' }, icon('star'), h('p', {}, h('strong', { class: 'block' }, work ? t('What do you know well?') : t('What do you love?')), work ? t('A tool, a subject, a customer: write down what colleagues can ask you about, and pick a category for it.') : t('Climbing, a book, a place, cooking for friends: write it down whenever something comes to mind, and pick a category for it.')));
+  const list = favoriteList(m, () => m.favorites(), f => edit(m, f, work)), draw = () => { list.draw(); none.hidden = !!m.favorites().length; };
   draw();
-  return { draw, el: h('section', { class: 'stack' }, none, list.el, h('button', { type: 'button', class: 'btn primary wide', onclick: () => edit(m, list.only && { topic: m.topics().find(x => x.id === list.only) }) }, icon('plus'), t('Add something'))) };
+  return { draw, el: h('section', { class: 'stack' }, none, list.el, h('button', { type: 'button', class: 'btn primary wide', onclick: () => edit(m, list.only && { topic: m.topics().find(x => x.id === list.only) }, work) }, icon('plus'), t('Add something'))) };
 }
 
 /** Create or change */
-function edit(m, f) {
+function edit(m, f, work) {
   let topic = f?.topic ?? null;
-  const list = catalog(), title = h('input', { class: 'input', maxLength: 80, autocomplete: 'off', enterkeyhint: 'next', value: f?.title ?? '', oninput: hints }), why = h('textarea', { class: 'input', rows: 2, maxLength: 300, value: f?.why ?? '' });
-  const field = h('input', { class: 'input', maxLength: 40, autocomplete: 'off', placeholder: t('For example, Books'), 'aria-label': t('Category'), oninput: hints }), found = h('div', { class: 'tags' });
+  const all = catalog(), job = c => c.group === t('Work'), list = work ? [...all.filter(job), ...all.filter(c => !job(c))] : all, title = h('input', { class: 'input', maxLength: 80, autocomplete: 'off', enterkeyhint: 'next', value: f?.title ?? '', oninput: hints }), why = h('textarea', { class: 'input', rows: 2, maxLength: 300, value: f?.why ?? '' });
+  const field = h('input', { class: 'input', maxLength: 40, autocomplete: 'off', placeholder: work ? t('e.g. {name}', { name: list[0].text }) : t('For example, Books'), 'aria-label': t('Category'), oninput: hints }), found = h('div', { class: 'tags' });
   const picked = h('div', { class: 'picked' }), browseBtn = h('button', { type: 'button', class: 'btn', onclick: () => browseTopics(list, choose) }, icon('search'), t('Browse categories'));
   const choose = c => { topic = c; field.value = ''; draw(); (c ? picked.firstChild : field).focus(); };
   const chip = (c, label = interestName(c)) => h('button', { type: 'button', class: 'chip', onclick: () => choose(c) }, h('span', { class: 'ellipsis' }, label));
@@ -114,7 +118,7 @@ function edit(m, f) {
     if (topic) return found.replaceChildren();
     const text = field.value, hits = suggest(text, [], 8, list), item = toInterest(text, list);
     // Nothing typed yet: what the name contains, what I already use, then the general ones
-    const [named, basic] = [guess(title.value, list), guess('', list)], ideas = text.trim() ? hits : [...named.slice(0, -basic.length), ...m.topics().slice(0, 4), ...basic].filter((c, i, l) => l.findIndex(x => x.id === c.id) === i).slice(0, 8);
+    const [named, basic] = work ? [[], list.slice(0, 8)] : [guess(title.value, list), guess('', list)], ideas = text.trim() ? hits : [...work ? [] : named.slice(0, -basic.length), ...m.topics().slice(0, 4), ...basic].filter((c, i, l) => l.findIndex(x => x.id === c.id) === i).slice(0, 8);
     found.replaceChildren(...ideas.map(c => chip(c)), ...item && !hits.some(c => c.id === item.id) ? [chip(item, t('Add “{text}” as is', { text: item.text }))] : []);
     found.hidden = !found.children.length;
   }
@@ -136,8 +140,8 @@ function edit(m, f) {
   const label = (text, input) => h('label', { class: 'field' }, h('span', {}, text), input);
   const s = sheet(h('form', { class: 'stack favorite-form', onsubmit: save }, label(t('What is it?'), title),
     h('div', { class: 'field', role: 'group', 'aria-label': t('Category') }, h('span', {}, t('Category')), picked, field, found, browseBtn),
-    label(t('Why is it great? (optional)'), why),
-    h('button', { class: 'btn primary wide' }, t('Save')), f?.id && h('button', { type: 'button', class: 'btn wide danger', onclick: remove }, t('Delete'))), { title: f?.id ? t('Edit') : t('What do you love?') });
+    label(work ? t('Say more (optional)') : t('Why is it great? (optional)'), why),
+    h('button', { class: 'btn primary wide' }, t('Save')), f?.id && h('button', { type: 'button', class: 'btn wide danger', onclick: remove }, t('Delete'))), { title: f?.id ? t('Edit') : work ? t('What do you know well?') : t('What do you love?') });
   draw();
   if (!f?.id) title.focus();
 }

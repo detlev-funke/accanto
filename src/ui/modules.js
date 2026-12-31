@@ -4,13 +4,14 @@ import { num, t } from './lang.js';
 import { live, section } from './parts.js';
 import { sign } from './fire.js';
 
-const all = ({ platform }) => [
+const all = ({ platform, radio, profile }) => [
   [t('Meet and play'), [
-    platform.native && ['meet', () => sign('flame'), t('New people nearby'), t('Become visible over Bluetooth, wave, sit by the campfire.')],
-    ['interests', 'star', t('Interests'), t('What you love, and what your contacts love.')],
+    platform.native && radio && ['meet', () => sign('flame'), t('New people nearby'), t('Become visible over Bluetooth, wave, sit by the campfire.')],
+    profile.kind === 'work' ? ['interests', 'star', t('Expertise'), t('What you know well, and what your contacts know well.')] : ['interests', 'star', t('Interests'), t('What you love, and what your contacts love.')],
     ['play', 'game', t('Games'), t('Chess, Pong and more, right in the chat.')]]],
   [t('Express yourself'), [
     ['style', 'style', t('Fonts and moods'), t('Give a message its own handwriting and mood.')],
+    ['presence', 'clock', t('Status'), t('Tell your contacts what you’re up to: up for anything, in a meeting, on vacation.')],
     ['status', 'image', t('Status pictures'), t('Pictures your contacts can see for a while.')],
     ['format', 'code', t('Write with formatting'), t('Markdown while writing: **bold**, lists, tables, code with colours. You see a preview above the text field.')]]],
   [t('Keep things in order'), [

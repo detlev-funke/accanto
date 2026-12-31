@@ -8,6 +8,7 @@ import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
 import { modulesNow, modulesPage } from './modules.js';
+import { quietPart } from './state.js';
 import { reachPart, reachState, setBackground } from './reach.js';
 import { keepName, serversPage } from './servers.js';
 import { vibrationPart } from './vibration.js';
@@ -23,7 +24,7 @@ const trouble = state => ({ off: t('Bluetooth is off.'), denied: t('Accanto isn�
 const PARTS = {
   keys: { icon: 'key', title: () => t('Key and backup'), now: ({ m }) => m.devices ? t('On several devices') : t('Only on this device'), page: keysPage },
   notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: async ctx => !ctx.m.settings.notes ? t('Off') : await reachState(ctx) || (ctx.m.settings.noteText ? t('On, with text') : t('On, without text')), page: notesPage },
-  near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ({ platform }) => !!platform.native, now: nearNow, page: nearPage },
+  near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ctx => !!ctx.platform.native && ctx.radio, now: nearNow, page: nearPage },
   privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
   modules: { icon: 'modules', title: () => t('Modules'), now: modulesNow, page: modulesPage },
   look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
@@ -61,13 +62,13 @@ function overview(root, ctx) {
 }
 
 function notesPage(ctx) {
-  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrationPart(ctx);
+  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrationPart(ctx), quiet = quietPart(ctx);
   const off = live(ctx, ['settings'], () => background?.draw?.()); // can also be turned off in Android's ongoing notification
   return { body: [h('div', { class: 'rows' },
     toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
     background?.el,
     toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
-    m.uses('meet') && toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el, buzz?.el], off: () => { off(); reach.off(); buzz?.off(); } };
+    ctx.radio && m.uses('meet') && toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), quiet.el, reach.el, buzz?.el], off: () => { off(); quiet.off(); reach.off(); buzz?.off(); } };
 }
 
 /** The switch falls back if it did not work. */
@@ -114,7 +115,7 @@ function privacyPage(ctx) {
       toggle('receipts', t('Read receipts'), t('You both see when a message has been read. If you turn this off, you won’t see it from others either. Applies to all your devices.')),
       toggle('typing', t('“Typing”'), t('You both see when the other is typing. This isn’t stored anywhere.')),
       toggle('distance', t('Show distance'), t('Uses your rough location on this device only, when contacts share theirs with you. You decide for each contact whether to share yours.')),
-      platform.native?.staysAwake && toggle('shareChats', t('Recent chats when sharing'), t('When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.'))), blocked] };
+      platform.native?.staysAwake && ctx.main === ctx.self && toggle('shareChats', t('Recent chats when sharing'), t('When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.'))), blocked] };
 }
 
 function lookPage(ctx) {
@@ -172,6 +173,6 @@ function installPage(ctx) {
 }
 
 function updatesPage(ctx) {
-  const toggle = settingToggle(ctx.m), update = updateButton(ctx);
+  const toggle = settingToggle(ctx.main.m), update = updateButton(ctx);
   return { body: [h('div', { class: 'rows' }, toggle('updates', t('Check for updates'), t('Accanto asks GitHub at most once a day. Only what you confirm gets installed.')), update.el)], off: update.off };
 }

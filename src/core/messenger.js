@@ -27,6 +27,7 @@ import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { withoutCode } from './markdown.js';
 import { cleanModules, uses } from './modules.js';
+import { cleanQuiet, cleanState, current, quietUntil } from './quiet.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, inThread, isTag, normalize, printable, tagTree, words } from './text.js';
 
@@ -35,7 +36,7 @@ const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
 /** [delivered, read]: the earliest known time of each */
 const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Only inside encrypted envelopes; from 1010 on specific to Accanto.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036, STATE = 1037; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
 export const DEFAULTS = {
   // These relays accept envelopes and the encrypted vault, and these servers accept encrypted files (many large ones refuse them).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -47,7 +48,7 @@ const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX
 const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get no “typing”, no “delivered”, and “read up to here” only every WIDE_EVERY
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
-const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
+const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // synced between own devices; JOTS (notebook and pictures) in a second vault that is not fetched in full every time
 const RECENT = 200, SPARE = 100, REST = 60_000; // this many messages per conversation stay awake, this many may be added, this long loaded ones stay
 const NOT_NEAR = 'Not nearby';
@@ -78,9 +79,10 @@ const alive = row => row && row.status !== 'gone' ? row : undefined;
 export class Messenger extends EventTarget {
   #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #standsNew = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
-  constructor({ store, defaults = {} }) {
+  /** elsewhere: what the other profiles in this app are up to: { has(pubkey), calling() } */
+  constructor({ store, defaults = {}, elsewhere = {} }) {
     super();
-    this.store = store;
+    this.store = store; this.elsewhere = elsewhere;
     this.defaults = { ...DEFAULTS, ...defaults };
     this.#reset();
   }
@@ -139,7 +141,7 @@ export class Messenger extends EventTarget {
   async restore(bytes, password) {
     this.#vacant(); this.restoring = true;
     try {
-      await backup.unpack(this.store, bytes, password);
+      await backup.unpack(this.store, bytes, password, this.elsewhere.has);
       this.#reset(); await this.start();
     } finally { this.restoring = false; }
     this.#emit('account');
@@ -159,7 +161,8 @@ export class Messenger extends EventTarget {
   /** Existing account: name and relays come from the encrypted vault, contacts and groups follow after connecting, or as soon as another device turns the vault on. */
   async importAccount(nsec) {
     this.#vacant();
-    const sk = nostr.decodeSecret(nsec), vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
+    const sk = nostr.decodeSecret(nsec); if (this.elsewhere.has?.(nostr.getPublicKey(sk))) throw new Error('You already have a profile with this key here.');
+    const vault = this.#vaultOf(sk), filter = { kinds: [VAULT], authors: [vault.pubkey], '#d': [vault.tag('self', ME)] };
     this.stopped = false;
     const answers = await Promise.allSettled(this.defaults.relays.map(url => this.#relay(url).query(filter, 5000)));
     if (answers.every(a => a.status === 'rejected')) throw new Error('Couldn’t reach any server just now. Try again in a moment.');
@@ -227,10 +230,18 @@ export class Messenger extends EventTarget {
 
   /** Contacts and groups learn the new name encrypted, nobody else does. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
+  /** What I do, for example at work; everyone who learns my name sees it. Without argument mine, otherwise what the person says about themselves */
+  async setRole(role) { await this.#change('self', ME, { role: cleanName(role) }); await this.#introduceAll(); this.#emit('account'); }
+  role(pubkey) {
+    if (!pubkey || pubkey === this.me?.pubkey) return this.rows.self.get(ME)?.role ?? '';
+    const own = this.contact(pubkey)?.role; if (own) return own;
+    for (const g of this.rows.groups.values()) { const role = alive(g) && g._intro?.[pubkey]?.role; if (role) return role; }
+    return '';
+  }
   /** Is this part of the app switched on? See modules.js */
   uses(id) { return uses(this.settings.modules, id); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, quiet, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('You need at least one relay');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('This relay address is too long');
@@ -256,7 +267,8 @@ export class Messenger extends EventTarget {
     if (KEEPS.includes(keep)) mine.keep = keep;
     if (openTopics !== undefined) mine.openTopics = !!openTopics;
     if (showPic !== undefined) mine.showPic = !!showPic;
-    if (modules) { mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); }
+    if (quiet) mine.quiet = this.settings.quiet = cleanQuiet(quiet);
+    if (modules) { mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); if (this.state() && !uses(mine.modules, 'presence')) await this.setState(null); }
     if (doubts) mine.doubts = cleanInterests(doubts, 500);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
@@ -389,7 +401,7 @@ export class Messenger extends EventTarget {
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing; this.settings.keep = KEEPS.includes(row.keep) ? row.keep : this.defaults.keep;
     this.settings.openTopics = row.openTopics === true; this.settings.showPic = row.showPic === true; this.settings.stun = row.stun ?? this.defaults.stun; this.settings.turn = row.turn ?? this.defaults.turn;
-    this.settings.modules = cleanModules(row.modules);
+    this.settings.modules = cleanModules(row.modules); this.settings.quiet = cleanQuiet(row.quiet); this.#stateEnds();
     for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
     if (seen !== this.#seen()) this.#fire?.update();
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
@@ -431,7 +443,7 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const loves = table === 'likes' && this.#lovesBefore(row);
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
-    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined }; // after reconnecting, sharing does not start by itself
+    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen || row._state)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined, _state: undefined }; // after reconnecting, sharing does not start by itself
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // First disconnect, then change fire key and radio ID: over the old connection the person would learn the new ID.
@@ -706,7 +718,7 @@ export class Messenger extends EventTarget {
   /** Individual contacts also learn what I love, groups and the project do not. */
   #card(conv) {
     const group = !!this.#group(conv) || conv === PROJECT.pubkey, near = this.nearOnly(conv), pages = group ? [] : near ? [this.#newest()] : this.#pages();
-    return JSON.stringify({ name: this.me.name, ...(!near && { relays: this.settings.relays.slice(0, MAX_RELAYS) }), ...(!group && { likes: pages[0], pages: pages.length, ...this.#picHint(conv) }) });
+    return JSON.stringify({ name: this.me.name, ...(this.role() && { role: this.role() }), ...(!near && { relays: this.settings.relays.slice(0, MAX_RELAYS) }), ...(!group && { likes: pages[0], pages: pages.length, ...this.#picHint(conv) }) });
   }
   /** pages: which further pages of the list go along, all if not given */
   async #introduce(conv, created_at = this.#introTime(), pages) {
@@ -717,7 +729,7 @@ export class Messenger extends EventTarget {
     for (const n of due) await this.#dispatch(conv, { kind: LIKES, content: JSON.stringify(all[n]), tags: [['seite', String(n)]], created_at });
   }
   /** New or reconnected: the picture too, if the person may see it */
-  async #greet(conv) { await this.#introduce(conv); await this.#tellPics(conv, true); }
+  async #greet(conv) { await this.#introduce(conv); await this.#tellPics(conv, true); if (this.state()) await this.#tellState(conv); }
   async #introduceAll() {
     const created_at = this.#introTime();
     for (const id of [...this.contacts().map(c => c.id), ...[...this.rows.groups.values()].filter(g => this.#joined(g)).map(g => g.id)]) await this.#introduce(id, created_at);
@@ -765,14 +777,14 @@ export class Messenger extends EventTarget {
   /** Empty the pages starting at from */
   async #cutLikes(pubkey, from, ts) { for (let n = from; n < MAX_PAGES; n++) { const id = pageId(pubkey, n); if (alive(this.rows.likes.get(id))) await this.#change('likes', id, { status: 'gone', items: [] }, { ts }); } }
   async #onIntro({ pubkey, content, created_at }, { conv, group }, force) {
-    const { name, relays, likes, pages, pic } = parse(content), card = { name: cleanName(name), relays: cleanRelays(relays) }, ts = Math.min(created_at, nostr.now() + 60); // some leeway: two introductions in quick succession count ahead
+    const { name, role, relays, likes, pages, pic } = parse(content), card = { name: cleanName(name), role: cleanName(role), relays: cleanRelays(relays) }, ts = Math.min(created_at, nostr.now() + 60); // some leeway: two introductions in quick succession count ahead
     if (!group) {
       if (Array.isArray(likes) && size(likes) <= MAX_ROW - 5000) {
         const count = Number.isInteger(pages) && pages > 0 ? Math.min(pages, MAX_PAGES) : 1;
         await this.#change('likes', conv, { status: 'open', items: cleanLikes(likes), pages: count }, { ts: force ? undefined : ts });
         await this.#cutLikes(conv, count, ts);
       }
-      return void await this.#change('contacts', conv, { theirs: card.name, relays: relays && card.relays, ...(typeof pic === 'boolean' && { hasPic: pic }) }, { ts: force ? undefined : ts });
+      return void await this.#change('contacts', conv, { theirs: card.name, role: card.role, relays: relays && card.relays, ...(typeof pic === 'boolean' && { hasPic: pic }) }, { ts: force ? undefined : ts });
     }
     const row = this.#group(conv);
     if ((row._intro?.[pubkey]?.ts ?? 0) < ts) await this.#keep('groups', { ...row, _intro: { ...row._intro, [pubkey]: { ...card, ts } } });
@@ -1336,6 +1348,7 @@ export class Messenger extends EventTarget {
     if (kind === SWAP && !group) return this.#onSwap(event, conv);
     if (kind === AREA && !group) return this.#onArea(event, conv);
     if (kind === SEEN && !group) return this.#onSeen(event, conv);
+    if (kind === STATE && !group) return this.#onState(event, conv);
     if (kind === LIKES && !group) return this.#onLikes(event, conv);
     if (kind === PIC && !group) return this.#onPic(event, conv);
     if (kind === SHOT && !group) return this.#onShots(event, conv);
@@ -1541,6 +1554,7 @@ export class Messenger extends EventTarget {
   /** The phone of this device; rtc is swapped out in tests. */
   get phone() {
     return this.#phone ??= new Phone({
+      elsewhere: () => !!this.elsewhere.calling?.(),
       rtc: config => new this.rtc(config), change: () => { this.#emit('call'); if (!this.#phone?.busy) this.#emit('conversations'); },
       servers: () => { const { stun, turn } = this.settings; return [iceUrl(stun, 'stun') && { urls: stun }, iceUrl(turn?.url, 'turn') && { urls: turn.url, username: turn.name ?? '', credential: turn.pass ?? '' }].filter(Boolean); },
       wish: () => ({ lines: this.settings.callLines, squeeze: this.settings.callSqueeze }),
@@ -1715,6 +1729,32 @@ export class Messenger extends EventTarget {
     if (row?.status !== 'contact' || stamp <= (old?.stamp ?? 0)) return;
     await this.#keep('contacts', { ...row, _seen: { ...old, stamp, on, ts: on && row.lastSeen && Number.isSafeInteger(at) && at > 0 ? Math.min(at, nostr.now()) : 0 } });
     if (on && !old?.on) await this.#sendSeen(conv, true); // only just turned on, does not know my time yet
+  }
+
+  // --- Status: what I am up to, for all contacts. Kind 1037: { s, text, until }, {} = nothing any more. It runs out by itself on both sides. ---
+  /** Mine without argument, otherwise that of a contact; null when there is none or it has run out */
+  state(pubkey) { return current(pubkey ? this.isContact(pubkey) ? this.contact(pubkey)._state : null : this.rows.self.get(ME)?.state); }
+  async setState(state) {
+    const mine = cleanState(state); await this.#change('self', ME, { state: mine ?? {} }); this.#stateEnds(); this.#emit('state');
+    for (const { id } of this.contacts()) await this.#tellState(id);
+  }
+  async #tellState(conv) { if (!this.nearOnly(conv)) await this.#postLatest(conv, STATE, JSON.stringify(this.state() ?? {})); }
+  async #onState({ content, created_at }, conv) {
+    const row = this.contact(conv), stamp = Math.min(created_at, nostr.now() + 60); if (row?.status !== 'contact' || stamp <= (row._state?.stamp ?? 0)) return;
+    await this.#keep('contacts', { ...row, _state: { ...cleanState(parse(content)), stamp } }); this.#stateEnds(); this.#emit('state', { conv });
+  }
+  /** Tell everyone who shows a status when the next one runs out. */
+  #stateEnds() {
+    clearTimeout(this.#stateTimer); this.#timers.delete(this.#stateTimer);
+    const ends = [this.rows.self.get(ME)?.state, ...this.contacts().map(c => c._state)].map(x => x?.until ?? 0).filter(ts => ts > nostr.now()); if (!ends.length) return;
+    this.#stateTimer = this.#later(() => { this.#stateEnds(); this.#emit('state'); }, Math.min(Math.min(...ends) - Date.now() / 1000 + .5, 86400) * 1000);
+  }
+  #stateTimer = null;
+  /** Until when (ms) this profile wants no notifications: quiet times and “Do not disturb”. 0: it does. */
+  hushed(now = Date.now()) {
+    if (!this.me) return 0;
+    const { s, until } = this.state() ?? {}, dnd = s === 'dnd' ? until ? until * 1000 : Infinity : 0, end = Math.max(dnd, quietUntil(this.settings.quiet, now));
+    return Number.isFinite(end) && end ? Math.max(end, quietUntil(this.settings.quiet, end)) : end;
   }
   setPlace(fix) { this.#finder?.place(fix); }
 

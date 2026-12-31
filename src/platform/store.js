@@ -24,6 +24,7 @@ export class IdbStore {
     store.db.onversionchange = () => store.db.close();
     return store;
   }
+  close() { this.db.close(); }
   #table(table, mode) { return this.db.transaction(table, mode).objectStore(table); }
   get(table, key) { return result(this.#table(table, 'readonly').get(key)); }
   getAll(table) { return result(this.#table(table, 'readonly').getAll()); }

@@ -2,6 +2,7 @@
 import { callButtons } from './call.js';
 import { areaRows, farText } from './area.js';
 import { seenRow, seenText } from './last-seen.js';
+import { mark, stateText } from './state.js';
 import { confirmSheet, fmtDay, fmtTime, h, icon, iconBtn, toast } from './dom.js';
 import { bigAvatar, faceForRow, faceRows } from './faces.js';
 import { loves } from './favorites.js';
@@ -31,7 +32,7 @@ export function render(root, { pubkey }, ctx) {
     const save = h('button', { class: 'btn', disabled: true }, t('Save'));
     field.addEventListener('input', () => { save.disabled = field.value.trim() === (contact?.name ?? ''); });
     root.replaceChildren(topBar(ctx, t('Contact')), page(
-      h('div', { class: 'person' }, bigAvatar(ctx, pubkey, name), h('h2', {}, name),
+      h('div', { class: 'person' }, bigAvatar(ctx, pubkey, name), h('h2', {}, name), m.role(pubkey) && h('p', {}, m.role(pubkey)), stateText(m, pubkey) && h('p', { class: 'state-line' }, m.state(pubkey).s && mark(m.state(pubkey).s), stateText(m, pubkey)),
         profile && profile !== name && h('p', { class: 'muted small' }, t('Goes by “{name}”', { name: profile })),
         status === 'blocked' ? h('p', { class: 'danger small' }, t('Blocked – their messages won’t reach you')) : !status && h('p', { class: 'muted small' }, t('Not in your contacts')),
         status === 'contact' && metLines(m, pubkey).map(line => h('p', { class: 'muted small' }, line)),
@@ -60,5 +61,5 @@ export function render(root, { pubkey }, ctx) {
   };
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['contacts', 'groups', 'invites', 'pics'], () => { if (!typing()) draw(); });
+  return live(ctx, ['contacts', 'groups', 'invites', 'pics', 'state'], () => { if (!typing()) draw(); });
 }

@@ -22,7 +22,7 @@ async function check(native) {
 }
 
 /** After the start and on return, if the last check was a day ago. Never while invisible. */
-export function startUpdates({ m }, native) {
+export function startUpdates({ m }, native) { // m: the first profile, it decides for the whole app
   changed(); // Only now does the page know whether updates exist
   if (!native.updates) return;
   const { found } = read();

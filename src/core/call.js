@@ -200,7 +200,7 @@ export class Phone {
   /** Running group calls, including ones I am not in: ID → { conv, people: person → { s, n, j, at }, ended, elapsed } */
   rooms = new Map();
   call = null; #known = new Map(); #past = new Map(); #sweep = null;
-  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, data() {}, room() {}, many: () => false, wish: () => ({}), ...io }; }
+  constructor(io) { this.io = { later: clock, now: Date.now, change() {}, data() {}, room() {}, many: () => false, elsewhere: () => false, wish: () => ({}), ...io }; }
   changed() { this.io.change(); }
   /** Is something running or ringing here? */
   get busy() { return !!this.call && this.call.state !== 'over'; }
@@ -215,7 +215,7 @@ export class Phone {
   // --- Calling and being called ---
   /** media: { audio, video } tracks from microphone and camera; from now on they belong to the call and are stopped with it. */
   async start(conv, media, video = !!media.video) {
-    if (this.busy) throw new Error('You’re already on a call.');
+    if (this.busy || this.io.elsewhere()) throw new Error('You’re already on a call.');
     const call = this.#open({ conv, media, video, group: this.io.many(conv), out: true, s: session(true), j: this.io.now() });
     this.changed();
     try { call.id = await this.io.invite(conv, { video, s: call.s }); } catch (e) { this.#over(call, 'error', { quiet: true }); throw e; }
@@ -231,6 +231,7 @@ export class Phone {
     if (this.#known.has(x.id)) return;
     this.#met(x);
     if (Math.abs(age) > RING || !HEX.test(x.s)) return;
+    if (!this.busy && this.io.elsewhere()) { if (!group) this.#refuse(x); return; } // on the phone in another profile
     if (this.busy && group) { // Anyone already on a call sees in the history that something is going on there
       if (c.conv !== x.conv) return;
       if (c.state !== 'ring') return this.#merge(x.id);
@@ -239,7 +240,7 @@ export class Phone {
     } else if (this.busy) {
       if (c.conv === x.conv && c.state === 'call') return c.id ? this.#rival(c, x) : void c.rivals.push(x);
       // Whoever calls again is done with the previous call, even if the hang-up never arrived.
-      if (c.conv !== x.conv || [...c.links.values()].some(l => l.up)) { this.#note(x.id, { s: 'busy' }); return this.io.send(x.conv, x.from, { c: x.id, s: session(), t: x.s, n: 1, y: 'bye', why: 'busy' }); }
+      if (c.conv !== x.conv || [...c.links.values()].some(l => l.up)) return this.#refuse(x);
       this.#over(c, c.state === 'ring' ? 'missed' : 'lost', { quiet: true });
     }
     const call = this.#open({ id: x.id, conv: x.conv, from: x.from, host: x.s, video: x.video, group, state: 'ring', out: false, s: session() });
@@ -247,6 +248,7 @@ export class Phone {
     this.#after(call, Math.max(1, (RING - Math.max(0, age)) * 1000), () => { if (call.state === 'ring') this.#over(call, 'missed', { quiet: true }); });
     this.changed();
   }
+  #refuse(x) { this.#note(x.id, { s: 'busy' }); this.io.send(x.conv, x.from, { c: x.id, s: session(), t: x.s, n: 1, y: 'bye', why: 'busy' }); }
   /** Both call at the same time: the call with the smaller ID counts, the other merges into it. Both sides decide the same way. */
   #rival(call, x) {
     if (x.id > call.id) return;
@@ -274,7 +276,7 @@ export class Phone {
   // --- Groups ---
   /** Join a running group call */
   join(id, conv, media, video = !!media.video) {
-    if (this.busy) throw new Error('You’re already on a call.');
+    if (this.busy || this.io.elsewhere()) throw new Error('You’re already on a call.');
     if (this.#full(id)) throw new Error('The call is full.');
     this.#past.delete(id);
     this.#enter(this.#open({ id, conv, media, video, group: true, out: false, s: session() }));

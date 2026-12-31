@@ -12,16 +12,17 @@ const write = (key, value = '1') => { try { localStorage.setItem(key, value); } 
  * Android asks about notifications as soon as there is someone who could write.
  */
 export async function startReach(ctx, native, stopped) {
-  const { m } = ctx, wanted = () => m.me && m.settings.background;
+  const { m } = ctx, wanted = () => m.me && m.settings.background, anyone = () => ctx.all.some(c => c.m?.me && c.m.contacts().length);
   if (!native.staysAwake) return;
-  if (!read(ON)) { write(ON); await m.setSettings({ background: true }); } else if (stopped) { await m.setSettings({ background: false }); await native.background(false); }
+  if (!read(ON)) { write(ON); await forAll(ctx, true); } else if (stopped) { await forAll(ctx, false); await native.background(false); }
   const run = async () => {
     if (!wanted() || !native.visible) return;
     await native.background(true); // does nothing if it is already running
-    if (m.settings.notes && m.contacts().length && !read(ASKED)) { write(ASKED); await permit(native); }
+    if (m.settings.notes && anyone() && !read(ASKED)) { write(ASKED); await permit(native); }
   };
   const go = () => run().catch(e => console.warn('Background', e.message));
-  m.addEventListener('change', ({ detail: { type } }) => { if (['account', 'contacts'].includes(type)) go(); });
+  const heed = c => c.m?.addEventListener('change', ({ detail: { type } }) => { if (['account', 'contacts'].includes(type)) go(); });
+  ctx.all.forEach(heed); document.addEventListener('profiles', ({ detail }) => { if (detail?.added) heed(detail.added); });
   native.on('visible', e => { if (e.on) go(); });
   if (wanted()) await native.background(true).catch(e => console.warn('Background', e.message));
   go();
@@ -31,9 +32,12 @@ export async function startReach(ctx, native, stopped) {
 async function permit(native) { const found = await native.allowNotify(); document.dispatchEvent(new Event('reach')); return found; }
 
 /** Turning it on also asks whether Accanto may notify at all. */
-export async function setBackground({ m, platform: { native } }, on) {
+/** One switch for the whole app, whichever profile is open */
+export const forAll = (ctx, background) => Promise.all(ctx.all.filter(c => c.m).map(c => c.m.setSettings({ background })));
+export async function setBackground(ctx, on) {
+  const { platform: { native } } = ctx;
   if (on) { write(ASKED); await permit(native); }
-  await native.background(on); await m.setSettings({ background: on });
+  await native.background(on); await forAll(ctx, on);
 }
 
 async function allow(native) {

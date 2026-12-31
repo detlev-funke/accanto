@@ -6,6 +6,7 @@ import { startServer } from '../dev/server.mjs';
 import { connect, got, pair, pause, until, user } from './helpers.mjs';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false, addEventListener() {} }), document: { hidden: true, addEventListener() {} }, addEventListener() {} });
+const outside = { tag: x => x, link: x => x, label: x => x };
 const { startNotices } = await import('../src/ui/notices.js');
 
 describe('Notifications', () => {
@@ -13,7 +14,7 @@ describe('Notifications', () => {
 
   test('Whatever belongs to a game leads into the game, everything else into the chat', async () => {
     const [a, b, toB, fromA] = await pair(server), told = []; let symbol, kind;
-    startNotices({ m: b }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path, still, silent, game, k) => { told.push(path); symbol = game; kind = k; } }, Promise.resolve());
+    startNotices({ m: b, outside }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path, still, silent, game, k) => { told.push(path); symbol = game; kind = k; } }, Promise.resolve());
     const next = async (path, what, game, move = game) => { await until(() => told.length, what); assert.deepEqual(told.splice(0), [path], what); assert.equal(symbol, game, `${what}: symbol for games`); assert.equal(kind, move ? 'games' : 'messages', `${what}: how it vibrates`); };
     const { id } = await a.invitePlay(toB, 'ttt');
     await next(`game/${id}`, 'invite', true);
@@ -46,7 +47,7 @@ describe('Notifications', () => {
   test('Read on another of my devices: the notification goes, but not before everything there is read', async () => {
     const [a, b, toB, fromA] = await pair(server), b2 = await user(server, '', { nsec: b.me.nsec }), told = [], gone = [];
     await until(() => b2.isContact(fromA), 'second device');
-    startNotices({ m: b2 }, { visible: false, on() {}, clear: async tag => { gone.push(tag); }, ring: async () => {}, notify: async tag => { told.push(tag); } }, Promise.resolve());
+    startNotices({ m: b2, outside }, { visible: false, on() {}, clear: async tag => { gone.push(tag); }, ring: async () => {}, notify: async tag => { told.push(tag); } }, Promise.resolve());
     for (const receipts of [true, false]) { // without read receipts only my own devices learn of it
       await b.setSettings({ receipts }); told.length = gone.length = 0;
       const x = await a.send(toB, { text: 'eins', thread: 'reise' }), y = await a.send(toB, { text: 'zwei' });
@@ -61,10 +62,19 @@ describe('Notifications', () => {
 
   test('Battleship: the answer sent ahead arrives, and nobody is notified twice', async () => {
     const [a, b, toB, fromA] = await pair(server), told = [], ships = await import('../src/games/ships.js'), salt = 'a'.repeat(32), fleet = [ships.randomFleet(), ships.randomFleet()];
-    startNotices({ m: b }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path) => { told.push(path); } }, Promise.resolve());
+    startNotices({ m: b, outside }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path) => { told.push(path); } }, Promise.resolve());
     const { id } = await b.invitePlay(fromA, 'ships'), turn = m => until(() => m.game(id)?.turn, 'turn'); // a was invited and starts
     await turn(a); await a.playMove(id, `flotte ${ships.commit(fleet[0], salt)} AAAA`); await turn(b); await b.playMove(id, `flotte ${ships.commit(fleet[1], salt)} AAAA`); await turn(a); await until(() => told.length === 1, 'fleet'); told.length = 0;
     await a.playMove(id, `schuss ${fleet[1][0][0]}`); await until(() => told.length === 1, 'shot'); await b.playMove(id, 'treffer'); await assert.rejects(b.playMove(id, 'treffer'), 'once is enough');
     await until(() => a.game(id).told?.result === 'treffer', 'hit known at once'); assert.equal(a.game(id).turn, false); assert.equal(b.game(id).turn, true); assert.equal(a.conversation(toB).unread, 0); assert.equal(told.length, 1); await b.playMove(id, 'treffer a1'); await turn(a); assert.equal(a.game(id).told, null);
+  });
+
+  test('Quiet times: nothing is shown and nothing rings, afterwards only what is still unread', async () => {
+    const [a, b, toB, fromA] = await pair(server), c = await user(server, 'Cem'), told = [], rung = []; await connect(c, b);
+    startNotices({ m: b, outside }, { visible: false, on() {}, clear: async () => {}, ring: async () => { rung.push(1); }, notify: async (tag, title, text, path, still) => { told.push([tag, text, still]); } }, Promise.resolve());
+    await b.setState({ s: 'dnd' }); await a.send(toB, { text: 'eins' }); await a.send(toB, { text: 'zwei' }); const x = await c.send(toB, { text: 'drei' }); await until(() => b.conversation(fromA)?.unread === 2 && b.message(x.id), 'arrived'); await pause(80);
+    assert.deepEqual([told, rung], [[], []]); await b.markRead(c.me.pubkey); await b.setState(null); await until(() => told.length, 'afterwards'); await pause(50); assert.deepEqual(told, [[fromA, 'zwei', false]]);
+    const now = new Date(), from = (now.getHours() * 60 + now.getMinutes() + 1439) % 1440; await b.setSettings({ quiet: { on: true, times: [{ days: [0, 1, 2, 3, 4, 5, 6], from, to: (from + 60) % 1440 }] } });
+    await a.send(toB, { text: 'vier' }); await until(() => b.conversation(fromA).last.text === 'vier', 'arrived'); await pause(50); assert.equal(told.length, 1); await b.setSettings({ quiet: { on: false, times: [] } }); await until(() => told.length === 2, 'switched off');
   });
 });

@@ -48,10 +48,15 @@ const GROUPS = {
     volunteering: 'Volunteering', sustainability: 'Sustainability', minimalism: 'Minimalism', 'flea-markets': 'Flea markets', 'shared-living': 'Shared living', 'tiny-houses': 'Tiny houses', 'electric-cars': 'Electric cars', crypto: 'Crypto',
     investing: 'Investing', startups: 'Startups', 'four-day-week': 'Four-day week', 'social-media': 'Social media', 'digital-detox': 'Digital detox', parenting: 'Parenting', 'true-crime': 'True crime',
   },
+  // For profiles at work. No broad area of its own: at the campfire it counts as “Life and society”.
+  'Work': {
+    'project-management': 'Project management', 'product-management': 'Product management', 'software-development': 'Software development', 'it-support': 'IT support', 'data-analysis': 'Data analysis', sales: 'Sales', marketing: 'Marketing',
+    'customer-service': 'Customer service', purchasing: 'Purchasing', accounting: 'Accounting', 'human-resources': 'Human resources', law: 'Law', training: 'Training and teaching', negotiating: 'Negotiating',
+  },
 };
 /** Broad areas: the campfire compares only these before the wave. The ids stay the same forever. */
-export const AREAS = Object.freeze(Object.keys(GROUPS).map((text, i) => Object.freeze({ id: ['outdoors', 'sport', 'music', 'arts', 'books', 'screen', 'games', 'food', 'nature', 'travel', 'science', 'life'][i], text })));
-export const CATALOG = Object.freeze(Object.values(GROUPS).flatMap((items, i) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group: AREAS[i].text, area: AREAS[i].id }))));
+export const AREAS = Object.freeze(Object.keys(GROUPS).filter(text => text !== 'Work').map((text, i) => Object.freeze({ id: ['outdoors', 'sport', 'music', 'arts', 'books', 'screen', 'games', 'food', 'nature', 'travel', 'science', 'life'][i], text })));
+export const CATALOG = Object.freeze(Object.values(GROUPS).flatMap((items, i) => Object.entries(items).map(([id, text]) => Object.freeze({ id, text, group: Object.keys(GROUPS)[i], area: AREAS[i]?.id ?? 'life' }))));
 const areaOf = new Map(CATALOG.map(c => [c.id, c.area]));
 /** Categories → their areas. Custom entries belong to none, they stay completely hidden until the wave. */
 export const areasOf = topics => [...new Set(topics.map(x => areaOf.get(x.id)).filter(Boolean))].sort();

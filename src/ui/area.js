@@ -15,17 +15,20 @@ export function farText(m, id) {
   return old ? t('last about {distance} away', { distance: km(x.distance) }) : t('about {distance} away', { distance: km(x.distance) });
 }
 
+const all = new Set(); // every profile gets the same location
 let last = 0, running = null, refused = false;
 /** Get my location, at most every half hour. asked: someone has just tapped it. */
-function locate({ m, platform: { place } }, asked) {
+function locate({ platform: { place } }, asked) {
+  const mine = [...all].filter(m => m.me && m.wantsArea());
   if (running) return running;
-  if (!asked && (refused || document.hidden || !m.wantsArea() || Date.now() - last < EVERY)) return null;
+  if (!asked && (refused || document.hidden || !mine.length || Date.now() - last < EVERY)) return null;
   return running = (async () => {
-    try { const fix = await place.once(); refused = false; if (fix) { last = Date.now(); await m.setArea(fix); } return !!fix; }
+    try { const fix = await place.once(); refused = false; if (fix) { last = Date.now(); await Promise.all([...all].filter(m => m.me && m.wantsArea()).map(m => m.setArea(fix))); } return !!fix; }
     catch (e) { refused = true; throw e; } finally { running = null; }
   })();
 }
 export function watchArea(ctx) {
+  all.add(ctx.m);
   const check = () => { locate(ctx, false)?.catch(() => {}); };
   ctx.m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account') last = 0; });
   document.addEventListener('visibilitychange', check);

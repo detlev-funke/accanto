@@ -5,7 +5,8 @@ import { t } from './lang.js';
 import { guard } from './parts.js';
 
 const hueOf = color => COLORS.find(c => c.id === color)?.hue;
-export const startTints = m => useTints(id => m.me && hueOf(m.color(id)));
+/** now(): the profile on screen */
+export const startTints = now => useTints(id => { const m = now()?.m; return m?.me && hueOf(m.color(id)); });
 /** Colours a chat; without a colour of its own the usual one stays. */
 export function tint(el, color) {
   const hue = hueOf(color);

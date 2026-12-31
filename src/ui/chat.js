@@ -2,7 +2,9 @@
 import { inThread, tagTree } from '../core/text.js';
 import { albumEnd, albumBubble, openAlbumActions } from './album.js';
 import { farText } from './area.js';
+import { lovesTitle } from './favorites.js';
 import { seenBadge, seenText } from './last-seen.js';
+import { faced, stateText } from './state.js';
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
@@ -93,7 +95,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     from = at >= 0 ? Math.min(at, recent) : recent; // whatever is sorted in before the first one shown (someone else's clock is slow) belongs in view too
     while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
-    const wanted = [], waiting = new Set(uploadsFor(id, tag, match)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
+    const wanted = [], waiting = new Set(uploadsFor(m, id, tag, match)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
     tiles.clear();
     const standing = conv.group && !match ? readTo(m, id, all) : new Map(), state = () => ({ all, at: readTo(m, id, all) });
     /** Below the message or tile up to which someone has read */
@@ -103,7 +105,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       end = albumEnd(all, i);
       const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
-      if (msg.type === 'love') { if (m.uses('interests')) wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x))]); continue; }
+      if (msg.type === 'love') { if (m.uses('interests')) wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x), ctx.profile.kind === 'work')]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
       wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
@@ -218,22 +220,22 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (select.active) return;
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), seen = conv.group ? '' : seenText(m, id), far = conv.group ? '' : farText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${seen} ${far} ${m.color(id)} ${m.canCall(id)}`;
+    const busy = typingText(m, conv), seen = conv.group ? '' : seenText(m, id), far = conv.group ? '' : farText(m, id), state = conv.group ? '' : stateText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${seen} ${far} ${state} ${m.color(id)} ${m.canCall(id)}`;
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (match) return head.replaceChildren(); // the game has its own header
     if (tag) return head.replaceChildren(iconBtn('back', t('Back'), ctx.back), h('button', { type: 'button', class: 'title thread-title', title: t('Back to chat'), onclick: () => ctx.go(`chat/${id}`) }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
-    const face = avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true });
+    const face = faced(avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true }), m, id);
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : seen ? seenBadge(m, id) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : state ? h('span', { class: 'small muted ellipsis', title: state }, state) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : seen ? seenBadge(m, id) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Info'), run: () => ctx.go(`info/${id}`) },
         m.uses('play') && m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
-        m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('What {name} loves', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
+        m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: lovesTitle(ctx, conv.name), run: () => ctx.go(`contact/${id}`) },
         m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Turn off live typing') : t('Live typing'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
         m.uses('place') && m.canFind(id) && { icon: 'find', label: t('Share live location'), run: () => ctx.go(`find/${id}`) },
         m.uses('months') && { icon: 'calendar', label: t('History by month'), run: () => ctx.go(`months/${id}`) },

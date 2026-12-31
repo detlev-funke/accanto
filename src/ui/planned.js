@@ -107,12 +107,13 @@ export function diaryReminder(ctx) {
 }
 
 /** Tells when something was due and keeps the shell's alarm up to date. */
+const lists = new Map(); let told = ''; // profile → { at, list }: the shell has only one alarm for all of them
 export function startPlanned(ctx, up) {
-  const { m, platform: { native } } = ctx, looking = () => !document.hidden && (!native || native.visible);
-  let told = '', timer = 0;
+  const { m, platform: { native } } = ctx, { tag, link, label: named } = ctx.outside, looking = () => !document.hidden && (!native || native.visible);
+  let timer = 0;
   const label = conv => m.conversation(conv)?.name ?? '';
   function dues() {
-    const out = [], add = (at, title, text, path) => out.push({ at: at * 1000, title, text, path });
+    const out = [], add = (at, title, text, path) => out.push({ at: at * 1000, title: named(title), text, path: link(path) });
     for (const r of m.dues()) {
       if (!r.clock) { r.conv === m.me.pubkey ? add(r.at, t('Reminder'), m.settings.noteText ? r.text : t('Notes to self'), `chat/${r.conv}`) : add(r.at, label(r.conv), t('Your scheduled message is due. Tap to send it.'), `chat/${r.conv}`); continue; }
       let at = r.at;
@@ -122,10 +123,11 @@ export function startPlanned(ctx, up) {
   }
   const wake = async () => {
     if (!native) return;
-    const list = m.me ? dues() : [], at = (m.me && m.dues()[0]?.at * 1000) || 0, sig = JSON.stringify([at, list]);
+    lists.set(m, { at: (m.me && m.dues()[0]?.at * 1000) || 0, list: m.me ? dues() : [] });
+    const all = [...lists.values()], list = all.flatMap(x => x.list).sort((a, b) => a.at - b.at), at = Math.min(...all.map(x => x.at).filter(Boolean)), sig = JSON.stringify([at, list]);
     if (sig === told) return;
     told = sig;
-    try { ({ exact = true } = await native.due(at, list) ?? {}); } catch (e) { told = ''; console.warn('Alarm', e.message); }
+    try { ({ exact = true } = await native.due(Number.isFinite(at) ? at : 0, list) ?? {}); } catch (e) { told = ''; console.warn('Alarm', e.message); }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(wake, 200); };
   m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
@@ -134,7 +136,7 @@ export function startPlanned(ctx, up) {
     const { conv, text, diary } = msg, own = conv === m.me.pubkey;
     if (looking()) { if (!location.hash.startsWith(`#/chat/${conv}`)) toast(own ? text : t('Scheduled message to {name} has gone out', { name: label(conv) }), 5000); return; }
     await up;
-    if (own && native && m.settings.notes) native.notify(diary ? 'tagebuch' : conv, diary ? t('Diary') : t('Reminder'), diary || m.settings.noteText ? text : t('Notes to self'), diary ? 'diary/neu' : `chat/${conv}`).catch(() => {});
+    if (own && native && m.settings.notes) native.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
   });
   // This uses up the alarm, even if nothing changes in the list
   native?.on('due', () => { told = ''; m.wake().catch(() => {}); soon(); });
