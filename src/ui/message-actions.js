@@ -28,7 +28,7 @@ export function openActions(view, msg, on) {
     canWrite(msg) && { icon: 'edit', label: t('As text'), run: () => write(ctx, msg) },
     canOpen(ctx, msg) && { icon: 'file', label: t('Open'), run: () => openFile(ctx, msg) },
     msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
-    view.group && Object.keys(msg.got ?? {}).length > 0 && !msg.deleted && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
+    view.group && msg.mine && !msg.deleted && reached(msg, m).peers.some(reached(msg, m).level) && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },
     { icon: 'check', label: t('Select'), run: () => view.select([msg]) },
     { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },

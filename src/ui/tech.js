@@ -121,7 +121,7 @@ const CHAPTERS = [
       t('The group’s ID is a checksum of the public key of the person who created it and a random number. So nobody can recreate someone else’s group under that person’s name.'),
       t('Every message names its group on the inside. It only counts if a member signed it.'),
       t('Messages go to relays of all members. A message counts as sent once at least one relay per person has accepted it.'),
-      t('A group has at most 100 members. With more than 20, there are no ticks for “delivered” and “read”.')),
+      t('A group has at most 100 members. With more than 30, there are no ticks for “delivered”, and “read” is reported every few minutes at most.')),
   ]],
   ['dateien', 'image', () => t('Photos and files'), () => t('The file lies sealed on a file server; its key travels separately.'), () => [
     ...text(t('Your device locks every file with its own key and puts it on a file server. The key travels separately in an envelope.')),

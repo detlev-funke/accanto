@@ -4,7 +4,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
 
 ## Neu
-- **Lesestand in Gruppen:** Kleine Profilbilder zeigen, bis wohin jeder gelesen hat. Tippst du sie an, siehst du alle auf einen Blick und springst zur jeweiligen Stelle. Das gilt für Leute, die Lesebestätigungen eingeschaltet haben, und nur, wenn du es selbst auch hast.
+- **Lesestand in Gruppen:** Kleine Profilbilder zeigen, bis wohin jeder gelesen hat. Tippst du sie an, siehst du alle auf einen Blick und springst zur jeweiligen Stelle. Das gilt für Leute, die Lesebestätigungen eingeschaltet haben, und nur, wenn du es selbst auch hast. In Gruppen mit mehr als 30 Leuten kommt es bis zu zwei Minuten später.
 - **Auswählen am Rand:** Tippst du ganz links neben eine Nachricht, wählst du sie aus. Über die Häkchen kannst du ziehen und so mehrere auf einmal nehmen. Am Computer geht das auch mit der Umschalttaste.
 - **Nachträglich taggen:** Eine oder viele Nachrichten bekommen auch später noch ein Tag, auch solche von anderen. Alle im Chat sehen es.
 - **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Aussehen. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.

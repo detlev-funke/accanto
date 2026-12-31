@@ -120,7 +120,7 @@ export function meta(msg, view, styled, plain) {
 
 /** Who has the message? In groups, what counts is what holds for everyone. */
 export function reached(msg, m) {
-  const { peers = [] } = m.conversation(msg.conv) ?? {}, level = p => Math.min(msg.got?.[p] ?? 0, m.settings.receipts ? 2 : 1);
+  const { peers = [] } = m.conversation(msg.conv) ?? {}, level = p => Math.min(m.readUpTo(msg, p) ? 2 : msg.got?.[p] ?? 0, m.settings.receipts ? 2 : 1);
   return { peers, level, all: peers.length && msg.conv !== m.me.pubkey ? Math.min(...peers.map(level)) : 0 };
 }
 function tick(msg, { m }) {

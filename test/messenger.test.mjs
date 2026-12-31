@@ -240,6 +240,17 @@ describe('Messenger', { concurrency: true }, () => {
     await a.edit(two.id, { text: '`#kein` _ja_', md: true }); await got(b, two.id, y => y.md && !y.tags.length);
     b.stop(); assert.equal((await user(s, '', { store: b.mem }).then(async m => (await m.messages(a.me.pubkey)).find(y => y.id === two.id))).md, true);
   });
+  test('Large groups: one receipt for everything read, the next one later', async () => {
+    const [a, b, toB] = await pair(s), c = await user(s, 'Cem'); await connect(a, c); for (const x of [a, b, c]) { x.small = 2; x.wideEvery = 2500; }
+    const g = await a.createGroup([toB, c.me.pubkey], 'Alle'), sent = []; await until(() => b.conversation(g) && c.conversation(g), 'group');
+    for (const text of ['eins', 'zwei', 'drei']) sent.push(await a.send(g, { text })); await got(b, sent[2].id); await got(c, sent[2].id);
+    const K = secretOf(a, g), receipts = () => wrapsTo(s, K).map(w => channel.open(w, K)).filter(e => e?.kind === 1015), before = receipts().length; assert.equal(before, 0, 'nobody says delivered');
+    await b.markRead(g); await until(() => c.readers(g)[toB] === sent[2].ts && a.readers(g)[toB] === sent[2].ts, 'all three at once'); assert.equal(receipts().length, 1);
+    assert.ok(sent.every(m => a.readUpTo(a.message(m.id), toB)) && !a.readUpTo(a.message(sent[0].id), c.me.pubkey));
+    const four = await a.send(g, { text: 'vier' }), five = await a.send(g, { text: 'fünf' }); await got(b, four.id); await b.markRead(g); await got(b, five.id); await b.markRead(g); await pause(900); assert.equal(receipts().length, 1, 'not yet');
+    await until(() => a.readers(g)[toB] === five.ts, 'then together', 6000); assert.equal(receipts().length, 2);
+    await c.setSettings({ receipts: false }); await c.markRead(g); await pause(2300); assert.equal(receipts().length, 2, 'read quietly');
+  });
   test('Tagging afterwards: also messages from others, the newest list counts, tags in the text stay', async () => {
     const [a, b, toB] = await pair(s), one = await a.send(toB, { text: 'Zelt #urlaub' }), two = await a.send(toB, { text: 'Kocher', thread: 'alt' }); await got(b, one.id); await got(b, two.id);
     await b.tag([one.id, two.id], { add: ['#Packliste'], remove: ['alt', 'urlaub'] });

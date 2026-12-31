@@ -43,8 +43,8 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, format: false, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
-const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
-const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get neither ticks nor “typing”
+const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
+const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get no “typing”, no “delivered”, and “read up to here” only every WIDE_EVERY
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
 const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // synced between own devices; JOTS (notebook and pictures) in a second vault that is not fetched in full every time
@@ -220,7 +220,7 @@ export class Messenger extends EventTarget {
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
-    this.#timers.clear(); this.#receipts.clear(); this.#cutting = null;
+    this.#timers.clear(); this.#receipts.clear(); this.#wideAt.clear(); this.#cutting = null;
   }
   #later(fn, ms) { const t = setTimeout(() => { this.#timers.delete(t); fn(); }, ms); this.#timers.add(t); t.unref?.(); return t; }
 
@@ -1342,8 +1342,21 @@ export class Messenger extends EventTarget {
   // --- Receipts: “delivered” and “read”, bundled. The same ones also tell my other devices what has been read. ---
   // msg.got: { account: 1 delivered | 2 read } for own messages; msg.gotAt: { account: [when delivered, when read] }, 0 = unknown; msg.told: what I have already acknowledged (on any device).
   // msg.quiet: read quietly, the other side never learns that; msg.noted: “read” is in my notes. seenMove/notedMove: the same for the last move of a game.
-  /** Requests, strangers and large groups learn nothing. */
-  #small(conv) { const g = this.#group(conv); return g ? this.#joined(g) && g.members.length <= SMALL : this.isContact(conv); }
+  small = SMALL; wideEvery = WIDE_EVERY; #wideAt = new Map();
+  /** Requests and strangers learn nothing, large groups only how far I have read. */
+  #small(conv) { const g = this.#group(conv); return g ? this.#joined(g) && g.members.length <= this.small : this.isContact(conv); }
+  #wide(conv) { const g = this.#group(conv); return !!g && this.#joined(g) && g.members.length > this.small; }
+  /** In large groups a single receipt for the newest message read stands for everything before it. The first goes out at once, further ones wait. */
+  async #sendStand(conv) {
+    const last = this.#wideAt.get(conv);
+    if (!this.settings.receipts || !this.#wide(conv) || last === Infinity) return;
+    const me = this.me.pubkey, msg = this.#list(conv).findLast(m => !m.mine && !m.unread && !m.quiet && !m.gone && m.type !== 'love' && this.contact(m.from)?.status !== 'blocked');
+    if (!msg || msg.ts <= this.loginTs - DAY || msg.ts <= (this.stands[conv]?.[me] ?? 0)) return;
+    const wait = (last ?? 0) + this.wideEvery - Date.now();
+    if (wait > 0) { this.#wideAt.set(conv, Infinity); return void this.#later(() => { this.#wideAt.delete(conv); this.#receiptSoon(conv); }, wait); }
+    this.#wideAt.set(conv, Date.now());
+    await this.#dispatch(conv, { kind: RECEIPT, content: '2', tags: [['e', msg.id]] }); this.#stand(msg, me); await this.#keepStands();
+  }
   #receiptSoon(conv) {
     if (conv === this.me.pubkey || this.#receipts.has(conv)) return;
     this.#receipts.add(conv);
@@ -1386,6 +1399,7 @@ export class Messenger extends EventTarget {
     await tell(here, 1, conv, m => { m.told = Math.max(m.told ?? 0, 1); }); await tell(read, 2, conv, m => { m.told = 2; });
     await tell(quiet, 2, me, m => { m.noted = true; }, { tags: [['still', '1']] }); await tell(noted, 2, me, m => { m.noted = true; });
     await tell(moves, 2, me, (m, id) => { m.notedMove = id; }, { id: m => m.seenMove });
+    await this.#sendStand(conv);
   }
   async #onReceipt(r, conv, via) {
     const quiet = conv === this.me.pubkey;
@@ -1408,9 +1422,11 @@ export class Messenger extends EventTarget {
   // --- How far everyone in a group has read. Receipts go to the whole group, so this is known about messages from others too. ---
   /** { member: time of the newest message they have read }. Only mutual, like the receipts themselves. */
   readers(conv) {
-    const g = this.#group(conv), all = this.settings.receipts && g && this.#small(conv) ? this.stands[conv] ?? {} : {};
+    const g = this.#group(conv), all = this.settings.receipts && g && this.#joined(g) ? this.stands[conv] ?? {} : {};
     return Object.fromEntries(Object.entries(all).filter(([p]) => p !== this.me.pubkey && g.members.some(x => x.pubkey === p) && this.contact(p)?.status !== 'blocked'));
   }
+  /** Has this person read the message, as far as the group knows? For large groups, where not every message gets its own receipt. */
+  readUpTo(msg, who) { return this.#wide(msg.conv) && (this.stands[msg.conv]?.[who] ?? 0) >= msg.ts; }
   #stand({ conv, ts }, who) {
     if (!this.#group(conv)?.members.some(x => x.pubkey === who) || (this.stands[conv]?.[who] ?? 0) >= ts) return;
     this.stands = { ...this.stands, [conv]: { ...this.stands[conv], [who]: ts } }; this.#standsNew.add(conv);
@@ -1423,7 +1439,7 @@ export class Messenger extends EventTarget {
   }
   #receipt(msg, { from, content, quiet, still, ts }) {
     const level = Number(content);
-    if (level === 2 && !quiet && from !== this.me.pubkey) this.#stand(msg, from);
+    if (level === 2 && !quiet) this.#stand(msg, from);
     if (from === this.me.pubkey) {
       if (msg.mine || ((quiet ? msg.noted : (msg.told ?? 0) >= level) && !(level === 2 && msg.unread))) return false;
       if (still) msg.quiet = true;
@@ -1588,7 +1604,7 @@ export class Messenger extends EventTarget {
   finding() { return this.#finder?.active() ?? []; }
   /** Shares my location for minutes with everyone in the conversation who is also sharing or watching. Sends an invite if none is running here yet. */
   async startFind(conv, minutes) {
-    if (!this.canFind(conv)) throw new Error('You can share your live location with contacts and in groups of up to 20 people');
+    if (!this.canFind(conv)) throw new Error('You can share your live location with contacts and in groups of up to 30 people');
     const now = nostr.now(), until = cleanUntil(now + Math.round(minutes * 60), now, now);
     this.#locator().start(conv, until, this.settings.livePace);
     if (!this.openFind(conv)) await this.#post(conv, { kind: FIND, content: JSON.stringify({ until }), tags: [] });
