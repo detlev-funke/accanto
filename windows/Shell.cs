@@ -119,7 +119,7 @@ namespace Accanto {
     object Do(string method, Dictionary<string, object> a) {
       switch (method) {
         case "ready": started = true; Hotkeys(); return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["shown"] = shown = Visible && WindowState != FormWindowState.Minimized, ["settings"] = Settings() };
-        case "notify": tag = Of(a, "tag"); path = Of(a, "path"); Native.Note(tray, Of(a, "title"), Of(a, "text"), Yes(a, "silent"), large); if (Yes(a, "ring") && Visible) Native.Blink(this); return null;
+        case "notify": tag = Of(a, "tag"); path = Of(a, "path"); var sent = Native.Note(tray, Of(a, "title"), Of(a, "text"), Yes(a, "silent"), large); if (Yes(a, "ring") && Visible) Native.Blink(this); return sent;
         case "clear": if (Of(a, "tag") == tag && tag != "") { tag = path = ""; Native.Note(tray, "", "", true, null); } return null;
         case "badge": object n; a.TryGetValue("n", out n); Badge(n is int ? (int)n : 0); return null;
         case "look": var dark = Yes(a, "dark"); BackColor = dark ? Color.FromArgb(0x16, 0x10, 0x18) : Color.FromArgb(0xf5, 0xf2, 0xf7); web.DefaultBackgroundColor = BackColor; Native.Dark(this, dark); return null;

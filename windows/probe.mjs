@@ -39,8 +39,10 @@ await step('Connect with Ben', async () => {
   me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await pause(300); screen('3-chat');
 });
 await step('Closing keeps it running, a message is reported', async () => {
+  press(0x5B, 0x4E); await pause(2500); press(0x20); await pause(500); screen('4-a'); press(0x1B); await pause(500); // “do not disturb” is on here at first
   await p.js('location.hash = "#/"'); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden'); assert.ok(!app.gone); assert.ok(!windowOf(app.pid));
-  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); press(0x5B, 0x4E); await pause(2500); screen('4-mitteilung'); press(0x1B); await pause(500);
+  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); screen('4-b'); const direct = await p.js(`new Promise(r => { chrome.webview.addEventListener('message', e => e.data.id === 'probe' && r(JSON.stringify(e.data))); chrome.webview.postMessage({ id: 'probe', method: 'notify', args: { tag: 'x', title: 'Probe', text: 'Direkt', path: '' } }); })`); await pause(1500); screen('4-c');
+  shell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $n=New-Object System.Windows.Forms.NotifyIcon; $n.Icon=[System.Drawing.SystemIcons]::Information; $n.Visible=$true; $n.ShowBalloonTip(5000,'Vergleich','Von PowerShell','Info'); Start-Sleep 2`); screen('4-d'); press(0x5B, 0x4E); await pause(2500); screen('4-mitteilung'); press(0x1B); await pause(500); return direct;
 });
 await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
 await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });
