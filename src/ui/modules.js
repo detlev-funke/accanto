@@ -19,6 +19,7 @@ const all = ({ platform, radio, profile }) => [
     ['todos', 'todo', t('To-dos'), t('Turn messages into to-dos that only you see.')],
     ['polls', 'poll', t('Polls and poker'), t('Ask, estimate and decide together, with hidden votes if you like.')],
     ['tasks', 'tasks', t('Shared tasks'), t('Tasks everyone in the chat sees, with who does them and by when.')],
+    ['bridges', 'link', t('Connections'), t('Keep tasks in step with awork or Jira, and let your status follow your calendar.')],
     ['pins', 'pin', t('Pins and decisions'), t('Keep important messages at the top of the chat, and see later what was decided.')],
     ['later', 'clock', t('Send later'), t('Choose when a message goes out.')],
     ['months', 'calendar', t('History by month'), t('Look back at what happened when.')],

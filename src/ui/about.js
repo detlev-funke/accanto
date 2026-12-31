@@ -48,14 +48,14 @@ export function render(root, _params, ctx) {
 }
 
 export function renderPrivacy(root, { at }, ctx) {
-  root.append(topBar(ctx, t('Privacy')), page(privacy(ctx.platform, ctx.m.devices)));
+  root.append(topBar(ctx, t('Privacy')), page(privacy(ctx.platform, ctx.m.devices, ctx.m.bridges().length > 0)));
   if (at) requestAnimationFrame(() => root.querySelector('.data-map')?.closest('section').scrollIntoView());
 }
 /** There are no screens before sign-in, hence a sheet. */
 export const privacySheet = platform => sheet(h('div', { class: 'privacy-sheet' }, privacy(platform)), { title: t('Privacy') });
 
 /** Bluetooth and gallery exist in this form only in the app; the browser gets what applies to it instead. */
-function privacy({ native }, devices) {
+function privacy({ native }, devices, bridged) {
   const part = (title, ...texts) => section(title, texts.filter(Boolean).map(text => h('p', {}, text)));
   const label = [icon('sliders'), h('span', { class: 'grow' }, t('How it works in detail')), icon('next')]; // before sign-in the address does not exist yet
   return [
@@ -102,6 +102,7 @@ function privacy({ native }, devices) {
       t('For this, each contact gets the same key from you once, when you connect. After that, one encrypted message reaches them all. If you block or remove someone, the others get a new key. A server can tell that several devices fetch the same message, but not whose it is or what it says.'),
       t('Your contacts also see your status, when you have quiet times and whether you let urgent messages through. That way they know when you won’t notice something right away. Your time zone isn’t sent.'),
       t('Everyone in the chat sees who has answered a poll and what. Hidden answers stay hidden until the end. Everyone in the chat can see and change shared tasks.'),
+      bridged && t('A bridge is a member of your groups that belongs to a machine. It can read what’s written there while it’s a member, but only keeps the tasks. Whoever runs it sees the work address and the calendar address you give it. Tasks from a connected group also end up in awork or Jira.'),
       t('During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.'),
       native?.updates && t('Accanto asks GitHub at most once a day whether there is a new version. GitHub sees your IP address and that an Accanto app is asking. You can turn this off in the settings.'),
       !native && t('Your browser loads the app itself from the address where you open it. That server sees your IP address too.')),

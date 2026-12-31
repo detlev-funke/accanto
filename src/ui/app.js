@@ -56,6 +56,7 @@ import { startShortcuts } from './shortcuts.js';
 import { startUpdates } from './update.js';
 import * as tags from './tags.js';
 import * as team from './team.js';
+import * as bridge from './bridge.js';
 import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
@@ -75,7 +76,7 @@ const ROUTES = [
   [/^share\/(\w+)(?:\/(\w+))?$/, share, ['id', 'to']],
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
-  [/^team\/(\w+)$/, team, ['id']],
+  [/^team\/(\w+)$/, team, ['id']], [/^bridge\/(\w+)$/, bridge, ['id']],
   [/^poll\/(\w+)$/, poll, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
   [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],

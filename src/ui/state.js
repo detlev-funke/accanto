@@ -22,7 +22,7 @@ export function faced(face, m, id) { const s = read(m, id)?.s; return s || (id &
 /** Row on my profile page: { el, draw } */
 export function stateRow(ctx) {
   const sign = h('span', { class: 'state-sign' }), now = h('span', { class: 'block muted small' }), el = h('button', { type: 'button', class: 'row', onclick: () => choose(ctx) }, sign, h('span', { class: 'grow' }, t('My status'), now), icon('next'));
-  const draw = () => { const s = read(ctx.m); el.hidden = !ctx.m.uses('presence'); sign.replaceChildren(s?.s ? mark(s.s) : icon('user')); now.textContent = s ? words(s) : t('Online – all your contacts can see it when you change this.'); };
+  const draw = () => { const s = read(ctx.m); el.hidden = !ctx.m.uses('presence'); sign.replaceChildren(s?.s ? mark(s.s) : icon('user')); now.textContent = s ? [words(s), s.auto && t('from your calendar')].filter(Boolean).join(' · ') : t('Online – all your contacts can see it when you change this.'); };
   draw(); return { el, draw };
 }
 function choose(ctx) {

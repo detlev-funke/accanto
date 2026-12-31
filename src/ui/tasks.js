@@ -12,7 +12,7 @@ const who = (m, x) => x.who === m.me.pubkey ? t('You') : m.displayName(x.who);
 
 const facts = (m, x) => h('span', { class: 'task-facts small' },
   x.done ? x.doneBy && h('span', {}, t('Done by {name}', { name: x.doneBy === m.me.pubkey ? t('You') : m.displayName(x.doneBy) })) : h('span', {}, icon('user'), x.who ? who(m, x) : t('Nobody yet')),
-  !x.done && x.due && h('span', { class: x.due < today() ? 'late' : '' }, icon('calendar'), dayText(x.due)), x.size && h('span', {}, icon('cards'), x.size));
+  !x.done && x.due && h('span', { class: x.due < today() ? 'late' : '' }, icon('calendar'), dayText(x.due)), x.size && h('span', {}, icon('cards'), x.size), x.link && h('span', {}, icon('link'), x.link.split(' ')[0]));
 const box = (m, id, x) => h('button', { type: 'button', class: 'todo-check', role: 'checkbox', 'aria-checked': String(x.done), 'aria-label': x.title, onclick: guard(() => m.changeTask(id, { done: !x.done })) }, h('span', { class: 'tick' }, icon('check')));
 
 export function taskCard(msg, { m, ctx }) {
@@ -30,7 +30,7 @@ function taskSheet(ctx, conv, x, { id, replyTo, thread, done } = {}) {
   const labelled = (label, el) => h('label', { class: 'field' }, h('span', {}, label), el), msg = id && m.message(id), act = (sign, label, run, danger) => h('button', { type: 'button', class: `row ${danger ? 'danger' : ''}`, onclick: guard(async () => { if (await run() !== false) s.close(); }) }, icon(sign), h('span', { class: 'grow' }, label));
   const save = async () => { const values = { title: title.value, note: note.value, who: by.value, due: due.value, size: size.value }; if (!title.value.trim()) { title.focus(); throw new Error(t('Write down what needs doing')); } if (id) await m.changeTask(id, values); else { const sent = await m.addSharedTask(conv, values, { replyTo, thread }); done?.(sent); } };
   const s = sheet(h('form', { class: 'stack', onsubmit: guard(async () => { await save(); s.close(); }) }, title, labelled(t('Who takes care of it?'), by), h('div', { class: 'inline task-pair' }, labelled(t('By when?'), due), labelled(t('Effort'), size)), note, h('button', { class: 'btn primary wide' }, id ? t('Save') : t('Share task')),
-    msg && h('div', { class: 'rows' }, !x.done && act('cards', t('Estimate together'), () => { newPoll(ctx, conv, 'plan', { title: title.value, task: id, done: () => ctx.go(`chat/${conv}`) }); }), act('reply', t('Show in the chat'), () => ctx.go(`chat/${conv}/m/${id}`)),
+    msg && h('div', { class: 'rows' }, !x.done && act('cards', t('Estimate together'), () => { newPoll(ctx, conv, 'plan', { title: title.value, task: id, done: () => ctx.go(`chat/${conv}`) }); }), x.link && h('a', { class: 'row', href: x.link.split(' ')[1], target: '_blank', rel: 'noopener noreferrer' }, icon('link'), h('span', { class: 'grow' }, t('Open {key}', { key: x.link.split(' ')[0] }))), act('reply', t('Show in the chat'), () => ctx.go(`chat/${conv}/m/${id}`)),
       msg.mine && act('trash', t('Delete'), async () => { if (!await confirmSheet({ title: t('Delete task?'), text: t('It disappears for everyone in this chat.'), ok: t('Delete'), danger: true })) return false; await m.remove(id, { everyone: true }); }, true))), { title: id ? t('Task') : t('New shared task') });
   if (!x.title) title.focus();
 }

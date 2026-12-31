@@ -1,5 +1,6 @@
 // A contact: rename, write, block, remove. Also for people I only know from a group.
 import { callButtons } from './call.js';
+import { bridgesNow } from './bridge.js';
 import { areaRows, farText, placeText } from './area.js';
 import { seenRow, seenText } from './last-seen.js';
 import { mark, restText } from './state.js';
@@ -40,11 +41,12 @@ export function render(root, { pubkey }, ctx) {
         seenText(m, pubkey) && h('p', { class: 'muted small' }, seenText(m, pubkey)),
         [placeText(m, pubkey), farText(m, pubkey)].some(Boolean) && h('p', { class: 'muted small' }, [placeText(m, pubkey), farText(m, pubkey)].filter(Boolean).join(' · ')), worldMap(m.placeOf(pubkey), m.settings.places),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Bluetooth only, on this device only. You can exchange Nostr contacts in the chat.'))),
-      (status === 'contact' || status === 'request') && h('div', { class: 'quick' },
+      m.bridge(pubkey) && h('div', { class: 'rows' }, h('a', { class: 'row', href: `#/bridge/${pubkey}` }, icon('link'), h('span', { class: 'grow' }, t('Set up the connection'), h('span', { class: 'block muted small' }, bridgesNow({ m }))), icon('next'))),
+      !m.bridge(pubkey) && (status === 'contact' || status === 'request') && h('div', { class: 'quick' },
         iconBtn('send', t('Write a message'), () => go(`chat/${pubkey}`), { class: 'icon-btn first' }), callButtons(ctx, pubkey),
         m.uses('play') && status === 'contact' && iconBtn('game', t('Play together'), () => pickGame(m, pubkey, () => go(`chat/${pubkey}`)))),
       m.uses('status') && status === 'contact' && shotsRow(ctx, pubkey),
-      m.uses('interests') && loves(ctx, pubkey, name, { state }),
+      m.uses('interests') && !m.bridge(pubkey) && loves(ctx, pubkey, name, { state }),
       status === 'contact' && h('form', { class: 'field', onsubmit: guard(async () => { await m.renameContact(pubkey, field.value); draw(); toast(t('Name saved')); }) },
         h('span', {}, t('Your name for them')), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },

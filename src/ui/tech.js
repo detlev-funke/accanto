@@ -229,6 +229,15 @@ const CHAPTERS = [
     more(t('What’s in the checksum'),
       t('SHA-256 over the poll, the person, the round, the answer and a random value. Without the random value, the few possible answers could simply be tried out.')),
   ]],
+  ['bruecke', 'link', () => t('Bridges to other programs'), () => t('A bridge is an ordinary member with its own key. It runs on your server, not with us.'), () => [
+    ...text(t('It gets exactly what you give it: the messages in groups you add it to, and what you tell it about yourself. Its access to awork, Jira and Personio stays on your server and never reaches the app.'),
+      t('Every minute it looks for tasks that have changed and compares them with the last state both sides agreed on. If a field is different, it carries over just that field.')),
+    ...why(t('End-to-end encryption means that no outside service can look into a group. So the bridge has to be a member that everyone can see. If an admin removes it, it gets no more messages, like anyone else.')),
+    ...limits(t('While it’s a member, the bridge can read everything in the group. It only stores tasks, but you have to trust whoever runs it. If both sides change the same field at the same time, the one that arrives last counts.')),
+    more(t('Calendar and status'),
+      t('The bridge reads your calendar and Personio every ten minutes and sends your devices only from when to when you’re busy during the next 14 days. No titles, places or guests.'),
+      t('Your device sets the status from that itself. It only trusts bridges you have set up yourself.')),
+  ]],
   ['standort', 'map', () => t('Live location'), () => t('Your location only goes to people who are sharing or watching right now, encrypted separately for each person.'), () => [
     ...text(t('Your device sends your location at the pace you set, in fleeting envelopes. Relays only pass them on and don’t keep them. Opening the map lets the others know, and only then do you receive a location.')),
     ...why(t('That way you always see who’s watching. The pace is fixed whether you’re moving or standing still, and every envelope is the same size. Nothing can be read from that on the outside.'),

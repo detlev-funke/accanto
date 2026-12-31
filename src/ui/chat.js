@@ -114,9 +114,9 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
-    const opening = !tag && !match && m.isContact(id) && conv.accepted && (m.uses('play') || m.uses('interests'));
+    const opening = !tag && !match && m.isContact(id) && conv.accepted && (m.uses('play') || m.uses('interests') || !!m.bridge(id));
     if (opening && whole && !from) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
-    if (silent) wanted.unshift(['empty', '', emptyHint]);
+    if (silent) wanted.unshift(['empty', m.bridge(id) ? 'bridge' : '', emptyHint]);
 
     let ref = stick ? null : topVisible(); const refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
     const keys = new Set(wanted.map(w => w[0]));
@@ -156,8 +156,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   const emptyHint = () => match ? h('div', { class: 'empty play-empty' }, h('p', {}, t('No messages yet. Everything you write is end-to-end encrypted.'))) : h('div', { class: 'empty chat-empty' }, tag ? [h('h2', {}, `#${tag}`), h('p', {}, t('Nothing here yet. Whatever you write here becomes part of this thread.'))]
     : [avatar(conv.id, conv.name, { group: conv.group, notes }), h('h2', {}, conv.name), h('p', {}, notes ? m.devices ? t('A place for notes to yourself, on all your devices.') : t('Here you can make notes to yourself. They stay on this device.') : t('No messages yet. Everything you write is end-to-end encrypted.')),
         sparkHint(m.contact(conv.id)?.spark),
-        !notes && !conv.group && conv.accepted && !m.theirFavorites(id).length && starters(m, conv, text => composer?.suggest(text)),
-        conv.waiting && h('p', {}, t('{name} will get your request. Feel free to say something already.', { name: conv.name }))]);
+        !notes && !conv.group && conv.accepted && !m.bridge(id) && !m.theirFavorites(id).length && starters(m, conv, text => composer?.suggest(text)),
+        conv.waiting && !m.bridge(id) && h('p', {}, t('{name} will get your request. Feel free to say something already.', { name: conv.name }))]);
 
   let size = '';
   const sizeNow = () => `${scroller.clientHeight} ${scroller.scrollHeight}`;

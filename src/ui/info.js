@@ -1,6 +1,7 @@
 // Chat info: name, members, overviews, threads, delete.
 import { tagTree } from '../core/text.js';
 import { confirmSheet, h, icon, toast } from './dom.js';
+import { groupRows } from './bridge.js';
 import { bigAvatar, faceForRow } from './faces.js';
 import { loves } from './favorites.js';
 import { members } from './members.js';
@@ -41,6 +42,7 @@ export function render(root, { id }, ctx) {
         m.uses('months') && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
         (m.uses('pins') || pins.length > 0) && link(`#/pins/${id}`, 'pin', t('Pins and decisions'), pins.length),
         !notes && (m.uses('tasks') || m.tasks(id).length > 0) && link(`#/tasks/${id}`, 'tasks', t('Shared tasks'), m.tasks(id).filter(x => !x.task.done).length),
+        conv.group && conv.accepted && !conv.out && groupRows(ctx, id),
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),

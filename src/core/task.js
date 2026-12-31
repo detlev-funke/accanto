@@ -1,5 +1,6 @@
 // Shared tasks: a message everyone in the chat can tick off, take on or change. Every change is a small message of its own; per field the newest one counts.
 export const TITLE_MAX = 300, NOTE_MAX = 2000;
+const LINK = /^\S{1,40} https:\/\/[^\s"<>]{1,500}$/;
 const FIELDS = {
   title: x => typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) || undefined : undefined,
   note: x => typeof x === 'string' ? x.trim().slice(0, NOTE_MAX) : undefined,
@@ -7,6 +8,7 @@ const FIELDS = {
   due: x => x === '' || (/^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x))) ? x : undefined,
   size: x => typeof x === 'string' ? x.trim().slice(0, 40) : undefined, // estimate
   done: x => typeof x === 'boolean' ? x : undefined,
+  link: x => typeof x === 'string' && (x === '' || LINK.test(x)) ? x : undefined, // where a bridge found it: “ABC-12 https://…”
 };
 /** Only the fields that are there and valid */
 export function cleanChange(x) {
@@ -14,7 +16,7 @@ export function cleanChange(x) {
   if (x && typeof x === 'object') for (const [k, clean] of Object.entries(FIELDS)) if (Object.hasOwn(x, k)) { const v = clean(x[k]); if (v !== undefined) out[k] = v; }
   return out;
 }
-export function cleanTask(x) { const { title, note = '', who = '', due = '', size = '' } = cleanChange(x); return title ? { title, note, who, due, size, done: false } : null; }
+export function cleanTask(x) { const { title, note = '', who = '', due = '', size = '', link } = cleanChange(x); return title ? { title, note, who, due, size, ...(link && { link }), done: false } : null; }
 /** first: as it was created; changes: [{ id, from, ts, x }] → the task with { done, doneAt, doneBy, changed } */
 export function foldTask(first, changes) {
   const task = { ...first };

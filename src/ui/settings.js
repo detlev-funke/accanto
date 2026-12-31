@@ -7,6 +7,7 @@ import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
+import { bridgesNow, bridgesPage, bridgesShown } from './bridge.js';
 import { modulesNow, modulesPage } from './modules.js';
 import { quietPart } from './state.js';
 import { reachPart, reachState, setBackground } from './reach.js';
@@ -27,6 +28,7 @@ const PARTS = {
   near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ctx => !!ctx.platform.native && ctx.radio, now: nearNow, page: nearPage },
   privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
   modules: { icon: 'modules', title: () => t('Modules'), now: modulesNow, page: modulesPage },
+  bridges: { icon: 'link', title: () => t('Connections'), shown: bridgesShown, now: bridgesNow, page: bridgesPage },
   look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
   images: { icon: 'image', title: () => t('Photos'), now: imagesNow, page: imagesPage },
   servers: { icon: 'globe', title: () => t('Servers'), now: ({ m }) => { const all = m.relays(); return all.some(r => r.connected) ? `${tn(all.length, '{n} relay', '{n} relays')}, ${keepName(m.settings.keep)}` : t('Not connected'); }, page: serversPage },

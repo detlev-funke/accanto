@@ -1,4 +1,5 @@
 // Start of the history: playing together and what the other person loves. Always above the first message, so anyone who has not written much yet sees it at once.
+import { bridgeCard } from './bridge.js';
 import { h, icon } from './dom.js';
 import { lovesTitle } from './favorites.js';
 import { gameTiles } from './game.js';
@@ -9,7 +10,7 @@ const FEW = 3;
 /** Shared things first */
 function picks(m, id) { const mine = new Set(m.topics().map(x => x.id)); return m.theirFavorites(id).toSorted((a, b) => mine.has(b.topic.id) - mine.has(a.topic.id)); }
 /** When this changes, it is redrawn */
-export const startSig = (m, conv) => JSON.stringify([conv.name, m.theirFavorites(conv.id).length, picks(m, conv.id).slice(0, FEW)]);
+export const startSig = (m, conv) => JSON.stringify([conv.name, !!m.bridge(conv.id), m.theirFavorites(conv.id).length, picks(m, conv.id).slice(0, FEW)]);
 
 const love = (x, talk) => h('li', {}, h('button', { type: 'button', class: 'start-love', onclick: () => talk(x) }, icon('star'), h('span', { class: 'grow' }, x.title), h('span', { class: 'small muted ellipsis' }, interestName(x.topic))));
 /** Row in the history: something new in the other person's list */
@@ -19,6 +20,7 @@ export const loveNews = (msg, name, talk, work) => h('section', { class: 'love-n
 
 /** talk(entry): attach to the next message; played(): after inviting */
 export function startCard(ctx, conv, { talk, played }) {
+  if (ctx.m.bridge(conv.id)) return bridgeCard(ctx.m, conv.id);
   const { m } = ctx, all = m.uses('interests') ? picks(m, conv.id) : [], { name } = conv;
   return h('section', { class: 'chat-start', 'aria-label': t('How would you like to start?') },
     m.uses('play') && [h('h3', {}, t('Play together')), gameTiles(m, conv.id, played)],

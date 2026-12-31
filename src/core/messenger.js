@@ -31,6 +31,7 @@ import { cleanMembers, Crew, difference, MAX_MEMBERS, PASTS, stepOf } from './cr
 import { cleanTeam, Teams } from './team.js';
 import { cleanMentions, mentions } from './mention.js';
 import { cleanPoll, Polls } from './poll.js';
+import { busyNow, cleanBusy, cleanCard, cleanFeed, cleanMail, cleanProject } from './bridge.js';
 import { byDue, cleanChange, cleanTask, foldTask } from './task.js';
 import { cleanPlaceName, cleanPlaces, placeAt } from './places.js';
 import { cleanQuiet, cleanRests, cleanState, current, quietUntil, restsOf, restUntil } from './quiet.js';
@@ -43,19 +44,19 @@ const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
 /** [delivered, read]: the earliest known time of each */
 const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Only inside encrypted envelopes; from 1010 on specific to Accanto.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036, STATE = 1037, BEACON = 1038, CREW = 1039, LEAVE = 1040, PAST = 1041, PIN = 1042, WIPE = 1043, POLL = 1044, VOTE = 1045, OPEN = 1046, RULE = 1047, TASK = 1048, CHANGE = 1049; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036, STATE = 1037, BEACON = 1038, CREW = 1039, LEAVE = 1040, PAST = 1041, PIN = 1042, WIPE = 1043, POLL = 1044, VOTE = 1045, OPEN = 1046, RULE = 1047, TASK = 1048, CHANGE = 1049, LINK = 1050; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
 export const DEFAULTS = {
   // These relays accept envelopes and the encrypted vault, and these servers accept encrypted files (many large ones refuse them).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // for calls; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', plan: true, callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, PAST_MAX = 5000, PAST_BYTES = 8_000_000, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, CLOSING = 40, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get no “typing”, no “delivered”, and “read up to here” only every WIDE_EVERY
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
-const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN, POLL, VOTE, OPEN, RULE, TASK, CHANGE], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
+const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE, LINK], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN, POLL, VOTE, OPEN, RULE, TASK, CHANGE], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const PINS = ['pin', 'decision'], NOTED = ['text', 'file', 'poll', 'task']; // NOTED: can be pinned and tagged
 /** Kinds that are messages of their own, and those that belong to one. STACK: all of them count, not only the newest per person, but at most this many */
 const SAID = [TEXT, FILE, GAME, FIND, CALL, POLL, TASK], STACK = { [MOVE]: 500, [VOTE]: 200, [OPEN]: 40, [RULE]: 60, [CHANGE]: 300 }, OPS = [DELETE, REACTION, EDIT, CALLED, LABEL, PIN, ...Object.keys(STACK).map(Number)];
@@ -108,7 +109,7 @@ export class Messenger extends EventTarget {
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
-    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.stands = {}; this.#online.clear(); this.#toldAt = null;
+    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.#online.clear(); this.#toldAt = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -135,7 +136,7 @@ export class Messenger extends EventTarget {
       this.#connect(); this.#syncHome();
       for (const g of this.rows.groups.values()) if (this.#joined(g)) { this.crew.clear(g.id); if (g._past) this.#takePast(g.id); }
       this.#later(() => this.#tidyGifts().catch(e => console.warn('History', e.message)), 60_000);
-      this.#later(() => this.polls.begin(), 4000);
+      this.#later(() => this.polls.begin(), 4000); this.#booked = (await this.#kv('busy')) ?? {}; this.#later(() => this.#followPlan().catch(e => console.warn('Plan', e.message)), 3000);
       if (this.rows.favorites.size) this.#share(8000); // in case the app closed before sending
       for (const conv of this.byConv.keys()) if (this.#owed(conv).some(list => list.length)) this.#receiptSoon(conv);
       this.#cutGone();
@@ -261,7 +262,7 @@ export class Messenger extends EventTarget {
   /** Is this part of the app switched on? See modules.js */
   uses(id) { return uses(this.settings.modules, id); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, quiet, online, urgent, places, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, quiet, online, urgent, places, plan, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('You need at least one relay');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('This relay address is too long');
@@ -286,6 +287,7 @@ export class Messenger extends EventTarget {
     if (typing !== undefined) mine.typing = !!typing;
     if (online !== undefined) mine.online = !!online;
     if (urgent !== undefined) mine.urgent = !!urgent;
+    if (plan !== undefined) mine.plan = !!plan;
     if (KEEPS.includes(keep)) mine.keep = keep;
     if (openTopics !== undefined) mine.openTopics = !!openTopics;
     if (showPic !== undefined) mine.showPic = !!showPic;
@@ -299,6 +301,7 @@ export class Messenger extends EventTarget {
     if (this.me && (quiet || urgent !== undefined)) await this.#tellRests();
     if (this.me && places && this.area) { for (const c of this.contacts()) if (c._area) await this.#sendArea(c.id); } // renamed, deleted, or no longer for others
     if (this.me && online !== undefined) await this.#onlineSwitch();
+    if (this.me && (plan !== undefined || modules)) await this.#followPlan();
     if ('near' in local) await this.#nearSwitch();
     if (relays && this.me) await this.#introduceAll();
   }
@@ -425,7 +428,7 @@ export class Messenger extends EventTarget {
     const row = this.rows.self.get(ME) ?? {}, seen = this.#seen(), before = [...this.settings.relays, ...this.former].join();
     this.me.name = cleanName(row.name);
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
-    this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing; this.settings.online = row.online ?? this.defaults.online; this.settings.urgent = row.urgent ?? this.defaults.urgent; this.settings.keep = KEEPS.includes(row.keep) ? row.keep : this.defaults.keep;
+    this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing; this.settings.online = row.online ?? this.defaults.online; this.settings.urgent = row.urgent ?? this.defaults.urgent; this.settings.plan = row.plan ?? this.defaults.plan; this.settings.keep = KEEPS.includes(row.keep) ? row.keep : this.defaults.keep;
     this.settings.openTopics = row.openTopics === true; this.settings.showPic = row.showPic === true; this.settings.stun = row.stun ?? this.defaults.stun; this.settings.turn = row.turn ?? this.defaults.turn;
     this.settings.modules = cleanModules(row.modules); this.settings.quiet = cleanQuiet(row.quiet); this.settings.places = cleanPlaces(row.places); this.#stateEnds();
     for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
@@ -469,7 +472,7 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const loves = table === 'likes' && this.#lovesBefore(row);
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
-    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen || row._state || row._refused || row._refusedBy || row._urged || row._urgedBy)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined, _state: undefined, _refused: undefined, _refusedBy: undefined, _urged: undefined, _urgedBy: undefined }; // after reconnecting, sharing does not start by itself
+    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen || row._state || row._bridge || row._refused || row._refusedBy || row._urged || row._urgedBy)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined, _state: undefined, _bridge: undefined, _refused: undefined, _refusedBy: undefined, _urged: undefined, _urgedBy: undefined }; // after reconnecting, sharing does not start by itself
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // First disconnect, then change fire key and radio ID: over the old connection the person would learn the new ID.
@@ -1569,6 +1572,7 @@ export class Messenger extends EventTarget {
     if (kind === AREA && !group) return this.#onArea(event, conv);
     if (kind === SEEN && !group) return this.#onSeen(event, conv);
     if (kind === STATE && !group) return this.#onState(event, conv);
+    if (kind === LINK) return this.#onLink(event, conv, group);
     if (kind === LIKES && !group) return this.#onLikes(event, conv);
     if (kind === PIC && !group) return this.#onPic(event, conv);
     if (kind === SHOT && !group) return this.#onShots(event, conv);
@@ -1811,6 +1815,7 @@ export class Messenger extends EventTarget {
   }
   /** Contacts who have accepted me and can be reached by some path right now, and groups I am in; not the project, which only reads feedback. */
   canCall(conv) {
+    if (this.bridge(conv)) return false; // nobody would pick up
     const g = this.#group(conv);
     if (!this.rtc || conv === this.me.pubkey || [conv, this.me.pubkey].includes(PROJECT.pubkey)) return false;
     return g ? this.#small(conv) && g.members.some(m => m.pubkey !== this.me.pubkey && this.contact(m.pubkey)?.status !== 'blocked') : this.isContact(conv) && !!this.contact(conv).met && (!this.nearOnly(conv) || !!this.near?.has(conv));
@@ -2031,12 +2036,13 @@ export class Messenger extends EventTarget {
   // --- Status: what I am up to, for all contacts. Kind 1037: { s, text, until }, {} = nothing any more. It runs out by itself on both sides. ---
   /** Mine without argument, otherwise that of a contact; null when there is none or it has run out */
   state(pubkey) { return current(pubkey ? this.isContact(pubkey) ? this.contact(pubkey)._state : null : this.rows.self.get(ME)?.state); }
-  async setState(state) {
-    const mine = cleanState(state); await this.#change('self', ME, { state: mine ?? {} }); this.#stateEnds(); this.#emit('state');
+  async setState(state) { this.#skip = this.#planned?.until ?? 0; await this.#putState(state); }
+  async #putState(state, auto) {
+    const mine = cleanState(state); if (mine && auto) mine.auto = true; await this.#change('self', ME, { state: mine ?? {} }); this.#stateEnds(); this.#emit('state');
     for (const { id } of this.contacts()) await this.#tellState(id);
   }
   /** The status and, because whoever writes should know, when this profile keeps quiet and whether urgent messages still get through */
-  #stateCard() { const { quiet, urgent } = this.settings, rest = restsOf(quiet); return JSON.stringify({ ...this.state(), ...(rest.length && { rest }), ...(!urgent && { closed: true }) }); }
+  #stateCard() { const { quiet, urgent } = this.settings, rest = restsOf(quiet); const { auto, ...state } = this.state() ?? {}; return JSON.stringify({ ...state, ...(rest.length && { rest }), ...(!urgent && { closed: true }) }); }
   async #tellState(conv) { if (!this.nearOnly(conv)) await this.#postLatest(conv, STATE, this.#stateCard()); }
   /** Quiet times changed, here or because the clocks did */
   async #tellRests() {
@@ -2052,9 +2058,51 @@ export class Messenger extends EventTarget {
   #stateEnds() {
     clearTimeout(this.#stateTimer); this.#timers.delete(this.#stateTimer);
     const ends = [this.rows.self.get(ME)?.state, ...this.contacts().map(c => c._state)].map(x => x?.until ?? 0).filter(ts => ts > nostr.now()); if (!ends.length) return;
-    this.#stateTimer = this.#later(() => { this.#stateEnds(); this.#emit('state'); }, Math.min(Math.min(...ends) - Date.now() / 1000 + .5, 86400) * 1000);
+    this.#stateTimer = this.#later(() => { this.#stateEnds(); this.#emit('state'); this.#followPlan().catch(e => console.warn('Plan', e.message)); }, Math.min(Math.min(...ends) - Date.now() / 1000 + .5, 86400) * 1000);
   }
   #stateTimer = null; #online = new Map();
+
+  // --- Bridges to awork, Jira, calendars and Personio, see bridge.js. Kind 1050. To the bridge: { mail, feed } about me, { group, project, open } for a group. From it: a card about itself, my busy times, and in groups the project. ---
+  /** What this contact offers as a bridge, or null */
+  bridge(pubkey) { return this.isContact(pubkey) ? this.contact(pubkey)._bridge ?? null : null; }
+  bridges() { return this.contacts().filter(c => c._bridge).map(c => c.id); }
+  /** The machines in a group: [{ id, project: { id, name, url } or null }] */
+  bridgesIn(conv) { const g = this.#group(conv); return Object.entries(g?._bridges ?? {}).filter(([id]) => g.members.some(m => m.pubkey === id)).map(([id, x]) => ({ id, project: x.project ?? null })); }
+  /** Tell the bridge who I am in the other programs. What is left out stays as it is, '' takes it back. */
+  async linkMe(pubkey, { mail, feed }) {
+    if (!this.bridge(pubkey)) throw new Error('This isn’t a bridge');
+    if (mail && !cleanMail(mail)) throw new Error('That isn’t an email address'); if (feed && !cleanFeed(feed)) throw new Error('The calendar address has to start with https://');
+    await this.#change('contacts', pubkey, { bridge: true }); // only a bridge I have set up myself may touch my status
+    await this.#dispatch(pubkey, { kind: LINK, content: JSON.stringify({ ...(mail !== undefined && { mail: cleanMail(mail) }), ...(feed !== undefined && { feed: feed && cleanFeed(feed) }) }), created_at: this.#introTime() });
+  }
+  /** project: its id or ''; open: bring in what is still to do there */
+  async linkGroup(conv, pubkey, project, open = false) { if (!this.crew.admins(conv).includes(this.me.pubkey)) throw new Error('Only admins can do that'); await this.#dispatch(pubkey, { kind: LINK, content: JSON.stringify({ group: conv, project, open }), created_at: this.#introTime() }); }
+  /** As a bridge: to one person or into a group */
+  async tellLink(conv, x) { await this.#postLatest(conv, LINK, JSON.stringify(x)); }
+  async #onLink({ content, created_at, pubkey: from }, conv, group) {
+    const x = parse(content), at = Math.min(created_at, nostr.now() + 60); if (!x || typeof x !== 'object') return;
+    if (group) {
+      const all = this.#group(conv)._bridges ?? {}; if (at < (all[from]?.at ?? 0)) return;
+      await this.#keep('groups', { ...this.#group(conv), _bridges: { ...all, [from]: { at, project: cleanProject(x.project) } } }); return void this.#emit('conversations');
+    }
+    const row = this.contact(conv), card = cleanCard(x); if (row?.status !== 'contact') return;
+    if (!card) return void this.#emit('link', { conv, x });
+    if (at < (row._bridge?.at ?? 0)) return;
+    await this.#keep('contacts', { ...row, _bridge: { ...card, at } });
+    if (row.bridge) { this.#booked = { ...this.#booked, [conv]: cleanBusy(x.busy) }; await this.#setKv('busy', this.#booked); await this.#followPlan(); }
+    this.#emit('contacts');
+  }
+  #booked = {}; #planned = null; #skip = 0; #planTimer = null;
+  /** The status follows the calendar, unless I have set one myself or taken this one back. */
+  async #followPlan() {
+    clearTimeout(this.#planTimer); this.#timers.delete(this.#planTimer); if (!this.me || this.stopped) return;
+    const on = this.settings.plan && this.uses('presence'), list = on ? Object.entries(this.#booked).flatMap(([id, x]) => this.bridge(id) && this.contact(id).bridge ? x : []) : [], plan = busyNow(list), now = this.state();
+    this.#planned = plan.s ? plan : null;
+    if (Number.isFinite(plan.next)) this.#planTimer = this.#later(() => this.#followPlan().catch(e => console.warn('Plan', e.message)), Math.min(plan.next - Date.now() / 1000 + .5, 86400) * 1000);
+    if (now && !now.auto) return;
+    if (plan.s && plan.until > this.#skip) { if (now?.s !== plan.s || now.until !== plan.until) await this.#putState({ s: plan.s, until: plan.until, hold: plan.s === 'meeting' }, true); }
+    else if (now) await this.#putState(null);
+  }
   /** Until when (ms) this profile wants no notifications: quiet times and a status that asks for it. 0: it does. */
   hushed(now = Date.now()) {
     if (!this.me) return 0;
@@ -2186,7 +2234,7 @@ export class Messenger extends EventTarget {
       id: r.id, conv, from: r.pubkey, mine, ts: Math.min(r.created_at, nostr.now() + 60), kind: file ? 'file' : sort, type: file ? fileType(file.mime) : sort, game, ...(poll && { poll }), ...(task && { task }), ...(again && { again }), until, ...(r.kind === CALL && { call: { video: parse(r.content).video === true } }),
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)), ...((r.kind === TEXT || file) && isHex64(tagValue(r.tags, 'play')) && { play: tagValue(r.tags, 'play') }),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
-      ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && this.isContact(conv) && r.tags.some(t => t[0] === 'urgent') && { urgent: true }), ...(r.kind === TEXT && r.tags.some(t => t[0] === 'refused') && { refused: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
+      ...((r.kind === TEXT || r.kind === TASK || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && this.isContact(conv) && r.tags.some(t => t[0] === 'urgent') && { urgent: true }), ...(r.kind === TEXT && r.tags.some(t => t[0] === 'refused') && { refused: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
       ...(r.kind === TEXT && this.#group(conv) && cleanMentions(r.tags).length && { at: cleanMentions(r.tags) }), ...(isMd(r) && { md: true }), links: r.kind === TEXT ? extractLinks(isMd(r) ? withoutCode(text) : text) : [], reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
     if (this.#recalled(msg)) return void await this.#bury(msg); // already taken back before it arrived
@@ -2555,7 +2603,7 @@ export class Messenger extends EventTarget {
     done: async (msg, pick) => { if (pick === undefined) return; if (msg.poll.kind === 'decide') await this.pin(msg.id, 'decision'); else if (msg.poll.task) await this.changeTask(msg.poll.task, { size: [msg.poll.options[pick], msg.poll.unit].filter(Boolean).join(' ') }); },
   });
   /** Everyone who can vote or take on a task in this chat */
-  voters(conv) { return this.#group(conv)?.members.map(m => m.pubkey) ?? uniq([this.me.pubkey, conv]); }
+  voters(conv) { const machines = this.bridgesIn(conv).map(b => b.id); return this.#group(conv)?.members.map(m => m.pubkey).filter(p => !machines.includes(p)) ?? uniq([this.me.pubkey, conv]); }
   #tend(id) { this.#later(() => this.polls.tend(id).catch(e => console.warn('Poll', e.message)), 60); }
 
   // --- Shared tasks, see task.js ---
@@ -2566,7 +2614,7 @@ export class Messenger extends EventTarget {
     const all = (conv ? this.#list(conv) : [...this.byConv.values()].flat()).filter(m => m.task && !m.deleted && !m.gone && this.conversation(m.conv)?.accepted && this.contact(m.from)?.status !== 'blocked').map(m => ({ id: m.id, conv: m.conv, from: m.from, ts: m.ts, task: this.taskOf(m) }));
     return [...all.filter(x => !x.task.done).sort(byDue), ...all.filter(x => x.task.done).sort((a, b) => (b.task.doneAt ?? 0) - (a.task.doneAt ?? 0))];
   }
-  addSharedTask(conv, x, { thread, replyTo } = {}) { const { done, ...task } = cleanTask(x) ?? {}; if (!task.title) throw new Error('Write down what needs doing'); return this.#post(conv, { kind: TASK, content: JSON.stringify(task), tags: [], thread, replyTo }); }
+  addSharedTask(conv, x, { thread, replyTo, silent } = {}) { const { done, ...task } = cleanTask(x) ?? {}; if (!task.title) throw new Error('Write down what needs doing'); return this.#post(conv, { kind: TASK, content: JSON.stringify(task), tags: [], thread, replyTo, silent }); }
   async changeTask(id, x) {
     const msg = await this.recall(id); if (!msg?.task) throw new Error('Message not available');
     const now = this.taskOf(msg), change = Object.fromEntries(Object.entries(cleanChange(x)).filter(([k, v]) => v !== (now[k] ?? ''))); if (!Object.keys(change).length) return;
