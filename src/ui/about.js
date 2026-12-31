@@ -111,6 +111,7 @@ function privacy({ native }, devices) {
       t('Accanto remembers when a contact was last within Bluetooth range and how often you have met. Only you see this, on your devices.')),
     part(t('Your location'),
       t('Only people you turn it on for in their contact page get your rough location. They learn the center of an area about 11 kilometers wide, and after seven days without an update it no longer counts.'),
+      t('Places you name yourself are stored on your devices with their exact location. The same people get only the name, and only while you’re there and have allowed it for that place.'),
       t('Others see exactly where you are only when you share your live location in a chat. It goes encrypted to the people in that chat until the time is up or you stop. Anyone who is just watching is shown. The map draws your way as a line for as long as you share. Accanto stores neither places nor the way.'),
       t('The map comes from OpenFreeMap via Cloudflare. They can see your IP address and roughly the area you’re looking at, but not who is where. The compass works without a map server.')),
     part(t('Who can write to you'), native

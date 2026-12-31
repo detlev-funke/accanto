@@ -21,6 +21,7 @@ export function render(root, _params, ctx) {
       h('div', { class: 'rows' }, toggle('showPic', t('New contacts see my pictures'), t('When off, they only learn that there are some, and you share them with each person yourself.')))),
     work ? section(t('Role and expertise'), h('form', { class: 'field', onsubmit: guard(async () => { await m.setRole(role.value); role.value = m.role(); keep.disabled = true; toast(t('Saved')); }) }, h('label', { for: role.id = 'role' }, t('Your role')), h('div', { class: 'inline' }, role, keep)), list)
       : list && section(t('What I love'), list),
+    section(null, h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/places' }, icon('find'), h('span', { class: 'grow' }, t('My places'), h('span', { class: 'block muted small' }, t('Give where you are a name of its own.'))), icon('next')))),
     profiles.el));
   const off = live(ctx, ['account', 'contacts', 'pics'], face.draw);
   const offState = live(ctx, ['state', 'settings'], state.draw);

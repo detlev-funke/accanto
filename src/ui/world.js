@@ -7,8 +7,8 @@ import { lang, t } from './lang.js';
 const NEAR = 5.2, TOP = 84, BOTTOM = -58, LABELS = 14;
 const up = lat => Math.asinh(Math.tan(lat * Math.PI / 180)) * 180 / Math.PI; // Mercator, like the big map
 let wide = false; // stays as chosen while the page is redrawn
-/** place: { lat, lon, land } or null */
-export function worldMap(place) {
+/** place: { lat, lon, land } or null; own: places with a name of their own, they come before the towns */
+export function worldMap(place, own = []) {
   if (!place) return null;
   const canvas = h('canvas', { 'aria-hidden': 'true' }), probe = h('i', { hidden: true }), el = h('button', { type: 'button', class: 'world', 'aria-label': t('Map'), onclick: () => { wide = !wide; draw(); } }, canvas, probe);
   let lands = null, towns = null;
@@ -28,7 +28,7 @@ export function worldMap(place) {
     const at = [x(place.lon), y(place.lat)], taken = [[at[0] - 15, at[1] - 15, at[0] + 15, at[1] + 15]];
     if (!wide) {
       pen.font = `12px ${getComputedStyle(el).fontFamily}`; pen.textBaseline = 'middle'; pen.lineWidth = 3; pen.strokeStyle = ink('map-halo'); pen.fillStyle = ink('map-text'); let left = LABELS;
-      for (const town of towns ?? []) {
+      for (const town of [...own, ...towns ?? []]) {
         const a = x(town.lon), b = y(town.lat); if (a < 8 || b < 10 || a > w - 8 || b > high - 10) continue;
         const long = pen.measureText(town.name).width, turn = a + long + 12 > w, box = turn ? [a - long - 10, b - 9, a + 4, b + 9] : [a - 4, b - 9, a + long + 10, b + 9];
         if (box[0] < 2 || taken.some(q => q[0] < box[2] && q[2] > box[0] && q[1] < box[3] && q[3] > box[1])) continue;

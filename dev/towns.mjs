@@ -1,10 +1,10 @@
-// Writes src/core/town-names.js: all towns with at least 100,000 people and all capitals, for the map without a network and “in Cologne”.
+// Writes src/core/town-names.js: all towns with at least 50,000 people and all capitals, for the map without a network and “in Cologne”.
 // Source: GeoNames (CC BY 4.0), cities15000.zip and alternateNamesV2.zip. Outside the project:
 //   unzip -p alternateNamesV2.zip alternateNamesV2.txt | node dev/towns.mjs cities15000.txt
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
-const MANY = 100_000, PART = ['PPLX', 'PPLH', 'PPLQ', 'PPLW', 'PPLCH']; // districts and what no longer exists
+const MANY = 50_000, PART = ['PPLX', 'PPLH', 'PPLQ', 'PPLW', 'PPLCH']; // districts and what no longer exists
 // Language of a country, if it is written in Latin letters and GeoNames lists the towns in English
 const HOME = { DE: 'de', AT: 'de', FR: 'fr', IT: 'it', ES: 'es', PT: 'pt', BR: 'pt', NL: 'nl', DK: 'da', SE: 'sv', NO: 'no', FI: 'fi', EE: 'et', LV: 'lv', LT: 'lt', PL: 'pl', CZ: 'cs', SK: 'sk', HU: 'hu', SI: 'sl', HR: 'hr', RO: 'ro', MD: 'ro', AL: 'sq', TR: 'tr', LU: 'fr', 'BE.VLG': 'nl', 'BE.WAL': 'fr', 'BE.BRU': 'fr', 'CH.GE': 'fr' };
 const clean = s => s.replace(/[|\t]/g, ' ').trim();

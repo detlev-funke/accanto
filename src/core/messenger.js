@@ -27,6 +27,7 @@ import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { withoutCode } from './markdown.js';
 import { cleanModules, uses } from './modules.js';
+import { cleanPlaceName, cleanPlaces, placeAt } from './places.js';
 import { cleanQuiet, cleanRests, cleanState, current, quietUntil, restsOf, restUntil } from './quiet.js';
 import { isLand, landOf } from './land.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
@@ -63,7 +64,7 @@ const tagValue = (tags, name) => tags.find(t => t[0] === name)?.[1];
 const short = x => x.slice(0, 12);
 const cleanName = s => printable(s).slice(0, 60);
 // Shorten long file names at the front so the extension survives.
-const AREA_AGAIN = DAY * 5 / 6, AREA_OLD = 7 * DAY, SEEN_EVERY = 300, SEEN_OLD = 30 * DAY, SEEN_DAYS = 7, ONLINE_SHOWN = 200_000, URGENT_EVERY = 900, REFUSED = DAY; // refresh the rough location even if unchanged; how long it is valid
+const AREA_AGAIN = DAY * 5 / 6, NAME_AGAIN = 2 * 3600, NAME_OLD = 6 * 3600, AREA_OLD = 7 * DAY, SEEN_EVERY = 300, SEEN_OLD = 30 * DAY, SEEN_DAYS = 7, ONLINE_SHOWN = 200_000, URGENT_EVERY = 900, REFUSED = DAY; // refresh the rough location even if unchanged; how long it is valid
 const PAGE = 24_000, MAX_PAGES = 200; // The list travels in pages: bytes per page, it has to fit into one message with all its wrapping
 const pageId = (pubkey, n) => n ? bytesToHex(sha256(utf8ToBytes(`${pubkey}:${n}`))) : pubkey;
 const shown = ({ title, why, topic }) => ({ title, why, topic });
@@ -242,7 +243,7 @@ export class Messenger extends EventTarget {
   /** Is this part of the app switched on? See modules.js */
   uses(id) { return uses(this.settings.modules, id); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, quiet, online, urgent, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, quiet, online, urgent, places, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('You need at least one relay');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('This relay address is too long');
@@ -271,12 +272,14 @@ export class Messenger extends EventTarget {
     if (openTopics !== undefined) mine.openTopics = !!openTopics;
     if (showPic !== undefined) mine.showPic = !!showPic;
     if (quiet) mine.quiet = this.settings.quiet = cleanQuiet(quiet);
+    if (places) mine.places = this.settings.places = cleanPlaces(places);
     if (modules) { mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); if (this.state() && !uses(mine.modules, 'presence')) await this.setState(null); }
     if (doubts) mine.doubts = cleanInterests(doubts, 500);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
     this.#emit('settings');
     if (this.me && (quiet || urgent !== undefined)) await this.#tellRests();
+    if (this.me && places && this.area) { for (const c of this.contacts()) if (c._area) await this.#sendArea(c.id); } // renamed, deleted, or no longer for others
     if (this.me && online !== undefined) await this.#onlineSwitch();
     if ('near' in local) await this.#nearSwitch();
     if (relays && this.me) await this.#introduceAll();
@@ -406,7 +409,7 @@ export class Messenger extends EventTarget {
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing; this.settings.online = row.online ?? this.defaults.online; this.settings.urgent = row.urgent ?? this.defaults.urgent; this.settings.keep = KEEPS.includes(row.keep) ? row.keep : this.defaults.keep;
     this.settings.openTopics = row.openTopics === true; this.settings.showPic = row.showPic === true; this.settings.stun = row.stun ?? this.defaults.stun; this.settings.turn = row.turn ?? this.defaults.turn;
-    this.settings.modules = cleanModules(row.modules); this.settings.quiet = cleanQuiet(row.quiet); this.#stateEnds();
+    this.settings.modules = cleanModules(row.modules); this.settings.quiet = cleanQuiet(row.quiet); this.settings.places = cleanPlaces(row.places); this.#stateEnds();
     for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
     if (seen !== this.#seen()) this.#fire?.update();
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);
@@ -1679,16 +1682,18 @@ export class Messenger extends EventTarget {
   /** Exact location in, only the rough cell is kept. */
   async setArea(fix) {
     if (!isPlace(fix) || !this.wantsArea()) return;
-    this.area = { ...region(fix, this.area), land: await landOf(fix).catch(() => ''), at: nostr.now() }; await this.#setKv('area', this.area);
+    this.area = { ...region(fix, this.area), land: await landOf(fix).catch(() => ''), place: placeAt(fix, this.settings.places)?.id, at: nostr.now() }; await this.#setKv('area', this.area);
     for (const c of this.contacts()) if (c._area) await this.#sendArea(c.id);
     this.#emit('contacts');
   }
   async #sendArea(pubkey) {
-    const row = this.contact(pubkey), { lat, lon, land = '', at } = this.area ?? {}, now = nostr.now();
-    if (!row?._area || !at || (row._area.lat === lat && row._area.lon === lon && row._area.land === land && now - row._area.at < AREA_AGAIN)) return;
-    await this.#keep('contacts', { ...row, _area: { lat, lon, land, at: now } });
-    await this.#postArea(pubkey, JSON.stringify({ lat, lon, ...(land && { land }) }));
+    const row = this.contact(pubkey), { lat, lon, land = '', at } = this.area ?? {}, now = nostr.now(), name = this.#placeName(this.area, true);
+    if (!row?._area || !at || (row._area.lat === lat && row._area.lon === lon && row._area.land === land && row._area.name === name && now - row._area.at < (name ? NAME_AGAIN : AREA_AGAIN))) return;
+    await this.#keep('contacts', { ...row, _area: { lat, lon, land, name, at: now } });
+    await this.#postArea(pubkey, JSON.stringify({ lat, lon, ...(land && { land }), ...(name && { name }) }));
   }
+  /** What I call the place where I am; others: only if they may see it */
+  #placeName(area, others) { const p = area?.place && this.settings.places.find(p => p.id === area.place); return p && (p.show || !others) ? p.name : undefined; }
   #postArea(conv, content) { return this.#postLatest(conv, AREA, content); }
   async #postLatest(conv, kind, content) {
     for (const [id, e] of this.outbox) if (e.conv === conv && !e.hello && e.event.kind === kind) await this.#drop(id); // outdated
@@ -1697,10 +1702,13 @@ export class Messenger extends EventTarget {
   async #onArea({ content, created_at }, conv) {
     const row = this.contact(conv), at = Math.min(created_at, nostr.now() + 60), x = parse(content);
     if (row?.status !== 'contact' || at <= (row._region?.at ?? 0)) return;
-    await this.#keep('contacts', { ...row, _region: { at, ...(isPlace(x) && { ...region(x), ...(isLand(x.land) && { land: x.land }) }) } });
+    await this.#keep('contacts', { ...row, _region: { at, ...(isPlace(x) && { ...region(x), ...(isLand(x.land) && { land: x.land }), ...(typeof x.name === 'string' && cleanPlaceName(x.name) && { name: cleanPlaceName(x.name) }) }) } });
   }
-  /** Roughly where a contact is: { lat, lon, land: code of the country or undefined, at } or null. Without argument my own. */
-  placeOf(pubkey) { return pubkey ? this.isContact(pubkey) ? this.#regionOf(this.contact(pubkey)) : null : this.area?.at > nostr.now() - DAY ? this.area : null; }
+  /** Roughly where a contact is: { lat, lon, land: code of the country or undefined, name: what they call the place, for a few hours, at } or null. Without argument my own. */
+  placeOf(pubkey) {
+    const x = pubkey ? this.isContact(pubkey) ? this.#regionOf(this.contact(pubkey)) : null : this.area?.at > nostr.now() - DAY ? this.area : null, name = pubkey ? x?.name : this.#placeName(x);
+    return x && { lat: x.lat, lon: x.lon, land: x.land, at: x.at, ...(name && x.at > nostr.now() - NAME_OLD && { name }) };
+  }
   #regionOf(row) { return isPlace(row?._region) && row._region.at > nostr.now() - AREA_OLD ? row._region : null; }
   /** null: the person shares nothing with me. distance null: my own location is missing. at: when the person's was taken */
   distanceTo(pubkey) {

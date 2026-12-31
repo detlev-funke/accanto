@@ -43,16 +43,17 @@ export const place = {
     again?.(); again = null;
   },
   /** Once, roughly: location or null if none can be had right now. Throws with code “off” (location off) or “blocked”. */
-  async once(ms = 20_000) {
+  /** exact: as precise and fresh as possible, otherwise rough and up to half an hour old */
+  async once(exact = false, ms = 20_000) {
     if (!tracking && !native?.place) return new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(({ coords: c }) => ok({ lat: c.latitude, lon: c.longitude, acc: c.accuracy }),
-      e => e.code === e.PERMISSION_DENIED ? no(Object.assign(new Error('Accanto isn’t allowed to see your location. Allow it in your device settings.'), { code: 'blocked' })) : ok(null), { maximumAge: 1_800_000, timeout: ms }) : ok(null));
+      e => e.code === e.PERMISSION_DENIED ? no(Object.assign(new Error('Accanto isn’t allowed to see your location. Allow it in your device settings.'), { code: 'blocked' })) : ok(null), { maximumAge: exact ? 10_000 : 1_800_000, enableHighAccuracy: exact, timeout: ms }) : ok(null));
     let done;
     const fix = new Promise(ok => { done = ok; waiting.add(ok); });
     const timer = setTimeout(done, ms, null);
     try {
       if (!tracking) {
         native.place.onfix = x => waiting.forEach(fn => fn(x));
-        if (!(await native.place.start(true)).ok) throw Object.assign(new Error('Accanto isn’t allowed to see your location. Allow it in your device settings.'), { code: 'blocked' });
+        if (!(await native.place.start(!exact)).ok) throw Object.assign(new Error('Accanto isn’t allowed to see your location. Allow it in your device settings.'), { code: 'blocked' });
       }
       return await fix;
     } finally {

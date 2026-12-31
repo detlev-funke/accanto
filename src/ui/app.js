@@ -24,6 +24,7 @@ import * as contact from './contact.js';
 import * as diary from './diary.js';
 import * as health from './health.js';
 import * as favorites from './favorites.js';
+import * as places from './places.js';
 import * as todos from './todos.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
@@ -73,6 +74,7 @@ const ROUTES = [
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
   [/^favorites$/, favorites, []],
+  [/^places$/, places, []],
   [/^todos(?:\/(\w+))?$/, todos, ['id']],
   [/^diary(?:\/(\w+))?$/, diary, ['id']],
   [/^health(?:\/(\w+))?$/, health, ['id']],

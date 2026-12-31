@@ -38,7 +38,7 @@ export function render(root, { pubkey }, ctx) {
         status === 'blocked' ? h('p', { class: 'danger small' }, t('Blocked – their messages won’t reach you')) : !status && h('p', { class: 'muted small' }, t('Not in your contacts')),
         status === 'contact' && metLines(m, pubkey).map(line => h('p', { class: 'muted small' }, line)),
         seenText(m, pubkey) && h('p', { class: 'muted small' }, seenText(m, pubkey)),
-        [placeText(m, pubkey), farText(m, pubkey)].some(Boolean) && h('p', { class: 'muted small' }, [placeText(m, pubkey), farText(m, pubkey)].filter(Boolean).join(' · ')), worldMap(m.placeOf(pubkey)),
+        [placeText(m, pubkey), farText(m, pubkey)].some(Boolean) && h('p', { class: 'muted small' }, [placeText(m, pubkey), farText(m, pubkey)].filter(Boolean).join(' · ')), worldMap(m.placeOf(pubkey), m.settings.places),
         status === 'contact' && m.nearOnly(pubkey) && h('p', { class: 'muted small' }, t('Bluetooth only, on this device only. You can exchange Nostr contacts in the chat.'))),
       (status === 'contact' || status === 'request') && h('div', { class: 'quick' },
         iconBtn('send', t('Write a message'), () => go(`chat/${pubkey}`), { class: 'icon-btn first' }), callButtons(ctx, pubkey),

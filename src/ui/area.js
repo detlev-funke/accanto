@@ -1,5 +1,6 @@
 // Distance to a contact: can be turned on per contact, then my rough location (a cell of about 11 km) goes to this person (messenger.js, shareArea).
 import { h, icon, toast } from './dom.js';
+import { placeIn } from '../core/places.js';
 import { townNear, townsIn } from '../core/towns.js';
 import { lang, landName, num, t } from './lang.js';
 import { guard } from './parts.js';
@@ -19,12 +20,22 @@ export function farText(m, id) {
 // The names are loaded the first time someone shares a place
 let towns = null;
 const names = () => { if (!towns) { towns = []; townsIn(lang()).then(list => { towns = list; document.dispatchEvent(new CustomEvent('towns')); }, e => console.warn('Towns', e.message)); } return towns; };
-/** “Cologne, Germany”; short: only the town if the person is in the same country as I am */
+/** “Allotment, Cologne, Germany”: a name someone gave it, the town, the country. short: only the first of them if the person is in the same country as I am */
 export function placeText(m, id, short) {
   const x = m.placeOf(id); if (!x) return '';
-  const town = townNear(x, names()), land = x.land ? landName(x.land) : '';
-  return town && land && !(short && m.placeOf()?.land === x.land) ? `${town}, ${land}` : town || land;
+  const town = townNear(x, names()), own = x.name || (id && !town.inside && placeIn(x, m.settings.places)?.name), land = x.land && landName(x.land);
+  const all = [...new Set([own, town.name].filter(Boolean))], here = short ? all.slice(0, 1) : all;
+  return [...here, !(short && here.length && m.placeOf()?.land === x.land) && land].filter(Boolean).join(', ');
 }
+
+/** Where I am right now, as exactly as possible, for naming the place. Null if that does not work out. */
+export async function here(ctx) {
+  const fix = await ctx.platform.place.once(true); if (!fix || fix.acc > VAGUE) return null;
+  return fix;
+}
+const VAGUE = 3000;
+/** The place has just been named: everyone who may see it hears about it */
+export const arrived = fix => { last = Date.now(); return Promise.all([...all].filter(m => m.me).map(m => m.setArea(fix))); };
 
 const all = new Set(); // every profile gets the same location
 let last = 0, running = null, refused = false;

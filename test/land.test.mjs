@@ -12,8 +12,8 @@ test('Countries, also close to a border, on islands and with a hole in them', as
 });
 test('Towns: as they are called in their own country, in English for English; the circle around them is as large as they are', async () => {
   const [de, en, sk] = await Promise.all(['de', 'en', 'sk'].map(townsIn)); assert.equal(sk, de); assert.ok(de.length > 5000);
-  assert.equal(townNear(at(50.9, 7), de), 'Köln'); assert.equal(townNear(at(50.9, 7), en), 'Cologne'); assert.equal(townNear(at(50.08, 14.43), de), 'Praha'); assert.equal(townNear(at(47.14, 9.52), en), 'Vaduz', 'capitals of any size');
+  assert.equal(townNear(at(50.9, 7), de).name, 'Köln'); assert.equal(townNear(at(50.9, 7), en).name, 'Cologne'); assert.equal(townNear(at(50.08, 14.43), de).name, 'Praha'); assert.equal(townNear(at(47.14, 9.52), en).name, 'Vaduz', 'capitals of any size');
   // Halfway between a large and a small town it is the large one; close to the small one that one
-  assert.equal(townNear(at(51.03, 6.985), de), 'Leverkusen'); assert.equal(townNear(at(50.985, 6.97), de), 'Köln');
-  assert.equal(townNear(at(40, -40), de), ''); assert.ok(de.every(x => x.name && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180 && x.radius > 500 && x.radius < 50_000));
+  assert.equal(townNear(at(51.03, 6.985), de).name, 'Leverkusen'); assert.equal(townNear(at(50.985, 6.97), de).name, 'Köln');
+  assert.equal(townNear(at(40, -40), de).name, ''); assert.ok(de.every(x => x.name && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180 && x.radius > 500 && x.radius < 50_000));
 });

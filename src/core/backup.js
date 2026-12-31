@@ -8,6 +8,7 @@ import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
 import { cleanModules } from './modules.js';
+import { cleanPlaces } from './places.js';
 import { cleanQuiet, cleanState } from './quiet.js';
 import { marksOf, wayOf } from './rows.js';
 import { withoutCode } from './markdown.js';
@@ -99,7 +100,7 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich', 'geraete'), { on: bool, name, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, online: bool, urgent: bool, beacon: ts, rests: str(3000), modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { on: bool, name, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, online: bool, urgent: bool, beacon: ts, rests: str(3000), modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, places: x => Array.isArray(x) ? cleanPlaces(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
