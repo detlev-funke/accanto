@@ -28,6 +28,7 @@ import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { withoutCode } from './markdown.js';
 import { cleanModules, uses } from './modules.js';
 import { cleanMembers, Crew, difference, MAX_MEMBERS, PASTS, stepOf } from './crew.js';
+import { cleanTeam, Teams } from './team.js';
 import { cleanMentions, mentions } from './mention.js';
 import { cleanPlaceName, cleanPlaces, placeAt } from './places.js';
 import { cleanQuiet, cleanRests, cleanState, current, quietUntil, restsOf, restUntil } from './quiet.js';
@@ -40,7 +41,7 @@ const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
 /** [delivered, read]: the earliest known time of each */
 const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Only inside encrypted envelopes; from 1010 on specific to Accanto.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036, STATE = 1037, BEACON = 1038, CREW = 1039, LEAVE = 1040, PAST = 1041, PIN = 1042; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036, STATE = 1037, BEACON = 1038, CREW = 1039, LEAVE = 1040, PAST = 1041, PIN = 1042, WIPE = 1043; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
 export const DEFAULTS = {
   // These relays accept envelopes and the encrypted vault, and these servers accept encrypted files (many large ones refuse them).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -49,10 +50,10 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, PAST_MAX = 5000, PAST_BYTES = 8_000_000, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
-const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
+const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, CLOSING = 40, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get no “typing”, no “delivered”, and “read up to here” only every WIDE_EVERY
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
-const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
+const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const PINS = ['pin', 'decision'];
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // synced between own devices; JOTS (notebook and pictures) in a second vault that is not fetched in full every time
 const RECENT = 200, SPARE = 100, REST = 60_000; // this many messages per conversation stay awake, this many may be added, this long loaded ones stay
@@ -692,9 +693,11 @@ export class Messenger extends EventTarget {
   // --- Invites ---
   /** Open invites, newest first. joined: how many people came through them. */
   invites() {
-    return [...this.rows.invites.values()].filter(i => alive(i) && !i.for && !i.swap).sort((a, b) => b.created - a.created)
+    return [...this.rows.invites.values()].filter(i => alive(i) && !i.for && !i.swap && !i.team).sort((a, b) => b.created - a.created)
       .map(i => ({ ...i, joined: [...this.rows.contacts.values()].filter(c => alive(c) && c.invite === i.id).length }));
   }
+  /** Open invites into a team, newest first */
+  teamInvites(team) { return [...this.rows.invites.values()].filter(i => alive(i) && i.team?.id === team && i.team.until > nostr.now()).sort((a, b) => b.created - a.created); }
   async #invite(fields) { const id = channel.newSecret(); await this.#change('invites', id, { status: 'open', created: nostr.now(), ...fields }); return id; }
   newInvite(label) { return this.#invite({ label: cleanName(label) }); }
   /** Anyone already connected stays so; nobody else can join through this link. */
@@ -720,7 +723,7 @@ export class Messenger extends EventTarget {
   }
   /** Someone has used my invite. */
   async #onHello(K, event, inviteId) {
-    const invite = alive(this.rows.invites.get(inviteId)), from = event.pubkey, row = this.rows.contacts.get(from), sure = invite?.for || invite?.swap; // already decided beforehand who is coming
+    const invite = alive(this.rows.invites.get(inviteId)), from = event.pubkey, row = this.rows.contacts.get(from), sure = invite?.for || invite?.swap || this.teams.valid(invite); // already decided beforehand who is coming
     if (!invite || event.kind !== INTRO || from === this.me.pubkey || tagValue(event.tags, 'p') !== this.me.pubkey || (invite.for && invite.for !== from)) return;
     const key = this.#key(K, Math.min(event.created_at, nostr.now()), { seen: true });
     if (row?.dead?.includes(key.id)) return; // this hello belongs to a forgotten connection
@@ -732,6 +735,7 @@ export class Messenger extends EventTarget {
     if (!this.contact(from)?.met) await this.#change('contacts', from, { met: true });
     await this.#onIntro(event, { conv: from }, row && !alive(row));
     if (invite.for) await this.#closeInvites(from);
+    if (this.isContact(from) && this.teams.valid(invite)) await this.teams.welcome(from, invite);
     if (invite.swap && this.isContact(from)) await this.#settle(invite.swap, from);
     if (this.isContact(from)) await this.#greet(from); // confirms the new secret to the other side
   }
@@ -1274,11 +1278,14 @@ export class Messenger extends EventTarget {
   async createGroup(pubkeys, name) {
     const peers = uniq(pubkeys).filter(p => this.isContact(p) && !this.nearOnly(p));
     if (peers.length < 2) throw new Error('A group needs at least two contacts');
+    return this.#found(peers, name);
+  }
+  async #found(peers, name, team) {
     if (peers.length >= MAX_MEMBERS) throw new Error(`${MAX_MEMBERS} members at most`);
     const nonce = channel.newSecret(), id = channel.groupId(this.me.pubkey, nonce), members = [this.me.pubkey, ...peers].map(p => this.#memberCard(p));
     const group = { nonce, key: bytesToHex(randomBytes(32)), name: cleanName(name) || members.map(m => m.name).filter(Boolean).join(', ').slice(0, 60), members };
     if (size(group) > 35_000) throw new Error('The group is too big');
-    await this.#change('groups', id, { ...group, creator: this.me.pubkey, status: 'open', accepted: true, created: nostr.now() });
+    await this.#change('groups', id, { ...group, ...(team && { team }), creator: this.me.pubkey, status: 'open', accepted: true, created: nostr.now() });
     for (const p of peers) await this.#dispatch(p, { kind: GROUP, content: JSON.stringify(group) });
     return id;
   }
@@ -1306,8 +1313,49 @@ export class Messenger extends EventTarget {
     send: (id, template, own) => this.#dispatch(id, { kind: CREW, ...template }, event => this.crew.take(event, id), own), invite: (pubkey, content) => this.#dispatch(pubkey, { kind: GROUP, content }),
     notes: (id, way, lost) => this.#crewNotes(id, way, lost), again: (id, since) => this.#sendAgain(id, since),
     greet: id => { if (this.#small(id)) this.#later(() => { if (this.#joined(this.#group(id))) this.#introduce(id).catch(e => console.warn('Introduction', e.message)); }, 1000 + Math.random() * 8000); }, // newcomers learn my role and current name
-    handOver: (pubkey, id, days) => this.#handOver(pubkey, id, days),
+    handOver: (pubkey, id, days) => this.#handOver(pubkey, id, days), settled: id => this.teams.look(id),
   });
+  // --- Teams, see team.js ---
+  teams = new Teams({
+    me: () => this.me.pubkey, sk: () => this.#sk, rows: () => [...this.rows.groups.values()].filter(alive), row: id => this.#group(id), keep: (id, fields) => this.#keep('groups', { ...this.#group(id), ...fields }), later: (fn, ms) => this.#later(fn, ms),
+    crew: this.crew, contact: id => this.rows.contacts.get(id), invite: fields => this.#invite({ ...fields, label: cleanName(fields.label) }), revoke: id => this.revokeInvite(id), add: (id, who) => this.addMembers(id, [who]), emit: (type, detail) => this.#emit(type, detail),
+    meet: async (pubkey, { name, relays }, key, team) => {
+      await this.#change('contacts', pubkey, { status: 'contact', theirs: cleanName(name), relays: relays?.length ? relays : this.defaults.relays, met: true, team }, { key: this.#key(key, nostr.now(), { seen: true }) });
+      this.#later(() => { if (this.isContact(pubkey)) this.#greet(pubkey).catch(e => console.warn('Introduction', e.message)); }, 500 + Math.random() * 3000);
+    },
+  });
+  async createTeam(name) { if (!cleanName(name)) throw new Error('Give it a name first'); return this.#found([], name, { groups: [], blossom: [] }); }
+  /** A new group that belongs to the team, with these people from it */
+  async addTeamGroup(team, pubkeys, name) {
+    if (!this.teams.one(team)?.admin) throw new Error('Only admins can do that');
+    if (!cleanName(name)) throw new Error('Give it a name first');
+    const id = await this.#found(uniq(pubkeys).filter(p => this.isContact(p)), name); await this.teams.change(team, { add: [id] }); return id;
+  }
+  setTeamServers(team, urls) {
+    const list = urls.map(s => blossom.safeUrl(/^https?:/.test(s.trim()) ? s.trim() : `https://${s.trim()}`)); if (list.includes(null)) throw new Error('File servers have to start with https://');
+    return this.teams.change(team, { blossom: list.map(u => u.replace(/\/$/, '')) });
+  }
+  /** This profile was made for the invite of this person: whoever runs their team may have it deleted again. */
+  setHome(pubkey) { return this.#change('self', ME, { home: pubkey }); }
+  get home() { return this.rows.self.get(ME)?.home ?? ''; }
+  /** Someone leaves the team: out of all its groups, and if wanted their work profile goes too. → names of the groups where I may not do that */
+  async dismiss(team, pubkey, wipe) {
+    const t = this.teams.one(team); if (!t || !this.crewOf(team).over(pubkey)) throw new Error('Only admins can do that');
+    const left = [];
+    for (const g of t.groups) if (this.#group(g)?.members.some(m => m.pubkey === pubkey)) { if (this.crewOf(g).over(pubkey)) await this.removeMember(g, pubkey); else left.push(this.conversation(g).name); }
+    if (wipe && this.isContact(pubkey)) { await this.#change('contacts', pubkey, { asked: nostr.now() }); await this.#dispatch(pubkey, { kind: WIPE, content: JSON.stringify({ team }) }); }
+    await this.removeMember(team, pubkey); return left;
+  }
+  async #onWipe({ id, pubkey: from, content, created_at }) {
+    const { team, done } = parse(content), row = this.#group(team); if (!row?.team) return;
+    if (done) { if (this.rows.contacts.get(from)?.asked <= created_at) await this.#notice(team, `closed:${id}`, { what: 'closed', by: from, who: [{ pubkey: from, name: this.theirName(from) }] }, created_at); return; }
+    if (!this.home || this.home !== row.from || !this.crew.steps(row).some(s => s.admins.includes(from))) return; // only a profile made for this team, and only by those who run it
+    const about = { by: this.displayName(from), team: row.name }, { me } = this, answer = await this.#dispatch(from, { kind: WIPE, content: JSON.stringify({ team, done: true }) });
+    this.#emit('closing', about);
+    for (let i = 0; i < CLOSING && this.outbox.has(answer.id); i++) await new Promise(r => setTimeout(r, 500));
+    if (this.me !== me) return;
+    this.#emit('closed', about); await this.logout();
+  }
   /** { admins, admin: am I one, past: days of history for newcomers, over(account): can I remove this person } */
   crewOf(id) { const g = this.#group(id); return g && { admins: this.crew.admins(id), admin: !g.out && this.crew.admins(id).includes(this.me.pubkey), past: g.past ?? 0, over: p => !g.out && this.crew.over(id, p) }; }
   /** The change is in place in any case; history: false if the earlier messages could not be handed over */
@@ -1335,7 +1383,7 @@ export class Messenger extends EventTarget {
     if (!/^[0-9a-f]{32}$/.test(x.nonce) || !isHex64(x.key) || !isHex64(x.creator) || !members || !admins || !isHex64(s.id) || !isHex64(s.prev) || !isHex64(s.by) || !Number.isInteger(s.v) || s.v < 1 || !Number.isInteger(s.ts) || size(members) > MAX_ROW) return;
     const id = channel.groupId(x.creator, x.nonce), old = this.rows.groups.get(id), back = old && !alive(old);
     if (back && created_at <= (old.at.status ?? 0)) return; // I left after that
-    const fields = this.crew.arrive({ id, key: x.key, members, admins, past: PASTS.includes(x.past) ? x.past : 0, step: { id: s.id, v: s.v, prev: s.prev, by: s.by, ts: s.ts } }, from);
+    const fields = this.crew.arrive({ id, key: x.key, members, admins, past: PASTS.includes(x.past) ? x.past : 0, team: cleanTeam(x.team), step: { id: s.id, v: s.v, prev: s.prev, by: s.by, ts: s.ts } }, from);
     if (!fields) return;
     if (old) await this.#keep('groups', { ...old, _steps: undefined, _wait: undefined, _left: undefined });
     await this.#change('groups', id, { nonce: x.nonce, creator: x.creator, name: cleanName(x.name), status: 'open', ...(!old && { created: created_at }), ...(this.isContact(from) && { accepted: true }), ...fields });
@@ -1350,7 +1398,7 @@ export class Messenger extends EventTarget {
     this.#insert(msg); await this.#save(msg); this.#emit('message', { message: msg, isNew: true }); this.#emit('conversations');
   }
   async #crewNotes(conv, way, lost) {
-    for (const s of lost) for (const what of ['add', 'remove', 'leave', 'raise', 'lower', 'past']) { const id = bytesToHex(sha256(utf8ToBytes(`crew:${conv}:${s.id}:${what}`))); if (this.msgs.has(id)) await this.remove(id, { everyone: false }); }
+    for (const s of lost) for (const what of ['add', 'remove', 'leave', 'raise', 'lower', 'past', 'files']) { const id = bytesToHex(sha256(utf8ToBytes(`crew:${conv}:${s.id}:${what}`))); if (this.msgs.has(id)) await this.remove(id, { everyone: false }); }
     const named = (step, list) => list.map(p => ({ pubkey: p, name: step.members.find(m => m.pubkey === p)?.name ?? '' }));
     for (const [i, s] of way.entries()) {
       if (!i) continue;
@@ -1364,6 +1412,7 @@ export class Messenger extends EventTarget {
       if (d.raise.length) await tell('raise', named(s, d.raise));
       if (d.lower.length) await tell('lower', named(s, d.lower));
       if ('past' in d) await tell('past', [], { past: d.past });
+      if (d.team?.blossom) await tell('files', [], { files: d.team.blossom.map(u => new URL(u).host) });
     }
   }
   async #onLeave({ id, pubkey, created_at }, conv) {
@@ -1389,13 +1438,14 @@ export class Messenger extends EventTarget {
       }
       if (!rowsOut.length) return;
       const zipped = new Uint8Array(await new Response(new Blob([JSON.stringify(rowsOut)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
-      const { data, key, nonce } = await blossom.encryptFile(zipped), { url, hash } = await blossom.upload(this.settings.blossom, data, this.#signFor);
+      const { data, key, nonce } = await blossom.encryptFile(zipped), { url, hash } = await blossom.upload(this.fileServers(), data, this.#signFor);
       await this.#setKv('gaben', [...(await this.#kv('gaben')) ?? [], { url, x: hash, at: nostr.now() }]);
       await this.#dispatch(pubkey, { kind: PAST, content: JSON.stringify({ g: conv, url, x: hash, key, nonce }) });
     } catch (e) { this.#pastFailed = true; console.warn('History', e.message); }
   }
   /** Files handed over a while ago have been picked up, or never will be */
   async #tidyGifts() {
+    for (const t of this.teams.all()) this.teams.tell(t.id);
     const all = (await this.#kv('gaben')) ?? [], old = all.filter(g => g.at < nostr.now() - FORMER); if (!old.length) return;
     await Promise.all(old.map(({ url, x }) => blossom.removeBlob(url, x, this.#signFor(x)).catch(() => {}))); await this.#setKv('gaben', all.filter(g => !old.includes(g)));
   }
@@ -1520,6 +1570,7 @@ export class Messenger extends EventTarget {
     if (kind === INTRO) { await this.#onIntro(event, { conv, group }); if (!group) await this.#tellPics(conv); return; } // anyone who introduces themselves has accepted me
     if (kind === GROUP && !group) return this.#onGroup(event);
     if (kind === PAST && !group) return this.#onPast(event);
+    if (kind === WIPE && !group) return mine ? undefined : void this.#later(() => this.#onWipe(event).catch(e => console.warn('Close', e.message)), 0); // it ends with this profile being gone, so nobody waits for it
     if (kind === OFFER && group) return this.#onOffer(event);
   }
 
@@ -2351,7 +2402,7 @@ export class Messenger extends EventTarget {
       store: this.store, now: nostr.now, later: (fn, ms) => this.#later(fn, ms), get: k => this.#kv(k), set: (k, v) => this.#setKv(k, v), on: () => !!this.me && this.devices && !this.stopped,
       ready: patient => { const all = live(), done = all.filter(r => r.synced && (!this.devices || this.#desk(r, this.#vault).loaded)); return done.length > 0 && (patient || done.length === all.length); },
       ask: x => send(ASK, x), give: x => send(GIVE, x),
-      upload: async bytes => { const { data, key, nonce } = await blossom.encryptFile(bytes), { url, hash } = await blossom.upload(this.settings.blossom, data, this.#signFor); return { url, x: hash, key, nonce }; },
+      upload: async bytes => { const { data, key, nonce } = await blossom.encryptFile(bytes), { url, hash } = await blossom.upload(this.fileServers(), data, this.#signFor); return { url, x: hash, key, nonce }; },
       download: file => { if (!blossom.safeUrl(file.url) || !isHex64(file.x)) throw new Error('incomplete'); return blossom.download(file); },
       remove: ({ url, x }) => blossom.removeBlob(url, x, this.#signFor(x)).catch(() => {}),
       wants: ({ id, conv, type }) => !['love', 'crew'].includes(type) && !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
@@ -2424,12 +2475,14 @@ export class Messenger extends EventTarget {
     const tag = styleToTag(cleanStyle(style));
     return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(md ? [MD] : []), ...(diary ? [['diary', '1']] : []), ...(refused ? [['refused', '1']] : [])], replyTo, thread, play, about, silent, urgent, forwarded, planned });
   }
-  #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
+  #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`), pass = this.teams.pass(hash); return e => nostr.signEvent({ ...e, tags: [...e.tags, ...pass] }, key); };
+  /** Where files go: the team's own servers if it has any, otherwise the ones from the settings */
+  fileServers() { return this.teams.files()?.urls ?? this.settings.blossom; }
   /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery; hashtags: further threads it belongs to, from the text written along with it */
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, hashtags, play, about, silent, urgent, forwarded, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Conversation not found');
     const enc = await blossom.encryptFile(bytes);
-    const hash = await blossom.sha256Hex(enc.data), servers = this.settings.blossom, image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
+    const hash = await blossom.sha256Hex(enc.data), servers = this.fileServers(), image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
     const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
     // If the file only gets to a server later, it is not yet certain which one.
     if (this.blobs.some(b => b.id === hash && (b.late || b.only || b.mine))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
@@ -2659,7 +2712,7 @@ export class Messenger extends EventTarget {
     return await blossom.sha256Hex(data) === x ? data : undefined;
   }
   async #putFile(conv, data, hash, onProgress, image) {
-    const { me } = this, servers = this.settings.blossom, mine = this.#stays(conv), only = this.nearOnly(conv), near = only || mine || (this.near && conv !== me.pubkey);
+    const { me } = this, servers = this.fileServers(), mine = this.#stays(conv), only = this.nearOnly(conv), near = only || mine || (this.near && conv !== me.pubkey);
     let late = false, url;
     if (only || mine) url = `${servers[0]}/${hash}`; // is only here until the other side fetches it over Bluetooth or you exchange accounts
     else try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress)); } catch (e) {
@@ -2692,7 +2745,7 @@ export class Messenger extends EventTarget {
         const data = await this.#blobData(b.id);
         if (!data || !this.blobs.includes(b)) continue;
         try {
-          const { url } = await blossom.upload(this.settings.blossom, data, this.#signFor);
+          const { url } = await blossom.upload(this.fileServers(), data, this.#signFor);
           if (this.me !== me) return;
           if (!this.blobs.includes(b)) { this.#removeFile(b.id, [url]); continue; } // deleted for everyone in the meantime
           b.late = false; await this.#setKv('blobs', this.blobs);

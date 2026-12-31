@@ -21,7 +21,8 @@ export function serversPage(ctx) {
     m.settings[key].length > 1 && iconBtn('close', t('Remove {name}', { name: url }), guard(() => m.setSettings({ [key]: m.settings[key].filter(x => x !== url) }))));
   function drawServers() {
     boxes.relays.replaceChildren(h('div', { class: 'rows' }, m.relays().map(r => server('relays', r.url, h('span', { class: `dot ${r.connected ? 'on' : ''}`, role: 'img', 'aria-label': r.connected ? t('Connected') : t('Not connected'), title: r.connected ? t('Connected') : t('Not connected') })))));
-    boxes.blossom.replaceChildren(h('div', { class: 'rows' }, m.settings.blossom.map(url => server('blossom', url))));
+    const own = m.teams.files();
+    boxes.blossom.replaceChildren(own ? h('p', { class: 'muted small' }, t('Your team has its own file server, so everything goes there: {server}', { server: own.urls.map(u => new URL(u).host).join(', ') })) : '', h('div', { class: 'rows' }, m.settings.blossom.map(url => server('blossom', url))));
   }
   /** Fields for STUN and TURN; an empty field turns the server off. */
   function drawCalls() {

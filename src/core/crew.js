@@ -3,6 +3,7 @@
 // Two admins can change something at the same moment. Then there are two branches, and every device picks the same one, in whatever order they arrive (path). Whoever lost out repeats their change on top.
 // Admins are ordered by when they became one. Nobody can touch those before them; a branch with a step by someone further ahead wins. So someone who was removed cannot undo it by building on an old step.
 import { bytesToHex, hexToBytes, isHex64, randomBytes } from './bytes.js';
+import { cleanTeam, teamDiff, teamWith } from './team.js';
 import { decrypt44, deriveKey, encrypt44, isPoint } from './nostr.js';
 
 export const MAX_MEMBERS = 100, PASTS = [0, 1, 7, 30, 3650]; // days of history for newcomers
@@ -11,7 +12,7 @@ const listKey = key => deriveKey(hexToBytes(key), 'accanto/mitglieder');
 export const has = (step, who) => step.members.some(m => m.pubkey === who);
 
 /** The state in a row of the groups table as a step. Before the first change the group itself is the step everything builds on. */
-export const stepOf = g => ({ id: g.id, v: 0, prev: '', by: g.creator, ts: g.created ?? 0, ...g.step, key: g.key, members: g.members, admins: g.admins ?? [g.creator], past: g.past ?? 0, ...(g.out && { out: true }) });
+export const stepOf = g => ({ id: g.id, v: 0, prev: '', by: g.creator, ts: g.created ?? 0, ...g.step, key: g.key, members: g.members, admins: g.admins ?? [g.creator], past: g.past ?? 0, ...(g.team && { team: g.team }), ...(g.out && { out: true }) });
 /** May this step follow that one? out: I am no longer in it and cannot read who still is. */
 export function follows(prev, next) {
   const rank = prev.admins.indexOf(next.by), { admins, members } = next;
@@ -39,24 +40,24 @@ export function until(way, who) {
 }
 /** What a step changed: { add: members, remove: accounts, raise, lower: accounts, past, left: [[account, id of the goodbye]] } */
 export function difference(prev, next) {
-  const add = next.members.filter(m => !has(prev, m.pubkey)), remove = prev.members.map(m => m.pubkey).filter(p => !has(next, p));
-  return { add, remove, raise: next.admins.filter(a => !prev.admins.includes(a)), lower: prev.admins.filter(a => !next.admins.includes(a) && has(next, a)), ...(next.past !== prev.past && { past: next.past }), left: next.left ?? [] };
+  const team = teamDiff(prev.team, next.team), add = next.members.filter(m => !has(prev, m.pubkey)), remove = prev.members.map(m => m.pubkey).filter(p => !has(next, p));
+  return { add, remove, raise: next.admins.filter(a => !prev.admins.includes(a)), lower: prev.admins.filter(a => !next.admins.includes(a) && has(next, a)), ...(next.past !== prev.past && { past: next.past }), ...(team && { team }), left: next.left ?? [] };
 }
 /** The state after a change by me; what I may not or need not do is left out. null if nothing remains. */
-export function changed(step, me, { add = [], remove = [], raise = [], lower = [], past, left = [] }) {
+export function changed(step, me, { add = [], remove = [], raise = [], lower = [], past, team, left = [] }) {
   const rank = step.admins.indexOf(me);
   if (rank < 0) return null;
   const mine = p => !step.admins.includes(p) || step.admins.indexOf(p) >= rank, out = remove.filter(p => has(step, p) && mine(p));
   const members = [...step.members.filter(m => !out.includes(m.pubkey)), ...add.filter(m => !has(step, m.pubkey))], inside = p => members.some(m => m.pubkey === p);
   const admins = [...step.admins.filter(a => inside(a) && !(lower.includes(a) && mine(a))), ...raise.filter(a => inside(a) && !step.admins.includes(a))];
-  const next = { members, admins, past: PASTS.includes(past) ? past : step.past, left: left.filter(([p]) => out.includes(p)) }, d = difference(step, next);
-  return d.add.length || d.remove.length || d.raise.length || d.lower.length || 'past' in d ? next : null;
+  const next = { members, admins, past: PASTS.includes(past) ? past : step.past, ...((team || step.team) && { team: team ? teamWith(step.team, team) : step.team }), left: left.filter(([p]) => out.includes(p)) }, d = difference(step, next);
+  return d.add.length || d.remove.length || d.raise.length || d.lower.length || 'past' in d || d.team ? next : null;
 }
 /** Content of a step; box(account, text) seals for one person. The order says nothing about who is who. */
 export function sealStep(prev, next, key, box) {
   const boxes = next.members.map(m => [bytesToHex(randomBytes(4)), m.pubkey]).sort().map(([, p]) => box(p, key));
-  const { members, admins, past, left } = next;
-  return JSON.stringify({ v: prev.v + 1, prev: prev.id, boxes, body: encrypt44(JSON.stringify({ members, admins, past, ...(left?.length && { left }) }), listKey(key)) });
+  const { members, admins, past, team, left } = next;
+  return JSON.stringify({ v: prev.v + 1, prev: prev.id, boxes, body: encrypt44(JSON.stringify({ members, admins, past, ...(team && { team }), ...(left?.length && { left }) }), listKey(key)) });
 }
 /** Step from a signed event; null if it is garbage. unbox(text) opens something sealed for me or throws. clean(members) checks the list. */
 export function openStep({ id, pubkey: by, content, created_at: ts }, unbox, clean) {
@@ -66,9 +67,9 @@ export function openStep({ id, pubkey: by, content, created_at: ts }, unbox, cle
   for (const b of x.boxes) try { key = unbox(b); break; } catch { /* for someone else */ }
   if (key === undefined) return { ...step, out: true, key: '', members: [], admins: [], past: 0 };
   try {
-    const { members, admins, past, left } = JSON.parse(decrypt44(x.body, listKey(key))), list = clean(members);
+    const { members, admins, past, left, team: about } = JSON.parse(decrypt44(x.body, listKey(key))), team = cleanTeam(about), list = clean(members);
     if (!isHex64(key) || !list || !Array.isArray(admins) || !admins.every(isHex64)) return null;
-    return { ...step, key, members: list, admins, past: PASTS.includes(past) ? past : 0, ...(Array.isArray(left) && { left: left.filter(l => Array.isArray(l) && l.length === 2 && l.every(isHex64)).slice(0, MAX_MEMBERS) }) };
+    return { ...step, key, members: list, admins, past: PASTS.includes(past) ? past : 0, ...(team && { team }), ...(Array.isArray(left) && { left: left.filter(l => Array.isArray(l) && l.length === 2 && l.every(isHex64)).slice(0, MAX_MEMBERS) }) };
   } catch { return null; }
 }
 export const cleanMembers = (list, name, relays) => {
@@ -83,7 +84,7 @@ export class Crew {
   /**
    * host: { me(), now(), later(fn, ms), row(id): group or null, ids(), write(id, fields): for all my devices, keep(id, fields): only here, box(account, text), unbox(account, text), members(list): checked list,
    * send(id, { content, created_at }, { key, peers }) → event, handled by take before it goes out, invite(account, content), notes(id, way, lost): lines for the history, again(id, since): send my own once more under the new key,
-   * greet(id, news), handOver(account, id, days) }
+   * greet(id, news), settled(id): after a look at it, handOver(account, id, days) }
    */
   constructor(host) { this.host = host; }
   steps(row) { return row._steps?.length ? row._steps : [stepOf(row)]; }
@@ -105,14 +106,14 @@ export class Crew {
       if (steps.some(s => s.id === own.prev && follows(s, own))) steps = [...steps, own]; else if (own.v > top.v || top.out) steps = [own];
       if (steps !== row._steps) await this.host.keep(id, { _steps: steps });
     }
-    await this.#settle(id);
+    await this.#settle(id); await this.host.settled(id);
   }
   async #settle(id) {
     const row = this.host.row(id), before = stepOf(row); let steps = this.steps(row), way = path(steps); const top = way.at(-1);
     if (way.length > KEEP) { const cut = new Set(steps.map(s => s.id)); way = way.slice(-KEEP); cut.delete(way[0].id); steps = steps.filter(s => { for (let x = s; x; x = steps.find(p => p.id === x.prev)) if (x.id === way[0].id) return true; return false; }); await this.host.keep(id, { _steps: steps }); }
     if (top.id === before.id) return;
     const shared = way.findIndex(s => s.id === before.id), lost = steps.filter(s => !way.includes(s)), from = shared >= 0 ? way[shared + 1] : way.find(s => !this.#behind(steps, before, s)) ?? top;
-    await this.host.write(id, top.out ? { out: top.ts || 1, step: this.#mark(top) } : { key: top.key, members: top.members, admins: top.admins, past: top.past, out: 0, step: this.#mark(top) });
+    await this.host.write(id, top.out ? { out: top.ts || 1, step: this.#mark(top) } : { key: top.key, members: top.members, admins: top.admins, past: top.past, ...(top.team && { team: top.team }), out: 0, step: this.#mark(top) });
     await this.host.notes(id, way, lost);
     if (!top.out) { await this.host.again(id, from.ts); if (top.members.some(m => !has(before, m.pubkey))) this.host.greet(id); }
     this.#redo(id);
@@ -153,7 +154,7 @@ export class Crew {
     const old = this.host.row(x.id), way = old ? path(this.steps(old)) : [], top = way.at(-1);
     if (!x.admins.includes(from) || !x.members.some(m => m.pubkey === from) || !x.members.some(m => m.pubkey === this.host.me()) || !x.admins.every(a => x.members.some(m => m.pubkey === a))) return null;
     if (top && !top.out && !(top.admins.includes(from) && x.step.v > top.v)) return null;
-    return { key: x.key, members: x.members, admins: x.admins, past: x.past, step: x.step, out: 0, from };
+    return { key: x.key, members: x.members, admins: x.admins, past: x.past, ...(x.team && { team: x.team }), step: x.step, out: 0, from };
   }
 
   /** Change something as an admin; op as in difference. → the new state */
@@ -167,7 +168,7 @@ export class Crew {
     const event = await this.host.send(id, { content: sealStep(prev, next, key, (p, text) => this.host.box(p, text)), created_at: Math.max(this.host.now(), prev.ts + 1) }, { key: prev.key, peers });
     const now = this.host.row(id);
     if (now && now.step?.id === event.id) for (const p of fresh) {
-      await this.host.invite(p, JSON.stringify({ nonce: now.nonce, creator: now.creator, key, name: now.name, members: next.members, admins: next.admins, past: next.past, step: now.step }));
+      await this.host.invite(p, JSON.stringify({ nonce: now.nonce, creator: now.creator, key, name: now.name, members: next.members, admins: next.admins, past: next.past, ...(next.team && { team: next.team }), step: now.step }));
       if (next.past && !quiet) await this.host.handOver(p, id, next.past);
     }
     return next;

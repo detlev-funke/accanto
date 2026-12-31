@@ -9,6 +9,7 @@ import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js
 import { reachRow } from './reach.js';
 import { resetSearch } from './search.js';
 import { overdueRow } from './planned.js';
+import { newTeam } from './team.js';
 import { profileTabs } from './profiles.js';
 import { faced } from './state.js';
 import { updateRow } from './update.js';
@@ -29,9 +30,9 @@ export function render(root, _params, ctx) {
   let nearby = null, shown = ''; const shelf = h('div', { class: 'shelf first' }), nearbyBox = h('div');
   function drawModules() {
     if (!m.me) return;
-    const on = ['interests', 'play', 'tags', 'pins', 'todos', 'diary', 'meet'].filter(id => m.uses(id)).join();
+    const on = [...['interests', 'play', 'tags', 'pins', 'todos', 'diary', 'meet'].filter(id => m.uses(id)), ...m.teams.all().map(x => x.id + x.name)].join();
     if (on === shown) return; shown = on;
-    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash'), m.uses('pins') && tile('pins', t('Decisions|Tile'), 'flag')].filter(Boolean)); shelf.classList.toggle('many', shelf.childElementCount > 4);
+    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash'), m.uses('pins') && tile('pins', t('Decisions|Tile'), 'flag'), ...m.teams.all().map(x => tile(`team/${x.id}`, x.name, 'work'))].filter(Boolean)); shelf.classList.toggle('many', shelf.childElementCount > 4);
     const want = !!ctx.platform.native && ctx.radio && m.uses('meet');
     if (want && !nearby) { nearby = nearbyPanel(ctx); nearbyBox.replaceChildren(nearby.el); } else if (!want && nearby) { nearby.destroy(); nearby = null; nearbyBox.replaceChildren(); }
   }
@@ -42,7 +43,7 @@ export function render(root, _params, ctx) {
       h('nav', { 'aria-label': t('Overviews') }, shelf, h('div', { class: 'shelf' }, tile('media/image', t('Photos'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Files'), 'file'), tile('media/audio', t('Audio'), 'mic'))),
       notices, nearbyBox, list),
     h('button', { class: 'fab', 'aria-label': t('New'), title: t('New'), onclick: () => menuSheet([
-      { icon: 'user', label: t('Invite or add someone'), run: () => go('add') }, { icon: 'users', label: t('New group'), run: () => go('group') }]) }, icon('plus')));
+      { icon: 'user', label: t('Invite or add someone'), run: () => go('add') }, { icon: 'users', label: t('New group'), run: () => go('group') }, ctx.profile.kind === 'work' && { icon: 'work', label: t('New team'), run: () => newTeam(ctx) }]) }, icon('plus')));
 
   let showRequests = false;
   function draw() {
@@ -87,7 +88,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'seen', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
+  const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'seen', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings', 'groups'], drawModules)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();

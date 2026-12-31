@@ -24,12 +24,13 @@ export function render(root, { id }, ctx) {
     const pins = await m.pinned(id); if (mine !== token) return;
     const [images, links, files, audio] = [counts[0].length, counts[1].reduce((n, x) => n + x.links.length, 0), counts[2].length, counts[3].length];
     const threads = tagTree(messages.filter(x => !x.deleted)).sort((a, b) => b.ts - a.ts); // most recently used first
-    const notes = conv.peers[0] === m.me.pubkey;
+    const notes = conv.peers[0] === m.me.pubkey, team = conv.group && m.teams.of(id);
     const link = (href, name, label, count) => h('a', { class: 'row', href }, icon(name), h('span', { class: 'grow ellipsis' }, label), h('span', { class: 'muted' }, num(count)));
 
     root.replaceChildren(topBar(ctx, t('Info')), page(
       h('div', { class: 'person' }, bigAvatar(ctx, id, conv.name, { group: conv.group }), h('h2', {}, conv.name), conv.group && !conv.out && h('p', { class: 'muted small' }, plural(conv.peers.length + 1, 'member', 'members'))),
       conv.group && !conv.out && rename(conv),
+      team && h('div', { class: 'rows' }, h('a', { class: 'row', href: `#/team/${team.id}` }, icon('work'), h('span', { class: 'grow' }, t('Team “{team}”', { team: team.name }), h('span', { class: 'block muted small' }, t('People, groups, invites, file server'))))),
       m.uses('interests') && !conv.group && !notes && loves(ctx, id, conv.name, { state, few: 5 }),
       h('div', { class: 'rows' },
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'), m.role(id) && h('span', { class: 'block muted small ellipsis' }, m.role(id)))),
@@ -42,7 +43,7 @@ export function render(root, { id }, ctx) {
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),
-      conv.group && members(ctx, conv, draw),
+      conv.group && (team?.id === id ? '' : members(ctx, conv, draw)),
       h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: guard(async () => {
         const heir = conv.group && m.heir(id);
         if (!await confirmSheet(conv.group && !conv.out ? { title: t('Leave this group?'), text: [t('The history disappears from all your devices and you won’t get anything from the group anymore. Only an admin can bring you back.'), heir && t('Then {name} becomes admin.', { name: m.displayName(heir) })].filter(Boolean).join(' '), ok: t('Leave'), danger: true }

@@ -49,9 +49,8 @@ export function decodeInvite(text) {
   if (bytes[0] !== VERSION) throw new Error('This link needs a different version of Accanto');
   const pubkey = bytesToHex(bytes.subarray(1, 33));
   if (!isPoint(pubkey)) throw new Error('This invite link is broken');
-  let name = '';
-  try { name = decodeURIComponent(text.match(/[?&]n=([^&\s]+)/)?.[1] ?? ''); } catch { /* broken name */ }
-  return { code, pubkey, secret: bytesToHex(bytes.subarray(33, HEAD)), relays: bytesToUtf8(bytes.subarray(HEAD)).split(' ').filter(Boolean), name };
+  const said = key => { try { return decodeURIComponent(text.match(new RegExp(`[?&]${key}=([^&\\s]+)`))?.[1] ?? ''); } catch { return ''; } }, name = said('n'), team = said('t'); // not confirmed by anything
+  return { code, pubkey, secret: bytesToHex(bytes.subarray(33, HEAD)), relays: bytesToUtf8(bytes.subarray(HEAD)).split(' ').filter(Boolean), name, ...(team && { team }) };
 }
 
 const pairKey = (secret, shared, guest, host) => hmac(sha256, hexToBytes(secret), concatBytes(shared, hexToBytes(guest), hexToBytes(host)));

@@ -207,7 +207,7 @@ export const isNote = msg => msg.type === 'love' || msg.type === 'crew';
 /** How much of the history new members of a group get */
 export const pastText = days => ({ 0: t('No earlier messages'), 1: t('The last day'), 7: t('The last 7 days'), 30: t('The last 30 days') })[days] ?? t('Everything');
 /** “Anna added Ben”: a change in a group */
-export function crewText({ crew: { what, by, who, past } }, m) {
+export function crewText({ crew: { what, by, who, past, files } }, m) {
   const me = m.me.pubkey, mine = by === me, hit = who.length === 1 && who[0].pubkey === me, called = p => p.pubkey === me ? m.me.name : m.contact(p.pubkey)?.name || m.theirName(p.pubkey) || p.name || t('Unnamed'), people = list(who.map(called)), name = m.displayName(by);
   switch (what) {
     case 'add': return hit ? t('{name} added you', { name }) : mine ? t('You added {people}', { people }) : t('{name} added {people}', { name, people });
@@ -215,6 +215,8 @@ export function crewText({ crew: { what, by, who, past } }, m) {
     case 'leave': return t('{name} left the group', { name: people });
     case 'raise': return hit ? t('You’re now an admin') : t('Now an admin: {people}', { people });
     case 'lower': return hit ? t('You’re no longer an admin') : t('No longer an admin: {people}', { people });
+    case 'closed': return t('The work profile of {people} has been deleted', { people });
+    case 'files': return files?.length ? t('Files of the team now go to {server}', { server: list(files) }) : t('The team no longer has its own file server');
     default: return t('New members now get: {range}', { range: pastText(past ?? 0) });
   }
 }

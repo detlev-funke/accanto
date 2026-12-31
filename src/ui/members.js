@@ -8,7 +8,8 @@ import { faced } from './state.js';
 
 const pastSelect = value => { const s = h('select', { class: 'input' }, PASTS.map(d => h('option', { value: d }, pastText(d)))); s.value = value; return s; };
 
-export function members(ctx, conv, draw) {
+/** dismiss(account): in a team, taking someone out is more than leaving this one group */
+export function members(ctx, conv, draw, dismiss) {
   const { m } = ctx, { id } = conv, crew = m.crewOf(id), me = m.me.pubkey;
   const sub = p => [crew.admins.includes(p) && t('Admin'), m.role(p)].filter(Boolean).join(' · ');
   const title = (p, label) => h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, label), sub(p) && h('span', { class: 'block muted small ellipsis' }, sub(p)));
@@ -17,7 +18,7 @@ export function members(ctx, conv, draw) {
     const name = m.displayName(p), admin = crew.admins.includes(p);
     menuSheet([
       admin ? { icon: 'user', label: t('Take away admin rights'), run: act(() => m.setAdmin(id, p, false)) } : { icon: 'user', label: t('Make admin'), run: act(async () => { if (await confirmSheet({ title: t('Make {name} an admin?', { name }), text: t('Admins can add and remove people and make others admins.'), ok: t('Make admin') })) await m.setAdmin(id, p, true); }) },
-      { icon: 'close', label: t('Remove from group'), danger: true, run: act(async () => {
+      dismiss ? { icon: 'close', label: t('Remove from the team'), danger: true, run: () => dismiss(p) } : { icon: 'close', label: t('Remove from group'), danger: true, run: act(async () => {
         if (!await confirmSheet({ title: t('Remove {name}?', { name }), text: t('The group gets a new key, so {name} can’t read anything new from then on. What has already arrived stays on their device.', { name }), ok: t('Remove'), danger: true })) return;
         await m.removeMember(id, p); toast(t('{name} is no longer in the group', { name }));
       }) }], { title: name });

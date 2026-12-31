@@ -4,7 +4,7 @@ import { Locked, SealedStore } from '../core/sealed.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
 import { swapTold } from './bond.js';
-import { h, toast } from './dom.js';
+import { h, sheet, toast } from './dom.js';
 import { showFacesOf, startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
 import { watchIdle } from './nap.js';
@@ -53,6 +53,7 @@ import * as share from './share.js';
 import { startShortcuts } from './shortcuts.js';
 import { startUpdates } from './update.js';
 import * as tags from './tags.js';
+import * as team from './team.js';
 import * as tech from './tech.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
@@ -72,6 +73,7 @@ const ROUTES = [
   [/^share\/(\w+)(?:\/(\w+))?$/, share, ['id', 'to']],
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
+  [/^team\/(\w+)$/, team, ['id']],
   [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
@@ -180,13 +182,21 @@ async function start() {
   document.addEventListener('visibilitychange', look); window.addEventListener('online', wake);
   look(); updateBadge();
   if (started && (platform.native || matchMedia('(display-mode: standalone)').matches)) nav.settle();
-  route();
+  route(); tellClosed();
   if (!platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); for (const c of all) if (c.m) watchState(c.m); }
   if (platform.native) return startNative(platform.native);
   for (const c of all) if (c.m) startPlanned(c);
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
 
+/** A work profile was deleted because the person left the team: say so once, wherever they are now. */
+const CLOSED = 'accanto-closed';
+function tellClosed() {
+  try {
+    const { by, team } = JSON.parse(localStorage.getItem(CLOSED)) ?? {}; localStorage.removeItem(CLOSED); if (!team) return;
+    sheet(h('p', { class: 'muted' }, t('{name} took you out of the team “{team}”. The work profile that belonged to it was deleted from this device, along with its messages.', { name: by, team })), { title: t('Your work profile is closed') });
+  } catch { /* nothing to tell */ }
+}
 const wake = () => { for (const c of all) c.m?.wake(); };
 /** Someone is looking, or no longer: only the profile on screen says that I am here. */
 function look() {
@@ -232,6 +242,8 @@ function wire(ctx) {
   const { m } = ctx; if (!m) return;
   let here = !!m.me;
   m.addEventListener('change', async e => {
+    if (e.detail.type === 'closed') try { localStorage.setItem(CLOSED, JSON.stringify(e.detail)); } catch { /* then without a word */ }
+    if (e.detail.type === 'team' && now === ctx) toast(e.detail.missing.length ? t('{name} is in the team, but not in all groups', { name: m.displayName(e.detail.joined) }) : t('{name} is in the team now', { name: m.displayName(e.detail.joined) }));
     if (['conversations', 'account'].includes(e.detail.type)) updateBadge();
     if (e.detail.type !== 'account' || !!m.me === here) return;
     here = !!m.me; told();
@@ -269,7 +281,7 @@ function wireNative(ctx, native, up) {
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
-  native.on('open', ({ path }) => { if (!/^[\w/?=%.~-]*$/.test(path)) return; const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); });
+  native.on('open', ({ path }) => { if (!/^[\w/?=&%.~-]*$/.test(path)) return; const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('answer', ({ key }) => { const to = readPath(String(key)), ctx = all.find(c => c.m && c.profile.id === (to.id ?? FIRST)); if (/^[0-9a-f]{64}$/.test(to.path)) ctx?.m.refuse(to.path, t('Can’t right now')).catch(e => console.warn('Answer', e.message)); });
   native.on('net', wake); // in the background the pauses are long

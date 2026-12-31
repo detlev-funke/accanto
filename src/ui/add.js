@@ -4,9 +4,12 @@ import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from '.
 import { appButton, offerApp } from './in-app.js';
 import { t } from './lang.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
-import { profileTabs } from './profiles.js';
+import { PRESET, profileTabs } from './profiles.js';
 
-const cardPath = (code, name) => `add/${code}?n=${encodeURIComponent(name || '')}`;
+const cardPath = (code, name, team) => `add/${code}?n=${encodeURIComponent(name || '')}${team ? `&t=${encodeURIComponent(team)}` : ''}`;
+/** Link of an invite into a team */
+export const inviteCard = ({ m, platform }, id, team) => `${platform.home}#/${cardPath(m.inviteCode(id), m.me.name, team)}`;
+export const qrOf = (platform, url) => { const code = platform.qrSvg(url); code.setAttribute('aria-label', t('QR code')); return code; };
 const inviteLink = ({ m, platform }, id) => `${platform.home}#/${cardPath(m.inviteCode(id), m.me.name)}`;
 
 export function render(root, { code }, ctx) {
@@ -17,7 +20,7 @@ export function render(root, { code }, ctx) {
 
 function overview(root, ctx) {
   const { m, platform, go } = ctx;
-  const check = text => { const invite = decodeInvite(text); go(cardPath(invite.code, invite.name)); };
+  const check = text => { const invite = decodeInvite(text); go(cardPath(invite.code, invite.name, invite.team)); };
   const scan = h('button', { class: 'btn primary wide', hidden: true, onclick: () => scanSheet(platform, check) }, icon('qr'), t('Scan code'));
   platform.canScan().then(ok => { scan.hidden = !ok; });
   const link = h('input', { class: 'input', required: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': t('Invite link') });
@@ -26,8 +29,7 @@ function overview(root, ctx) {
 
   async function draw() {
     if (!m.invites().length) await m.newInvite('');
-    const list = m.invites(), current = list.find(i => i.id === shown) ?? list[0], url = inviteLink(ctx, current.id), code = platform.qrSvg(url);
-    code.setAttribute('aria-label', t('QR code'));
+    const list = m.invites(), current = list.find(i => i.id === shown) ?? list[0], url = inviteLink(ctx, current.id), code = qrOf(platform, url);
     shown = current.id;
     mine.replaceChildren(section(current.label ? t('Invite “{name}”', { name: current.label }) : t('My invite'),
       h('div', { class: 'my-code' }, h('div', { class: 'qr' }, code),
@@ -104,6 +106,7 @@ function confirm(root, ctx) {
   try { invite = decodeInvite(location.hash); } catch (e) { return void say(t('This invite doesn’t work'), t(e.message), h('a', { class: 'btn', href: '#/add' }, t('Add another way'))); }
   const { pubkey } = invite, name = invite.name.trim().slice(0, 60), status = m.contact(pubkey)?.status;
   if (pubkey === m.me.pubkey) return void say(t('That’s your own invite'), t('Send the link to someone else. Whoever opens it can write to you.'), h('a', { class: 'btn', href: '#/add' }, t('Show my invite')));
+  if (invite.team) return void joinTeam(root, ctx, invite, name || t('Someone'));
   const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: m.contact(pubkey)?.name ?? '', placeholder: name || t('Name') });
   root.append(topBar(ctx, t('Invite')), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.join(invite, field.value); go(`chat/${pubkey}`, { replace: true }); }) },
     avatar(pubkey, name || '?'), h('h2', {}, status === 'contact' ? t('You already know {name}', { name: m.displayName(pubkey) }) : name ? t('Accept {name}’s invite?', { name }) : t('Accept this invite?')),
@@ -114,5 +117,25 @@ function confirm(root, ctx) {
     status === 'contact' && h('button', { type: 'button', class: 'btn wide', onclick: () => go(`chat/${pubkey}`, { replace: true }) }, t('Just open the chat')),
     appButton(ctx),
     h('p', { class: 'muted small' }, t('They’ll see your name. Only accept invites you got directly from the person.')))));
+  offerApp(ctx);
+}
+
+/** Into a team: best with a profile of its own, which goes again when the person does. */
+function joinTeam(root, ctx, invite, name) {
+  const { m } = ctx, team = invite.team.trim().slice(0, 60), fresh = !m.contacts().length && !m.conversations().length;
+  const enter = async (to, own) => {
+    if (own) await to.m.setHome(invite.pubkey);
+    await to.m.join({ ...invite, name: invite.name }, ''); toast(t('As soon as {name} is online, your groups arrive by themselves.', { name }), 6000);
+    ctx.show(to.profile.id, `chat/${invite.pubkey}`);
+  };
+  const own = guard(async () => {
+    if (fresh) { await ctx.changeProfile({ kind: 'work', name: ctx.profile.name || team.slice(0, 24) }); await m.setSettings({ modules: PRESET.work }); return enter(ctx, true); }
+    const to = await ctx.addProfile({ kind: 'work', name: team.slice(0, 24) }); await to.m.createAccount(m.me.name); await to.m.setSettings({ modules: PRESET.work }); await enter(to, true);
+  });
+  root.append(topBar(ctx, t('Invite')), page(h('div', { class: 'stack person' }, h('span', { class: 'avatar big plain' }, icon('work')), h('h2', {}, t('Join the team “{team}”?', { team })), h('p', { class: 'muted' }, t('{name} is inviting you.', { name })),
+    h('button', { class: 'btn primary wide', onclick: own }, fresh ? t('Join') : t('Join with a new work profile')),
+    h('p', { class: 'muted small' }, fresh ? t('This profile then belongs to the team: whoever runs it can have the profile deleted when you leave.') : t('It has its own key, contacts and settings, next to the ones you have. It belongs to the team: whoever runs it can have the profile deleted when you leave. Your other profiles aren’t touched.')),
+    !fresh && h('button', { class: 'btn wide', onclick: guard(() => enter(ctx, false)) }, t('Join with this profile')),
+    appButton(ctx), h('p', { class: 'muted small' }, t('Everyone in the team sees your name and can write to you. Only accept invites you got directly from the person.')))));
   offerApp(ctx);
 }
