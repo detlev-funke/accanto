@@ -1,8 +1,8 @@
 // Teams: a group that everyone in the team belongs to, plus a list signed by its admins with it: which groups belong to the team, and where its files go.
 // The list travels in the steps of that group (crew.js). Whoever comes in through a team invite is led into the groups chosen for them, and everyone in the team can write to everyone else.
 // An own file server can be told who belongs to the team: the admins' devices give it the key that follows from the current group key (server/dateien.mjs). Whoever is gone does not have the next one.
-import { safeUrl } from './blossom.js';
-import { hexToBytes, isHex64, toBase64, utf8ToBytes } from './bytes.js';
+import { safeUrl, tellTeam } from './blossom.js';
+import { hexToBytes, isHex64 } from './bytes.js';
 import { conversationKey, deriveKey, getPublicKey, now, signEvent } from './nostr.js';
 
 export const MAX_GROUPS = 40, INVITE_DAYS = [1, 7, 30];
@@ -66,8 +66,7 @@ export class Teams {
       let ok = true; const g = this.host.row(id);
       for (const url of g?.team?.blossom ?? []) try {
         const e = signEvent({ kind: 24243, content: JSON.stringify({ team: id, key: getPublicKey(fileKey(g.key)), admins: this.host.crew.admins(id) }), tags: [['server', new URL(url).host]], created_at: now() }, this.host.sk());
-        const res = await fetch(`${url}/team`, { method: 'PUT', headers: { authorization: `Nostr ${toBase64(utf8ToBytes(JSON.stringify(e)))}` }, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        if (res.status >= 500) ok = false;
+        if (await tellTeam(url, e) >= 500) ok = false;
       } catch { ok = false; }
       this.#telling.delete(id); if (!this.host.row(id)) return;
       if (ok) await this.host.keep(id, { _told: mark }); else return void this.host.later(() => this.tell(id), AGAIN);

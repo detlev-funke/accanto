@@ -61,6 +61,10 @@ export async function download(file) {
   for (const url of [file.url, ...(file.fallback ?? [])]) try { return await unpack(file, await fetchRaw(url, file.max)); } catch (e) { last ??= e; }
   throw last;
 }
+
+/** Tell a team's own file server which key counts from now on. → HTTP status */
+export const tellTeam = async (url, event) => (await fetch(`${url}/team`, { method: 'PUT', headers: { authorization: `Nostr ${toBase64(utf8ToBytes(JSON.stringify(event)))}` }, credentials: 'omit', referrerPolicy: 'no-referrer' })).status;
+
 /** An error that passes once the network or Bluetooth is back; a deleted or broken file, by contrast, stays that way. */
 export const passing = error => Object.assign(error, { passing: true });
 /** Fetches the encrypted bytes, at most max. */

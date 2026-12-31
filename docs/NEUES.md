@@ -15,6 +15,11 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Auswählen am Rand:** Tippst du ganz links neben eine Nachricht, wählst du sie aus. Über die Häkchen kannst du ziehen und so mehrere auf einmal nehmen. Am Computer geht das auch mit der Umschalttaste.
 - **Nachträglich taggen:** Eine oder viele Nachrichten bekommen auch später noch ein Tag, auch solche von anderen. Alle im Chat sehen es.
 - **Module:** Unter Einstellungen → Module schaltest du aus, was du nicht brauchst, zum Beispiel Spiele, Tagebuch oder Statusbilder. Es verschwindet nur aus dem Blick, gelöscht wird nichts.
+- **Mitglieder ändern:** Gruppen lassen sich jetzt nachträglich ändern: Leute hinzufügen, entfernen und Adminrechte vergeben, alles in den Infos der Gruppe. Wer entfernt wurde, liest nichts Neues mehr. Du stellst ein, wie viel Verlauf Neue bekommen: nichts, einen Tag, 7 oder 30 Tage oder alles.
+- **Erwähnen:** Mit @ sprichst du in Gruppen jemanden direkt an, mit @alle die ganze Runde. Wer mit Namen erwähnt wird, bekommt das auch aus stummen Gruppen mit.
+- **Festgehalten:** Halte wichtige Nachrichten oben im Chat fest oder merke sie als Entscheidung vor. Einschalten unter Einstellungen → Module.
+- **Teams:** Im Arbeitsprofil legst du ein Team an. Ein Link bringt neue Leute auf einmal in alle passenden Gruppen, und alle im Team können sich schreiben. Geht jemand, nimmst du die Person auf einmal überall heraus; ein Profil, das für das Team angelegt wurde, löscht sich dabei und meldet das.
+- **Eigener Datei-Server fürs Team:** Bilder und Dateien landen verschlüsselt auf eurem eigenen Server. Ein kleiner Server liegt bei, eine Anleitung auch.
 - **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Module. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.
 
 ## Gut zu wissen

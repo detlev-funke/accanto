@@ -78,7 +78,7 @@ const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('
   via, unread: bool, quiet: bool, silent: bool, urgent: bool, through: bool, refused: bool, forwarded: bool, diary: bool, play: hex, again: hex, album: short, pin: one('pin', 'decision'), at: list(obj({ id: or(hex, one('all')), name }), 20), handed: hex, crew: obj({ what: one('add', 'remove', 'leave', 'raise', 'lower', 'past', 'files', 'closed'), by: hex, who: list(obj({ pubkey: hex, name }), 100) }, { past: num(3650), files: list(str(200), 5) }), told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), gotAt: map(HEX64, when(x => Array.isArray(x) && x.length === 2 && x.every(n => Number.isSafeInteger(n) && n >= 0)), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
-const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello, own: obj({ key: hex, peers: list(hex, 100) }) });
+const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello, own: obj({ key: hex, peers: list(hex, 100) }), step: hex });
 const tweak = (x, id) => { const s = cleanStyle({ ...x, id }); return s ? { size: s.size, ink: s.ink, paper: s.paper, ...(s.deco && { deco: s.deco }) } : BAD; };
 
 const TABLES = {
@@ -110,7 +110,7 @@ const TABLES = {
   likes: row(hex, { status, items: list(obj({ title: str(80), why: str(300), topic }), 500), pages: num(200) }),
   pics: row(like(/^[0-9a-f]{64}(:ich|:status)?$/), { pic: maybe(obj({ data: x => x === '' || openPicture(x) ? x : BAD, at: ts })), status: maybe(obj({ list: x => cleanShots(x) ?? BAD, at: ts })), seen: list(like(/^[0-9a-f]{12}$/), 10) }),
   outbox: entry,
-  held: obj({ id: hex, conv: hex, event, at: ts, left: list(hex, 100) }, { via }),
+  held: obj({ id: hex, conv: hex, event, at: ts, left: list(hex, 100) }, { via, step: hex }),
 };
 const KV = {
   stands: map(HEX64, map(HEX64, ts, 100), 5000),

@@ -136,6 +136,6 @@ function joinTeam(root, ctx, invite, name) {
     h('button', { class: 'btn primary wide', onclick: own }, fresh ? t('Join') : t('Join with a new work profile')),
     h('p', { class: 'muted small' }, fresh ? t('This profile then belongs to the team: whoever runs it can have the profile deleted when you leave.') : t('It has its own key, contacts and settings, next to the ones you have. It belongs to the team: whoever runs it can have the profile deleted when you leave. Your other profiles aren’t touched.')),
     !fresh && h('button', { class: 'btn wide', onclick: guard(() => enter(ctx, false)) }, t('Join with this profile')),
-    appButton(ctx), h('p', { class: 'muted small' }, t('Everyone in the team sees your name and can write to you. Only accept invites you got directly from the person.')))));
+    appButton(ctx), h('p', { class: 'muted small' }, t('Everyone in the team sees your name and when you’re online, and can write to you. Only accept invites you got directly from the person.')))));
   offerApp(ctx);
 }

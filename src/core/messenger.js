@@ -1422,7 +1422,7 @@ export class Messenger extends EventTarget {
   }
   /** What I wrote since then went out under a key that not everyone who is in now has. */
   async #sendAgain(conv, since) {
-    for (const { id, event, via } of [...this.held.values()].filter(x => x.conv === conv && x.event.created_at >= since)) if (!this.outbox.has(id)) await this.#enqueue({ id, conv, event, via });
+    for (const { id, event, via } of [...this.held.values()].filter(x => x.conv === conv && x.event.created_at > since)) if (!this.outbox.has(id)) await this.#enqueue({ id, conv, event, via });
   }
 
   // --- Earlier messages for newcomers: an admin hands over what is on their device, as an encrypted file whose key only the new person gets ---
@@ -2290,7 +2290,8 @@ export class Messenger extends EventTarget {
     return event;
   }
   #ownWay(conv, { key, peers }) { return { legs: [{ id: conv, K: hexToBytes(key), seen: true }], peers, bind: ['g', conv] }; }
-  async #enqueue(entry, shown) { this.#queued = Date.now(); log('Mail', () => `${cut(entry.id)} to ${who(entry.conv)}, kind ${entry.hello ? 'hello' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'reachable over Bluetooth' : 'not nearby'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Radio', e)); this.#deliver(entry); }
+  /** step: in which state of the group it was written. Whoever joins later does not get it. */
+  async #enqueue(entry, shown) { this.#queued = Date.now(); if (!entry.own && this.#group(entry.conv)) entry.step ??= stepOf(this.#group(entry.conv)).id; log('Mail', () => `${cut(entry.id)} to ${who(entry.conv)}, kind ${entry.hello ? 'hello' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'reachable over Bluetooth' : 'not nearby'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Radio', e)); this.#deliver(entry); }
   async #drop(id) { this.outbox.delete(id); for (const x of this.#handed) if (x.startsWith(id)) this.#handed.delete(x); await this.store.delete('outbox', id); }
   /**
    * One envelope per path for everyone, to at least one relay of each recipient. done remembers “recipient path” so that retries do not store anything twice.
@@ -2299,7 +2300,7 @@ export class Messenger extends EventTarget {
   async #deliver(entry) {
     if (this.#delivering.has(entry.id) || this.nearOnly(entry.conv)) return; // waiting for Bluetooth, see #nearSend
     if (this.#stays(entry.conv)) { const msg = await this.#msg(entry.id); if (msg && !msg.gone) await this.#setStatus(msg, 'sent'); return; }
-    const { hello } = entry, target = entry.own ? this.#ownWay(entry.conv, entry.own) : this.#channel(entry.conv);
+    const { hello } = entry, era = !entry.own && entry.step && this.#group(entry.conv) ? this.crew.era(entry.conv, entry.step) : null, own = entry.own ?? era, target = era === undefined ? null : own ? this.#ownWay(entry.conv, own) : this.#channel(entry.conv);
     // A hello is done with once the other side already uses the secret, and expires at some point.
     if (!target || (hello && (entry.event.created_at < nostr.now() - FORMER || this.contact(entry.conv)?.keys?.some(k => k.id === hello.key && k.seen)))) return this.#drop(entry.id);
     this.#delivering.add(entry.id);
@@ -2343,9 +2344,9 @@ export class Messenger extends EventTarget {
   }
   // --- Resending: servers keep envelopes only for a while. If the other side was away that long, the same thing goes out once more shortly before. ---
   /** Remembers what was sent until something newer has come from everyone: anyone who writes or sends a receipt later has picked it up before. */
-  async #hold({ id, conv, event, via, hello }, peers) {
+  async #hold({ id, conv, event, via, hello, step }, peers) {
     if (hello || !HELD.includes(event.kind) || event.created_at < nostr.now() - HELD_MAX) return void await this.#unhold(id);
-    const got = this.msgs.get(id)?.got ?? {}, before = this.held.get(id)?.left, left = peers.filter(p => !got[p] && (!before || before.includes(p))), row = { id, conv, event, via, at: nostr.now(), left };
+    const got = this.msgs.get(id)?.got ?? {}, before = this.held.get(id)?.left, left = peers.filter(p => !got[p] && (!before || before.includes(p))), row = { id, conv, event, via, at: nostr.now(), left, ...(step && { step }) };
     if (!left.length) return void await this.#unhold(id);
     this.held.set(id, row); await this.store.put('held', row);
   }
@@ -2358,11 +2359,11 @@ export class Messenger extends EventTarget {
   }
   #resend() {
     const before = nostr.now() - (Math.min(this.settings.keep || 30, 30) - 1) * DAY;
-    for (const { id, conv, event, via, at, left } of [...this.held.values()]) if (at < before && !this.outbox.has(id)) {
+    for (const { id, conv, event, via, at, left, step } of [...this.held.values()]) if (at < before && !this.outbox.has(id)) {
       const target = this.#channel(conv);
       if (!target) { this.#unhold(id).catch(() => {}); continue; }
       log('Mail', () => `${cut(id)} not picked up yet, sending again`);
-      const others = [this.me.pubkey, ...target.peers.filter(p => !left.includes(p))], entry = { id, conv, event, via, done: target.legs.flatMap(l => others.map(p => `${p} ${l.id}`)) };
+      const others = [this.me.pubkey, ...target.peers.filter(p => !left.includes(p))], entry = { id, conv, event, via, step, done: target.legs.flatMap(l => others.map(p => `${p} ${l.id}`)) };
       this.#enqueue(entry).catch(e => console.warn('Resend', e.message));
     }
   }
@@ -2603,18 +2604,20 @@ export class Messenger extends EventTarget {
       onagreed: (link, card, out) => this.#onAgreed(link, card, out).catch(e => console.warn('Radio', e.message)),
     });
     // What is still waiting for a relay may also go out over Bluetooth
-    for (const { conv, event, hello, via } of [...this.outbox.values()]) if (!hello) await this.#remember(event, conv, via, true);
+    for (const { conv, event, hello, via, step } of [...this.outbox.values()]) if (!hello) await this.#remember(event, conv, via, true, step);
     if (this.near !== near) return;
     try { await near.start(); } catch (e) { if (this.near === near) this.near = null; this.#emit('near'); throw e; }
     this.#emit('near');
   }
   #reaches(conv, peer) { const g = this.#group(conv); return conv === peer || !!(g && this.#joined(g) && g.members.some(m => m.pubkey === peer)); }
+  /** Something remembered for later: in a group only for those who were in it at the time */
+  #meant({ conv, step }, peer) { return this.#reaches(conv, peer) && (!step || conv === peer || !!this.crew.crowd(conv, step)?.includes(peer)); }
   /** Connections to all devices that may read this conversation: [{ link, conv: contact, K }] */
   #nearTo(conv) { return this.near && conv !== this.me.pubkey ? this.near.peers().filter(l => this.#reaches(conv, l.conv)) : []; }
   #nearKey(conv, l) { const g = this.#group(conv); return g ? hexToBytes(g.key) : l.K; }
-  async #remember(event, conv, via, own) {
+  async #remember(event, conv, via, own, step) {
     if (!this.near || conv === this.me.pubkey || this.recent.has(event.id)) return;
-    const row = { id: event.id, conv, via, ts: nostr.now(), ...(own && { event }) };
+    const row = { id: event.id, conv, via, ts: nostr.now(), ...(own && { event, ...(this.#group(conv) && { step: step ?? stepOf(this.#group(conv)).id }) }) };
     this.recent.set(row.id, row); await this.store.put('near', row);
     if (row.ts > this.tidied + 3600) await this.#tidyNear();
   }
@@ -2626,12 +2629,12 @@ export class Messenger extends EventTarget {
     for (const b of this.blobs) if (!keep.includes(b)) await this.store.delete('blobs', b.id);
     this.blobs = keep; await this.#setKv('blobs', keep);
   }
-  async #nearShare({ conv, event, hello, via }) {
+  async #nearShare({ conv, event, hello, via, step }) {
     if (!this.near || hello || conv === this.me.pubkey) return;
     // stop offering deleted ones
     if (event.kind === DELETE) for (const id of tagValues(event.tags, 'e')) if (this.recent.get(id)?.event) { const { event: _, ...row } = this.recent.get(id); this.recent.set(id, row); await this.store.put('near', row); }
-    await this.#remember(event, conv, via, true);
-    for (const l of this.#nearTo(conv)) this.#nearSend(this.recent.get(event.id), l);
+    await this.#remember(event, conv, via, true, step);
+    for (const l of this.#nearTo(conv)) if (!step || this.#meant({ conv, step }, l.conv)) this.#nearSend(this.recent.get(event.id), l);
     if (event.kind !== RECEIPT || this.nearOnly(conv)) this.near?.rouse(peer => this.#reaches(conv, peer));
   }
   async #nearSend(row, l) {
@@ -2648,7 +2651,7 @@ export class Messenger extends EventTarget {
     const l = this.near?.peers().find(x => x.link === link);
     if (!l) return;
     this.#nearHello(l.conv);
-    const ids = [...this.recent.values()].filter(r => r.event && this.#reaches(r.conv, l.conv)).slice(-NEAR_MAX).map(r => hexToBytes(r.id.slice(0, PREFIX * 2)));
+    const ids = [...this.recent.values()].filter(r => r.event && this.#meant(r, l.conv)).slice(-NEAR_MAX).map(r => hexToBytes(r.id.slice(0, PREFIX * 2)));
     if (ids.length) this.near.sendTo(link, { t: 'have' }, concatBytes(...ids));
     for (const c of [l.conv, ...[...this.rows.groups.keys()].filter(g => this.#reaches(g, l.conv))]) if (this.#owed(c).some(list => list.length)) this.#receiptSoon(c);
   }
@@ -2681,7 +2684,7 @@ export class Messenger extends EventTarget {
       for (const r of [...this.recent.values()]) {
         const l = this.near?.peers().find(x => x.link === link), times = lane.sent.get(r.id) ?? 0;
         if (!l) return;
-        if (!r.event || times >= 3 || !want.has(r.id.slice(0, PREFIX * 2)) || !this.#reaches(r.conv, peer)) continue;
+        if (!r.event || times >= 3 || !want.has(r.id.slice(0, PREFIX * 2)) || !this.#meant(r, peer)) continue;
         lane.sent.set(r.id, times + 1);
         await this.#nearSend(r, l);
       }

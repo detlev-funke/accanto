@@ -95,6 +95,13 @@ export class Crew {
   over(id, who) { const all = this.admins(id), me = all.indexOf(this.host.me()), them = all.indexOf(who); return me >= 0 && who !== this.host.me() && (them < 0 || them > me); }
   /** Keys still being listened to: someone may not know about the change yet */
   keys(row) { return [...new Set([row.key, ...(row._steps ?? []).map(s => s.key)])].filter(Boolean); }
+  /** Everyone who was in when something was written under this step; undefined if that was too many steps ago */
+  crowd(id, step) { const row = this.host.row(id); return row && this.steps(row).find(s => s.id === step)?.members.map(m => m.pubkey); }
+  /** Something written under an earlier step goes out late: → { key, peers } of that time if someone has joined since, who must not get it; null if the current key will do; undefined if it is too long ago */
+  era(id, step) {
+    const row = this.host.row(id), then = row && this.steps(row).find(s => s.id === step), now = row && stepOf(row); if (!then?.key) return undefined;
+    return now.members.every(m => has(then, m.pubkey)) ? null : { key: then.key, peers: now.members.map(m => m.pubkey).filter(p => p !== this.host.me() && has(then, p)) };
+  }
   speaks(id, who, at) { return at <= until(this.path(id), who); }
 
   /** Something here changed: the row came from another of my devices, or a new step was added. Brings row and steps together. */

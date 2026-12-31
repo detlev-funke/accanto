@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../dev/server.mjs';
 import { bytesToHex } from '../src/core/bytes.js';
 import { changed, difference, follows, path, until } from '../src/core/crew.js';
+import { Air } from './radio.mjs';
 import { connect, inject, pause, secretOf, texts, until as when, user } from './helpers.mjs';
 
 const m = p => ({ pubkey: p, name: p.toUpperCase() }), at = way => way.at(-1);
@@ -77,4 +78,18 @@ test('Someone away meanwhile catches up, step by step, and my own second device 
   const c2 = await user(s, 'Cem', { store, nsec: undefined }); assert.equal(c2.me.nsec, nsec); await when(async () => (await texts(c2, id)).includes('verpasst') && c2.crewOf(id).past === 1, 'caught up'); await when(async () => b2.crewOf(id).admin && (await texts(b2, id)).includes('verpasst'), 'second device');
   await c2.send(id, { text: 'zurück' }); await when(async () => (await texts(b2, id)).includes('zurück') && (await texts(a, id)).includes('zurück'), 'answer');
   await end(s, a, b, b2, c2);
+});
+test('Whoever joins gets nothing from before, neither sent again nor over Bluetooth', async () => {
+  const [s, a, b, c, d] = await trio(4), id = await a.createGroup([b.me.pubkey, c.me.pubkey], 'Team'), D = d.me.pubkey, C = c.me.pubkey; await when(() => b.conversation(id) && c.conversation(id), 'group'); const air = new Air();
+  try {
+    for (const m of [a, d]) { await m.setSettings({ near: true }); await m.useRadio(air.radio()); }
+    c.stop(); const old = await a.send(id, { text: 'nur unter uns' }); await when(async () => (await texts(b, id)).includes('nur unter uns') && !a.outbox.size && a.held.get(old.id)?.left.includes(C), 'Cem has not got it yet');
+    await a.addMembers(id, [D]); await when(() => d.conversation(id) && b.conversation(id).peers.length === 3, 'Dana is in');
+    // The server has forgotten the envelope, so it goes out again: for Cem, not for Dana
+    a.held.get(old.id).at = 0; for (const r of a.relayMap.values()) r.close(); await a.setSettings({ relays: [...a.settings.relays] }); await when(() => a.held.get(old.id)?.at > 0, 'sent again', 9000);
+    air.setDown(true); await pause(100); air.setDown(false); await when(() => d.near?.around(a.me.pubkey) || d.conversation(a.me.pubkey).near, 'nearby', 9000);
+    await a.send(id, { text: 'für alle' }); await when(async () => (await texts(d, id)).includes('für alle'), 'the new one arrives'); await pause(500);
+    assert.ok(!(await texts(d, id)).includes('nur unter uns'));
+    const back = await user(s, 'Cem', { store: c.mem }); await when(async () => (await texts(back, id)).includes('nur unter uns') && (await texts(back, id)).includes('für alle'), 'Cem gets both', 9000);
+  } finally { air.close(); await end(s, a, b, c, d); }
 });
