@@ -1,5 +1,5 @@
 // History by month: how much was written when? Tapping a month jumps to its first message in the chat.
-import { fmtMonth, fmtShortMonth, h } from './dom.js';
+import { fmtMonth, fmtShortMonth, h, isNote } from './dom.js';
 import { num, t } from './lang.js';
 import { live, page, plural, topBar } from './parts.js';
 
@@ -10,7 +10,7 @@ export function render(root, { id }, ctx) {
     const mine = ++token, conv = m.conversation(id);
     if (!conv && m.movedTo(id)) return ctx.go(`months/${m.movedTo(id)}`, { replace: true });
     if (!conv) return root.replaceChildren(topBar(ctx, t('History')), page(h('div', { class: 'empty' }, h('p', {}, t('This conversation no longer exists.')))));
-    const years = new Map(), list = (await m.messages(id)).filter(x => !x.deleted && x.type !== 'love');
+    const years = new Map(), list = (await m.messages(id)).filter(x => !x.deleted && !isNote(x));
     if (mine !== token) return;
     for (const msg of list) {
       const day = new Date(msg.ts * 1000), y = day.getFullYear(), months = years.get(y) ?? years.set(y, Array(12).fill(null)).get(y), at = months[day.getMonth()] ??= { n: 0, first: msg };

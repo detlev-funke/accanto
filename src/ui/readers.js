@@ -1,5 +1,5 @@
 // How far everyone in a group has read: small pictures below the last message each of them has seen.
-import { avatar, fmtDay, fmtTime, h, sheet } from './dom.js';
+import { avatar, fmtDay, fmtTime, h, isNote, sheet } from './dom.js';
 import { list, num, t } from './lang.js';
 
 const SHOWN = 6;
@@ -7,7 +7,7 @@ const SHOWN = 6;
 export function readTo(m, conv, all) {
   const at = new Map(), stands = Object.entries(m.readers(conv));
   for (const [who, ts] of stands) {
-    const i = all.findLastIndex(x => x.type !== 'love' && (x.ts <= ts || x.from === who));
+    const i = all.findLastIndex(x => !isNote(x) && (x.ts <= ts || x.from === who));
     if (i >= 0) at.set(i, [...(at.get(i) ?? []), who]);
   }
   return at;
@@ -21,7 +21,7 @@ export function readRow(m, who, conv, state, jump) {
 }
 
 function overview(m, conv, { all, at }, jump) {
-  const where = new Map([...at].flatMap(([i, who]) => who.map(p => [p, i]))), last = all.findLastIndex(x => x.type !== 'love');
+  const where = new Map([...at].flatMap(([i, who]) => who.map(p => [p, i]))), last = all.findLastIndex(x => !isNote(x));
   const place = p => where.get(p) ?? -1, peers = (m.conversation(conv)?.peers ?? []).toSorted((a, b) => place(b) - place(a));
   const when = ({ ts }) => `${fmtDay(ts)}, ${fmtTime(ts)}`;
   const s = sheet(h('div', { class: 'rows' }, peers.map(p => {

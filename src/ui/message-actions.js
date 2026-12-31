@@ -4,6 +4,7 @@ import { isPlain, reached, todoText } from './bubble.js';
 import { canForward, canShare, forward, shareOut } from './forward.js';
 import { canCopy, canOpen, copyPhoto, inGallery, openFile, saveFile } from './files.js';
 import { num, t, tn } from './lang.js';
+import { pinItems } from './pins.js';
 import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
 import { canTag, tagSheet } from './tagging.js';
@@ -22,6 +23,7 @@ export function openActions(view, msg, on) {
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     m.uses('todos') && !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
     m.uses('tags') && canTag(msg) && { icon: 'hash', label: t('Tags'), run: () => tagSheet(m, msg.conv, [msg]) },
+    ...pinItems(m, msg),
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },

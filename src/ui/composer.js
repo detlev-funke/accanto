@@ -16,7 +16,7 @@ import { createFormatBar, formatted, inFence } from './formatted.js';
 import { hasMarkup } from '../core/markdown.js';
 import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
-import { createTagMenu, createTagTips } from './tag-tips.js';
+import { createTagMenu, createTagTips, NAMES } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { enqueue } from './uploads.js';
 
@@ -47,8 +47,9 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
 
   // --- Structure ---
-  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); } });
+  const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); names && names.draw(); } });
   const tips = createTagTips({ field, load: () => m.usedTags(conv.id), own: tag, changed: () => { grow(); typed(); } });
+  const names = conv.group && createTagTips({ field, kind: NAMES, load: async () => m.people(conv.id).map(p => ({ ...p, label: p.id === 'all' ? p.name : m.displayName(p.id) })), changed: () => { grow(); typed(); } });
   const tagMenu = createTagMenu({ field, load: () => m.usedTags(conv.id, true), own: tag, insert: text => { insert(text); tips.draw(); } });
   /** What is written here only goes along if I let this person read live. */
   const typed = () => { if (!editing) m.typing(conv.id, !!field.value.trim(), { text: field.value, style, tag }); };
@@ -80,7 +81,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const recording = h('div', { class: 'recording', hidden: true });
   const rest = !conv.group && !conv.notes && restStrip(ctx, conv.id), urgent = silent => { const on = !silent && !!rest && rest.urgent(); if (on) rest.spent(); return on; }; // counts for one message
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, m.uses('style') && styleBtn, formatBtn, m.uses('tags') && tagMenu.button, liveBtn), tagMenu.el, sendBtn);
-  const el = h('div', { class: 'composer' }, live.el, rest && rest.el, context, drawer, readable, look, formats.el, ...tips.el, row, recording, images, camera, files);
+  const el = h('div', { class: 'composer' }, live.el, rest && rest.el, context, drawer, readable, look, formats.el, ...tips.el, ...names ? names.el : [], row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -140,7 +141,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   function later() {
     pickTime(ctx, { own: conv.notes, plan: async (at, silent) => {
       await m.plan(conv.id, { at, silent, text: outgoing(), style, md: isMd(field.value), replyTo, about, thread: tag, play });
-      tips.hide(); restore(null); if (m.livesTo(conv.id)) m.typing(conv.id, false);
+      tips.hide(); names && names.hide(); restore(null); if (m.livesTo(conv.id)) m.typing(conv.id, false);
       if (conv.notes) platform.native?.allowNotify().catch(() => {});
       toast(t('Scheduled: {time}', { time: planTime(at) }));
     } });
@@ -154,7 +155,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
       return;
     }
     const draft = { text: field.value, style, replyTo, about };
-    tips.hide(); restore(null); // clear at once so a second Enter does not send anything twice
+    tips.hide(); names && names.hide(); restore(null); // clear at once so a second Enter does not send anything twice
     if (drawerKind) toggleDrawer(drawerKind);
     try { const msg = await m.send(conv.id, { text, style: draft.style, md, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent, urgent: urgent(silent) }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
@@ -162,7 +163,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     }
   }
   field.addEventListener('keydown', e => {
-    if (tips.key(e) || (m.uses('format') && formats.key(e))) return;
+    if (tips.key(e) || (names && names.key(e)) || (m.uses('format') && formats.key(e))) return;
     if (e.key === 'ArrowUp' && !field.value && !editing && !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing)) { const msg = on.last(); if (msg) { e.preventDefault(); edit(msg); } return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches && !(m.uses('format') && inFence(field))) { e.preventDefault(); if (canSend()) send(); }
     if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
@@ -248,7 +249,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; rest && rest.off(); tips.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; rest && rest.off(); tips.destroy(); names && names.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo, about };
       d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
     },

@@ -14,7 +14,7 @@ const foreign = msg => !msg.mine || !!msg.forwarded;
 
 /** All chats to choose from: make(id, name, picture) builds the row. search: search field, only for longer lists */
 export function chatList(m, make) {
-  const mine = m.me.pubkey, chats = m.conversations().filter(c => c.accepted && c.id !== mine);
+  const mine = m.me.pubkey, chats = m.conversations().filter(c => c.accepted && !c.out && c.id !== mine);
   const rows = [...chats.map(c => [make(c.id, c.name, avatar(c.id, c.name, { group: c.group })), normalize(c.name)]), [make(mine, t('Notes to self'), avatar(mine, '', { notes: true })), normalize(t('Notes to self'))]];
   const none = h('p', { class: 'muted', hidden: true }, t('No one by that name.'));
   const search = h('input', { class: 'input', type: 'search', placeholder: t('Search contacts'), 'aria-label': t('Search contacts'), oninput: () => {

@@ -24,6 +24,7 @@ import * as contact from './contact.js';
 import * as diary from './diary.js';
 import * as health from './health.js';
 import * as favorites from './favorites.js';
+import * as pins from './pins.js';
 import * as places from './places.js';
 import * as todos from './todos.js';
 import * as find from './find.js';
@@ -71,6 +72,7 @@ const ROUTES = [
   [/^share\/(\w+)(?:\/(\w+))?$/, share, ['id', 'to']],
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
+  [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
   [/^favorites$/, favorites, []],

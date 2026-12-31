@@ -11,11 +11,12 @@ import { createChatSearch } from './chat-search.js';
 import { createBond } from './bond.js';
 import { askCall } from './call.js';
 import { createComposer } from './composer.js';
-import { avatar, confirmSheet, fmtDay, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { avatar, confirmSheet, crewText, fmtDay, h, icon, iconBtn, isNote, menuSheet, toast } from './dom.js';
 import { createGhost, toggleLive } from './drafts.js';
 import { createFaceStrip } from './faces.js';
 import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
+import { pinStrip } from './pins.js';
 import { createPlanStrip } from './planned.js';
 import { createPlayStrip, pickGame } from './game.js';
 import { compare, t, tn, tx } from './lang.js';
@@ -53,6 +54,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: the history is there all the way to its start
   const tiles = new Map(); // picture → key of the tile it is in
   const nodes = new Map(), versions = new Map(), media = new Map();
+  const pins = pinStrip(ctx, id);
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
   const ghost = createGhost(ctx, id, tag);
   const timeline = h('div', { class: 'timeline', role: 'log', 'aria-label': tag ? t('Thread {tag}', { tag }) : t('Messages') });
@@ -62,7 +64,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   root.dataset.drop = t('Drop here to send');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
   const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), plans = createPlanStrip(ctx, id), faces = createFaceStrip(ctx, id, tag);
-  root.append(head, ...(match ? [] : [...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, strip.el, bond.el, faces.el]), h('div', { class: 'chat-body' }, scroller, down), ...(match ? [] : [plans.el]), foot);
+  root.append(head, ...(match ? [] : [...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, pins.el, strip.el, bond.el, faces.el]), h('div', { class: 'chat-body' }, scroller, down), ...(match ? [] : [plans.el]), foot);
 
   // --- What bubbles need from the screen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -95,7 +97,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     from = at >= 0 ? Math.min(at, recent) : recent; // whatever is sorted in before the first one shown (someone else's clock is slow) belongs in view too
     while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
-    const wanted = [], waiting = new Set(uploadsFor(m, id, tag, match)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
+    const wanted = [], waiting = new Set(uploadsFor(m, id, tag, match)), silent = !waiting.size && !all.some(x => !isNote(x)); let day = '';
     tiles.clear();
     const standing = conv.group && !match ? readTo(m, id, all) : new Map(), state = () => ({ all, at: readTo(m, id, all) });
     /** Below the message or tile up to which someone has read */
@@ -106,6 +108,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
       if (msg.type === 'love') { if (m.uses('interests')) wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x), ctx.profile.kind === 'work')]); continue; }
+      if (msg.type === 'crew') { wanted.push([msg.id, `${epoch}`, () => h('p', { class: 'crew-note muted small', 'data-id': msg.id }, crewText(msg, m))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
       wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
@@ -140,7 +143,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   }
   /** Under which key is a message at the moment? It may have ended up in a tile by now. */
   const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;
-  const joins = (a, b) => a && b && a.type !== 'love' && b.type !== 'love' && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
+  const joins = (a, b) => a && b && !isNote(a) && !isNote(b) && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
   function topVisible() {
     const top = scroller.getBoundingClientRect().top;
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
@@ -229,7 +232,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : line ? h('span', { class: `small muted who-line ${there ? 'online' : ''}`, title: line }, line) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : line ? h('span', { class: `small muted who-line ${there ? 'online' : ''}`, title: line }, line) : conv.group && !conv.out && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([
@@ -260,16 +263,17 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   // --- Footer: input, request or blocked ---
   let footKind;
   function showFoot() {
-    const blocked = !conv.group && m.contact(id)?.status === 'blocked', kind = blocked ? 'blocked' : conv.accepted ? 'compose' : 'request';
+    const blocked = !conv.group && m.contact(id)?.status === 'blocked', kind = blocked ? 'blocked' : conv.out ? 'out' : conv.accepted ? 'compose' : 'request';
     if (kind === footKind) return;
     footKind = kind;
     composer?.destroy(); composer = null;
     if (kind === 'compose') { composer = createComposer({ ctx, conv, tag, play: match, on: { sent: () => { toBottom(); schedule(); }, last: () => all.findLast(x => x.mine && x.type === 'text' && !x.deleted) } }); foot.replaceChildren(composer.el); composer.refresh(); if (!match) composer.focus(); return; }
     if (kind === 'blocked') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, t('You’ve blocked {name}.', { name: conv.name })), h('button', { class: 'btn', onclick: () => m.unblock(id) }, t('Unblock'))));
+    if (kind === 'out') return foot.replaceChildren(h('div', { class: 'request' }, h('p', {}, t('You’re no longer in this group'))));
     foot.replaceChildren(requestBar());
   }
   function requestBar() {
-    const who = conv.group ? m.groupCreator(id) : id, name = m.displayName(who);
+    const who = conv.group ? m.groupHost(id) : id, name = m.displayName(who);
     const accept = async () => { await m.acceptConversation(id); ctx.saveOpenImages(); }; // what came from strangers until just now may go into the gallery from here on
     const block = async () => {
       if (!await confirmSheet({ title: t('Block {name}?', { name }), text: conv.group ? t('You won’t hear from this person anymore, and you’ll leave the group.') : t('You won’t hear from this person anymore. They won’t be told.'), ok: t('Block'), danger: true })) return;
@@ -292,8 +296,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       touch(msg.id);
       for (const x of everything) if (x.replyTo === msg.id || (msg.mine && isNew && x.urgent && !x.mine)) touch(x.id); // an answer takes the button from an urgent one
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
-      if (isNew && !msg.mine && msg.type !== 'love' && !stick && belongs(msg)) missed++;
-      schedule(); if (msg.type === 'game') strip.draw();
+      if (isNew && !msg.mine && !isNote(msg) && !stick && belongs(msg)) missed++;
+      schedule(); if (msg.type === 'game') strip.draw(); if (!isNew && !match && !tag) pins.draw();
     } else if (type === 'field') { if (m.message(detail.id)?.conv === id) { touch(detail.id); strip.draw(); schedule(); }
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
     } else if (type === 'call') { for (const x of everything) if (x.type === 'call') touch(x.id); schedule();
@@ -304,7 +308,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Names and trust may have changed
     } else if (type === 'settings' && plainAll !== m.settings.plainStyles) { plainAll = m.settings.plainStyles; epoch++; schedule(); }
   }
-  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && msg.type !== 'love') fn(msg, mid[0] === '+'); }; // +: the tile, not one of its pictures
+  const byId = fn => mid => { const msg = m.message(mid.replace('+', '')); if (msg && !isNote(msg)) fn(msg, mid[0] === '+'); }; // +: the tile, not one of its pictures
   attachGestures(timeline, { open: byId((msg, all) => select.active ? null : all ? view.albumActions(view.albumOf(msg)) : view.actions(msg)), reply: byId(msg => { if (!msg.deleted) composer?.reply(msg); }) });
   const quick = attachQuickBar(view, timeline, scroller, () => !!composer && !select.active, msg => composer?.edit(msg));
   const drag = e => { if (!composer || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); root.classList.toggle('dropping', e.type === 'dragover'); if (e.type === 'drop') composer.addFiles([...e.dataTransfer.files]); };
@@ -318,7 +322,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   sizes.observe(scroller); sizes.observe(timeline); sizes.observe(ghost.el);
   const unfit = match ? () => {} : fitKeyboard(root); // the game takes care of it for its whole screen
 
-  showHead(); ghost.draw(); const clock = every(30_000, () => { if (!search.active) showHead(); }), towns = () => showHead(); document.addEventListener('towns', towns);
+  showHead(); if (!match && !tag) pins.draw(); ghost.draw(); const clock = every(30_000, () => { if (!search.active) showHead(); }), towns = () => showHead(); document.addEventListener('towns', towns);
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
 
   document.addEventListener('radio', bond.draw);

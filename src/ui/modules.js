@@ -17,6 +17,7 @@ const all = ({ platform, radio, profile }) => [
   [t('Keep things in order'), [
     ['tags', 'hash', t('Tags'), t('Threads within a chat, and an overview of all of them.')],
     ['todos', 'todo', t('To-dos'), t('Turn messages into to-dos that only you see.')],
+    ['pins', 'pin', t('Pins and decisions'), t('Keep important messages at the top of the chat, and see later what was decided.')],
     ['later', 'clock', t('Send later'), t('Choose when a message goes out.')],
     ['months', 'calendar', t('History by month'), t('Look back at what happened when.')],
     ['place', 'find', t('Live location'), t('Show where you are for a while.')]]],

@@ -1,5 +1,5 @@
 // Several messages at once: tapping selects, the header shows what can be done with them.
-import { copyText, h, icon, iconBtn } from './dom.js';
+import { copyText, h, icon, iconBtn, isNote } from './dom.js';
 import { canCopy, copyPhoto } from './files.js';
 import { canForward, forward } from './forward.js';
 import { t, tn } from './lang.js';
@@ -27,7 +27,7 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
   /** Which messages does this spot mean? In a tile the image under the finger, “+n” stands for all the others. */
   function idsAt(el, cell) {
     const msg = m.message(el.dataset.id.replace('+', ''));
-    if (!msg || msg.type === 'love') return [];
+    if (!msg || isNote(msg)) return [];
     if (el.dataset.id[0] !== '+') return [msg.id];
     const all = albumOf(msg).filter(x => !x.deleted).map(x => x.id), at = cell ? all.indexOf(cell.dataset.item) : -1;
     return at < 0 ? all : cell.querySelector('.album-more') ? all.slice(at) : [all[at]];

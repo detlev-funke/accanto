@@ -50,8 +50,9 @@ export function bubble(msg, view, { first, last, going }) {
   const reactions = reactionRow(msg, view);
   const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Message deleted')) : content(msg, view, plain);
 
-  const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
+  const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''} ${m.calls(msg) && !msg.deleted ? 'called' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
+    msg.pin === 'decision' && h('span', { class: 'decision-note' }, icon('flag'), t('Decision')),
     msg.urgent && !msg.deleted && h('span', { class: 'urgent-note' }, icon('warn'), t('Urgent')),
     threadChips(threads, view, !msg.deleted && !going && msg.play),
     msg.forwarded && !msg.deleted && forwardedNote(),
@@ -82,7 +83,7 @@ export function threadChips(tags, view, play) {
 }
 
 function content(msg, view, plain) {
-  if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), (msg.md ? formatted : richText)(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Write in the diary')));
+  if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), (msg.md ? formatted : richText)(msg.text, { query: view.query, onTag: view.openTag, people: msg.at }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Write in the diary')));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
   if (msg.type === 'call') return callCard(msg, view);

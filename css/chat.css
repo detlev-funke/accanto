@@ -56,6 +56,8 @@
 .format-look { max-height: 34dvh; overflow-y: auto; margin: 0 10px 8px; padding: 10px 12px; border-radius: 16px; border: 1px dashed var(--line); background: var(--bg); } .format-look[hidden] { display: none; }
 .msg-gone { display: flex; align-items: center; gap: 6px; color: var(--muted); font-style: italic; } .msg-gone .icon { width: 17px; height: 17px; }
 .bubble .msg-link { color: var(--link); font-weight: 600; text-decoration-thickness: 1.5px; text-underline-offset: 2px; background: color-mix(in srgb, var(--link) 11%, transparent); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 3px; margin: 0 -3px; }
+.decision-note { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; color: var(--thread); font-size: .82rem; font-weight: 650; } .decision-note .icon { width: 15px; height: 15px; }
+.msg-at { color: var(--thread); font-weight: 650; } .bubble.called { box-shadow: inset 3px 0 0 var(--thread); }
 .msg-tag { color: var(--thread); font-weight: 600; } .msg-tag:hover { text-decoration: underline; }
 .msg-tag, .msg-name, .meta-btn, .msg-thread { position: relative; }
 .msg-name::after, .meta-btn::after, .msg-thread::after { content: ''; position: absolute; inset: -8px -6px; }
@@ -273,3 +275,5 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 .urgent-note { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: .78rem; font-weight: 700; } .urgent-note .icon { width: 14px; height: 14px; } .refuse { margin: 8px 0 2px; }
 .forward-away { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
 .chat-start:empty { display: none; }
+/* Changes in a group, written into the history */
+.crew-note { margin: 10px auto; max-width: 26rem; padding: 0 12px; text-align: center; overflow-wrap: anywhere; }

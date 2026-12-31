@@ -5,7 +5,7 @@ import { faceUrl, hueVar, initialsOf, NOTEBOOK } from './dom.js';
 
 const MOST = 4, SIZE = 216, SEEN = 144; // Android crops around the outside, only the middle two thirds are sure to be seen
 const token = (m, conv) => bytesToHex(sha256(utf8ToBytes(`teilen ${m.me.pubkey} ${conv}`))).slice(0, 16);
-const chats = m => m.conversations().filter(c => c.accepted);
+const chats = m => m.conversations().filter(c => c.accepted && !c.out);
 /** Conversation for a number, or undefined */
 export const chatOf = (m, id) => chats(m).find(c => token(m, c.id) === id)?.id;
 

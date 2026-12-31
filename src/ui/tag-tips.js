@@ -15,9 +15,17 @@ export function pickTags(all, word, skip = []) {
   return [...hits.filter(x => normalize(x).startsWith(q)), ...hits.filter(x => !normalize(x).startsWith(q))].slice(0, MOST);
 }
 
+/** The same for people in a group: “@Be…” */
+const nameAt = (text, caret) => { const m = /(?:^|[\s(])@([^\n@]{0,40})$/u.exec(text.slice(0, caret)); return m ? { from: caret - m[1].length - 1, to: caret, word: m[1] } : null; };
+const TAGS = { at: tagAt, pick: (all, word, rest, own) => pickTags(all, word, [...extractTags(rest), ...own ? [own] : []]), text: x => `#${x}`, sign: 'hash', show: x => x, label: () => t('Hashtags to choose from'), said: n => tn(n, '{n} hashtag to choose from', '{n} hashtags to choose from') };
+/** people: { id, name: goes into the text, label: what I call them } */
+export const NAMES = {
+  at: nameAt, text: p => `@${p.name}`, sign: 'user', show: p => p.label, label: () => t('People to mention'), said: n => tn(n, 'One suggestion', '{n} suggestions'),
+  pick: (all, word) => { const q = normalize(word), starts = s => normalize(s).split(/\s+/).some((_, i, w) => w.slice(i).join(' ').startsWith(q)); return word && all.some(p => p.name.toLowerCase() === word.toLowerCase().trimEnd()) && /\s$/.test(word) ? [] : all.filter(p => starts(p.name) || starts(p.label)).slice(0, MOST); },
+};
 /** load() → all hashtags, the best matches first; own: the thread being written in; changed(): text was completed */
-export function createTagTips({ field, load, own, changed }) {
-  const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': t('Hashtags to choose from'), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
+export function createTagTips({ field, load, own, changed, kind = TAGS }) {
+  const list = h('div', { class: 'tag-tips', id: `tips-${Math.random().toString(36).slice(2)}`, role: 'listbox', 'aria-label': kind.label(), hidden: true }), said = h('p', { class: 'visually-hidden', role: 'status' });
   let all = null, at = null, shown = [], now = -1, shut = null;
   field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', list.id);
   function mark(i) {
@@ -29,21 +37,21 @@ export function createTagTips({ field, load, own, changed }) {
   function hide() { if (list.hidden) return; list.hidden = true; shown = []; said.textContent = ''; mark(-1); }
   function take(tag) {
     const space = /^\s/.test(field.value.slice(at.to)) ? '' : ' ';
-    field.setRangeText(`#${tag}${space}`, at.from, at.to, 'end');
+    field.setRangeText(`${kind.text(tag)}${space}`, at.from, at.to, 'end');
     if (!space) field.setSelectionRange(field.selectionEnd + 1, field.selectionEnd + 1);
     hide(); field.focus(); changed();
   }
   function draw() {
-    at = document.activeElement === field && field.selectionStart === field.selectionEnd ? tagAt(field.value, field.selectionStart) : null;
+    at = document.activeElement === field && field.selectionStart === field.selectionEnd ? kind.at(field.value, field.selectionStart) : null;
     if (!at) { all = null; shut = null; return hide(); }
     if (shut === at.from) return hide();
     if (!all) { const mine = all = []; load().then(tags => { if (all === mine) { all = tags; if (all.length) draw(); } }, () => {}); return; } // fresh once per hashtag
-    const rest = field.value.slice(0, at.from) + field.value.slice(at.to), next = pickTags(all, at.word, [...extractTags(rest), ...own ? [own] : []]);
+    const rest = field.value.slice(0, at.from) + field.value.slice(at.to), next = kind.pick(all, at.word, rest, own);
     if (!next.length) return hide();
-    if (next.join() === shown.join() && !list.hidden) return;
+    if (next.map(kind.text).join() === shown.map(kind.text).join() && !list.hidden) return;
     shown = next; list.hidden = false;
-    list.replaceChildren(...shown.map((tag, i) => h('button', { type: 'button', role: 'option', id: `${list.id}-${i}`, class: 'chip thread', tabIndex: -1, 'aria-selected': 'false', onpointerdown: e => e.preventDefault(), onclick: () => take(tag) }, icon('hash'), h('span', { class: 'ellipsis' }, tag))));
-    list.scrollLeft = 0; mark(-1); said.textContent = tn(shown.length, '{n} hashtag to choose from', '{n} hashtags to choose from');
+    list.replaceChildren(...shown.map((tag, i) => h('button', { type: 'button', role: 'option', id: `${list.id}-${i}`, class: 'chip thread', tabIndex: -1, 'aria-selected': 'false', onpointerdown: e => e.preventDefault(), onclick: () => take(tag) }, icon(kind.sign), h('span', { class: 'ellipsis' }, kind.show(tag)))));
+    list.scrollLeft = 0; mark(-1); said.textContent = kind.said(shown.length);
   }
   /** true: the key was meant for the suggestions. */
   function key(e) {

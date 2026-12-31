@@ -20,6 +20,8 @@ export function h(tag, props = {}, ...children) {
 const ICONS = {
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 4.5L19 7', checks: 'M1.5 12.5L6 17l9.5-10M11 16l1 1 10-10.5',
   pulse: 'M3.5 12.5H8l2.2-6 4 11.5 2.3-5.5h4', live: 'M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM8.3 8.3a5.2 5.2 0 0 0 0 7.4M15.7 8.3a5.2 5.2 0 0 1 0 7.4M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8',
+  pin: 'M9 3.5h6M10 3.5v6l-3 3.5v1.5h10V13l-3-3.5v-6M12 14.5V21',
+  flag: 'M6 21V4M6 4.5c4-2 7 2 12 0v9c-5 2-8-2-12 0',
   find: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
   compass: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z', map: 'M4 6.5l5.3-2 5.4 2 5.3-2v13l-5.3 2-5.4-2-5.3 2zM9.3 4.5v13M14.7 6.5v13', minus: 'M5 12h14',
   near: 'M7 8l10 8-5 4.5v-17L17 8 7 16',
@@ -200,12 +202,30 @@ function liveStatus(m, g, name) {
   return m.awaits(g.id) ? t('{name} is on the court', { name }) : t('Not played yet');
 }
 
+/** Lines Accanto writes into the history itself; nobody sent them */
+export const isNote = msg => msg.type === 'love' || msg.type === 'crew';
+/** How much of the history new members of a group get */
+export const pastText = days => ({ 0: t('No earlier messages'), 1: t('The last day'), 7: t('The last 7 days'), 30: t('The last 30 days') })[days] ?? t('Everything');
+/** “Anna added Ben”: a change in a group */
+export function crewText({ crew: { what, by, who, past } }, m) {
+  const me = m.me.pubkey, mine = by === me, hit = who.length === 1 && who[0].pubkey === me, called = p => p.pubkey === me ? m.me.name : m.contact(p.pubkey)?.name || m.theirName(p.pubkey) || p.name || t('Unnamed'), people = list(who.map(called)), name = m.displayName(by);
+  switch (what) {
+    case 'add': return hit ? t('{name} added you', { name }) : mine ? t('You added {people}', { people }) : t('{name} added {people}', { name, people });
+    case 'remove': return hit ? t('{name} removed you', { name }) : mine ? t('You removed {people}', { people }) : t('{name} removed {people}', { name, people });
+    case 'leave': return t('{name} left the group', { name: people });
+    case 'raise': return hit ? t('You’re now an admin') : t('Now an admin: {people}', { people });
+    case 'lower': return hit ? t('You’re no longer an admin') : t('No longer an admin: {people}', { people });
+    default: return t('New members now get: {range}', { range: pastText(past ?? 0) });
+  }
+}
+
 /** Line of text for a message (list, notification). n: how many pictures were sent together */
 export function preview(msg, m, n = 1) {
   if (!msg) return '';
   if (msg.deleted) return t('Message deleted');
   if (msg.type === 'game') { const g = m?.game(msg.id); return `🎲 ${g ? `${t(g.engine.title)}: ${gameStatus(m, g)}` : t('Game')}`; }
   if (msg.type === 'love') return `⭐ ${t('Now also loves {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
+  if (msg.type === 'crew') return crewText(msg, m);
   if (msg.type === 'find') return `📍 ${t('Live location')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
   return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? (msg.md ? plainText(msg.text) : msg.text).replace(/\s+/g, ' ');

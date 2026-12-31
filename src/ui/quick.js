@@ -1,6 +1,6 @@
 // Short tap: a small bar on the message for reacting at once. If the message carries a mood, it is shown above.
 import { isPlain } from './bubble.js';
-import { h, icon, sheet, toast } from './dom.js';
+import { h, icon, isNote, sheet, toast } from './dom.js';
 import { emojiPanel } from './emoji-picker.js';
 import { t } from './lang.js';
 import { moodName } from './mood.js';
@@ -29,7 +29,7 @@ export function attachQuickBar(view, timeline, scroller, may, edit) {
     // Whatever does something itself keeps its click; selected text should stay selected.
     if (!box || id === was || e.target.closest('a, button, input, select, textarea, audio, video, canvas, label') || !getSelection().isCollapsed || !may()) return;
     const msg = view.m.message(id);
-    if (!msg || msg.deleted || msg.type === 'love') return;
+    if (!msg || msg.deleted || isNote(msg)) return;
     const mood = msg.type === 'text' && !isPlain(view, msg) && moodName(msg.style);
     of = id; bar = h('div', { class: 'quick-bar' }, mood && h('p', { class: 'quick-mood' }, mood), quickRow(view.m, msg, close, msg.mine && msg.type === 'text' && edit));
     row.append(bar);

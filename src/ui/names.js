@@ -6,6 +6,8 @@ import { capital, displayLang, lang, t } from './lang.js';
 
 /** Messenger with translated fallback names for everything that has no name of its own. */
 export class NamedMessenger extends Messenger {
+  /** “@everyone” in the language of the app */
+  get everyone() { return t('everyone'); }
   displayName(pubkey) {
     const mine = pubkey === this.me?.pubkey;
     return (mine ? this.me.name : this.contact(pubkey)?.name || this.theirName(pubkey)) || (mine ? t('Me') : t('Unnamed'));

@@ -29,9 +29,9 @@ export function render(root, _params, ctx) {
   let nearby = null, shown = ''; const shelf = h('div', { class: 'shelf first' }), nearbyBox = h('div');
   function drawModules() {
     if (!m.me) return;
-    const on = ['interests', 'play', 'tags', 'todos', 'diary', 'meet'].filter(id => m.uses(id)).join();
+    const on = ['interests', 'play', 'tags', 'pins', 'todos', 'diary', 'meet'].filter(id => m.uses(id)).join();
     if (on === shown) return; shown = on;
-    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash')].filter(Boolean));
+    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', ctx.profile.kind === 'work' ? t('Expertise') : t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash'), m.uses('pins') && tile('pins', t('Decisions|Tile'), 'flag')].filter(Boolean)); shelf.classList.toggle('many', shelf.childElementCount > 4);
     const want = !!ctx.platform.native && ctx.radio && m.uses('meet');
     if (want && !nearby) { nearby = nearbyPanel(ctx); nearbyBox.replaceChildren(nearby.el); } else if (!want && nearby) { nearby.destroy(); nearby = null; nearbyBox.replaceChildren(); }
   }
@@ -65,12 +65,13 @@ export function render(root, _params, ctx) {
   }
   function row(c) {
     const { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
-    const who = last && !last.deleted && last.type !== 'game' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
+    const who = last && !last.deleted && last.type !== 'game' && last.type !== 'crew' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id),
       h('span', { class: 'grow' },
         h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Muted'))), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),
           last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', t('Not delivered'))),
+          c.called && h('span', { class: 'badge at', role: 'img', 'aria-label': t('You were mentioned'), title: t('You were mentioned') }, '@'),
           c.unread > 0 && h('span', { class: `badge ${c.muted ? 'quiet' : ''}`, 'aria-label': tn(c.unread, '{n} unread', '{n} unread') }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
   /** Highlight the open conversation (only visible with two columns). */
