@@ -29,10 +29,10 @@ namespace Accanto {
     }
     static string Fit(string s, int n) { s = s ?? ""; return s.Length < n ? s : s.Substring(0, n - 2) + "…"; }
     /// <summary>NotifyIcon can do this too, but always with a sound and without a picture. An empty text takes the last one away.</summary>
-    public static void Note(NotifyIcon tray, string title, string text, bool silent, Icon picture) {
+    public static bool Note(NotifyIcon tray, string title, string text, bool silent, Icon picture) {
       var all = BindingFlags.Instance | BindingFlags.NonPublic; var own = typeof(NotifyIcon);
       var window = (NativeWindow)own.GetField("window", all).GetValue(tray); var id = (int)own.GetField("id", all).GetValue(tray);
-      Shell_NotifyIcon(1, new NoteData { window = window.Handle, id = id, flags = 0x10, title = Fit(title, 64), text = Fit(text, 256), kind = 4 | 0x20 | 0x80 | (silent ? 0x10 : 0), large = picture == null ? IntPtr.Zero : picture.Handle });
+      return Shell_NotifyIcon(1, new NoteData { window = window.Handle, id = id, flags = 0x10, title = Fit(title, 64), text = Fit(text, 256), kind = 4 | 0x20 | (silent ? 0x10 : 0), large = picture == null ? IntPtr.Zero : picture.Handle });
     }
 
     // --- Number on the taskbar button ---
