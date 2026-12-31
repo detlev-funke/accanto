@@ -103,13 +103,13 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       end = albumEnd(all, i);
       const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
-      if (msg.type === 'love') { wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x))]); continue; }
+      if (msg.type === 'love') { if (m.uses('interests')) wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
       wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
-    const opening = !tag && !match && m.isContact(id) && conv.accepted;
+    const opening = !tag && !match && m.isContact(id) && conv.accepted && (m.uses('play') || m.uses('interests'));
     if (opening && whole && !from) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
     if (silent) wanted.unshift(['empty', '', emptyHint]);
 
@@ -232,11 +232,11 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Info'), run: () => ctx.go(`info/${id}`) },
-        m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
-        !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('What {name} loves', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
+        m.uses('play') && m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
+        m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: t('What {name} loves', { name: conv.name }), run: () => ctx.go(`contact/${id}`) },
         m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Turn off live typing') : t('Live typing'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
-        m.canFind(id) && { icon: 'find', label: t('Share live location'), run: () => ctx.go(`find/${id}`) },
-        { icon: 'calendar', label: t('History by month'), run: () => ctx.go(`months/${id}`) },
+        m.uses('place') && m.canFind(id) && { icon: 'find', label: t('Share live location'), run: () => ctx.go(`find/${id}`) },
+        m.uses('months') && { icon: 'calendar', label: t('History by month'), run: () => ctx.go(`months/${id}`) },
         { icon: 'image', label: t('Photos'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },
         { icon: 'file', label: t('Files'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Voice messages'), run: () => ctx.go(`media/audio/${id}`) },
       ], { title: conv.name }))].filter(Boolean));

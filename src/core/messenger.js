@@ -26,6 +26,7 @@ import { areasOf } from './interests.js';
 import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { withoutCode } from './markdown.js';
+import { cleanModules, uses } from './modules.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, inThread, isTag, normalize, printable, tagTree, words } from './text.js';
 
@@ -40,7 +41,7 @@ export const DEFAULTS = {
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // for calls; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, format: false, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
@@ -226,8 +227,10 @@ export class Messenger extends EventTarget {
 
   /** Contacts and groups learn the new name encrypted, nobody else does. */
   async setName(name) { await this.#change('self', ME, { name: cleanName(name) }); await this.#introduceAll(); }
+  /** Is this part of the app switched on? See modules.js */
+  uses(id) { return uses(this.settings.modules, id); }
   async setSettings(patch) {
-    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, ...local } = patch, mine = {};
+    const { relays, blossom: servers, receipts, typing, openTopics, showPic, keep, doubts, languages, stun, turn, modules, ...local } = patch, mine = {};
     if (relays) { 
       mine.relays = uniq(relays.map(normalizeRelayUrl)); if (!mine.relays.length) throw new Error('You need at least one relay');
       if (mine.relays.some(url => url.length > MAX_URL)) throw new Error('This relay address is too long');
@@ -253,6 +256,7 @@ export class Messenger extends EventTarget {
     if (KEEPS.includes(keep)) mine.keep = keep;
     if (openTopics !== undefined) mine.openTopics = !!openTopics;
     if (showPic !== undefined) mine.showPic = !!showPic;
+    if (modules) { mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); }
     if (doubts) mine.doubts = cleanInterests(doubts, 500);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
@@ -385,6 +389,7 @@ export class Messenger extends EventTarget {
     this.settings.relays = row.relays ?? this.defaults.relays; this.settings.blossom = row.blossom ?? this.defaults.blossom;
     this.settings.receipts = row.receipts ?? this.defaults.receipts; this.settings.typing = row.typing ?? this.defaults.typing; this.settings.keep = KEEPS.includes(row.keep) ? row.keep : this.defaults.keep;
     this.settings.openTopics = row.openTopics === true; this.settings.showPic = row.showPic === true; this.settings.stun = row.stun ?? this.defaults.stun; this.settings.turn = row.turn ?? this.defaults.turn;
+    this.settings.modules = cleanModules(row.modules);
     for (const f of ['doubts', 'languages']) this.settings[f] = row[f] ?? [];
     if (seen !== this.#seen()) this.#fire?.update();
     this.former = (row.former ?? []).filter(f => f.until > nostr.now() && !this.settings.relays.includes(f.url)).map(f => f.url);

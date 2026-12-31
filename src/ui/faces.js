@@ -46,7 +46,7 @@ export function myFace(ctx) {
     if (!m.me) return;
     const has = !!m.picture(m.me.pubkey), all = others(m), focus = [...el.children].indexOf(document.activeElement);
     el.replaceChildren(...[
-      pickRow(ctx, { face: avatar(m.me.pubkey, m.me.name), label: t('My profile picture'), hint: has ? t('Change or remove') : t('None chosen yet'), has, title: t('My profile picture'), remove: t('Remove picture'), save: bytes => m.setPicture(bytes) }), myShotsRow(ctx),
+      pickRow(ctx, { face: avatar(m.me.pubkey, m.me.name), label: t('My profile picture'), hint: has ? t('Change or remove') : t('None chosen yet'), has, title: t('My profile picture'), remove: t('Remove picture'), save: bytes => m.setPicture(bytes) }), m.uses('status') && myShotsRow(ctx),
       all.length > 0 && h('button', { type: 'button', class: 'row', onclick: viewers }, icon('users'), h('span', { class: 'grow' }, t('Who sees my pictures'), h('span', { class: 'block muted small' }, t('{n} of {all} contacts', { n: all.filter(c => m.pictures(c.id).shown).length, all: all.length }))), icon('next')),
     ].filter(Boolean));
     el.children[focus]?.focus({ preventScroll: true });

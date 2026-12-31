@@ -7,6 +7,7 @@ import { HELPS, LEVELS, NAME_MAX, NOTE_MAX } from './health.js';
 import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
+import { cleanModules } from './modules.js';
 import { marksOf, wayOf } from './rows.js';
 import { withoutCode } from './markdown.js';
 import { cleanStyle, isColor } from './styles.js';
@@ -97,7 +98,7 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
-  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { on: bool, name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
@@ -110,7 +111,7 @@ const TABLES = {
 const KV = {
   stands: map(HEX64, map(HEX64, ts, 100), 5000),
   account: obj({ sk: secret, since: ts }, { devices: bool }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, format: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };
 /**
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),

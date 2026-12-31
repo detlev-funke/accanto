@@ -7,6 +7,7 @@ import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
+import { modulesNow, modulesPage } from './modules.js';
 import { reachPart, reachState, setBackground } from './reach.js';
 import { keepName, serversPage } from './servers.js';
 import { vibrationPart } from './vibration.js';
@@ -24,6 +25,7 @@ const PARTS = {
   notes: { icon: 'bell', title: () => t('Notifications'), shown: ({ platform }) => !!platform.native, now: async ctx => !ctx.m.settings.notes ? t('Off') : await reachState(ctx) || (ctx.m.settings.noteText ? t('On, with text') : t('On, without text')), page: notesPage },
   near: { icon: 'near', title: ({ platform }) => platform.native.staysAwake ? t('Bluetooth and background') : t('Bluetooth'), shown: ({ platform }) => !!platform.native, now: nearNow, page: nearPage },
   privacy: { icon: 'lock', title: () => t('Privacy|Settings'), now: ({ m }) => m.settings.receipts ? t('Read receipts on') : t('Read receipts off'), page: privacyPage },
+  modules: { icon: 'modules', title: () => t('Modules'), now: modulesNow, page: modulesPage },
   look: { icon: 'style', title: () => t('Look'), now: () => lookName(), page: lookPage },
   images: { icon: 'image', title: () => t('Photos'), now: imagesNow, page: imagesPage },
   servers: { icon: 'globe', title: () => t('Servers'), now: ({ m }) => { const all = m.relays(); return all.some(r => r.connected) ? `${tn(all.length, '{n} relay', '{n} relays')}, ${keepName(m.settings.keep)}` : t('Not connected'); }, page: serversPage },
@@ -59,13 +61,13 @@ function overview(root, ctx) {
 }
 
 function notesPage(ctx) {
-  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrationPart(platform);
+  const { m, platform } = ctx, toggle = settingToggle(m), reach = reachPart(ctx), background = platform.native.staysAwake && backgroundToggle(ctx), buzz = platform.native.staysAwake && vibrationPart(ctx);
   const off = live(ctx, ['settings'], () => background?.draw?.()); // can also be turned off in Android's ongoing notification
   return { body: [h('div', { class: 'rows' },
     toggle('notes', t('Notify me about new things'), t('You can mute single chats on the contact or group page.'), on => on && platform.native.allowNotify()),
     background?.el,
     toggle('noteText', t('Show text in notifications'), t('When off, they only say who it came from.')),
-    toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el, buzz?.el], off: () => { off(); reach.off(); buzz?.off(); } };
+    m.uses('meet') && toggle('noteNew', t('New people nearby'), t('Lets you know when someone turns up while you’re visible and the app is in the background.'))), reach.el, buzz?.el], off: () => { off(); reach.off(); buzz?.off(); } };
 }
 
 /** The switch falls back if it did not work. */
@@ -121,8 +123,7 @@ function lookPage(ctx) {
       h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Light or dark'), looks)),
       h('div', { class: 'symbol-row' }, h('span', { class: 'block' }, t('Icon colour'), h('span', { class: 'block muted small' }, platform.native ? t('This is how Accanto looks on your home screen.') : t('If Accanto is already on your home screen, the old icon may stay there.'))), symbolPicker(platform)),
       toggle('plainStyles', t('Plain text everywhere'), t('Shows messages without their font styles. A chosen mood then appears in italics before the text.')),
-      toggle('emoticons', t('Convert emoticons'), t('Turns :) into an emoji as you write.')),
-      toggle('format', t('Write with formatting'), t('Markdown while writing: **bold**, lists, tables, code with colours. You see a preview above the text field.')))] };
+      toggle('emoticons', t('Convert emoticons'), t('Turns :) into an emoji as you write.')))] };
 }
 
 async function imagesNow({ m, platform }) {

@@ -269,3 +269,4 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 /* Last seen, in the header */
 .seen-badge { display: flex; align-items: center; gap: 5px; min-width: 0; } .seen-badge .icon { width: 14px; height: 14px; flex: none; }
 .forward-away { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.chat-start:empty { display: none; }

@@ -1,6 +1,7 @@
 // Home screen and left column: people nearby, conversations, below them contacts without messages.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
 import { t, tn } from './lang.js';
+import { minePath } from './mine.js';
 import { nearbyPanel } from './nearby.js';
 import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
@@ -22,14 +23,22 @@ export function render(root, _params, ctx) {
   notices.append(offline, gallery, overdue.el, reach?.el ?? '', update?.el ?? '', news.el, plays.el);
   const profile = iconBtn('user', t('My profile'), () => go('profile')); // with its own picture as soon as there is one
   const drawMe = () => { if (m.me) profile.replaceChildren(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user')); };
-  const nearby = ctx.platform.native && nearbyPanel(ctx); // Browsers cannot be found
+  // The parts that can be switched off, see modules.js. Browsers cannot be found by people nearby.
+  let nearby = null, shown = ''; const shelf = h('div', { class: 'shelf first' }), nearbyBox = h('div');
+  function drawModules() {
+    if (!m.me) return;
+    const on = ['interests', 'play', 'tags', 'todos', 'diary', 'meet'].filter(id => m.uses(id)).join();
+    if (on === shown) return; shown = on;
+    shelf.replaceChildren(...[m.uses('interests') && tile('favorites', t('Interests'), 'star'), tile(minePath(m), t('For me'), 'diary'), m.uses('play') && games.el, m.uses('tags') && tile('tags', t('Tags'), 'hash')].filter(Boolean));
+    const want = !!ctx.platform.native && m.uses('meet');
+    if (want && !nearby) { nearby = nearbyPanel(ctx); nearbyBox.replaceChildren(nearby.el); } else if (!want && nearby) { nearby.destroy(); nearby = null; nearbyBox.replaceChildren(); }
+  }
   root.append(
     h('header', { class: 'bar home-bar' }, h('div', { class: 'title wordmark' }, logo(), h('h1', {}, 'Accanto')),
       iconBtn('search', t('Search'), () => { resetSearch(); go('search'); }), iconBtn('info', t('About Accanto'), () => go('about')), iconBtn('settings', t('Settings'), () => go('settings')), profile),
     h('div', { class: 'scroll' },
-      h('nav', { class: 'shelf', 'aria-label': t('Overviews') }, tile('favorites', t('Interests'), 'star'), tile('todos', t('For me'), 'diary'), games.el, tile('tags', t('Tags'), 'hash'),
-        tile('media/image', t('Photos'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Files'), 'file'), tile('media/audio', t('Audio'), 'mic')),
-      notices, nearby?.el, list),
+      h('nav', { 'aria-label': t('Overviews') }, shelf, h('div', { class: 'shelf' }, tile('media/image', t('Photos'), 'image'), tile('media/link', t('Links'), 'link'), tile('media/file', t('Files'), 'file'), tile('media/audio', t('Audio'), 'mic'))),
+      notices, nearbyBox, list),
     h('button', { class: 'fab', 'aria-label': t('New'), title: t('New'), onclick: () => menuSheet([
       { icon: 'user', label: t('Invite or add someone'), run: () => go('add') }, { icon: 'users', label: t('New group'), run: () => go('group') }]) }, icon('plus')));
 
@@ -75,9 +84,9 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [() => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe)];
+  const offs = [() => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
-  draw(); drawMe(); checkRelays(); checkGallery();
+  drawModules(); draw(); drawMe(); checkRelays(); checkGallery();
   return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

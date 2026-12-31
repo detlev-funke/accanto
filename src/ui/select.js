@@ -98,7 +98,7 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
     picked.clear(); ids.forEach(x => picked.add(x));
     if (!self.active) {
       self.active = true; root.classList.add('selecting'); foot.inert = true; foot.style.visibility = 'hidden'; document.activeElement?.blur(); // the footer keeps its place, otherwise the messages would slide away under the finger
-      head.replaceChildren(iconBtn('close', t('Stop selecting'), stop), h('div', { class: 'title' }, count), copy, send, label, trash);
+      head.replaceChildren(iconBtn('close', t('Stop selecting'), stop), h('div', { class: 'title' }, count), copy, send, m.uses('tags') ? label : '', trash);
       history.pushState({ inside: true, picking: true }, ''); window.addEventListener('popstate', onPop); document.addEventListener('keydown', onKey); // “Back” only ends the selection
     }
     mark();

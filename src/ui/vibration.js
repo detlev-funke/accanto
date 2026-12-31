@@ -63,11 +63,11 @@ function choose(title, now, save) {
 function kept() { try { const p = JSON.parse(localStorage.getItem(KEPT)); return Array.isArray(p) && p.every(Number.isFinite) ? p : []; } catch { return []; } }
 
 /** For the notifications page: { el, off } */
-export function vibrationPart({ native }) {
+export function vibrationPart({ m, platform: { native } }) {
   const box = h('div', { class: 'rows' }), warn = e => console.warn('Vibration', e.message);
   const draw = async () => {
     const { vibration } = await native.reach();
-    box.replaceChildren(...KINDS().map(([kind, sign, label, hint]) => {
+    box.replaceChildren(...KINDS().filter(([kind]) => ({ nearby: m.uses('meet'), games: m.uses('play') })[kind] ?? true).map(([kind, sign, label, hint]) => {
       const now = vibration[kind], save = p => native.vibrate(kind, p).catch(e => { warn(e); toast(t('That didn’t work')); }).then(draw).catch(warn);
       return h('button', { class: 'row', onclick: () => choose(label, now, save) }, icon(sign), h('span', { class: 'grow' }, label, hint && h('span', { class: 'block muted small' }, hint)), h('span', { class: 'muted' }, t(nameOf(now))));
     }));

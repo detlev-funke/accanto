@@ -57,9 +57,9 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Reading along with Sütterlin and ring script
   // Formatting: the buttons above the field, and how it will look
   const formats = createFormatBar(field, () => { grow(); typed(); }), look = h('div', { class: 'format-look', role: 'group', 'aria-label': t('Preview'), hidden: true });
-  const formatBtn = m.settings.format && iconBtn('code', t('Formatting'), () => { formats.el.hidden = !formats.el.hidden; formatBtn.setAttribute('aria-expanded', String(!formats.el.hidden)); }, { 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } });
+  const formatBtn = m.uses('format') && iconBtn('code', t('Formatting'), () => { formats.el.hidden = !formats.el.hidden; formatBtn.setAttribute('aria-expanded', String(!formats.el.hidden)); }, { 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } });
   /** Only what really contains formatting is sent as such */
-  const isMd = text => (m.settings.format || !!editing?.md) && hasMarkup(text);
+  const isMd = text => (m.uses('format') || !!editing?.md) && hasMarkup(text);
   let drawerKind = null, panel;
   // Tapping the buttons should not close the keyboard.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
@@ -74,9 +74,9 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Take a photo'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
   const cameraBtn = touch.matches && iconBtn('camera', t('Take a photo'), () => { choosing = true; camera.click(); }, keep);
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
-  onHold(sendBtn, () => !editing && !!field.value.trim() && !!menuSheet(otherWays()));
+  onHold(sendBtn, () => !editing && !!field.value.trim() && otherWays().length > 0 && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, liveBtn), tagMenu.el, sendBtn);
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, m.uses('style') && styleBtn, formatBtn, m.uses('tags') && tagMenu.button, liveBtn), tagMenu.el, sendBtn);
   const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, look, formats.el, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
@@ -132,7 +132,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
 
   // --- Sending ---
   const outgoing = () => { const text = field.value.trim(); return m.settings.emoticons ? replaceEmoticons(text) : text; };
-  const otherWays = () => [!conv.notes && silentItem(() => send({ silent: true })), laterItem(later)];
+  const otherWays = () => [!conv.notes && silentItem(() => send({ silent: true })), m.uses('later') && laterItem(later)].filter(Boolean);
   /** The draft stays until a time is chosen. */
   function later() {
     pickTime(ctx, { own: conv.notes, plan: async (at, silent) => {
@@ -159,16 +159,16 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     }
   }
   field.addEventListener('keydown', e => {
-    if (tips.key(e) || (m.settings.format && formats.key(e))) return;
+    if (tips.key(e) || (m.uses('format') && formats.key(e))) return;
     if (e.key === 'ArrowUp' && !field.value && !editing && !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing)) { const msg = on.last(); if (msg) { e.preventDefault(); edit(msg); } return; }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches && !(m.settings.format && inFence(field))) { e.preventDefault(); if (canSend()) send(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches && !(m.uses('format') && inFence(field))) { e.preventDefault(); if (canSend()) send(); }
     if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });
 
   // --- Attachments ---
   const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() },
-    m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
-    m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
+    m.uses('play') && m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
+    m.uses('place') && m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   /** Hashtags in the text being written also count for what is attached to it. */
   const written = () => editing ? [] : extractTags(field.value).filter(x => x !== tag);

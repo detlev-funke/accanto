@@ -18,9 +18,9 @@ export const loveNews = (msg, name, talk) => h('section', { class: 'love-news', 
 
 /** talk(entry): attach to the next message; played(): after inviting */
 export function startCard(ctx, conv, { talk, played }) {
-  const { m } = ctx, all = picks(m, conv.id), { name } = conv;
+  const { m } = ctx, all = m.uses('interests') ? picks(m, conv.id) : [], { name } = conv;
   return h('section', { class: 'chat-start', 'aria-label': t('How would you like to start?') },
-    h('h3', {}, t('Play together')), gameTiles(m, conv.id, played),
+    m.uses('play') && [h('h3', {}, t('Play together')), gameTiles(m, conv.id, played)],
     all.length > 0 && [h('h3', {}, t('What {name} loves', { name })), h('p', { class: 'muted small' }, t('Tap something to talk about it.')),
       h('ul', { class: 'start-loves' }, all.slice(0, FEW).map(x => love(x, talk))),
       all.length > FEW && h('a', { class: 'btn plain small', href: `#/info/${conv.id}` }, t('See all {n}', { n: all.length }))]);

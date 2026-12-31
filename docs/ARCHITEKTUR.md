@@ -99,6 +99,8 @@ Diese Liste ist beliebig lang: Sie reist in Seiten zu 24 000 Byte, die älteste 
 
 **Updates** (`src/ui/update.js`, `Update.java`, nur Android, nicht in Testfassungen): höchstens einmal am Tag und nur, wenn jemand hinsieht, fragt die Hülle, wohin `releases/latest` auf GitHub weiterleitet; daraus liest sie die Version (`link/Release.java`). Geladen wird erst auf Knopfdruck, `accanto.apk` des Releases. Übergeben wird sie Android nur mit gleichem Paketnamen, der angekündigten, höheren Versionsnummer und demselben Signaturzertifikat; die Rückfrage stellt immer Android. Die Seite nennt der Hülle nur eine Version, nie eine Adresse. Google Play erlaubt Apps nicht, sich selbst zu aktualisieren: Eine Fassung für den Laden braucht das Recht `REQUEST_INSTALL_PACKAGES` und diesen Teil nicht.
 
+**Module** (`src/core/modules.js`, Seite `src/ui/modules.js`, `test/modules.test.mjs`): Teile der App, die sich je Profil an- und ausschalten lassen. `MODULES` nennt jedes Modul mit seiner Voreinstellung, gespeichert wird nur, was davon abweicht (`self.modules`, gilt für alle eigenen Geräte). `m.uses(id)` fragt die Oberfläche, bevor sie Knöpfe, Kacheln oder Einstellungen zeigt. Aus heißt nur ausgeblendet: Nichts wird gelöscht, alles kommt weiter an und bleibt über Verweise erreichbar. Einzige Folge im Kern: Wer „Neue Leute in der Nähe“ ausschaltet, wird sofort unsichtbar.
+
 **Einstellungen** (`src/ui/settings.js`): kurze Übersicht, jede Zeile zeigt den Stand; dahinter je eine Seite (`#/settings/<Bereich>`, Tabelle `PARTS`). Größere Bereiche: `keys.js`, `servers.js`.
 Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Technik unter „Über Accanto“ (`#/about`); beide haben einen Knopf in der Kopfzeile.
 

@@ -13,6 +13,6 @@ export function render(root, _params, ctx) {
   root.append(topBar(ctx, t('My profile')), page(
     section(null, h('p', { class: 'muted small' }, t('Only your contacts and groups see your name. Only people you show them to see your pictures.')), h('form', { class: 'inline', onsubmit: guard(async () => { await m.setName(name.value); name.value = m.me.name; save.disabled = true; toast(t('Name saved')); }) }, name, save), face.el,
       h('div', { class: 'rows' }, toggle('showPic', t('New contacts see my pictures'), t('When off, they only learn that there are some, and you share them with each person yourself.')))),
-    section(t('What I love'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('View and add'), h('span', { class: 'block muted small' }, t('What you like and like to do. Your contacts can see it.'))), icon('next'))))));
+    m.uses('interests') && section(t('What I love'), h('div', { class: 'rows' }, h('a', { class: 'row', href: '#/favorites' }, icon('star'), h('span', { class: 'grow' }, t('View and add'), h('span', { class: 'block muted small' }, t('What you like and like to do. Your contacts can see it.'))), icon('next'))))));
   return live(ctx, ['account', 'contacts', 'pics'], face.draw);
 }
