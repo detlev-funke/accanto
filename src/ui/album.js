@@ -7,7 +7,7 @@ import { t, tn } from './lang.js';
 import { thumbnails } from './media.js';
 import { forward } from './forward.js';
 import { askRemove, delivery } from './message-actions.js';
-import { dropUpload, retryUpload } from './uploads.js';
+import { albumSum, dropUpload, retryUpload } from './uploads.js';
 import { allowLoad } from './viewer.js';
 
 const SHOWN = 4;
@@ -46,6 +46,7 @@ export function albumBubble(run, ups, view, { first, last, going }) {
     talks && loveNote(talks, view),
     cells.length > 0 && h('div', { class: 'album', 'data-n': shown.length }, cells),
     gone > 0 && h('p', { class: 'msg-gone album-gone' }, icon('trash'), tn(gone, '{n} photo deleted', '{n} photos deleted')),
+    ups.length > failed.length && h('div', { class: 'upload-note upload-album' }, albumSum(ups[0].album)),
     failed.length > 0 && h('div', { class: 'upload-note' }, h('p', {}, icon('warn'), failed[0].error), h('div', { class: 'upload-actions' },
       h('button', { type: 'button', class: 'chip', onclick: () => failed.forEach(u => retryUpload(view.ctx, u)) }, icon('retry'), t('Retry')),
       h('button', { type: 'button', class: 'chip', onclick: () => failed.forEach(dropUpload) }, t('Discard')))),

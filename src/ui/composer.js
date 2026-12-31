@@ -191,11 +191,11 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     const pics = list.filter(isImage), rest = list.filter(f => !isImage(f)), hashtags = written(), marks = [tag, ...hashtags].filter(Boolean);
     const others = () => { if (rest.length) confirmSheet({ title: tn(rest.length, 'Send file?', 'Send {n} files?'), text: rest.map(f => `${f.name} (${fmtSize(f.size)})`).join(', '), extra: tagMarks(marks), ok: t('Send') }).then(ok => ok && sendFiles(rest, hashtags)); };
     if (pics.length) choosing = true;
-    if (pics.length) openImageSheet(ctx, pics, marks, (chosen, encode, quality, silent) => {
+    if (pics.length) openImageSheet(ctx, pics, marks, (chosen, encode, quality, silent, sizeOf) => {
       choosing = false;
       const kept = photo && settlePhoto(ctx, photo, true).catch(e => { toast(t(e.message)); return null; }), album = chosen.length > 1 ? newAlbum() : undefined;
       const prepare = async f => { const data = await encode(f), saved = quality === 'original' && await kept; return saved ? { ...data, saved } : data; };
-      const jobs = chosen.map(f => ({ kind: 'image', preview: f, album, hashtags, prepare: () => prepare(f) })), text = outgoing();
+      const jobs = chosen.map(f => ({ kind: 'image', preview: f, size: sizeOf(f), album, hashtags, prepare: () => prepare(f) })), text = outgoing();
       // Typed text follows the pictures as its own message.
       if (text) { const s = style; jobs.push({ kind: 'text', label: text, style: s, prepare: () => ({ text, style: s }) }); const kept = { replyTo, about }; restore(kept); }
       submit(jobs, silent); others();

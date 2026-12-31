@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 namespace Accanto {
   sealed class Shell : Form {
     /// <summary>What stays on this computer: where the window was, whether closing keeps it running, the shortcuts</summary>
-    public sealed class Kept { public int[] Window { get; set; } public bool Large { get; set; } public bool Stay { get; set; } = true; public Dictionary<string, string> Keys { get; set; } = new Dictionary<string, string> { ["show"] = "Ctrl+Alt+A", ["mic"] = "Ctrl+Alt+M" }; public Dictionary<string, string> Words { get; set; } = new Dictionary<string, string>(); }
+    public sealed class Kept { public int[] Window { get; set; } public bool Large { get; set; } public bool Stay { get; set; } = true; public Dictionary<string, string> Keys { get; set; } = new Dictionary<string, string> { ["show"] = "", ["mic"] = "Ctrl+Alt+M" }; public Dictionary<string, string> Words { get; set; } = new Dictionary<string, string>(); }
 
     const string Timers = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-features=IntensiveWakeUpThrottling"; // closed does not mean asleep: messages should still arrive
     const string Get = "https://developer.microsoft.com/microsoft-edge/webview2/";

@@ -5,7 +5,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Windows 10 und 11:** `Accanto.exe` unten herunterladen und öffnen. Vielleicht warnt Windows, weil das Programm nicht signiert ist, dann hilft „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Neu
-- **App für Windows:** Accanto bekommt am Computer ein eigenes Fenster und bleibt erreichbar, wenn du es schließt. Es meldet Nachrichten und Anrufe, startet auf Wunsch mit dem Computer, und Strg + Alt + A holt es von überall nach vorn. Im Browser geht es weiter wie bisher.
+- **App für Windows:** Accanto bekommt am Computer ein eigenes Fenster und bleibt erreichbar, wenn du es schließt. Es meldet Nachrichten und Anrufe, startet auf Wunsch mit dem Computer, und schaltet mit Strg + Alt + M im Anruf dein Mikrofon stumm. Ein Tastenkürzel, das Accanto nach vorn holt, legst du bei Bedarf selbst fest. Im Browser geht es weiter wie bisher.
 - **Mehrere Profile:** Leg dir zum Beispiel eins für die Arbeit an, unter Mein Profil → Profil hinzufügen. Jedes hat seinen eigenen Schlüssel, eigene Kontakte und eigene Einstellungen. Auf der Startseite wechselst du über Tabs, die auch zeigen, wo etwas Neues wartet. Mitteilungen kommen aus allen Profilen.
 - **Rolle und Fachwissen:** Im Arbeitsprofil steht statt der Interessen, was deine Rolle ist und wozu man dich fragen kann.
 - **Status:** Bereit für alles, abwesend, bitte nicht stören, in Besprechung oder im Urlaub, dazu ein eigener Satz und auf Wunsch ein Ende. Deine Kontakte sehen ihn an deinem Bild, jedes Profil hat seinen eigenen.
@@ -27,6 +27,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Gemeinsame Aufgaben:** Aufgaben, die alle im Chat sehen, mit Zuständigkeit, Datum und geschätztem Aufwand. Einschalten unter Einstellungen → Module.
 - **awork, Jira, Kalender und Personio:** Mit einer Brücke auf eurem eigenen Server bleiben gemeinsame Aufgaben mit einem Projekt in awork oder Jira auf demselben Stand, in beide Richtungen. Auf Wunsch folgt dein Status deinem Kalender und deinen Abwesenheiten in Personio. Weitergegeben wird nur, von wann bis wann du beschäftigt bist. [So richtet ihr sie ein](https://github.com/detlev-funke/accanto/blob/main/server/README.md).
 - **Bildschirm teilen:** Im Anruf am Computer zeigst du deinen Bildschirm, ein Fenster oder einen Tab, und deine Kamera läuft daneben weiter. Wer am Handy zusieht, vergrößert die Stelle mit einem Tipp.
+- **Hochladen mit Zahlen:** Bei großen Dateien siehst du, wie viel schon übertragen ist, wie schnell es geht und wie lange es noch dauert. Mehrere Bilder zählen zusammen.
 - **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Module. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.
 
 ## Gut zu wissen

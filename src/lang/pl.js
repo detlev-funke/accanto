@@ -1827,6 +1827,7 @@ export default {
   // --- Calls: connection data ---
   '{n} kbit/s': '{n} kb/s',
   '{n} Mbit/s': '{n} Mb/s',
+  '{size}/s': '{size}/s',
   '{n} ms': '{n} ms',
   '{what} over the last 60 seconds, at most {max}': '{what} w ostatnich 60 sekundach, najwyżej {max}',
   'Connection details': 'Dane połączenia',

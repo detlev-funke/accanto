@@ -44,7 +44,7 @@ export function openImageSheet({ m, platform }, files, tags, onSend, onClose) {
     const chosen = quality;
     if (still()) m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
-    onSend(list, file => encode(file, chosen), chosen, silent);
+    onSend(list, file => encode(file, chosen), chosen, silent, file => chosen === 'original' ? file.size : slot(file, chosen).size);
   }
 
   function show() {

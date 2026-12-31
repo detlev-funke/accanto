@@ -29,14 +29,14 @@ function put(url, headers, body, onProgress) {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
-    xhr.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    xhr.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded, e.total);
     xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText, reason: xhr.getResponseHeader('x-reason') });
     xhr.onerror = xhr.ontimeout = () => reject(new Error('not reachable'));
     xhr.send(body);
   });
 }
 
-/** Uploads to the first server that accepts; returns {url, hash}. signFor(hash) → signing function. */
+/** Uploads to the first server that accepts; returns {url, hash}. signFor(hash) → signing function. onProgress(bytes through, bytes in all) */
 export async function upload(servers, data, signFor, onProgress) {
   const hash = await sha256Hex(data), sign = signFor(hash);
   const errors = [];

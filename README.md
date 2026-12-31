@@ -156,7 +156,7 @@ Menu names vary a little between versions. In Accanto itself, you’ll find the 
 On Windows 10 and 11, **[Accanto.exe](https://github.com/detlev-funke/accanto/releases/latest/download/Accanto.exe)** gives you a bit more than the browser:
 
 - Close the window and Accanto keeps waiting next to the clock, so messages and calls still reach you.
-- Ctrl + Alt + A brings it to the front from anywhere, Ctrl + Alt + M mutes you during a call.
+- Ctrl + Alt + M mutes you during a call from anywhere. If you like, choose another shortcut that brings Accanto to the front.
 - It can start with the computer.
 
 Download it, open it, done: one small file, no administrator rights needed. Windows may warn you because the program isn’t signed. Choose “More info” and then “Run anyway”. How it works inside is described [here](windows/README.md) (in German).

@@ -150,6 +150,7 @@
 
 /* Running uploads */
 .upload .bubble { opacity: .9; } .upload-note { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 4px 6px 2px; font-size: .85rem; } .upload-note > .icon { width: 15px; height: 15px; opacity: .7; }
+.upload-sum { flex: 1; display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; font-size: .8rem; font-variant-numeric: tabular-nums; } .upload-sum:empty, .upload-album:has(.upload-sum:empty) { display: none; } .upload-sum span { white-space: nowrap; }
 .upload-note p { display: flex; gap: 6px; width: 100%; color: var(--danger); overflow-wrap: anywhere; } .upload-note .icon { width: 18px; height: 18px; } .upload-actions { display: flex; gap: 6px; } .upload-actions .chip { min-height: 44px; color: var(--ink); }
 .type-image.upload-failed { max-width: 320px; }
 .progress { height: 4px; margin: 7px 6px 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 16%, transparent); } .progress::after { content: ''; display: block; height: 100%; background: var(--brand); transform-origin: left; scale: var(--p, 0) 1; transition: scale .2s; }

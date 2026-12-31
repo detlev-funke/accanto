@@ -1825,6 +1825,7 @@ export default {
   // --- Calls: connection data ---
   '{n} kbit/s': '{n} kbit/s',
   '{n} Mbit/s': '{n} Mbit/s',
+  '{size}/s': '{size}/с',
   '{n} ms': '{n} ms',
   '{what} over the last 60 seconds, at most {max}': '{what} за последните 60 секунди, най-много {max}',
   'Connection details': 'Данни за връзката',
