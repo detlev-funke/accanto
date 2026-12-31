@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Uus ühine ülesanne',
   'Nothing left to do.': 'Kõik on tehtud.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Ühiseid ülesandeid veel pole. Puuduta vestluses kirjaklambrit tekstivälja kõrval ja siis „Ühine ülesanne“.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Jagatud ekraan liigub sama teed pidi, sinu kaamerapildi asemel. Brauser küsib, mida näidata, Accanto ise seda valida ei saa.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Jagatud ekraan liigub sama teed pidi. Brauser küsib, mida näidata, Accanto ise seda valida ei saa.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Peidetud vastust ei saa keegi varem piiluda, isegi mitte küsija.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Küsitlus on sõnum küsimustega ja iga vastus on väike sõnum selle juurde. Pole serverit, mis hääli loeks, iga seade arvutab tulemuse ise välja.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Peidetud vastuste puhul saadab sinu seade esialgu ainult kontrollsumma. See paneb su vastuse paika, ilma et seda avaldaks. Kui küsitlus lõpeb või kaardid ümber pööratakse, saadab sinu seade vastuse enda ja teised võrdlevad seda kontrollsummaga.',

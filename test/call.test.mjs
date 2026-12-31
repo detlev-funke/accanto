@@ -135,14 +135,29 @@ describe('Calls', () => {
     Object.assign(wish, { lines: 0, squeeze: '' }); a.phone.refit(); await net.run(100); assert.equal(sent(a).maxBitrate, undefined); assert.equal(sent(a).scaleResolutionDownBy, 1); assert.equal(net.offers, n, 'nothing renegotiated'); a.phone.close();
   });
 
-  test('Sharing the screen: the other side knows it is one, and it is sent sharp rather than smooth', async () => {
-    const hd = { width: 1920, height: 1080 }; assert.deepEqual(limits(1, { screen: true, lines: 360, squeeze: 'high' }, hd), { bits: 2_500_000, rate: 15, scale: 1 }, 'the choice for the camera does not count here');
+  test('Limits for a shared screen: sharp rather than smooth, and the choice for the camera does not count', () => {
+    const hd = { width: 1920, height: 1080 }; assert.deepEqual(limits(1, { screen: true, lines: 360, squeeze: 'high' }, hd), { bits: 2_500_000, rate: 15, scale: 1 });
     assert.deepEqual(limits(4, { screen: true }, hd), { bits: 800_000, rate: 8, scale: 1.2 });
-    const net = new Net(), a = net.device('A'), b = net.device('B'); await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(a) === 'on' && at(b) === 'on'); await net.run(100);
-    const sent = () => net.pcs.find(p => p.owner === a).kinds.find(t => t.receiver.track.kind === 'video').sender.p.encodings[0], seen = () => b.phone.view().people[0], n = net.offers;
-    const screen = fakeTrack('video'); a.phone.use('video', screen, true); await net.run(100); assert.equal(a.phone.view().scr, true); assert.deepEqual([seen().v, seen().scr], [true, true]); assert.equal(sent().maxFramerate, 15);
-    a.phone.ended(screen); await net.run(100); assert.deepEqual([seen().v, seen().scr], [false, false]); assert.ok(!a.phone.view().scr);
-    a.phone.use('video', screen, true); a.phone.use('video', fakeTrack('video')); await net.run(100); assert.deepEqual([seen().v, seen().scr], [true, false], 'back to the camera'); assert.equal(sent().maxFramerate, undefined); assert.equal(net.offers, n); a.phone.close();
+  });
+
+  for (const [who, sharer] of [['the caller', 0], ['the one called', 1]]) test(`${who} shares the screen: it travels next to the camera, without relays and without an interruption`, async () => {
+    const net = new Net(), both = [net.device('A'), net.device('B')], [a, b] = both, me = both[sharer], other = both[1 - sharer]; await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(a) === 'on' && at(b) === 'on'); await net.run(3000);
+    const parts = d => net.pcs.find(p => p.owner === d).kinds.map(t => t.sender), seen = () => other.phone.view().people[0], camera = me.phone.view().media.video, letters = []; net.watch = m => letters.push(m.y); let gone = 0; const n = net.offers;
+    assert.equal(parts(me).length, 2, 'only negotiated once it is needed');
+    const screen = fakeTrack('video'); me.phone.use('screen', screen); assert.equal(me.phone.view().scr, true); for (let i = 0; i < 20; i++) { await net.run(100); gone += !seen().up; }
+    assert.deepEqual([seen().v, seen().scr], [true, true]); assert.equal(seen().tracks.screen, screen); assert.equal(seen().tracks.video, camera); assert.equal(camera.readyState, 'live');
+    assert.deepEqual(letters, []); assert.equal(gone, 0); assert.equal(net.offers, n + 1); assert.equal(parts(me)[2].p.encodings[0].maxFramerate, 15); assert.equal(parts(me)[1].p.encodings[0].maxBitrate, 900_000, 'next to it the camera gets less');
+    me.phone.use('video', null); await net.run(200); assert.deepEqual([seen().v, seen().scr], [false, true], 'the camera can be turned off on its own');
+    me.phone.ended(screen); await net.run(200); assert.deepEqual([seen().v, seen().scr], [false, false]); assert.equal(parts(me)[2].track, null);
+    const mine = fakeTrack('video'); other.phone.use('screen', mine); await net.run(200); assert.equal(me.phone.view().people[0].scr, true); assert.equal(parts(other)[2].track, mine); assert.equal(net.offers, n + 1, 'the way stays open for both');
+    net.crash({ who: 'none' }); a.phone.refresh(); await net.run(3000); assert.equal(at(a), 'on'); assert.equal(parts(other)[2].track, mine, 'also after looking for a new path'); a.phone.close(); assert.equal(mine.readyState === 'ended', other === a);
+  });
+
+  test('Someone with an older version sees the shared screen in place of the camera', async () => {
+    const net = new Net(), a = net.device('A'), b = net.device('B'); await a.phone.start('B', media()); await net.run(200); b.phone.accept(media()); await net.until(() => at(a) === 'on' && at(b) === 'on'); await net.run(1000);
+    const [pa, pb] = [a, b].map(d => net.pcs.find(p => p.owner === d)), camera = a.phone.view().media.video, n = net.offers; pa.line.onmessage({ data: JSON.stringify({ a: true, v: true }) }); // without “two”
+    const screen = fakeTrack('video'); a.phone.use('screen', screen); await net.run(500); assert.equal(pa.kinds.length, 2); assert.equal(pa.kinds[1].sender.track, screen); assert.equal(pa.kinds[1].sender.p.encodings[0].maxFramerate, 15); assert.equal(net.offers, n); assert.ok(pb);
+    a.phone.use('screen', null); await net.run(200); assert.equal(pa.kinds[1].sender.track, camera); assert.equal(pa.kinds[1].sender.p.encodings[0].maxFramerate, undefined); a.phone.close();
   });
 
   test('If someone calls again after a crash, it rings again', async () => {

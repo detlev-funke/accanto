@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Новая агульная справа',
   'Nothing left to do.': 'Спраў не засталося.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Агульных спраў пакуль няма. Націсні ў чаце на сашчэпку каля поля ўводу, а потым на «Агульная справа».',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Паказ экрана ідзе тым жа шляхам, што і тваё відэа, замест яго. Што будзе відаць, пытаецца браўзер, сам Accanto выбраць гэта не можа.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Паказ экрана ідзе тым жа шляхам. Што будзе відаць, пытаецца браўзер, сам Accanto выбраць гэта не можа.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Ніхто не можа падгледзець схаваны адказ, нават той, хто пытаўся.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Апытанне — гэта паведамленне з пытаннямі, а кожны адказ — маленькае паведамленне да яго. Сервера, які лічыць галасы, няма, кожная прылада вылічвае вынік сама.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Калі адказы схаваныя, твая прылада спачатку адпраўляе толькі кантрольную суму. Яна замацоўвае твой адказ, але не выдае яго. Калі апытанне скончыцца або карты адкрыюцца, прылада адправіць сам адказ, а іншыя параўнаюць яго з кантрольнай сумай.',

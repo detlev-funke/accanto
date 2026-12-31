@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Ny fælles opgave',
   'Nothing left to do.': 'Intet at gøre.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Ingen fælles opgaver endnu. Tryk på papirclipsen ved siden af tekstfeltet i en chat og derefter på ”Fælles opgave”.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'En delt skærm går samme vej i stedet for din video. Din browser spørger, hvad der skal vises, det kan Accanto ikke selv vælge.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'En delt skærm går samme vej. Din browser spørger, hvad der skal vises, det kan Accanto ikke selv vælge.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Ingen kan smugkigge på et skjult svar, heller ikke den, der har spurgt.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'En afstemning er en besked med spørgsmål, og hvert svar er en lille besked til den. Der er ingen server, der tæller, hver enhed regner selv resultatet ud.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Ved skjulte svar sender din enhed først kun en kontrolsum. Den lægger dit svar fast uden at afsløre det. Når afstemningen slutter, eller kortene bliver vendt, sender din enhed selve svaret, og de andre tjekker det mod kontrolsummen.',

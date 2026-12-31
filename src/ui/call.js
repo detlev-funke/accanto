@@ -1,7 +1,7 @@
 // Calls: ringing screen, conversation, bar for returning, row in the history. m.phone (core/call.js) says what currently applies, here it is only shown.
 import { cameras, canShare, openCamera, openMedia, openScreen, play, setLines } from '../platform/media.js';
 import { fmtMs, infoStrip } from './call-info.js';
-import { zoomable } from './call-screen.js';
+import { screenTile } from './call-screen.js';
 import { tuneSheet } from './call-tune.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
@@ -45,8 +45,8 @@ const farewell = (why, name) => ({
 
 export function startCalls(ctx) {
   const { m, platform: { native } } = ctx, name = id => called(m, id), phone = () => m.phone;
-  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null, folded = false, asked = '', film = false;
-  const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map();
+  let el = null, was = '', quit = false, tone = null, sound = '', facing = 'user', lock = null, clock = 0, beat = 0, paused = false, talking = false, info = null, ears = 0, there = null, lens = null, tuning = null, folded = false, asked = '', picked = null;
+  const bar = h('div', { id: 'call-bar', hidden: true }), tiles = new Map(), shared = new Map(); // person → tile, person → tile for their screen
   document.body.prepend(bar);
 
   // --- Picture and sound ---
@@ -59,8 +59,8 @@ export function startCalls(ctx) {
   function tile(id, own = false) {
     const video = h('video', { autoplay: true, playsInline: true, muted: true, 'aria-hidden': 'true' }), audio = h('audio', { autoplay: true }), sign = h('span', { class: 'call-quiet', hidden: true }, icon('micOff', t('Microphone is off')));
     video.addEventListener('resize', () => video.classList.toggle('whole', (video.videoWidth > video.videoHeight) !== (video.clientWidth > video.clientHeight)));
-    const text = h('span', { class: 'ellipsis' }, own ? t('You') : name(id)), how = h('span', { class: 'call-how' }), box = h('div', { class: 'call-tile' }, video, !own && audio, avatar(id, own ? m.me.name : name(id)), h('p', { class: 'call-tag' }, text, how), sign), small = zoomable(box, video, () => box.classList.contains('screen'));
-    return { box, video, own, update(p, note = '') { const scr = !own && !!p?.scr; box.classList.toggle('screen', scr); if (!scr) small(); how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('No connection') : t('Connecting…'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
+    const text = h('span', { class: 'ellipsis' }, own ? t('You') : name(id)), how = h('span', { class: 'call-how' }), box = h('div', { class: 'call-tile' }, video, !own && audio, avatar(id, own ? m.me.name : name(id)), h('p', { class: 'call-tag' }, text, how), sign);
+    return { box, video, own, update(p, note = '') { how.textContent = own || !p ? '' : p.up ? note : p.failed ? t('No connection') : t('Connecting…'); const see = !!(p?.v && p.was && p.tracks.video); box.classList.toggle('seen', see); box.classList.toggle('away', !!p?.was && !p.up); attach(video, see ? p.tracks.video : null); if (!own) attach(audio, p?.tracks.audio ?? null); sign.hidden = !p?.was || p.a; } };
   }
 
   // --- The screen ---
@@ -92,16 +92,12 @@ export function startCalls(ctx) {
     if (problem) toast(t(problem), 5000);
   });
   const hangup = () => { quit = true; phone().hangup(); };
-  /** Share my screen, or stop. The camera pauses meanwhile and comes back afterwards. */
+  /** Share my screen, or stop. The camera stays as it is. */
   const share = guard(async () => {
-    const v = phone().view();
-    if (v.scr) return unshare();
+    if (phone().view().scr) return phone().use('screen', null);
     const track = await openScreen();
-    if (!track) return;
-    const now = phone().view(); if (!now?.scr) film = !!now?.v;
-    phone().use('video', track, true);
+    if (track) phone().use('screen', track);
   });
-  const unshare = async () => { phone().use('video', null); if (film) { film = false; phone().use('video', await openCamera(facing, lines(m, was))); } };
   const camera = guard(async () => { if (phone().view().media.video) return phone().use('video', null); facing = 'user'; phone().use('video', await openCamera(facing, lines(m, was))); });
   /** Phones often provide only one camera at a time: first turn the old one off, then the new one on. */
   const flip = guard(async () => { const next = facing === 'user' ? 'environment' : 'user'; phone().use('video', null); try { phone().use('video', await openCamera(next, lines(m, was))); facing = next; } catch (e) { phone().use('video', await openCamera(facing, lines(m, was))); throw e; } });
@@ -116,30 +112,35 @@ export function startCalls(ctx) {
 
   function keysOf(v) {
     if (v.state === 'ring') return [key('hangup', t('Decline'), hangup, { kind: 'no', text: t('Decline') }), ...(v.video ? [true, false] : [false, true]).map((video, i) => key(video ? 'video' : 'phone', video ? t('Answer with video') : t('Answer with sound only'), accept(video), { kind: i ? '' : 'yes', text: video ? t('With video') : t('Sound only') }))];
-    return [key(v.a ? 'mic' : 'micOff', t('Microphone'), () => phone().mute(phone().view().a), { on: v.a }), !v.scr && key(v.v ? 'video' : 'videoOff', t('Camera'), camera, { on: v.v }),
-      canShare() && !native && key('screen', v.scr ? t('Stop sharing') : t('Share screen'), share, { kind: v.scr ? 'lit' : '' }), v.v && !v.scr && many > 1 && key('flip', t('Switch camera'), flip), key('hangup', t('Hang up'), hangup, { kind: 'no' })].filter(Boolean);
+    return [key(v.a ? 'mic' : 'micOff', t('Microphone'), () => phone().mute(phone().view().a), { on: v.a }), key(v.v ? 'video' : 'videoOff', t('Camera'), camera, { on: v.v }),
+      canShare() && !native && key('screen', v.scr ? t('Stop sharing') : t('Share screen'), share, { kind: v.scr ? 'lit' : '' }), v.v && many > 1 && key('flip', t('Switch camera'), flip), key('hangup', t('Hang up'), hangup, { kind: 'no' })].filter(Boolean);
   }
   function draw() {
     const v = phone().view();
     if (!v || v.state === 'over') return end(v);
-    if (!was) { was = v.conv; quit = paused = film = false; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); }
-    const crowd = v.people.length > 1, line = status(v), people = v.people.length ? [...v.people.map(p => p.id), ...(crowd ? [m.me.pubkey] : [])] : [v.conv], me = { v: v.v, a: v.a, was: true, up: true, tracks: v.media };
+    if (!was) { was = v.conv; quit = paused = false; picked = null; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); }
+    const boards = v.people.filter(p => p.scr && p.was && p.tracks.screen), crowd = v.people.length > 1 || boards.length > 0, line = status(v), people = v.people.length ? [...v.people.map(p => p.id), ...(crowd ? [m.me.pubkey] : [])] : [v.conv], me = { v: v.v, a: v.a, was: true, up: true, tracks: v.media };
     for (const [id, x] of tiles) if (!people.includes(id)) { x.box.remove(); tiles.delete(id); }
     for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id), info && crowd ? fmtMs(v.meter?.people.get(id)?.rtt ?? null) : ''); }
-    if (crowd) el.stage.append(tiles.get(m.me.pubkey).box === el.stage.lastChild ? '' : tiles.get(m.me.pubkey).box); el.stage.dataset.count = people.length; el.classList.toggle('crowd', crowd); const board = v.people.find(p => p.scr && tiles.get(p.id)?.box.classList.contains('seen')); el.classList.toggle('staged', !!board); for (const [id, x] of tiles) x.box.classList.toggle('main', id === board?.id); el.classList.toggle('named', v.group && v.people.length > 0); listen(crowd && el.open);
+    for (const [id, x] of shared) if (!boards.some(p => p.id === id)) { x.main(false); attach(x.video, null); x.box.remove(); shared.delete(id); }
+    for (const p of boards) { if (!shared.has(p.id)) { shared.set(p.id, screenTile(name(p.id), () => { picked = p.id; draw(); })); picked = p.id; } const x = shared.get(p.id); attach(x.video, p.tracks.screen); x.box.classList.add('seen'); x.box.classList.toggle('away', !p.up); }
+    const board = shared.has(picked) ? picked : [...shared.keys()][0] ?? null;
+    for (const [id, x] of shared) { x.main(id === board); if (id === board ? el.stage.firstChild !== x.box : !x.box.parentNode) el.stage[id === board ? 'prepend' : 'append'](x.box); }
+    el.classList.toggle('staged', !!board); el.stage.style.setProperty('--n', String(people.length + shared.size - 1));
+    if (crowd) el.stage.append(tiles.get(m.me.pubkey).box === el.stage.lastChild ? '' : tiles.get(m.me.pubkey).box); el.stage.dataset.count = people.length; el.classList.toggle('crowd', crowd); el.classList.toggle('named', crowd || (v.group && v.people.length > 0)); listen(crowd && el.open);
     el.classList.toggle('seeing', [...tiles.values()].some(x => x.box.classList.contains('seen'))); el.dataset.state = v.state;
     el.titleEl.textContent = v.state === 'ring' ? t('{name} is calling', { name: name(v.conv) }) : name(v.conv);
     el.line.textContent = line || (v.scr ? `${t('You’re sharing your screen')} · ${time(v)}` : time(v)); el.line.classList.toggle('counting', !line);
     const news = v.group && there ? [...v.people.filter(p => p.was && !there.has(p.id)).map(p => t('{name} joined', { name: name(p.id) })), ...[...there].filter(id => !v.people.some(p => p.id === id)).map(id => t('{name} left', { name: name(id) }))].join(' ') : '';
     if (v.group) there = new Set(v.people.filter(p => p.was).map(p => p.id));
-    const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : v.scr ? t('You’re sharing your screen') : board ? t('{name} is sharing their screen', { name: name(board.id) }) : t('Connected')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
-    for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => x === phone().view()?.media.video && phone().view().scr ? unshare().catch(e => toast(t(e.message))) : phone().ended(x);
+    const said = news || line || (v.group && el.say.dataset.news ? el.say.textContent : v.scr ? t('You’re sharing your screen') : board ? t('{name} is sharing their screen', { name: name(board) }) : t('Connected')); el.say.dataset.news = v.group && !line ? '1' : ''; if (el.say.textContent !== said) el.say.textContent = said;
+    for (const x of Object.values(v.media)) if (x && !x.onended) x.onended = () => phone().ended(x);
     if (lens !== (v.media.video ?? null)) { lens = v.media.video ?? null; if (lens) count(); } // the device only lists all cameras once access is granted
-    attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video || crowd; el.me.classList.toggle('screen', !!v.scr); for (const x of [tiles.get(m.me.pubkey)?.video, el.me]) x?.classList.toggle('mirror', facing === 'user' && !v.scr);
+    attach(el.me, v.media.video ?? null); el.me.hidden = !v.media.video || crowd; for (const x of [tiles.get(m.me.pubkey)?.video, el.me]) x?.classList.toggle('mirror', facing === 'user');
     const sig = `${v.state === 'ring'} ${v.a} ${v.v} ${!!v.scr} ${many}`;
     if (sig !== el.sig) { const picked = el.sig.startsWith('true') && !sig.startsWith('true'); el.sig = sig; // after accepting, “Hang up” is where “Accept” was a moment ago
       const held = el.keys.contains(document.activeElement) && [...el.keys.children].indexOf(document.activeElement); el.keys.replaceChildren(...keysOf(v)); if (held !== false) (el.keys.children[picked ? 0 : held] ?? el.keys.lastChild).focus(); }
-    el.more.classList.toggle('unready', !v.meter); info?.draw(); el.tune.hidden = !v.v || !!v.scr || v.state === 'ring'; if (el.tune.hidden) tuning?.close(); else tuning?.draw(v);
+    el.more.classList.toggle('unready', !v.meter); info?.draw(); el.tune.hidden = !v.v || v.state === 'ring'; if (el.tune.hidden) tuning?.close(); else tuning?.draw(v);
     // Bar while the screen is closed
     if (el.open !== bar.hidden) { bar.hidden = el.open; document.documentElement.classList.toggle('calling', !el.open); }
     if (!el.open) {
@@ -153,7 +154,7 @@ export function startCalls(ctx) {
     if (!was) return;
     info?.end(); tuning?.close(); was = ''; info = there = lens = null; listen(false);
     for (const { box } of tiles.values()) for (const x of box.querySelectorAll('video, audio')) attach(x, null);
-    tiles.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
+    tiles.clear(); shared.clear(); attach(el.me, null); const old = el; el = null; old.close(); old.remove();
     bar.hidden = true; bar.replaceChildren(); document.documentElement.classList.remove('calling');
     const text = v && !(quit && v.why === 'end') && !(quit && v.why === 'no') && farewell(v.group && v.why === 'none' ? 'alone' : v.why, name(v.conv));
     if (text) toast(text, v.why === 'path' ? 7000 : 3200);
@@ -162,7 +163,7 @@ export function startCalls(ctx) {
   /** Android: whoever leaves the app during a video call keeps seeing it in a small window, and the camera stays on. */
   function float(v) {
     if (!native?.smallCall) return;
-    const film = v && ['call', 'link', 'on'].includes(v.state) && (v.v || paused || [...tiles.values()].some(x => x.box.classList.contains('seen'))), { videoWidth: w = 0, videoHeight: high = 0 } = film && v.people.length === 1 ? tiles.get(v.people[0].id)?.video ?? {} : {};
+    const film = v && ['call', 'link', 'on'].includes(v.state) && (v.v || paused || [...tiles.values()].some(x => x.box.classList.contains('seen'))), { videoWidth: w = 0, videoHeight: high = 0 } = film && (shared.size || v.people.length === 1) ? ([...shared.values()].find(x => x.box.classList.contains('main')) ?? tiles.get(v.people[0].id))?.video ?? {} : {};
     const want = film ? { on: true, w: Math.round(100 * (w && high ? w / high : .75)), h: 100, muted: !v.a, mic: t('Microphone'), end: t('Hang up') } : { on: false }, now = JSON.stringify(want);
     if (now !== (asked || '{"on":false}')) { asked = now; native.smallCall(want).catch(e => console.warn('Small window', e.message)); }
   }

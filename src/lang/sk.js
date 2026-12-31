@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Nová spoločná úloha',
   'Nothing left to do.': 'Všetko hotové.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Zatiaľ žiadne spoločné úlohy. V chate klepni na sponku vedľa textového poľa a potom na „Spoločná úloha“.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Zdieľaná obrazovka ide tou istou cestou namiesto tvojho videa. Čo má byť vidieť, sa ťa spýta prehliadač, Accanto to samo vybrať nevie.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Zdieľaná obrazovka ide tou istou cestou. Čo má byť vidieť, sa ťa spýta prehliadač, Accanto to samo vybrať nevie.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Skrytú odpoveď si nikto nemôže pozrieť vopred, ani ten, kto sa pýta.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Anketa je správa s otázkami a každá odpoveď je malá správa k nej. Neexistuje server, ktorý by počítal hlasy, každé zariadenie si výsledok vypočíta samo.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Pri skrytých odpovediach tvoje zariadenie najprv pošle len kontrolný súčet. Ten tvoju odpoveď zafixuje, ale neprezradí. Keď sa anketa skončí alebo sa karty otočia, tvoje zariadenie pošle samotnú odpoveď a ostatní ju porovnajú s kontrolným súčtom.',

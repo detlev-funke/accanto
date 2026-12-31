@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Новое общее дело',
   'Nothing left to do.': 'Дел не осталось.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Общих дел пока нет. Нажми в чате на скрепку рядом с полем ввода, а потом на «Общее дело».',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Экран передаётся тем же путём, вместо твоего видео. Что показывать, спросит браузер, сам Accanto выбрать это не может.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Экран передаётся тем же путём. Что показывать, спросит браузер, сам Accanto выбрать это не может.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Скрытый ответ нельзя подсмотреть, даже тому, кто спрашивает.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Опрос — это сообщение с вопросами, а каждый ответ — маленькое сообщение к нему. Сервера, который считает голоса, нет: каждое устройство само вычисляет результат.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Если ответы скрыты, твоё устройство сначала отправляет только контрольную сумму. Она закрепляет твой ответ, но не выдаёт его. Когда опрос завершится или карты откроют, твоё устройство отправит сам ответ, а остальные сверят его с контрольной суммой.',

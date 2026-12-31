@@ -7,17 +7,16 @@ let count = 0;
 
 class FakePc {
   connectionState = 'new'; iceGatheringState = 'new'; signalingState = 'stable'; localDescription = null; remoteDescription = null;
-  #cands = []; #remote = new Set(); #ufrag = ''; #trs = []; #print = `AA:${(++count).toString(16).padStart(2, '0')}`;
+  #theirs = ''; #said = 0; #cands = []; #remote = new Set(); #ufrag = ''; #trs = []; #print = `AA:${(++count).toString(16).padStart(2, '0')}`;
   constructor(net, config) { Object.assign(this, { net, config, no: count }); net.pcs.push(this); }
   createDataChannel() { const line = { readyState: 'connecting', send: data => { if (line.readyState === 'open' && this.connectionState === 'connected') this.net.later(() => this.peer?.line.onmessage?.({ data }), 15); } }; return this.line = line; }
   addTransceiver(x, { direction }) { const t = this.#transceiver(x.kind ?? x, direction); t.sender.track = x.kind ? x : null; this.#trs.push(t); return t; }
-  #transceiver(kind, direction) { return { direction, receiver: { track: { kind } }, sender: { track: null, p: { encodings: [{}] }, getParameters() { return structuredClone(this.p); }, async setParameters(p) { this.p = p; }, replaceTrack: async track => { this.net.replaced++; this.#sender(kind).track = track; } } }; }
-  #sender(kind) { return this.#trs.find(t => t.receiver.track.kind === kind).sender; }
+  #transceiver(kind, direction) { const t = { direction, receiver: { track: { kind } }, sender: { track: null, p: { encodings: [{}] }, getParameters() { return structuredClone(this.p); }, async setParameters(p) { this.p = p; }, replaceTrack: async track => { this.net.replaced++; t.sender.track = track; } } }; return t; }
   getTransceivers() { return this.#trs; }
   get kinds() { return this.#trs; }
   #sdp() { return `v=0\r\na=ice-ufrag:${this.#ufrag}\r\na=fingerprint:sha-256 ${this.#print}\r\na=pc:${this.no}\r\n${this.#cands.map(c => `a=${c}\r\n`).join('')}`; }
   async createOffer({ iceRestart } = {}) { this.net.offers++; if (!this.#ufrag || iceRestart) this.next = `u${++count}`; return { type: 'offer', sdp: '' }; }
-  async createAnswer() { if (this.signalingState !== 'have-remote-offer') throw new Error('kein Angebot'); this.next = `u${++count}`; return { type: 'answer', sdp: '' }; }
+  async createAnswer() { if (this.signalingState !== 'have-remote-offer') throw new Error('kein Angebot'); if (!this.#ufrag || this.moved) this.next = `u${++count}`; return { type: 'answer', sdp: '' }; }
   async setLocalDescription({ type }) {
     if (this.connectionState === 'closed') throw new Error('zu');
     this.#ufrag = this.next ?? this.#ufrag; this.#cands = []; this.signalingState = type === 'offer' ? 'have-local-offer' : 'stable'; this.iceGatheringState = 'gathering';
@@ -26,10 +25,10 @@ class FakePc {
   }
   async setRemoteDescription(d) {
     if (d.type === 'answer' ? this.signalingState !== 'have-local-offer' : this.signalingState !== 'stable') throw new Error(`falscher Moment für ${d.type}`);
-    this.signalingState = d.type === 'offer' ? 'have-remote-offer' : 'stable'; const first = !this.remoteDescription; this.remoteDescription = d; this.#remote = new Set([...d.sdp.matchAll(/^a=(candidate:.*)$/gm)].map(m => m[1].trim()));
+    this.signalingState = d.type === 'offer' ? 'have-remote-offer' : 'stable'; const theirs = d.sdp.match(/^a=ice-ufrag:(.*)$/m)[1].trim(); this.moved = theirs !== this.#theirs; this.#theirs = theirs; this.remoteDescription = d; this.#remote = new Set([...d.sdp.matchAll(/^a=(candidate:.*)$/gm)].map(m => m[1].trim()));
     this.peer = this.net.pcs.find(p => p.no === Number(d.sdp.match(/^a=pc:(\d+)/m)[1]));
-    if (d.type === 'offer' && !this.#trs.length) for (const kind of ['audio', 'video']) this.#trs.push(this.#transceiver(kind, 'recvonly'));
-    if (first) for (const t of this.#trs) { const { kind } = t.receiver.track, peer = this.peer; this.net.later(() => this.ontrack?.({ track: peer.kinds.find(x => x.receiver.track.kind === kind).sender.track ?? { kind } }), 0); }
+    if (d.type === 'offer') for (const x of this.peer.kinds.slice(this.#trs.length)) this.#trs.push(this.#transceiver(x.receiver.track.kind, 'recvonly'));
+    for (; this.#said < this.#trs.length; this.#said++) { const i = this.#said, t = this.#trs[i], { peer } = this; this.net.later(() => this.ontrack?.({ transceiver: t, track: peer.kinds[i].sender.track ?? { kind: t.receiver.track.kind } }), 0); }
     this.net.check();
   }
   async addIceCandidate({ candidate }) { if (!this.remoteDescription) throw new Error('noch keine Beschreibung'); this.#remote.add(candidate); this.net.check(); }

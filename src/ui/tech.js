@@ -213,7 +213,7 @@ const CHAPTERS = [
       h('p', { class: 'map-aside small muted' }, t('Only for connecting')),
       h('div', { class: 'map-pair' }, box('net', 'send', t('Relay'), null, t('Passes on the ringing and the connection data in envelopes.')), box('net', 'globe', t('STUN server'), null, t('Tells your device the address under which it can be seen on the internet.')))),
     ...why(t('A server in the middle would have to pass everything on and would know who talks for how long. The direct route is shorter. The technology for it is called WebRTC and is built into every current browser.'),
-      t('A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.'),
+      t('A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.'),
       t('In groups, every device connects to every other one and sends its video to each of them separately. That’s why five people is the limit.')),
     ...limits(t('Direct also means that everyone you talk to sees your IP address. And at least one person has to be on Wi-Fi, because two phones on mobile data usually can’t connect directly. Then only a TURN server that you enter yourself will help. It passes on what it can’t open.')),
     more(t('From ringing to connecting'),

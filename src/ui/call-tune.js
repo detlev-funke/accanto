@@ -19,7 +19,7 @@ export function tuneSheet(m, { change, onclose }) {
   function draw(v) {
     if (!v) return;
     last = v;
-    const others = Math.max(1, v.people.length), { bits } = limits(others, { lines: m.settings.callLines, squeeze: m.settings.callSqueeze }, v.media.video?.getSettings?.());
+    const others = Math.max(1, v.people.length), { bits } = limits(v.scr ? others + 1 : others, { lines: m.settings.callLines, squeeze: m.settings.callSqueeze }, v.media.video?.getSettings?.());
     data.textContent = bits ? t('Your video needs at most {size} per minute.', { size: fmtSize(bits * others * 60 / 8) }) : t('Adjusts to your connection.');
     const size = [...v.meter?.people.values() ?? []].map(p => p.sent).filter(Boolean).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0];
     now.textContent = size ? t('Sending now: {what}', { what: `${size[0]} × ${size[1]}, ${fmtRate(v.meter.points.at(-1)?.up ?? null)}` }) : '\u00a0';

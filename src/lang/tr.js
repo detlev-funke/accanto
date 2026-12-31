@@ -2242,7 +2242,7 @@ export default {
   'New shared task': 'Yeni ortak iş',
   'Nothing left to do.': 'Bekleyen iş yok.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Henüz ortak iş yok. Bir sohbette metin alanının yanındaki ataca, sonra “Ortak iş” seçeneğine dokun.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Paylaşılan ekran, videonun yerine aynı yoldan gider. Neyin görüneceğini tarayıcın sorar, Accanto bunu kendisi seçemez.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Paylaşılan ekran aynı yoldan gider. Neyin görüneceğini tarayıcın sorar, Accanto bunu kendisi seçemez.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Gizli bir yanıta kimse önceden bakamaz, soruyu soran bile.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Anket, içinde sorular olan bir mesajdır; her yanıt da ona bağlı küçük bir mesajdır. Oyları sayan bir sunucu yoktur, her cihaz sonucu kendisi hesaplar.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Gizli yanıtlarda cihazın önce yalnızca bir sağlama toplamı gönderir. Bu, yanıtını ele vermeden sabitler. Anket bitince ya da kartlar açılınca cihazın yanıtın kendisini gönderir, diğerleri de onu sağlama toplamıyla karşılaştırır.',

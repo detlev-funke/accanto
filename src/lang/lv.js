@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Jauns kopīgs uzdevums',
   'Nothing left to do.': 'Vairs nav nekā darāma.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Kopīgu uzdevumu vēl nav. Sarunā pieskaries saspraudei blakus teksta laukam un tad „Kopīgs uzdevums”.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Kopīgots ekrāns iet to pašu ceļu tava kameras attēla vietā. Ko rādīt, jautā tavs pārlūks, Accanto pati to izvēlēties nevar.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Kopīgots ekrāns iet to pašu ceļu. Ko rādīt, jautā tavs pārlūks, Accanto pati to izvēlēties nevar.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Slēptu atbildi neviens nevar redzēt pirms laika, pat ne tas, kurš jautāja.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Aptauja ir ziņa ar jautājumiem, un katra atbilde ir maza ziņa par to. Nav servera, kas skaita: katra ierīce rezultātu aprēķina pati.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Ja atbildes ir slēptas, tava ierīce vispirms nosūta tikai kontrolsummu. Tā nostiprina tavu atbildi, to neatklājot. Kad aptauja beidzas vai kārtis tiek atklātas, tava ierīce nosūta pašu atbildi, un pārējie to salīdzina ar kontrolsummu.',

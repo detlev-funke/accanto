@@ -2240,7 +2240,7 @@ export default {
   'New shared task': 'Uusi yhteinen tehtävä',
   'Nothing left to do.': 'Kaikki on tehty.',
   'No shared tasks yet. In a chat, tap the paperclip next to the text field and then “Shared task”.': 'Ei vielä yhteisiä tehtäviä. Napauta keskustelussa klemmaria tekstikentän vieressä ja sitten ”Yhteinen tehtävä”.',
-  'A shared screen takes the same route in place of your video. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Jaettu näyttö kulkee samaa reittiä kamerakuvasi tilalla. Selaimesi kysyy, mitä näytetään, Accanto ei voi valita sitä itse.',
+  'A shared screen takes the same route. Your browser asks what should be seen, Accanto can’t pick that itself.': 'Jaettu näyttö kulkee samaa reittiä. Selaimesi kysyy, mitä näytetään, Accanto ei voi valita sitä itse.',
   'Nobody can peek at a hidden answer, not even whoever asked.': 'Kukaan ei voi kurkistaa piilotettua vastausta, ei edes kysyjä.',
   'A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.': 'Kysely on viesti, jossa on kysymyksiä, ja jokainen vastaus on siihen liittyvä pieni viesti. Mikään palvelin ei laske ääniä, vaan jokainen laite laskee tuloksen itse.',
   'With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.': 'Kun vastaukset ovat piilossa, laitteesi lähettää ensin vain tarkistussumman. Se lukitsee vastauksesi paljastamatta sitä. Kun kysely päättyy tai kortit käännetään, laitteesi lähettää itse vastauksen, ja muut vertaavat sitä tarkistussummaan.',

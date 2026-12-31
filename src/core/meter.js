@@ -7,7 +7,9 @@ const GAP = 2500, PATIENCE = 2000;
 /** What a report says about the connection */
 function digest(stats) {
   const all = [...stats.values()], pairs = all.filter(s => s.type === 'candidate-pair'), picked = all.find(s => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
-  const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), film = all.find(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.frameWidth), mine = all.find(s => s.type === 'outbound-rtp' && s.kind === 'video' && s.frameWidth);
+  const pair = pairs.find(p => p.id === picked) ?? pairs.find(p => p.selected) ?? pairs.find(p => p.nominated && p.state === 'succeeded'), films = type => all.filter(s => s.type === type && s.kind === 'video' && s.frameWidth);
+  // With a shared screen there are two pictures: of those arriving, the larger one counts, of mine, the camera (mid 1)
+  const film = films('inbound-rtp').sort((a, b) => b.frameWidth * b.frameHeight - a.frameWidth * a.frameHeight)[0], mine = films('outbound-rtp').sort((a, b) => (a.mid ?? '').localeCompare(b.mid ?? ''))[0];
   return { pairs, rtt: Number.isFinite(pair?.currentRoundTripTime) ? pair.currentRoundTripTime * 1000 : null, relay: !!pair && all.some(s => (s.id === pair.localCandidateId || s.id === pair.remoteCandidateId) && s.candidateType === 'relay'),
     width: film?.frameWidth ?? 0, height: film?.frameHeight ?? 0, ...(mine && { sent: [mine.frameWidth, mine.frameHeight] }) };
 }
