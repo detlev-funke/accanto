@@ -4,9 +4,13 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import java.util.Arrays;
@@ -88,12 +92,29 @@ final class Notes {
         .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
-  /** still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. game: only invites and moves, no message. kind: which channel. */
-  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent, boolean game, String kind) {
+  private static final String TAG = "org.accanto.tag", KEY = "org.accanto.key";
+  /** The button in an urgent message: the page answers, without anyone having to open the app. */
+  public static final class Answer extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) {
+      String tag = i.getStringExtra(TAG), key = i.getStringExtra(KEY); if (tag == null || key == null) return;
+      Context app = c.getApplicationContext();
+      app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "accanto:antwort").acquire(HOLD);
+      clear(app, tag);
+      PendingResult busy = goAsync();
+      Shell.get(app).press(key);
+      new Handler(Looper.getMainLooper()).postDelayed(busy::finish, STAY);
+    }
+  }
+  private static final long HOLD = 30_000, STAY = 9_000; // as in Due
+
+  /** answer: label of a button, empty for none; key: what the page then gets back. still: if the notification is already there, only its text changes, without sound. silent: whoever sends it does not want to disturb. game: only invites and moves, no message. kind: which channel. */
+  static boolean show(Context c, String tag, String title, String text, String path, boolean still, boolean silent, boolean game, String kind, String answer, String key) {
     NotificationManager m = manager(c);
     if (!m.areNotificationsEnabled()) return false;
-    m.notify(tag, MESSAGE, builder(c, silent ? SILENT : Memo.channel(c, base(kind)), tag, path).setSmallIcon(game ? R.drawable.ic_game : R.drawable.ic_new).setContentTitle(title).setContentText(text)
-        .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still).build());
+    Notification.Builder b = builder(c, silent ? SILENT : Memo.channel(c, base(kind)), tag, path).setSmallIcon(game ? R.drawable.ic_game : R.drawable.ic_new).setContentTitle(title).setContentText(text)
+        .setStyle(new Notification.BigTextStyle().bigText(text)).setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true).setOnlyAlertOnce(still);
+    if (!answer.isEmpty()) b.addAction(new Notification.Action.Builder(null, answer, PendingIntent.getBroadcast(c, 0, new Intent(c, Answer.class).setIdentifier(tag).putExtra(TAG, tag).putExtra(KEY, key), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+    m.notify(tag, MESSAGE, b.build());
     return true;
   }
   /** Rings with the phone's ringtone until someone calls {@link #clear}, at most for as long as an invite is valid. */

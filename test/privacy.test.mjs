@@ -24,7 +24,7 @@ const all = ['src/', 'android/java/', 'ios/'].flatMap(dir => readdirSync(new URL
 test('Numbers on the privacy page match the code', () => {
   const messenger = read('src/core/messenger.js');
   assert.match(text, /alle 15 Minuten wechselt/); assert.match(read('src/core/near.js'), /\bROTATE = 15 \* 60_000\b/);
-  assert.match(text, /nach 30 Tagen ohne neue Angabe/); assert.match(messenger, /\bSEEN_OLD = 30 \* DAY\b/); assert.match(messenger, /at = on \? this\.lastOpen \?\? 0 : 0/);
+  assert.match(text, /nach 30 Tagen ohne neue Angabe/); assert.match(messenger, /\bSEEN_OLD = 30 \* DAY\b/); assert.match(text, /einmal denselben Schlüssel/); assert.match(messenger, /!again && !ask && row\._seen\?\.key === this\.#beacon/); assert.match(text, /bekommen die anderen einen neuen Schlüssel/); assert.match(messenger, /async #newBeacon\(/);
   assert.match(text, /nach sieben Tagen ohne neue Angabe/); assert.match(messenger, /\bAREA_OLD = 7 \* DAY\b/);
   assert.match(text, /höchstens sieben Tage verschlüsselt/); assert.match(messenger, /\bNEAR_DAYS = 7 \* DAY\b/); assert.match(messenger, /\bBLOB_DAYS = 3 \* DAY\b/);
   assert.match(text, /liegen dort nur, wenn du „Mehrere Geräte“ einschaltest/); assert.match(messenger, /await this\.#enter\(nostr\.generateKey\(\), false\)/); assert.match(messenger, /if \(!this\.devices \|\| this\.#private\(table, row\)\) return;/); // see also test/geraete.test.mjs

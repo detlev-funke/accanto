@@ -1,10 +1,10 @@
 // Chat screen: header, thread bar, history and input. The same view shows the whole chat or a hashtag thread.
 import { inThread, tagTree } from '../core/text.js';
 import { albumEnd, albumBubble, openAlbumActions } from './album.js';
-import { farText } from './area.js';
+import { farText, placeText } from './area.js';
 import { lovesTitle } from './favorites.js';
-import { seenBadge, seenText } from './last-seen.js';
-import { faced, stateText } from './state.js';
+import { seenText } from './last-seen.js';
+import { faced, restText } from './state.js';
 import { stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
@@ -29,7 +29,7 @@ import { stopWriting } from './said.js';
 import { attachQuickBar } from './quick.js';
 import { createSelect } from './select.js';
 import { readRow, readTo } from './readers.js';
-import { fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
+import { every, fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { sameAlbum } from '../core/album.js';
@@ -220,7 +220,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (select.active) return;
     conv = m.conversation(id) ?? conv;
     view.group = conv.group;
-    const busy = typingText(m, conv), seen = conv.group ? '' : seenText(m, id), far = conv.group ? '' : farText(m, id), state = conv.group ? '' : stateText(m, id), shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${seen} ${far} ${state} ${m.color(id)} ${m.canCall(id)}`;
+    const busy = typingText(m, conv), lone = !conv.group && !conv.notes, there = lone && m.online(id), line = lone ? [seenText(m, id), restText(m, id), placeText(m, id, true) || farText(m, id)].filter(Boolean).join(' · ') : '', shots = m.shots(id), sig = `${shots.length} ${shots.some(s => s.fresh)} ${conv.name} ${conv.peers.length} ${busy} ${conv.near} ${line} ${there} ${m.color(id)} ${m.canCall(id)}`;
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (match) return head.replaceChildren(); // the game has its own header
@@ -229,7 +229,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
-        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : state ? h('span', { class: 'small muted ellipsis', title: state }, state) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : seen ? seenBadge(m, id) : far ? h('span', { class: 'small muted ellipsis' }, far) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
+        h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : line ? h('span', { class: `small muted who-line ${there ? 'online' : ''}`, title: line }, line) : conv.group && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([
@@ -290,7 +290,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (type === 'message') {
       if (msg.conv !== id) return;
       touch(msg.id);
-      for (const x of everything) if (x.replyTo === msg.id) touch(x.id);
+      for (const x of everything) if (x.replyTo === msg.id || (msg.mine && isNew && x.urgent && !x.mine)) touch(x.id); // an answer takes the button from an urgent one
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }
       if (isNew && !msg.mine && msg.type !== 'love' && !stick && belongs(msg)) missed++;
       schedule(); if (msg.type === 'game') strip.draw();
@@ -298,7 +298,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
     } else if (type === 'call') { for (const x of everything) if (x.type === 'call') touch(x.id); schedule();
     } else if (type === 'stands') { if (detail.conv === id) schedule(); } else if (type === 'draft') ghost.draw();
-    else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
+    else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['seen', 'state'].includes(type)) { if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();
       if (type !== 'conversations') { epoch++; composer?.refresh(); strip.draw(); schedule(); } // Names and trust may have changed
@@ -318,13 +318,13 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   sizes.observe(scroller); sizes.observe(timeline); sizes.observe(ghost.el);
   const unfit = match ? () => {} : fitKeyboard(root); // the game takes care of it for its whole screen
 
-  showHead(); ghost.draw();
+  showHead(); ghost.draw(); const clock = every(30_000, () => { if (!search.active) showHead(); }), towns = () => showHead(); document.addEventListener('towns', towns);
   refresh().then(() => { if (dead) return; showFoot(); if (msgId) reveal(msgId); });
 
   document.addEventListener('radio', bond.draw);
   return () => {
     // Pictures still waiting for a network keep the view alive, but not the history
-    dead = true; all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
+    dead = true; clock(); document.removeEventListener('towns', towns); all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
     composer?.destroy(); select.destroy(); quick.destroy(); plans.destroy(); stopAudio(); offUploads();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);

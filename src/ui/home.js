@@ -86,7 +86,7 @@ export function render(root, _params, ctx) {
   const checkGallery = async () => { gallery.hidden = await ctx.platform.gallery.state() !== 'locked'; };
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
-  const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
+  const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'seen', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings'], drawModules)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
   const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();

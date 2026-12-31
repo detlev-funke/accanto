@@ -10,7 +10,7 @@ const NEWS = [
     ['globe', tk('Accanto in your language'), tk('Accanto now speaks thirty languages and starts in the one your device uses. You can pick another at the top of the settings.'), 'settings'],
     ['image', tk('Arrange status photos'), tk('Your status photos now have their own page. Crop and arrange them, add a title and a description, and choose how long they stay visible.'), 'status'],
     ['forward', tk('Forward messages'), tk('Press and hold a message, then “Forward” or “Select”. You can send several at once, and to several chats.')],
-    ['clock', tk('Last seen'), tk('On a contact’s page you can share when you last had Accanto open. You only see it from each other if you both turn it on.')],
+    ['clock', tk('Last seen'), tk('Your contacts see when you’re using Accanto or last did, and you see it from them. You can turn this off in the settings or for a single contact.')],
   ] },
   { id: 5, title: tk('Write with feeling'), items: [
     ['style', tk('New fonts by mood'), tk('In a message’s style area, first pick a mood, then a font to go with it. There are 35 new ones, from cheerful to creepy.')],

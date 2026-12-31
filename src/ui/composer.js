@@ -10,6 +10,7 @@ import { pickGame } from './game.js';
 import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
+import { restStrip } from './state.js';
 import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
 import { createFormatBar, formatted, inFence } from './formatted.js';
 import { hasMarkup } from '../core/markdown.js';
@@ -77,8 +78,9 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && otherWays().length > 0 && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
+  const rest = !conv.group && !conv.notes && restStrip(ctx, conv.id), urgent = silent => { const on = !silent && !!rest && rest.urgent(); if (on) rest.spent(); return on; }; // counts for one message
   const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, m.uses('style') && styleBtn, formatBtn, m.uses('tags') && tagMenu.button, liveBtn), tagMenu.el, sendBtn);
-  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, look, formats.el, ...tips.el, row, recording, images, camera, files);
+  const el = h('div', { class: 'composer' }, live.el, rest && rest.el, context, drawer, readable, look, formats.el, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -154,7 +156,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     const draft = { text: field.value, style, replyTo, about };
     tips.hide(); restore(null); // clear at once so a second Enter does not send anything twice
     if (drawerKind) toggleDrawer(drawerKind);
-    try { const msg = await m.send(conv.id, { text, style: draft.style, md, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent }); on.sent(msg); } catch (e) {
+    try { const msg = await m.send(conv.id, { text, style: draft.style, md, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent, urgent: urgent(silent) }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
       toast(t(e.message));
     }
@@ -175,7 +177,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const written = () => editing ? [] : extractTags(field.value).filter(x => x !== tag);
   const takeContext = () => { const x = { replyTo, about }; replyTo = about = null; setContext(); return x; };
   function submit(jobs, silent) {
-    const first = takeContext();
+    const first = { ...takeContext(), urgent: urgent(silent) };
     enqueue(ctx, conv.id, jobs.map((j, i) => ({ ...j, thread: tag, play, silent, ...(!i && first) })));
     on.sent();
   }
@@ -246,7 +248,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; tips.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; rest && rest.off(); tips.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo, about };
       d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
     },

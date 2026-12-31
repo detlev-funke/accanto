@@ -82,6 +82,12 @@ export function regional(id, tags = globalThis.navigator?.languages ?? []) {
   try { return same ?? (land && !/-[A-Z]{2}$/.test(id) ? new Intl.Locale(id, { region: land }).toString() : id); } catch { return id; }
 }
 
+const regions = {};
+/** Name of a country in this language, '' if unknown */
+export const landName = id => { try { const name = (regions[now] ??= new Intl.DisplayNames([now], { type: 'region' })).of(id); return name === id ? '' : name; } catch { return ''; } };
+/** “12 minutes ago” */
+export const ago = (n, unit) => new Intl.RelativeTimeFormat(now).format(-n, unit);
+
 // --- Texts ---
 /** Records a phrase that is only translated later with t(…), e.g. in tables at the top of a module. */
 export const tk = key => key;

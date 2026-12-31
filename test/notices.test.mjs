@@ -35,6 +35,16 @@ describe('Notifications', () => {
     await until(() => kind === 'others', 'a group is not a contact');
   });
 
+  test('While it is quiet only an urgent message gets through, with a button to answer', async () => {
+    const [a, b, toB, fromA] = await pair(server), told = [];
+    startNotices({ m: b, outside }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path, still, silent, game, kind, answer) => { told.push([text, answer]); } }, Promise.resolve());
+    await b.setState({ s: 'dnd', hold: true }); await until(() => a.away(toB), 'quiet');
+    await a.send(toB, { text: 'nur so' }); await until(() => b.byConv.get(fromA)?.at(-1)?.text === 'nur so', 'arrived'); await pause(150); assert.deepEqual(told, []);
+    const { id } = await a.send(toB, { text: 'Rohrbruch', urgent: true }); await until(() => told.length, 'told');
+    assert.match(told[0][0], /Urgent: Rohrbruch/); assert.equal(told[0][1].key, id); await b.refuse(id, told[0][1].label); await until(() => a.away(toB)?.why === 'refused', 'refused');
+    await a.send(toB, { text: 'doch', urgent: true }); await until(() => b.byConv.get(fromA).at(-1).text === 'doch', 'arrived too'); await pause(150); assert.equal(told.length, 1, 'not again today');
+  });
+
   test('Android starts out with rhythms that can also be chosen', async () => {
     const { RHYTHMS, rhythmOf } = await import('../src/ui/vibration.js'), java = await readFile(new URL('../android/java/org/accanto/app/Notes.java', import.meta.url), 'utf8');
     const start = [...java.split('long[] rhythm(String kind)')[1].split('\n')[0].matchAll(/new long\[\]\{([\d, ]+)\}/g)].map(m => m[1].split(', ').map(Number));

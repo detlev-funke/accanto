@@ -78,6 +78,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
   void update(String step) { emit(json("t", "update", "step", step), false); }
   /** Something planned is due. If the page is only just starting, it checks for itself. */
   void due() { emit(json("t", "due"), false); }
+  /** Someone tapped the button in an urgent message. */
+  void answer(String key) { emit(json("t", "answer", "key", key), true); }
   void noCamera() { emit(json("t", "camera"), false); }
   void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
   void small(boolean on) { emit(json("t", "small", "on", on), true); }
@@ -215,7 +217,7 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
       case "notify.permit": ui(r, () -> shell.permitNotes(r)); break;
       case "notify": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path"), kind = a.optString("kind"); boolean still = a.optBoolean("still"), silent = a.optBoolean("silent"), game = a.optBoolean("game");
-        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent, game, kind)))); break;
+        ui(r, () -> r.ok(json("shown", Notes.show(shell.app, tag, title, text, path, still, silent, game, kind, a.optString("answer"), a.optString("key"))))); break;
       }
       case "ring": {
         String tag = a.getString("tag"), title = a.optString("title"), text = a.optString("text"), path = a.optString("path");

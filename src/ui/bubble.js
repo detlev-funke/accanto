@@ -11,6 +11,7 @@ import { findCard } from './find.js';
 import { gameCard, titled } from './game.js';
 import { t, tk } from './lang.js';
 import { interestName } from './names.js';
+import { guard } from './parts.js';
 import { richText } from './richtext.js';
 import { saidNode } from './said.js';
 import { glowOnSight } from './glow.js';
@@ -51,13 +52,14 @@ export function bubble(msg, view, { first, last, going }) {
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''}` },
     view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
+    msg.urgent && !msg.deleted && h('span', { class: 'urgent-note' }, icon('warn'), t('Urgent')),
     threadChips(threads, view, !msg.deleted && !going && msg.play),
     msg.forwarded && !msg.deleted && forwardedNote(),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
-    body, cards, meta(msg, view, styled, plain));
+    body, cards, m.canRefuse(msg) && refuseButton(msg, view), meta(msg, view, styled, plain));
   // The time sits in the last line of text when the text ends the bubble; data-time keeps the room for it free (chat.css).
-  if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
+  if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !m.canRefuse(msg) && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
@@ -72,6 +74,7 @@ export function bubble(msg, view, { first, last, going }) {
     reactions);
 }
 
+const refuseButton = (msg, { m }) => h('button', { type: 'button', class: 'btn small refuse', onclick: guard(() => m.refuse(msg.id, t('Can’t right now'))) }, t('Can’t right now'));
 /** play: written during this game; tapping leads there */
 export function threadChips(tags, view, play) {
   const it = play && view.m.game(play), g = it && it.id !== view.play && it;

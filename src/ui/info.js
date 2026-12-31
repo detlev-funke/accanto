@@ -60,5 +60,5 @@ export function render(root, { id }, ctx) {
   }
   draw();
   const typing = () => root.querySelector('form .btn')?.disabled === false;
-  return live(ctx, ['conversations', 'contacts', 'pics', 'state'], () => { if (!typing() && !root.querySelector(':popover-open')) draw(); }, 200);
+  return live(ctx, ['conversations', 'contacts', 'pics', 'state', 'seen'], () => { if (!typing() && !root.querySelector(':popover-open')) draw(); }, 200);
 }

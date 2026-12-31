@@ -1,6 +1,7 @@
 // Distance to a contact: can be turned on per contact, then my rough location (a cell of about 11 km) goes to this person (messenger.js, shareArea).
 import { h, icon, toast } from './dom.js';
-import { num, t } from './lang.js';
+import { townNear, townsIn } from '../core/towns.js';
+import { lang, landName, num, t } from './lang.js';
 import { guard } from './parts.js';
 
 const EVERY = 30 * 60_000, SAME = 15_000, OLD = 2 * 86400;
@@ -13,6 +14,16 @@ export function farText(m, id) {
   const old = x.at < Date.now() / 1000 - OLD;
   if (x.distance < SAME) return old ? t('last seen in the same area') : t('in the same area');
   return old ? t('last about {distance} away', { distance: km(x.distance) }) : t('about {distance} away', { distance: km(x.distance) });
+}
+
+// The names are loaded the first time someone shares a place
+let towns = null;
+const names = () => { if (!towns) { towns = []; townsIn(lang()).then(list => { towns = list; document.dispatchEvent(new CustomEvent('towns')); }, e => console.warn('Towns', e.message)); } return towns; };
+/** “Cologne, Germany”; short: only the town if the person is in the same country as I am */
+export function placeText(m, id, short) {
+  const x = m.placeOf(id); if (!x) return '';
+  const town = townNear(x, names()), land = x.land ? landName(x.land) : '';
+  return town && land && !(short && m.placeOf()?.land === x.land) ? `${town}, ${land}` : town || land;
 }
 
 const all = new Set(); // every profile gets the same location
@@ -51,6 +62,6 @@ export function areaRows(ctx, id, name) {
   return [
     x && x.distance === null && h('button', { class: 'row', onclick: guard(async () => { await m.setSettings({ distance: true }); if (!await first(ctx)) await m.setSettings({ distance: false }); }) }, icon('find'),
       h('span', { class: 'grow' }, t('Show distance'), h('span', { class: 'block muted small' }, t('{name} shares their rough location with you. To compare, Accanto needs yours. It stays on this device.', { name })))),
-    h('label', { class: 'row toggle' }, icon('find'), h('span', { class: 'grow' }, t('Share rough location'), h('span', { class: 'block muted small' }, t('{name} can then see roughly how far apart you are. Only the area is shared, accurate to about 10 km, while you use Accanto.', { name }))), box),
+    h('label', { class: 'row toggle' }, icon('find'), h('span', { class: 'grow' }, t('Share rough location'), h('span', { class: 'block muted small' }, t('{name} then sees roughly where you are, such as the city and country, and how far apart you are. Only the area is shared, accurate to about 10 km, while you use Accanto.', { name }))), box),
   ];
 }

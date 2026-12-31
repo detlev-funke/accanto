@@ -30,6 +30,7 @@ export async function connect(a, b) {
   await b.join(await link(a)); const toB = b.me.pubkey, toA = a.me.pubkey;
   await until(() => a.contact(toB), 'request'); await a.acceptConversation(toB);
   await until(() => !b.conversation(toA).waiting, 'accepted');
+  await until(() => a.contact(toB)._seen?.k && b.contact(toA)._seen?.k, 'keys for being online'); // last thing to arrive
 }
 export async function pair(server) {
   const [a, b] = await Promise.all([user(server, 'Anna'), user(server, 'Ben')]);

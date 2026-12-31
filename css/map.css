@@ -1,10 +1,10 @@
 /* Map (src/ui/map.js). map-paint.js reads the colours. */
-.map {
+.map, .world {
   --map-land: light-dark(#f4f1f2, #1c1720); --map-built: light-dark(#ece7ea, #231c28); --map-grass: light-dark(#dcead3, #1d2a24); --map-wood: light-dark(#c7dfbf, #1b3228); --map-sand: light-dark(#f2e8cf, #322b20); --map-ice: light-dark(#ffffff, #39404a);
   --map-water: light-dark(#afd3e8, #1a3f54); --map-house: light-dark(#ded5dc, #30273a); --map-house-line: light-dark(#cdc1ca, #3e3349);
   --map-road: light-dark(#ffffff, #4a3f54); --map-edge: light-dark(#d3c9d0, #150f18); --map-main: light-dark(#fde6b8, #6b5637); --map-main-edge: light-dark(#dfb871, #150f18); --map-motor: light-dark(#f6b98f, #8a5a3c); --map-motor-edge: light-dark(#d98a58, #150f18);
   --map-thin: light-dark(#d3c9d0, #40364a); --map-main-thin: light-dark(#dfb871, #7a6441); --map-motor-thin: light-dark(#d98a58, #9c6845);
-  --map-path: light-dark(#c9a98c, #75624f); --map-rail: light-dark(#a99fac, #67596f); --map-border: light-dark(#a786a1, #83647d);
+  --map-path: light-dark(#c9a98c, #75624f); --map-rail: light-dark(#a99fac, #67596f); --map-border: light-dark(#a786a1, #83647d); --map-here: light-dark(#ecd3ea, #4d3353);
   --map-text: light-dark(#33283a, #e9e1ed); --map-soft: light-dark(#6d5f73, #ab9db2); --map-halo: light-dark(rgb(255 255 255 / .88), rgb(24 18 27 / .88)); --map-water-text: light-dark(#22678c, #7fb9d6); --map-green-text: light-dark(#3d6f38, #8fc194); --map-stop: light-dark(#1f5fa8, #86bdf5); --map-grid: light-dark(#e6dfe5, #2a2230);
   position: relative; overflow: hidden; background: var(--map-land); isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; contain: layout paint style; font-family: var(--body);
 }
@@ -17,3 +17,6 @@
 .map-scale { position: absolute; left: 10px; bottom: 8px; box-sizing: border-box; padding: 0 0 2px 4px; border: solid var(--map-text); border-width: 0 1.5px 1.5px; font-size: .7rem; line-height: 1.2; color: var(--map-text); text-shadow: 0 0 3px var(--map-land), 0 0 3px var(--map-land); white-space: nowrap; pointer-events: none; }
 .map-credits { position: absolute; right: 0; bottom: 0; max-width: 74%; padding: 2px 6px; border-radius: 8px 0 0; font-size: 10px; line-height: 1.4; text-align: end; color: var(--map-soft); background: color-mix(in srgb, var(--map-land) 78%, transparent); }
 .map-credits a { color: inherit; text-decoration: none; } .map-credits a:hover { text-decoration: underline; } .map.still .map-credits span:first-child { display: none; }
+
+/* Small map without a network */
+.world { position: relative; display: block; width: min(100%, 420px); margin: 10px auto 0; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--map-water); cursor: pointer; } .world canvas { display: block; width: 100%; aspect-ratio: 9 / 5; }

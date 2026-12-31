@@ -186,11 +186,19 @@ async function start() {
 const wake = () => { for (const c of all) c.m?.wake(); };
 /** Someone is looking, or no longer: only the profile on screen says that I am here. */
 function look() {
-  const present = () => { if (now.m?.me) now.m.present().catch(e => console.warn('Last seen', e.message)); };
   for (const c of all) if (c.m) c.m.calm = document.hidden || c !== now;
-  if (document.hidden) freeFiles(); else wake();
-  present();
+  if (document.hidden) freeFiles(); else { used = Date.now(); wake(); }
+  presence();
 }
+const HERE_EVERY = 90_000, IDLE = 5 * 60_000; // how often contacts hear that I am still here; an open window nobody touches does not count
+let used = Date.now(), here = null;
+function presence() {
+  const next = !document.hidden && now.m?.me && Date.now() - used < IDLE ? now : null, say = (ctx, on) => ctx.m.present(on).catch(e => console.warn('Online', e.message));
+  if (here && here !== next && here.m?.me) say(here, false);
+  here = next; if (next) say(next, true);
+}
+setInterval(presence, HERE_EVERY);
+for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, () => { used = Date.now(); if (!here && now?.m?.me) presence(); }, { passive: true, capture: true });
 
 /** Opens the database of a profile. If its key is locked, the others still work. */
 async function boot(ctx) {
@@ -259,6 +267,7 @@ async function startNative(native) {
   up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
   native.on('open', ({ path }) => { if (!/^[\w/?=%.~-]*$/.test(path)) return; const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
+  native.on('answer', ({ key }) => { const to = readPath(String(key)), ctx = all.find(c => c.m && c.profile.id === (to.id ?? FIRST)); if (/^[0-9a-f]{64}$/.test(to.path)) ctx?.m.refuse(to.path, t('Can’t right now')).catch(e => console.warn('Answer', e.message)); });
   native.on('net', wake); // in the background the pauses are long
   native.on('visible', e => { if (e.on) { wake(); clearOpen(native); } });
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));

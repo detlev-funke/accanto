@@ -267,6 +267,9 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 .delivery-step.read .icon { color: var(--link); stroke-width: 2.6; }
 .reached-when { text-align: right; flex: none; max-width: 60%; }
 /* Last seen, in the header */
-.seen-badge { display: flex; align-items: center; gap: 5px; min-width: 0; } .seen-badge .icon { width: 14px; height: 14px; flex: none; }
+/* Online, status, place: several lines rather than cut off */
+.chat-who .who-line { display: -webkit-box; -webkit-line-clamp: 3; font-size: .78rem; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; overflow-wrap: anywhere; } .who-line.online::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--ok); }
+.rest-strip { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; font-size: .84rem; line-height: 1.3; color: var(--muted); } .rest-strip .icon { width: 18px; height: 18px; flex: none; } .rest-strip .grow { flex: 1; min-width: 0; } .rest-strip .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; } .rest-strip.urgent { color: var(--text); }
+.urgent-note { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: .78rem; font-weight: 700; } .urgent-note .icon { width: 14px; height: 14px; } .refuse { margin: 8px 0 2px; }
 .forward-away { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
 .chat-start:empty { display: none; }

@@ -237,6 +237,7 @@ final class Shell {
     if (web == null) { nap.awake(); radio.stop(null); } else bridge.stopped();
   }
   void due() { Trail.note("App", "alarm: something planned is due"); if (web == null) open(null); else bridge.due(); }
+  void press(String key) { Trail.note("App", "answered in a notification"); bridge.answer(key); if (web == null) open(null); }
   void appSettings() { start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.getPackageName(), null))); }
 
   // ---- Window ----

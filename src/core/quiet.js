@@ -2,11 +2,11 @@
 export const STATES = ['free', 'away', 'dnd', 'meeting', 'vacation'], STATE_TEXT = 80;
 const MOST = 10, MINUTES = 1440, whole = (x, min, max) => Number.isSafeInteger(x) && x >= min && x <= max;
 
-/** { s, text, until (seconds, 0: until changed) } or null. s '' with a text is only a text. */
+/** { s, text, until (seconds, 0: until changed), hold: notifications wait until then } or null. s '' with a text is only a text. */
 export function cleanState(x) {
   if (!x || typeof x !== 'object') return null;
   const s = STATES.includes(x.s) ? x.s : '', text = String(typeof x.text === 'string' ? x.text : '').replace(/[\p{Cc}\p{Bidi_Control}]+/gu, ' ').trim().slice(0, STATE_TEXT);
-  return s || text ? { s, text, until: whole(x.until, 1, 1e11) ? x.until : 0 } : null;
+  return s || text ? { s, text, until: whole(x.until, 1, 1e11) ? x.until : 0, ...((x.hold ?? s === 'dnd') === true && { hold: true }) } : null;
 }
 export const current = (state, now = Date.now() / 1000) => (state?.s || state?.text) && (!state.until || state.until > now) ? state : null;
 
@@ -30,4 +30,27 @@ export function quietUntil(quiet, now = Date.now()) {
     at = end;
   }
   return at > now ? at : 0;
+}
+
+// --- What contacts learn about it: only the times as minutes of a week in UTC, so that nobody learns the time zone ---
+const WEEK = 7 * MINUTES, MOST_RESTS = MOST * 7;
+/** [[start, length], …], start counted from Sunday 0:00 UTC */
+export function restsOf(quiet, now = new Date()) {
+  if (!quiet?.on) return [];
+  const ahead = -now.getTimezoneOffset();
+  return quiet.times.flatMap(({ days, from, to }) => days.map(d => [((d * MINUTES + from - ahead) % WEEK + WEEK) % WEEK, to > from ? to - from : MINUTES - from + to])).sort((a, b) => a[0] - b[0]);
+}
+export const cleanRests = x => (Array.isArray(x) ? x : []).filter(r => Array.isArray(r) && whole(r[0], 0, WEEK - 1) && whole(r[1], 1, MINUTES)).map(([a, b]) => [a, b]).slice(0, MOST_RESTS);
+/** Milliseconds at which the rest running at this moment ends, 0 if there is none, Infinity if it never does */
+export function restUntil(rests, now = Date.now()) {
+  if (!rests?.length) return 0;
+  const start = Math.floor(now / 60_000), sunday = 3 * MINUTES; // 1 January 1970 was a Thursday
+  let at = start;
+  for (let end = at; ; at = end) {
+    const m = (at - sunday) % WEEK;
+    for (const [a, n] of rests) { const into = (m - a + WEEK) % WEEK; if (into < n) end = Math.max(end, at + n - into); }
+    if (end === at) break;
+    if (end - start > WEEK) return Infinity;
+  }
+  return at > start ? at * 60_000 : 0;
 }

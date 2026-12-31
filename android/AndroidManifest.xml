@@ -176,6 +176,7 @@
     </receiver>
     <receiver android:name=".Update$Answer" android:exported="false" />
     <receiver android:name=".Small$Press" android:exported="false" />
+    <receiver android:name=".Notes$Answer" android:exported="false" />
     <service android:name=".BackgroundService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="connectedDevice|location|microphone" />
   </application>
 </manifest>
