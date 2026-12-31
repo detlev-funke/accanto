@@ -9,7 +9,7 @@ import { user } from '../test/helpers.mjs';
 const exe = resolve(process.argv[2]), out = resolve(process.argv[3]), DEBUG = 9333; mkdirSync(out, { recursive: true });
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, what, ms = 20_000) { const end = Date.now() + ms; let last; while (Date.now() < end) { try { const x = await fn(); if (x) return x; } catch (e) { last = e; } await pause(150); } throw new Error(`Timed out: ${what}${last ? ` (${last.message})` : ''}`); }
-const shell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; ${script}`], { encoding: 'utf8' }).trim();
+const shell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; ${script}`], { encoding: 'utf8', timeout: 40_000 }).trim();
 const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr x); [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();';`;
 const screen = name => shell(`${API} [void][P.U]::SetProcessDPIAware(); Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $r.Width,$r.Height; $g=[System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location,[System.Drawing.Point]::Empty,$r.Size); $b.Save('${join(out, name)}.png')`);
 const windowOf = pid => shell(`(Get-Process -Id ${pid}).MainWindowHandle`) !== '0';
@@ -21,7 +21,7 @@ async function page() {
   const { webSocketDebuggerUrl: url } = await until(async () => (await (await fetch(`http://127.0.0.1:${DEBUG}/json`)).json()).find(x => x.type === 'page'), 'debugging port', 60_000);
   const ws = new WebSocket(url), waiting = new Map(); let n = 0; await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   ws.onmessage = ({ data }) => { const x = JSON.parse(data); if (x.method === 'Runtime.exceptionThrown' || (x.method === 'Runtime.consoleAPICalled' && x.params.type === 'error')) console.log('  page:', JSON.stringify(x.params.exceptionDetails ?? x.params.args).slice(0, 400)); waiting.get(x.id)?.(x); waiting.delete(x.id); };
-  const send = (method, params = {}) => new Promise(r => { const id = ++n; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const send = (method, params = {}) => new Promise((r, no) => { const id = ++n; setTimeout(() => { if (waiting.delete(id)) no(new Error(`no answer to ${method}`)); }, 10_000).unref(); waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable');
   const js = async code => { const { result } = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true, userGesture: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text); return result.result.value; };
   const button = text => `[...document.querySelectorAll('button, a.btn, a.row')].find(b => !b.hidden && b.textContent.includes(${JSON.stringify(text)}))`;
@@ -29,13 +29,13 @@ async function page() {
     fill: (css, text) => js(`(f => { f.focus(); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector(${JSON.stringify(css)}))`), picture: async name => writeFileSync(join(out, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64')) };
 }
 
-let bad = 0; const step = async (name, fn) => { const t = Date.now(); try { const x = await fn(); console.log('ok  ', name, `${Date.now() - t} ms`, x ?? ''); } catch (e) { bad++; console.log('FAIL', name, e.message); try { screen(`fehler-${bad}`); } catch { /* no picture then */ } } };
+let bad = 0; const step = async (name, fn) => { const t = Date.now(); try { const x = await fn(); console.log('ok  ', name, `${Date.now() - t} ms`, x ?? ''); } catch (e) { bad++; console.log('FAIL', name, e.message, '\n    window:', app.gone ? 'ended' : 'running'); try { screen(`fehler-${bad}`); } catch { /* no picture then */ } } };
 const s = await startServer({ port: 0 }), args = [`--home=${s.http}/`, `--data=${join(out, 'daten')}`, `--debug=${DEBUG}`], start = (...more) => { const p = spawn(exe, [...args, ...more], { stdio: 'inherit' }); p.on('exit', code => { p.gone = true; console.log('  ended with', code); }); return p; };
 const ben = await user(s, 'Ben'); let app = start(), p, me;
-await step('Window and page', async () => { p = await page(); await p.js('localStorage.setItem("accanto-sprache", "de")'); await until(() => p.js('!!globalThis.accantoDesk && document.querySelector("input")'), 'first page'); screen('1-start'); return p.js('accantoDesk.version + " " + navigator.userAgent'); });
-await step('Set up a profile', async () => { await p.fill('input', 'Anna'); await p.js(`document.querySelector('input').closest('form')?.requestSubmit() ?? document.querySelector('.btn.primary').click()`); await until(() => p.js('location.hash === "#/" || !!document.querySelector(".pane-list, #list .conv, .home")').catch(() => false), 'start page', 5000).catch(() => {}); await p.picture('2-seite'); });
+await step('Window and page', async () => { p = await page(); await until(() => p.js('!!globalThis.accantoDesk'), 'the shell in the page'); await p.js('localStorage.setItem("accanto-sprache", "de"); setTimeout(() => location.reload(), 0)'); await pause(500); await until(() => p.js('document.documentElement.lang === "de" && !!document.querySelector("main input")'), 'first page'); screen('1-start'); return p.js('accantoDesk.version + " " + navigator.userAgent'); });
+await step('Set up a profile', async () => { await p.fill('main input', 'Anna'); await p.click('Loslegen'); await until(() => p.js('!document.querySelector("main form")'), 'inside'); await pause(500); await p.picture('2-seite'); });
 await step('Connect with Ben', async () => {
-  const code = ben.inviteCode(await ben.newInvite()); await p.js(`location.hash = '#/add/${code}?n=Ben'`); await until(() => p.js('!!document.querySelector("main .btn.primary")'), 'invite'); await p.js('document.querySelector("main .btn.primary").click()');
+  const code = ben.inviteCode(await ben.newInvite()); await p.js(`location.hash = '#/add/${code}?n=Ben'`); await p.click('Annehmen und schreiben');
   me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await p.picture('3-chat');
 });
 await step('Closing keeps it running, a message is reported', async () => {

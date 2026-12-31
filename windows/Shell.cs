@@ -25,10 +25,10 @@ namespace Accanto {
 
     public Shell(string home, string data, string debug) {
       this.home = home; this.data = data; this.debug = debug; file = Path.Combine(data, "fenster.json"); kept = Known();
-      var icon = Icon.ExtractAssociatedIcon(Setup.Self); large = new Icon(icon, 32, 32); small = Sized(16);
+      Icon icon; using (var s = typeof(Shell).Assembly.GetManifestResourceStream("accanto.ico")) icon = new Icon(s); large = new Icon(icon, SystemInformation.IconSize); small = new Icon(icon, SystemInformation.SmallIconSize);
       Text = "Accanto"; Icon = icon; AutoScaleMode = AutoScaleMode.Dpi; MinimumSize = new Size(360, 480); BackColor = Color.FromArgb(0xf5, 0xf2, 0xf7);
       var screens = Screen.AllScreens.Select(s => new[] { s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height }).ToList();
-      if (Rules.Fits(kept.Window, screens)) { StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(kept.Window[0], kept.Window[1], kept.Window[2], kept.Window[3]); } else { StartPosition = FormStartPosition.CenterScreen; Size = new Size(1120, 780); }
+      if (Rules.Fits(kept.Window, screens)) { StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(kept.Window[0], kept.Window[1], kept.Window[2], kept.Window[3]); } else { StartPosition = FormStartPosition.CenterScreen; var room = Screen.PrimaryScreen.WorkingArea.Size; Size = new Size(Math.Min(1120, room.Width * 9 / 10), Math.Min(780, room.Height * 9 / 10)); }
       if (kept.Large) WindowState = FormWindowState.Maximized;
       web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web); Controls.Add(sorry);
       var again = new Button { AutoSize = true, Text = Accanto.Text.Say("Try again") }; again.Click += (s, e) => { sorry.Hide(); web.Show(); web.CoreWebView2.Navigate(home); };
@@ -37,7 +37,6 @@ namespace Accanto {
       tray.Icon = small; tray.Text = "Accanto"; tray.ContextMenuStrip = menu; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Bring(); }; tray.BalloonTipClicked += (s, e) => { var to = path; Bring(); if (to != "") Tell("open", "path", to); };
       Words(kept.Words);
     }
-    Icon Sized(int n) { using (var s = typeof(Shell).Assembly.GetManifestResourceStream("accanto.ico")) return new Icon(s, SystemInformation.SmallIconSize.Width >= n ? SystemInformation.SmallIconSize : new Size(n, n)); }
 
     // --- Window ---
     public async void Begin(bool hidden) {

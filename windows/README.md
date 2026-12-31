@@ -1,0 +1,49 @@
+# Accanto für Windows
+
+Ein eigenes Fenster für die Web-Version, das erreichbar bleibt, wenn man es schließt. `Accanto.exe` ist eine einzige Datei von gut 1 MB. Sie läuft unter Windows 10 und 11, ohne dass etwas dazu installiert werden muss.
+
+## Was sie kann
+
+- **Nach dem Schließen weiterlaufen:** Das Fenster verschwindet, Accanto wartet als Symbol neben der Uhr. Ganz beenden geht mit einem Rechtsklick darauf.
+- **Mitteilungen** für Nachrichten, Anrufe, Spielzüge und Erinnerungen. Ein Klick führt an die richtige Stelle. Die Zahl der ungelesenen Nachrichten steht am Knopf in der Taskleiste.
+- **Tastenkürzel**, die überall funktionieren: Strg + Alt + A zeigt und versteckt Accanto, Strg + Alt + M schaltet im Anruf das Mikrofon aus und ein. Beide sind änderbar.
+- **Mit dem Computer starten**, wenn man es einschaltet.
+
+Einstellungen dazu stehen in der App unter Einstellungen → Auf diesem Computer.
+
+## Einrichten
+
+Datei herunterladen und öffnen. Sie fragt, ob sie sich einrichten soll. Dann kopiert sie sich nach `%LocalAppData%\Programs\Accanto` und legt einen Eintrag im Startmenü an. Administratorrechte braucht sie nicht. Entfernen geht in den Windows-Einstellungen unter Apps.
+
+Für viele Rechner: `Accanto.exe --install` richtet ohne Nachfrage ein, `Accanto.exe --remove --quiet` entfernt das Programm und lässt Schlüssel und Nachrichten liegen.
+
+Die Datei ist nicht signiert, deshalb warnt Windows beim ersten Öffnen („Weitere Informationen“ → „Trotzdem ausführen“).
+
+## Wie sie gebaut ist
+
+Die App lädt https://detlev-funke.github.io/accanto/ in WebView2, dem Browser, den Windows mitbringt. Neue Fassungen von Accanto kommen damit von selbst an, und nach dem ersten Mal startet sie auch ohne Internet. Schlüssel, Kontakte und Nachrichten liegen getrennt vom normalen Browser in `%LocalAppData%\Accanto`.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `Shell.cs` | Fenster, Symbol neben der Uhr, Aufrufe der Seite |
+| `Setup.cs` | Einrichten, Entfernen, Autostart, Bibliotheken auspacken |
+| `Rules.cs` | Was ohne Fenster entschieden wird: welche Adressen dazugehören, Tastenkürzel. Geprüft in `test/` |
+| `Native.cs` | Aufrufe, die .NET nicht selbst anbietet |
+| `../src/platform/desk.js`, `../src/ui/desk.js` | Die andere Seite: Aufrufe und Einstellungen |
+
+- Im Fenster öffnet sich nur Accanto selbst. Links gehen an den normalen Browser, andere Adressen auf demselben Server auch. Nur Accanto darf die App ansprechen.
+- Kamera, Mikrofon und Zwischenablage sind für Accanto erlaubt, dafür hat Windows eigene Schalter. Nach Standort und Ordnern wird gefragt. Beim Bildschirmteilen wählt man jedes Mal selbst.
+- Adressprüfung und Absturzberichte an Microsoft sind im Fenster ausgeschaltet.
+- Einzige Zutat von außen ist die Schnittstelle zu WebView2 von Microsoft (drei kleine Bibliotheken in der Datei). `packages.lock.json` legt die genaue Fassung mit Prüfsumme fest.
+
+## Bauen und ausprobieren
+
+Mit dem .NET SDK ab Version 8, auch unter Linux und macOS:
+
+```sh
+windows/build.sh ORDNER                       # → ORDNER/Accanto.exe
+dotnet run --project windows/test             # Regeln prüfen
+node windows/probe.mjs Accanto.exe ORDNER     # Probelauf unter Windows, mit Bildern
+```
+
+Bei jeder Änderung macht GitHub alle drei Schritte (`.github/workflows/windows.yml`). Zum Ausprobieren mit dem Entwicklungsserver: `Accanto.exe --home=http://localhost:8787/ --data=ORDNER`. Andere Adressen als `localhost` nimmt sie nicht an.
