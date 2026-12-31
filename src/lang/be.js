@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Хэштэгі на выбар',
   'Add a tag': 'Дадаць тэг',
   'New tag': 'Новы тэг',
+  'A tag needs at least one letter and no special characters.': 'Тэгу патрэбна хаця б адна літара і ніякіх спецыяльных знакаў.',
+  'Everyone in this chat sees the tags.': 'Тэгі бачаць усе ў гэтым чаце.',
   'Only you can see this.': 'Гэта бачыш толькі ты.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'На {n} серверы яшчэ нешта засталося. Accanto выдаліць гэта, як толькі ён адкажа.', few: 'На {n} серверах яшчэ нешта засталося. Accanto выдаліць гэта, як толькі яны адкажуць.', many: 'На {n} серверах яшчэ нешта засталося. Accanto выдаліць гэта, як толькі яны адкажуць.', other: 'На {n} сервера яшчэ нешта засталося. Accanto выдаліць гэта, як толькі яны адкажуць.' },
   '{n} hashtags to choose from': { one: '{n} хэштэг на выбар', few: '{n} хэштэгі на выбар', many: '{n} хэштэгаў на выбар', other: '{n} хэштэга на выбар' },

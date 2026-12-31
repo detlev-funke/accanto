@@ -233,6 +233,16 @@ describe('Messenger', { concurrency: true }, () => {
     await until(() => b.conversation(toA).unread === 2, 'both unread'); await b.markRead(toA, 'politik'); assert.equal(b.conversation(toA).unread, 0);
   });
 
+  test('Tagging afterwards: also messages from others, the newest list counts, tags in the text stay', async () => {
+    const [a, b, toB] = await pair(s), one = await a.send(toB, { text: 'Zelt #urlaub' }), two = await a.send(toB, { text: 'Kocher', thread: 'alt' }); await got(b, one.id); await got(b, two.id);
+    await b.tag([one.id, two.id], { add: ['#Packliste'], remove: ['alt', 'urlaub'] });
+    await got(a, one.id, x => x.tags.join() === 'urlaub,packliste'); await got(a, two.id, x => x.tags.join() === 'packliste');
+    assert.deepEqual((await a.usedTags(toB)).sort(), ['packliste', 'urlaub']);
+    await a.tag([two.id], { add: ['küche', 'nicht gültig!'], remove: [] }); await got(b, two.id, x => x.tags.join() === 'packliste,küche');
+    await b.tag([two.id], { remove: ['packliste'] }); await got(a, two.id, x => x.tags.join() === 'küche');
+    await a.edit(two.id, { text: 'Gaskocher #feuer' }); await got(b, two.id, x => x.text.startsWith('Gas') && x.tags.toSorted().join() === 'feuer,küche');
+    a.stop(); const again = await user(s, '', { store: a.mem }); assert.deepEqual((await again.messages(toB)).at(-1).tags.toSorted(), ['feuer', 'küche']);
+  });
   test('Read per thread', async () => {
     const [a, b, toB, fromA] = await pair(s);
     await a.send(toB, { text: 'im Chat' }); const m = await a.send(toB, { text: 'im Thread', thread: 'fest' }); await got(b, m.id);

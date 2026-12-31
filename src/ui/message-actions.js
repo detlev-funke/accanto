@@ -6,6 +6,7 @@ import { canCopy, canOpen, copyPhoto, inGallery, openFile, saveFile } from './fi
 import { num, t, tn } from './lang.js';
 import { quickRow } from './quick.js';
 import { canWrite, write } from './said.js';
+import { canTag, tagSheet } from './tagging.js';
 import { mayLoad } from './viewer.js';
 
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
@@ -20,6 +21,7 @@ export function openActions(view, msg, on) {
     canCopy(ctx, msg) && mayLoad(ctx, msg) && { icon: 'copy', label: t('Copy photo'), run: () => copyPhoto(ctx, msg) },
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
+    canTag(msg) && { icon: 'hash', label: t('Tags'), run: () => tagSheet(m, msg.conv, [msg]) },
     text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },

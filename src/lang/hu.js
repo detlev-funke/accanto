@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Választható hashtagek',
   'Add a tag': 'Címke hozzáadása',
   'New tag': 'Új címke',
+  'A tag needs at least one letter and no special characters.': 'A címkében legyen legalább egy betű, és ne legyen különleges karakter.',
+  'Everyone in this chat sees the tags.': 'A címkéket mindenki látja ebben a csevegésben.',
   'Only you can see this.': 'Ezt csak te látod.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} szerveren még van valami. Az Accanto törli, amint válaszol.', other: '{n} szerveren még van valami. Az Accanto törli, amint válaszolnak.' },
   '{n} hashtags to choose from': { one: '{n} választható hashtag', other: '{n} választható hashtag' },

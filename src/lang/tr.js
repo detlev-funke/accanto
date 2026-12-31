@@ -1044,6 +1044,8 @@ export default {
   'Hashtags to choose from': 'Seçilebilecek hashtagler',
   'Add a tag': 'Etiket ekle',
   'New tag': 'Yeni etiket',
+  'A tag needs at least one letter and no special characters.': 'Bir etikette en az bir harf olmalı ve özel karakter bulunmamalı.',
+  'Everyone in this chat sees the tags.': 'Etiketleri bu sohbetteki herkes görür.',
   'Only you can see this.': 'Yalnızca sen görürsün.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} sunucuda hâlâ bir şey var. Yanıt verir vermez Accanto onu siler.', other: '{n} sunucuda hâlâ bir şey var. Yanıt verir vermez Accanto onu siler.' },
   '{n} hashtags to choose from': { one: 'Seçilebilecek {n} hashtag', other: 'Seçilebilecek {n} hashtag' },

@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtagy na výber',
   'Add a tag': 'Pridať štítok',
   'New tag': 'Nový štítok',
+  'A tag needs at least one letter and no special characters.': 'Štítok potrebuje aspoň jedno písmeno a žiadne zvláštne znaky.',
+  'Everyone in this chat sees the tags.': 'Štítky vidia všetci v tomto čete.',
   'Only you can see this.': 'Vidíš to len ty.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Na {n} serveri ešte niečo leží. Accanto to vymaže, len čo odpovie.', few: 'Na {n} serveroch ešte niečo leží. Accanto to vymaže, len čo odpovedia.', other: 'Na {n} serveroch ešte niečo leží. Accanto to vymaže, len čo odpovedia.' },
   '{n} hashtags to choose from': { one: '{n} hashtag na výber', few: '{n} hashtagy na výber', other: '{n} hashtagov na výber' },

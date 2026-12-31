@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Valik silte',
   'Add a tag': 'Lisa silt',
   'New tag': 'Uus silt',
+  'A tag needs at least one letter and no special characters.': 'Sildil peab olema vähemalt üks täht ja mitte ühtegi erimärki.',
+  'Everyone in this chat sees the tags.': 'Silte näevad kõik selles vestluses.',
   'Only you can see this.': 'Seda näed ainult sina.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} serveris on veel midagi. Accanto kustutab selle kohe, kui server vastab.', other: '{n} serveris on veel midagi. Accanto kustutab selle kohe, kui serverid vastavad.' },
   '{n} hashtags to choose from': { one: 'Valikus {n} silt', other: 'Valikus {n} silti' },

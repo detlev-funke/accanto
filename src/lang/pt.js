@@ -1044,6 +1044,8 @@ export default {
   'Hashtags to choose from': 'Hashtags para escolher',
   'Add a tag': 'Adicionar tag',
   'New tag': 'Nova tag',
+  'A tag needs at least one letter and no special characters.': 'Uma tag precisa de pelo menos uma letra e nenhum caractere especial.',
+  'Everyone in this chat sees the tags.': 'Todos nesta conversa veem as tags.',
   'Only you can see this.': 'Só você vê.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Ainda há algo em {n} servidor. O Accanto apaga assim que ele responder.', other: 'Ainda há algo em {n} servidores. O Accanto apaga assim que eles responderem.' },
   '{n} hashtags to choose from': { one: '{n} hashtag para escolher', other: '{n} hashtags para escolher' },

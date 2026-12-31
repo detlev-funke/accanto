@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Хаштагове за избор',
   'Add a tag': 'Добави таг',
   'New tag': 'Нов таг',
+  'A tag needs at least one letter and no special characters.': 'Тагът трябва да има поне една буква и никакви специални знаци.',
+  'Everyone in this chat sees the tags.': 'Всички в този чат виждат таговете.',
   'Only you can see this.': 'Само ти виждаш това.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Още има нещо на {n} сървър. Accanto ще го изтрие, щом той отговори.', other: 'Още има нещо на {n} сървъра. Accanto ще го изтрие, щом те отговорят.' },
   '{n} hashtags to choose from': { one: '{n} хаштаг за избор', other: '{n} хаштага за избор' },

@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtaguri de ales',
   'Add a tag': 'Adaugă o etichetă',
   'New tag': 'Etichetă nouă',
+  'A tag needs at least one letter and no special characters.': 'O etichetă are nevoie de cel puțin o literă și de niciun caracter special.',
+  'Everyone in this chat sees the tags.': 'Toți cei din acest chat văd etichetele.',
   'Only you can see this.': 'Doar tu vezi asta.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Mai e ceva pe {n} server. Accanto șterge imediat ce acesta răspunde.', few: 'Mai e ceva pe {n} servere. Accanto șterge imediat ce acestea răspund.', other: 'Mai e ceva pe {n} de servere. Accanto șterge imediat ce acestea răspund.' },
   '{n} hashtags to choose from': { one: '{n} hashtag de ales', few: '{n} hashtaguri de ales', other: '{n} de hashtaguri de ales' },

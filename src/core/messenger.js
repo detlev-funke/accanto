@@ -33,7 +33,7 @@ const clampTs = (ts, from) => Math.max(from, Math.min(ts, nostr.now()));
 /** [delivered, read]: the earliest known time of each */
 const reachedAt = (a = [0, 0], b = [0, 0]) => [0, 1].map(i => a[i] && b[i] ? Math.min(a[i], b[i]) : a[i] || b[i]);
 // Only inside encrypted envelopes; from 1010 on specific to Accanto.
-const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
+const TEXT = 14, LIKES = 1030, FILE = 15, DELETE = 5, REACTION = 7, EDIT = 1010, INTRO = 1011, GROUP = 1012, TITLE = 1013, OFFER = 1014, RECEIPT = 1015, TYPING = 1016, GAME = 1017, MOVE = 1018, FIND = 1019, PLACE = 1020, SWAP = 1021, AREA = 1022, CALL = 1023, SIGNAL = 1024, CALLED = 1025, LABEL = 1026, ARENA = 1031, ASK = 1032, GIVE = 1033, PIC = 1034, SHOT = 1035, SEEN = 1036; // CALL: invite to a call, SIGNAL: ephemeral, CALLED: what became of it
 export const DEFAULTS = {
   // These relays accept envelopes and the encrypted vault, and these servers accept encrypted files (many large ones refuse them).
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
@@ -45,7 +45,7 @@ const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get neither ticks nor “typing”
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
-const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
+const LASTING = [INTRO, GROUP, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // synced between own devices; JOTS (notebook and pictures) in a second vault that is not fetched in full every time
 const RECENT = 200, SPARE = 100, REST = 60_000; // this many messages per conversation stay awake, this many may be added, this long loaded ones stay
 const NOT_NEAR = 'Not nearby';
@@ -109,7 +109,7 @@ export class Messenger extends EventTarget {
       for (const c of [...this.rows.contacts.values()]) for (const o of alive(c)?._once ?? []) if (this.rows.contacts.has(o.id)) await this.#settle(o.id, c.id); // if the app quit in the middle of the move
       await this.#forget(); // If the app quit in the middle of removing, clean up the rest now
       // … or in the middle of sending: what is in the queue also belongs in the history.
-      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME, FIND, CALL].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE, CALLED].includes(event.kind) && this.#addOp(event, conv, via));
+      for (const { hello, event, conv, via } of this.outbox.values()) if (!hello) await ([TEXT, FILE, GAME, FIND, CALL].includes(event.kind) ? this.#addMessage(event, conv, true, 'pending', via) : [DELETE, REACTION, EDIT, MOVE, CALLED, LABEL].includes(event.kind) && this.#addOp(event, conv, via));
       await this.#openSync();
       this.#connect(); this.#syncHome();
       if (this.rows.favorites.size) this.#share(8000); // in case the app closed before sending
@@ -1321,7 +1321,7 @@ export class Messenger extends EventTarget {
     }
     if (!mine && (kind === RECEIPT || HELD.includes(kind))) await this.#reached(conv, from, event.created_at);
     if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey)) return void await this.#addMessage(event, conv, mine, null, key && [key]);
-    if ([DELETE, REACTION, EDIT, MOVE, CALLED].includes(kind)) return this.#addOp(event, conv, key && [key]);
+    if ([DELETE, REACTION, EDIT, MOVE, CALLED, LABEL].includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
     if (mine && conv === this.me.pubkey && kind === ASK) return this.sync?.onAsk(parse(event.content), event.created_at);
     if (mine && conv === this.me.pubkey && kind === GIVE) return this.sync?.onGive(parse(event.content), event.created_at);
@@ -1856,6 +1856,7 @@ export class Messenger extends EventTarget {
       for (const o of others) { this.ops.delete(o.id); this.opTargets.get(targets.at(-1)).delete(o); await this.store.delete('ops', o.id); }
     }
     const op = { id: r.id, conv, via, kind: r.kind, from: r.pubkey, ts: r.created_at, targets: r.kind === DELETE ? targets : targets.slice(-1), content: r.kind === DELETE ? '' : r.kind === REACTION ? r.content.slice(0, 64) : r.content };
+    if (r.kind === LABEL) op.tags = messageTags(r);
     if (r.kind === MOVE) op.prev = tagValue(r.tags, 'prev');
     if (recall) op.recall = true;
     if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), ...(was.length && { was }) });
@@ -1893,6 +1894,8 @@ export class Messenger extends EventTarget {
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
     const edit = ops.filter(o => o.kind === EDIT && o.from === msg.from && msg.kind === 'text').sort(byTime).at(-1);
     if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, links: extractLinks(edit.content), editedAt: edit.ts });
+    const label = ops.filter(o => o.kind === LABEL && this.contact(o.from)?.status !== 'blocked').sort(byTime).at(-1);
+    if (label && ['text', 'file'].includes(msg.kind)) msg.tags = uniq([...(msg.kind === 'text' ? extractTags(msg.text) : []), ...label.tags]).slice(0, 20);
     if (msg.type === 'find') { const end = ops.filter(o => o.kind === EDIT && o.from === msg.from).sort(byTime).at(-1), until = Number(parse(end?.content ?? '{}').until); if (until > 0) msg.until = Math.min(msg.until, until); }
     if (msg.call) this.#called(msg, ops.filter(o => o.kind === CALLED));
     for (const o of ops) if (o.kind === RECEIPT) this.#receipt(msg, o);
@@ -2116,9 +2119,9 @@ export class Messenger extends EventTarget {
   }
 
   /** Edits, deletions and reactions go to all members as a message of their own. */
-  async #sendOp(msg, kind, content, tags) {
+  async #sendOp(msg, kind, content, tags, after = 0) {
     const lastOp = Math.max(0, ...this.#opsFor(msg.id).filter(o => o.from === this.me.pubkey).map(o => o.ts));
-    await this.#dispatch(msg.conv, { kind, content, tags, created_at: Math.max(nostr.now(), lastOp + 1) }, (event, via) => this.#addOp(event, msg.conv, via));
+    await this.#dispatch(msg.conv, { kind, content, tags, created_at: Math.max(nostr.now(), lastOp + 1, after) }, (event, via) => this.#addOp(event, msg.conv, via));
   }
   async edit(id, { text, style }) {
     await this.#msg(id); const msg = this.message(id);
@@ -2126,6 +2129,18 @@ export class Messenger extends EventTarget {
     const inline = extractTags(msg.text), styleTag = styleToTag(cleanStyle(style));
     const tags = uniq([...extractTags(text), ...msg.tags.filter(t => !inline.includes(t))]); // the message keeps its thread
     await this.#sendOp(msg, EDIT, text, [['e', id], ...(styleTag ? [styleTag] : []), ...tags.map(t => ['t', t])]);
+  }
+  /** Tag messages afterwards, also those from others. Each time the whole list is sent and the newest one counts; what is in the text stays. */
+  async tag(ids, { add = [], remove = [] }) {
+    for (const id of ids) {
+      await this.#msg(id); const msg = this.message(id);
+      if (!msg || msg.deleted || !['text', 'file'].includes(msg.kind)) continue;
+      const inline = msg.kind === 'text' ? extractTags(msg.text) : [], gone = remove.map(cleanTag), had = msg.tags.filter(x => !inline.includes(x));
+      const tags = uniq([...had.filter(x => !gone.includes(x)), ...add.map(cleanTag).filter(x => isTag(x) && !inline.includes(x))]).slice(0, 20 - inline.length);
+      if (tags.length === had.length && tags.every(x => had.includes(x))) continue;
+      const last = Math.max(0, ...this.#opsFor(id).filter(o => o.kind === LABEL).map(o => o.ts)); // the newest wins, whoever it came from
+      await this.#sendOp(msg, LABEL, '', [['e', id], ...tags.map(x => ['t', x])], last + 1);
+    }
   }
   /** When a message was edited, oldest first. What it said before is not part of this. */
   editTimes(id) {
@@ -2168,8 +2183,8 @@ export class Messenger extends EventTarget {
   }
   /** Cancel a waiting delivery, along with any edits and reactions to it that are still waiting. */
   async #cancel(id) {
-    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE, CALLED].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) { await this.#drop(key); this.recent.delete(key); await this.store.delete('near', key); }
-    for (const [key, { event }] of this.held) if (key === id || (event.kind !== DELETE && tagValues(event.tags, 'e').includes(id) && [EDIT, REACTION, MOVE].includes(event.kind))) await this.#unhold(key);
+    for (const [key, { event }] of this.outbox) if (key === id || ([EDIT, REACTION, MOVE, CALLED, LABEL].includes(event.kind) && tagValues(event.tags, 'e').includes(id))) { await this.#drop(key); this.recent.delete(key); await this.store.delete('near', key); }
+    for (const [key, { event }] of this.held) if (key === id || (event.kind !== DELETE && tagValues(event.tags, 'e').includes(id) && [EDIT, REACTION, MOVE, LABEL].includes(event.kind))) await this.#unhold(key);
   }
 
   // --- Nearby: the same envelopes, only over Bluetooth instead of relays (near.js) ---

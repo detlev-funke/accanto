@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtagovi za odabir',
   'Add a tag': 'Dodaj tag',
   'New tag': 'Novi tag',
+  'A tag needs at least one letter and no special characters.': 'Tag treba barem jedno slovo i nikakve posebne znakove.',
+  'Everyone in this chat sees the tags.': 'Tagove vide svi u ovom razgovoru.',
   'Only you can see this.': 'Ovo vidiš samo ti.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Na {n} serveru još nešto postoji. Accanto to briše čim odgovori.', few: 'Na {n} servera još nešto postoji. Accanto to briše čim odgovore.', other: 'Na {n} servera još nešto postoji. Accanto to briše čim odgovore.' },
   '{n} hashtags to choose from': { one: '{n} hashtag za odabir', few: '{n} hashtaga za odabir', other: '{n} hashtagova za odabir' },

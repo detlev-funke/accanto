@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtags per triar',
   'Add a tag': 'Afegeix una etiqueta',
   'New tag': 'Etiqueta nova',
+  'A tag needs at least one letter and no special characters.': 'Una etiqueta necessita almenys una lletra i cap caràcter especial.',
+  'Everyone in this chat sees the tags.': 'Tothom d’aquest xat veu les etiquetes.',
   'Only you can see this.': 'Només ho veus tu.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Encara queda alguna cosa en {n} servidor. Accanto ho esborrarà quan respongui.', other: 'Encara queda alguna cosa en {n} servidors. Accanto ho esborrarà quan responguin.' },
   '{n} hashtags to choose from': { one: '{n} hashtag per triar', other: '{n} hashtags per triar' },

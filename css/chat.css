@@ -234,9 +234,11 @@
 
 /* Forwarded, and selecting several messages */
 .msg-forwarded { display: flex; align-items: center; gap: 4px; margin: 0 0 2px; font-size: .8rem; opacity: .75; } .msg-forwarded .icon { width: 15px; height: 15px; } .type-image > .msg-forwarded { margin: 4px 8px 5px; }
-.selecting .msg { cursor: pointer; padding-left: 44px; } .selecting .msg-line, .selecting .reactions, .selecting .msg-line * { pointer-events: none; } .selecting .album-cell { pointer-events: auto; } .selecting .msg-more { display: none; }
+.selecting .timeline { user-select: none; -webkit-user-select: none; } .selecting .msg { cursor: pointer; padding-left: 44px; } .selecting .msg-line, .selecting .reactions, .selecting .msg-line * { pointer-events: none; } .selecting .album-cell { pointer-events: auto; } .selecting .msg-more { visibility: hidden; }
 .selecting .msg.picked::before { content: ''; position: absolute; inset: -1px -8px; border-radius: 12px; background: var(--brand-soft); pointer-events: none; z-index: -1; } .selecting .msg { isolation: isolate; }
-.select-tick { position: absolute; left: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.msg.edge::after { content: ''; position: absolute; z-index: 2; left: 2px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--brand); background: var(--surface); cursor: pointer; }
+.tag-pick { display: flex; flex-wrap: wrap; gap: 8px; } .tag-pick:empty { display: none; } .tag-pick .chip[aria-pressed=true] { background: var(--thread); color: var(--surface); } .tag-pick .chip[aria-pressed=mixed] { box-shadow: inset 0 0 0 2px var(--thread); } .tag-pick .chip:disabled { opacity: .7; }
+.select-tick { touch-action: none; position: absolute; left: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
 .select-tick .tick, .forward .tick { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--muted); color: transparent; } .select-tick .icon, .forward .tick .icon { width: 17px; height: 17px; stroke-width: 3; }
 .selecting .album-cell.picked { outline: 4px solid var(--brand); outline-offset: -4px; } .selecting .album-cell.picked .album-picture { scale: .88; }
 .forward .toggle, .forward > button.row { padding-inline: 0; }

@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtagë për të zgjedhur',
   'Add a tag': 'Shto një etiketë',
   'New tag': 'Etiketë e re',
+  'A tag needs at least one letter and no special characters.': 'Një etiketë ka nevojë për të paktën një shkronjë dhe asnjë shenjë të veçantë.',
+  'Everyone in this chat sees the tags.': 'Etiketat i shohin të gjithë në këtë bisedë.',
   'Only you can see this.': 'Këtë mund ta shohësh vetëm ti.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Në {n} server ka ende diçka. Accanto e fshin sapo ai të përgjigjet.', other: 'Në {n} serverë ka ende diçka. Accanto e fshin sapo ata të përgjigjen.' },
   '{n} hashtags to choose from': { one: '{n} hashtag për të zgjedhur', other: '{n} hashtagë për të zgjedhur' },

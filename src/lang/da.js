@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtags at vælge imellem',
   'Add a tag': 'Tilføj tag',
   'New tag': 'Nyt tag',
+  'A tag needs at least one letter and no special characters.': 'Et tag skal have mindst ét bogstav og ingen specialtegn.',
+  'Everyone in this chat sees the tags.': 'Alle i denne chat ser tags.',
   'Only you can see this.': 'Kun du kan se det.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Der ligger stadig noget på {n} server. Accanto sletter det, så snart den svarer.', other: 'Der ligger stadig noget på {n} servere. Accanto sletter det, så snart de svarer.' },
   '{n} hashtags to choose from': { one: '{n} hashtag at vælge', other: '{n} hashtags at vælge imellem' },

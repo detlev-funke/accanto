@@ -253,7 +253,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
 
-  const select = createSelect({ ctx, id, root, head, foot, timeline, albumOf: view.albumOf, closed: () => showHead(true) });
+  const select = createSelect({ ctx, id, root, head, foot, scroller, timeline, albumOf: view.albumOf, may: () => !search.active, begin: ids => view.select(ids.map(x => m.message(x))), closed: () => showHead(true) });
 
   // --- Footer: input, request or blocked ---
   let footKind;

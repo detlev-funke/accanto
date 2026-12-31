@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Hashtag για επιλογή',
   'Add a tag': 'Προσθήκη ετικέτας',
   'New tag': 'Νέα ετικέτα',
+  'A tag needs at least one letter and no special characters.': 'Μια ετικέτα χρειάζεται τουλάχιστον ένα γράμμα και κανέναν ειδικό χαρακτήρα.',
+  'Everyone in this chat sees the tags.': 'Όλοι σε αυτή τη συνομιλία βλέπουν τις ετικέτες.',
   'Only you can see this.': 'Το βλέπεις μόνο εσύ.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: 'Σε {n} διακομιστή υπάρχει ακόμα κάτι. Το Accanto θα το διαγράψει μόλις απαντήσει.', other: 'Σε {n} διακομιστές υπάρχει ακόμα κάτι. Το Accanto θα το διαγράψει μόλις απαντήσουν.' },
   '{n} hashtags to choose from': { one: '{n} hashtag για επιλογή', other: '{n} hashtag για επιλογή' },

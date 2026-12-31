@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Siūlomos grotažymės',
   'Add a tag': 'Pridėti žymą',
   'New tag': 'Nauja žyma',
+  'A tag needs at least one letter and no special characters.': 'Žymoje turi būti bent viena raidė ir jokių specialiųjų ženklų.',
+  'Everyone in this chat sees the tags.': 'Žymas mato visi šiame pokalbyje.',
   'Only you can see this.': 'Tai matai tik tu.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} serveryje dar kažkas liko. Accanto tai ištrins, kai tik jis atsakys.', few: '{n} serveriuose dar kažkas liko. Accanto tai ištrins, kai tik jie atsakys.', other: '{n} serverių dar kažką turi. Accanto tai ištrins, kai tik jie atsakys.' },
   '{n} hashtags to choose from': { one: '{n} siūloma grotažymė', few: '{n} siūlomos grotažymės', other: '{n} siūlomų grotažymių' },

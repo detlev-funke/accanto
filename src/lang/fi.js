@@ -1042,6 +1042,8 @@ export default {
   'Hashtags to choose from': 'Aihetunnisteita valittavaksi',
   'Add a tag': 'Lisää tunniste',
   'New tag': 'Uusi tunniste',
+  'A tag needs at least one letter and no special characters.': 'Tunniste tarvitsee vähintään yhden kirjaimen eikä erikoismerkkejä.',
+  'Everyone in this chat sees the tags.': 'Kaikki tässä keskustelussa näkevät tunnisteet.',
   'Only you can see this.': 'Vain sinä näet tämän.',
   'There’s still something on {n} servers. Accanto deletes it as soon as they respond.': { one: '{n} palvelimella on vielä jotain. Accanto poistaa sen heti, kun palvelin vastaa.', other: '{n} palvelimella on vielä jotain. Accanto poistaa sen heti, kun ne vastaavat.' },
   '{n} hashtags to choose from': { one: '{n} aihetunniste valittavaksi', other: '{n} aihetunnistetta valittavaksi' },
