@@ -5,6 +5,7 @@ import { fmtDuration, fmtSize, fmtWhen, h, icon, iconBtn, toast } from './dom.js
 import { TILE, canOpen, fileBytes, fileName, fileUrl, imageUrl, openFile, readyUrl, saveFile } from './files.js';
 import { capital, date, t, tk } from './lang.js';
 import { chunked, guard, live, topBar } from './parts.js';
+import { saveAllButton } from './save-all.js';
 import { allowLoad, mayLoad, openViewer } from './viewer.js';
 
 const TABS = [['image', tk('Photos'), 'image'], ['link', tk('Links'), 'link'], ['file', tk('Files'), 'file'], ['audio', tk('Audio'), 'mic']];
@@ -17,7 +18,8 @@ const monthName = ts => capital(date(ts, { month: 'long', year: 'numeric' }));
 export function render(root, { type, convId }, ctx) {
   const { m, go } = ctx, conv = convId && m.conversation(convId);
   const body = h('div', { class: 'scroll', role: 'tabpanel', 'aria-label': t(TABS.find(([id]) => id === type)[1]) });
-  root.append(topBar(ctx, conv ? conv.name : t('All chats')),
+  const every = type === 'image' && saveAllButton(ctx, () => items), bar = topBar(ctx, conv ? conv.name : t('All chats')); if (every) { every.hidden = true; bar.append(every); }
+  root.append(bar,
     h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([id, label, name]) => h('button', { role: 'tab', 'aria-selected': String(id === type), onclick: () => id !== type && go(`media/${id}${convId ? `/${convId}` : ''}`, { replace: true }) }, icon(name), t(label)))),
     body);
 
@@ -26,6 +28,7 @@ export function render(root, { type, convId }, ctx) {
     items = await m.media({ conv: convId, type });
     const key = items.map(x => `${x.id}${x.editedAt ?? ''}`).join();
     if (key === shown || !body.isConnected && shown !== null) return;
+    if (every) every.hidden = !items.some(x => mayLoad(ctx, x));
     shown = key; stop(); body.replaceChildren();
     if (!items.length) { body.append(h('div', { class: 'empty' }, h('p', {}, t(EMPTY[type])))); return; }
     stop = { image: images, link: links, file: files, audio }[type](ctx, body, items, !convId);

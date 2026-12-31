@@ -98,16 +98,21 @@ export async function openFile(ctx, msg) {
   catch (e) { console.warn('Open', e.message); toast(t(e.message), 5000); }
 }
 
+/** The bytes from the gallery or the server */
+export async function loadPhoto(ctx, msg) { const there = await fromGallery(ctx, msg); return there ? new Uint8Array(await there.arrayBuffer()) : ctx.m.fetchFile(msg); }
+/** Into the gallery, unless it is still there */
+export async function keepPhoto(ctx, msg, bytes) {
+  if (inGallery(ctx, msg)) return;
+  const ref = await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime); lost.delete(msg.id); await ctx.m.setSaved(msg.id, ref);
+}
+
 /** Save a file on request (share menu or download). */
 export const saveFile = (ctx, msg) => saveFiles(ctx, [msg]);
 export async function saveFiles(ctx, list) {
   let done = '';
   try { for (const msg of list) {
-    const saved = await fromGallery(ctx, msg), bytes = saved ? new Uint8Array(await saved.arrayBuffer()) : await ctx.m.fetchFile(msg);
-    if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') {
-      if (!saved) { const ref = await ctx.platform.gallery.save(fileName(msg), bytes, msg.file.mime); lost.delete(msg.id); await ctx.m.setSaved(msg.id, ref); }
-      done = 'gallery'; continue;
-    }
+    const bytes = await loadPhoto(ctx, msg);
+    if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') { await keepPhoto(ctx, msg, bytes); done = 'gallery'; continue; }
     done = await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime) || done;
   } } catch (e) { return toast(t(e.message)); }
   const where = { gallery: t('Saved to your gallery'), folder: t('Saved in the “Downloads/Accanto” folder'), files: t('Saved in the Files app, in the “Accanto” folder'), download: t('Saved in your downloads folder') }[done];
@@ -128,7 +133,7 @@ export async function settlePhoto({ platform: { native, gallery } }, file, keep)
 export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
 
 /** Sent from here? Then the picture comes from this gallery. What another of the user's own devices sent carries no sending status. */
-const sentHere = msg => msg.mine && !!msg.status;
+export const sentHere = msg => msg.mine && !!msg.status;
 /** Pictures from contacts and from my other devices go into the gallery by themselves, those from strangers as soon as they are viewed. */
 export function startAutoSave(ctx) {
   const { gallery } = ctx.platform;

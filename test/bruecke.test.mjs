@@ -86,7 +86,7 @@ test('Shared tasks and Jira stay in step in both directions', async () => {
 });
 
 test('Bringing in open tasks, a project of one’s own only for admins, and a refused key', async () => {
-  const jira = await fakeJira(); jira.put({ summary: 'Still open' }); jira.put({ summary: 'Long done', status: jira.states.done });
+  const jira = await fakeJira(); const created = new Date(Date.now() - 60e3).toISOString(); jira.put({ summary: 'Still open', created }); jira.put({ summary: 'Long done', status: jira.states.done, created });
   const { a, b, bridge, id } = await setup({ jira: { site: 'https://shop.atlassian.net', api: jira.url, mail: 'bot@example.org', token: 'geheim' } }), conv = await a.createGroup([b.me.pubkey, id], 'Shop'); await until(() => a.bridgesIn(conv).length, 'machine');
   await a.linkGroup(conv, id, 'jira:ABC', true); await until(() => only(a, conv).length, 'brought in'); await bridge.done(); assert.deepEqual(only(a, conv).map(t => t.title), ['Still open']);
   // b writes to the bridge past the app

@@ -1,6 +1,6 @@
 // Images in full screen: swipe, zoom, save. Lies over the app as a dialog; “Back” closes it.
 import { fmtDay, fmtTime, h, icon, iconBtn } from './dom.js';
-import { BUBBLE, canCopy, copyPhoto, fileUrl, imageUrl, inGallery, readyUrl, saveFile, screenSide, trusted } from './files.js';
+import { BUBBLE, canCopy, copyPhoto, fileUrl, imageUrl, readyUrl, saveFile, screenSide, trusted } from './files.js';
 import { canForward, forward } from './forward.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
@@ -17,11 +17,10 @@ export function openViewer(ctx, messages, index = 0, own) {
   const track = h('div', { class: 'viewer-track' }), title = h('strong', { class: 'ellipsis block' }), when = h('span', { class: 'small block ellipsis' }), note = h('div', { class: 'viewer-note', 'aria-live': 'polite' });
   const prev = iconBtn('back', t('Previous photo'), () => step(-1)), next = iconBtn('back', t('Next photo'), () => step(1));
   prev.classList.add('viewer-prev'); next.classList.add('viewer-next');
-  // Only if there is still something to do: received images are usually already in the gallery, the user's own come from there.
-  const save = h('button', { class: 'icon-btn', 'aria-label': t('Save to gallery'), title: t('Save to gallery'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
+  const save = h('button', { class: 'icon-btn', 'aria-label': t('Save photo'), title: t('Save photo'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, [messages[index]], conv => conv && (location.hash === `#/chat/${conv}` ? el.close() : ctx.go(`chat/${conv}`, { replace: true }))));
   const copy = iconBtn('copy', t('Copy photo'), () => copyPhoto(ctx, messages[index]));
-  const showSave = () => { const msg = messages[index]; copy.hidden = !!own || !canCopy(ctx, msg) || !mayLoad(ctx, msg); send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || msg.mine || inGallery(ctx, messages[index]); };
+  const showSave = () => { const msg = messages[index]; copy.hidden = !!own || !canCopy(ctx, msg) || !mayLoad(ctx, msg); send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || !mayLoad(ctx, msg); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Photo viewer') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Close'), () => el.close()), h('div', { class: 'title' }, title, when),
       copy, send, save),

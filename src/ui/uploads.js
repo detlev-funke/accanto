@@ -59,6 +59,11 @@ function drop(entry) {
   changed();
 }
 
+/** “12.4 MB of 48.0 MB”, the rate and the time left. size: 0 or false if not known yet */
+export function amount(done, size, pace) {
+  const going = done && done !== size, left = size && pace.left(size);
+  return [size ? t('{n} of {all}', { n: fmtSize(done), all: fmtSize(size) }) : fmtSize(done), going && pace.rate !== null && t('{size}/s', { size: fmtSize(Math.round(pace.rate)) }), going && left && t('{time} left', { time: fmtDuration(left) })].filter(Boolean).map(x => h('span', {}, x));
+}
 /** What an upload has moved so far, how fast it is and how long it will take. Pictures of one album count together. */
 export const albumSum = album => sums.get(album)?.el;
 function sumOf(entry) {
@@ -66,10 +71,9 @@ function sumOf(entry) {
   const all = new Set([entry]), pace = new Pace(), el = h('span', { class: 'upload-sum' }); let since = 0, timer = 0;
   const counted = () => [...all].filter(x => !x.failed), through = list => list.reduce((n, x) => n + x.done, 0);
   const draw = () => {
-    const list = counted(), done = through(list), size = list.every(x => x.size) && list.reduce((n, x) => n + x.size, 0), going = done && done !== size, left = size && pace.left(size);
+    const list = counted(), done = through(list), size = list.every(x => x.size) && list.reduce((n, x) => n + x.size, 0);
     if (!since || !(size || done) || (size || done) < LARGE && Date.now() - since < SOON) return el.replaceChildren();
-    const parts = [size ? t('{n} of {all}', { n: fmtSize(done), all: fmtSize(size) }) : fmtSize(done), going && pace.rate !== null && t('{size}/s', { size: fmtSize(Math.round(pace.rate)) }), going && left && t('{time} left', { time: fmtDuration(left) })].filter(Boolean);
-    el.replaceChildren(...parts.map(x => h('span', {}, x)));
+    el.replaceChildren(...amount(done, size, pace));
   };
   const rest = () => { clearInterval(timer); timer = since = 0; draw(); };
   const sum = { all, el, move() {

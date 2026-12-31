@@ -28,6 +28,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **awork, Jira, Kalender und Personio:** Mit einer Brücke auf eurem eigenen Server bleiben gemeinsame Aufgaben mit einem Projekt in awork oder Jira auf demselben Stand, in beide Richtungen. Auf Wunsch folgt dein Status deinem Kalender und deinen Abwesenheiten in Personio. Weitergegeben wird nur, von wann bis wann du beschäftigt bist. [So richtet ihr sie ein](https://github.com/detlev-funke/accanto/blob/main/server/README.md).
 - **Bildschirm teilen:** Im Anruf am Computer zeigst du deinen Bildschirm, ein Fenster oder einen Tab, und deine Kamera läuft daneben weiter. Wer am Handy zusieht, vergrößert die Stelle mit einem Tipp.
 - **Hochladen mit Zahlen:** Bei großen Dateien siehst du, wie viel schon übertragen ist, wie schnell es geht und wie lange es noch dauert. Mehrere Bilder zählen zusammen.
+- **Bilder sichern:** In der Großansicht hat jedes Bild einen Knopf zum Sichern, und in der Galerie sicherst du mit einem Tipp alle auf einmal. Was schon in deiner Handy-Galerie liegt, wird nicht doppelt gespeichert. Im Browser ohne Galerie-Ordner bekommst du alle zusammen als ZIP-Datei.
 - **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Module. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.
 
 ## Gut zu wissen
