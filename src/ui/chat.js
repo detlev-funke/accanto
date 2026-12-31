@@ -26,6 +26,7 @@ import { starters } from './starters.js';
 import { stopWriting } from './said.js';
 import { attachQuickBar } from './quick.js';
 import { createSelect } from './select.js';
+import { readRow, readTo } from './readers.js';
 import { fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
 import { onUploads, uploadsFor } from './uploads.js';
@@ -94,6 +95,9 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     anchor = all[from] ?? null;
     const wanted = [], waiting = new Set(uploadsFor(id, tag, match)), silent = !waiting.size && !all.some(x => x.type !== 'love'); let day = '';
     tiles.clear();
+    const standing = conv.group && !match ? readTo(m, id, all) : new Map(), state = () => ({ all, at: readTo(m, id, all) });
+    /** Below the message or tile up to which someone has read */
+    const read = (from, end) => { const who = [...standing].flatMap(([i, list]) => i >= from && i < end ? list : []); if (who.length) wanted.push([`read ${all[from].id}`, `${who} ${epoch}`, () => readRow(m, who, id, state, view.jump)]); };
     const take = album => { const list = album ? [...waiting].filter(u => u.album === album) : []; list.forEach(u => waiting.delete(u)); return list; };
     for (let i = from, end; i < all.length; i = end) {
       end = albumEnd(all, i);
@@ -101,8 +105,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
       if (msg.type === 'love') { wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
-      if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); continue; }
-      wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]);
+      if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
+      wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
     const opening = !tag && !match && m.isContact(id) && conv.accepted;
@@ -291,7 +295,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     } else if (type === 'field') { if (m.message(detail.id)?.conv === id) { touch(detail.id); strip.draw(); schedule(); }
     } else if (type === 'find') { if (detail.conv === id) for (const x of everything) if (x.type === 'find') touch(x.id); schedule();
     } else if (type === 'call') { for (const x of everything) if (x.type === 'call') touch(x.id); schedule();
-    } else if (type === 'draft') ghost.draw();
+    } else if (type === 'stands') { if (detail.conv === id) schedule(); } else if (type === 'draft') ghost.draw();
     else if (type === 'typing') { ghost.draw(); if (!search.active) showHead(); } else if (['conversations', 'contacts'].includes(type)) {
       if (!search.active) showHead();
       showFoot();

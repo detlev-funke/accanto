@@ -107,6 +107,7 @@ const TABLES = {
   held: obj({ id: hex, conv: hex, event, at: ts, left: list(hex, 100) }, { via }),
 };
 const KV = {
+  stands: map(HEX64, map(HEX64, ts, 100), 5000),
   account: obj({ sk: secret, since: ts }, { devices: bool }),
   settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };

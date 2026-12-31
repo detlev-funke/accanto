@@ -151,6 +151,18 @@ describe('Messenger', { concurrency: true }, () => {
     const forged = channel.open(wrapsTo(s, secretOf(a, g))[0], secretOf(a, g)); await inject(s, b, secretOf(a, g), { ...forged, content: 'gefälscht' });
   });
 
+  test('Group: everyone sees how far the others have read, only mutually', async () => {
+    const [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'); await connect(a, c); const toC = c.me.pubkey;
+    const g = await a.createGroup([toB, toC], 'Lesekreis'); await until(() => b.conversation(g) && c.conversation(g), 'group');
+    const one = await a.send(g, { text: 'eins' }); await got(b, one.id); await got(c, one.id); assert.deepEqual(c.readers(g), {});
+    await b.markRead(g); await until(() => c.readers(g)[toB] === one.ts, 'Cem sees that Ben has read what Anna wrote'); await until(() => a.readers(g)[toB] === one.ts, 'so does Anna');
+    await pause(1000); const two = await a.send(g, { text: 'zwei' }); await got(b, two.id); await got(c, two.id); assert.equal(c.readers(g)[toB], one.ts, 'arrived is not read');
+    await b.setSettings({ receipts: false }); await b.markRead(g); await pause(300); assert.equal(a.readers(g)[toB], one.ts, 'read quietly'); assert.deepEqual(b.readers(g), {}, 'whoever says nothing sees nothing');
+    await c.markRead(g); await until(() => a.readers(g)[toC] === two.ts, 'Cem has read both');
+    a.stop(); const again = await user(s, '', { store: a.mem }); assert.deepEqual(again.readers(g), { [toB]: one.ts, [toC]: two.ts }, 'still known after a restart');
+    assert.deepEqual(b.readers(fromA), {}, 'only in groups');
+  });
+
   test('A message from one group cannot be transplanted into another', async () => {
     const [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'); await connect(a, c);
     const [g, h] = [await a.createGroup([toB, c.me.pubkey], 'Eins'), await a.createGroup([toB, c.me.pubkey], 'Zwei')]; await until(() => b.conversation(g) && b.conversation(h) && c.conversation(h), 'groups');

@@ -74,7 +74,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #standsNew = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   constructor({ store, defaults = {} }) {
     super();
@@ -88,7 +88,7 @@ export class Messenger extends EventTarget {
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
-    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null;
+    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.stands = {};
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -102,7 +102,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
-    this.area = (await this.#kv('area')) ?? null; this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
+    this.area = (await this.#kv('area')) ?? null; this.stands = (await this.#kv('stands')) ?? {}; this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -1400,11 +1400,29 @@ export class Messenger extends EventTarget {
       changed = true; read ||= unread && !msg.unread; await this.#save(msg); this.#emit('message', { message: msg, isNew: false });
     }
     if (missing.length && !this.ops.has(op.id)) { this.ops.set(op.id, op); this.#indexOp(op); await this.store.put('ops', op); }
+    await this.#keepStands();
     if (changed) this.#emit('conversations');
     if (read) this.#emit('read', { conv }); // on another of my devices
   }
+  // --- How far everyone in a group has read. Receipts go to the whole group, so this is known about messages from others too. ---
+  /** { member: time of the newest message they have read }. Only mutual, like the receipts themselves. */
+  readers(conv) {
+    const g = this.#group(conv), all = this.settings.receipts && g && this.#small(conv) ? this.stands[conv] ?? {} : {};
+    return Object.fromEntries(Object.entries(all).filter(([p]) => p !== this.me.pubkey && g.members.some(x => x.pubkey === p) && this.contact(p)?.status !== 'blocked'));
+  }
+  #stand({ conv, ts }, who) {
+    if (!this.#group(conv)?.members.some(x => x.pubkey === who) || (this.stands[conv]?.[who] ?? 0) >= ts) return;
+    this.stands = { ...this.stands, [conv]: { ...this.stands[conv], [who]: ts } }; this.#standsNew.add(conv);
+  }
+  async #keepStands() {
+    if (!this.#standsNew.size) return;
+    const convs = [...this.#standsNew]; this.#standsNew.clear();
+    for (const g of Object.keys(this.stands)) if (!this.#group(g)) delete this.stands[g]; // left since then
+    await this.#setKv('stands', this.stands); for (const conv of convs) this.#emit('stands', { conv });
+  }
   #receipt(msg, { from, content, quiet, still, ts }) {
     const level = Number(content);
+    if (level === 2 && !quiet && from !== this.me.pubkey) this.#stand(msg, from);
     if (from === this.me.pubkey) {
       if (msg.mine || ((quiet ? msg.noted : (msg.told ?? 0) >= level) && !(level === 2 && msg.unread))) return false;
       if (still) msg.quiet = true;
@@ -1807,6 +1825,7 @@ export class Messenger extends EventTarget {
     this.#insert(msg);
     await this.#save(msg);
     // Receipts that ran ahead are now included.
+    await this.#keepStands();
     for (const o of this.#opsFor(msg.id)) if (o.kind === RECEIPT) {
       this.opTargets.get(msg.id).delete(o); o.targets = o.targets.filter(t => t !== msg.id);
       if (o.targets.length) await this.store.put('ops', o); else { this.ops.delete(o.id); await this.store.delete('ops', o.id); }

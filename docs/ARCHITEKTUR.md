@@ -160,6 +160,8 @@ Grenze: Nimmt man die Freigabe zurück, leert sich die Liste auf der anderen Sei
 
 **Quittungen** (Kind 1015, Inhalt `1` angekommen, `2` gelesen) nennen bis zu 100 Nachrichten per `e` und werden gebündelt verschickt. Dieselben Quittungen sagen auch den eigenen Geräten, was gelesen ist; dort räumt `notices.js` (Ereignis `read`) die Benachrichtigung weg, sobald im Gespräch nichts mehr ungelesen ist. Ohne Lesebestätigung steht „gelesen“ nur in den eigenen Notizen (mit `c` = Gespräch, `still`), und zwar für immer: Was still gelesen wurde, wird auch später nicht verraten. Die Einstellung gilt auf allen eigenen Geräten. Anfragen, nicht angenommene Gruppen und Gruppen über 20 Mitglieder bekommen keine.
 
+**Lesestand** (`readers(gruppe)`, `src/ui/readers.js`): Quittungen gehen an die ganze Gruppe, also lässt sich auch bei fremden Nachrichten sagen, wer sie gelesen hat. Gemerkt wird je Mitglied nur die Zeit der neuesten gelesenen Nachricht (kv `stands`), die Anzeige sucht dazu die letzte Nachricht bis dahin; wer selbst etwas schreibt, hat bis dorthin gelesen. Ohne eigene Lesebestätigungen bleibt die Liste leer. Grenze: Wer nur ein Thema gelesen hat, steht im ganzen Chat trotzdem bei dessen letzter Nachricht.
+
 **„Tippt gerade“** reist in einem flüchtigen Umschlag (Kind 21059): Relays reichen ihn durch, statt ihn aufzuheben. Es zählt nur, was höchstens zehn Minuten alt ist.
 Lässt du einen Kontakt **live mitlesen** (`live` in der Kontaktzeile), steht darin statt „1“ der Entwurf `{ n, text, style, tag }`, höchstens alle 1,2 s, über Funk alle 0,4 s. `n` steigt an, damit nichts Altes nachkommt; ein leerer Entwurf beendet ihn. Angenommen wird er nur von Kontakten im Einzelchat und nie gespeichert.
 
