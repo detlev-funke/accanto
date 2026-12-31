@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const sent = [], heard = [], host = { postMessage: x => sent.push(x), addEventListener: (_, fn) => heard.push(fn) }, tell = data => heard.forEach(fn => fn({ data }));
-globalThis.chrome = { webview: host }; globalThis.document ??= { hasFocus: () => true };
+globalThis.chrome = { webview: host }; globalThis.document = Object.assign(new EventTarget(), { documentElement: { classList: { toggle() {} } } });
 const load = async version => { globalThis.accantoDesk = version && { os: 'windows', version }; heard.length = sent.length = 0; return import(`../src/platform/desk.js?${version}`); };
 
 test('Only inside the Windows app, and it knows when that app is too old', async () => {
@@ -11,8 +11,8 @@ test('Only inside the Windows app, and it knows when that app is too old', async
 });
 test('Calls get their answer, events arrive, a refusal is an error', async () => {
   const { desk } = await load('0.2.0.231'), seen = []; desk.on('visible', e => seen.push(e.on)); const up = desk.ready(); assert.equal(sent[0].method, 'ready');
-  tell({ t: 'result', id: sent[0].id, ok: true, value: { visible: false, settings: { stay: true } } }); await up; assert.deepEqual([desk.visible, desk.settings.stay, seen], [false, true, [false]]);
-  tell({ t: 'visible', on: true }); assert.ok(desk.visible); desk.notify('a', 'Ben', 'Hallo', 'chat/1', true); assert.deepEqual(sent.at(-1).args, { tag: 'a', title: 'Ben', text: 'Hallo', path: 'chat/1', silent: true });
+  tell({ t: 'result', id: sent[0].id, ok: true, value: { visible: false, shown: true, settings: { stay: true } } }); await up; assert.deepEqual([desk.visible, desk.settings.stay, seen], [false, true, [false]]);
+  assert.equal(document.hidden, false, 'next to another window'); tell({ t: 'visible', on: false, shown: false }); assert.equal(document.visibilityState, 'hidden'); tell({ t: 'visible', on: true, shown: true }); assert.ok(desk.visible && !document.hidden); desk.notify('a', 'Ben', 'Hallo', 'chat/1', true); assert.deepEqual(sent.at(-1).args, { tag: 'a', title: 'Ben', text: 'Hallo', path: 'chat/1', silent: true });
   const no = desk.badge(1); tell({ t: 'result', id: sent.at(-1).id, ok: false, error: 'x' }); await assert.rejects(no, /x/);
 });
 test('Shortcuts from key presses', async () => {

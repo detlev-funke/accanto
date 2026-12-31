@@ -4,10 +4,11 @@ on:
   push:
     paths: ['windows/**', 'src/platform/desk.js', 'src/ui/desk.js', '.github/workflows/windows.yml']
   workflow_dispatch:
+  workflow_call: # the release in android.yml takes exactly the file tried out here
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
+  group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   bauen:

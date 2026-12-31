@@ -2,8 +2,10 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 
 **Im Browser:** https://detlev-funke.github.io/accanto/ (lässt sich als App installieren)
 **Android ab Version 10:** `{apk}` unten herunterladen und öffnen (`accanto.apk` ist dieselbe Datei). Android fragt einmal, ob du Apps aus dieser Quelle zulassen möchtest. Über eine ältere Fassung lässt sie sich einfach darüber installieren.
+**Windows 10 und 11:** `Accanto.exe` unten herunterladen und öffnen. Vielleicht warnt Windows, weil das Programm nicht signiert ist, dann hilft „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Neu
+- **App für Windows:** Accanto bekommt am Computer ein eigenes Fenster und bleibt erreichbar, wenn du es schließt. Es meldet Nachrichten und Anrufe, startet auf Wunsch mit dem Computer, und Strg + Alt + A holt es von überall nach vorn. Im Browser geht es weiter wie bisher.
 - **Mehrere Profile:** Leg dir zum Beispiel eins für die Arbeit an, unter Mein Profil → Profil hinzufügen. Jedes hat seinen eigenen Schlüssel, eigene Kontakte und eigene Einstellungen. Auf der Startseite wechselst du über Tabs, die auch zeigen, wo etwas Neues wartet. Mitteilungen kommen aus allen Profilen.
 - **Rolle und Fachwissen:** Im Arbeitsprofil steht statt der Interessen, was deine Rolle ist und wozu man dich fragen kann.
 - **Status:** Bereit für alles, abwesend, bitte nicht stören, in Besprechung oder im Urlaub, dazu ein eigener Satz und auf Wunsch ein Ende. Deine Kontakte sehen ihn an deinem Bild, jedes Profil hat seinen eigenen.
@@ -39,6 +41,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 
 ## Prüfen
 SHA-256 der APK: `{sha256}`
+SHA-256 von `Accanto.exe`: `{sha256exe}`
 SHA-256 des Signaturzertifikats: `{zertifikat}`
 
 ## Lizenz

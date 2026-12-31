@@ -10,9 +10,10 @@ const emit = e => { for (const fn of listeners.get(e.t) ?? []) try { fn(e); } ca
 const call = (method, args = {}) => new Promise((resolve, reject) => { const id = `d${++count}`; waiting.set(id, { resolve, reject }); line.postMessage({ id, method, args }); });
 
 export const desk = info && line ? {
-  on, version: info.version, visible: document.hasFocus(), settings: null,
+  on, version: info.version, settings: null,
+  visible: false, shown: true, // visible: someone is working in the window. shown: it is on the screen, perhaps behind or next to another one
   old: NEEDED.some((n, i) => n > (info.version.split('.')[i] | 0) && NEEDED.slice(0, i).every((m, j) => m === (info.version.split('.')[j] | 0))),
-  async ready() { const { visible, settings } = await call('ready'); desk.settings = settings; desk.visible = visible; emit({ t: 'visible', on: visible }); },
+  async ready() { const { visible, shown, settings } = await call('ready'); desk.settings = settings; heard({ t: 'visible', on: visible, shown }); },
   /** Settings of this computer: { autostart, stay, keys: { show, mic }, taken: { show, mic }, installed }. x: { autostart }, { stay }, { name, keys }, { pause } or { resume } while a shortcut is being typed */
   async set(x) { desk.settings = await call('settings', x); return desk.settings; },
   notify: (tag, title, text, path, still = false, silent = false) => call('notify', { tag, title, text, path, silent: still || silent }), clear: tag => call('clear', { tag }),
@@ -20,8 +21,15 @@ export const desk = info && line ? {
   ring: (tag, title, text, path) => call('notify', { tag, title, text, path, silent: true, ring: true }),
   badge: n => call('badge', { n }), look: dark => call('look', { dark }), words: words => call('words', words),
 } : null;
+/** The browser in the window always considers the page visible, which also keeps it awake. So the shell tells how it really is. */
+function heard(e) {
+  const before = desk.shown; desk.visible = e.on; desk.shown = e.shown;
+  if (before !== e.shown) { document.documentElement.classList.toggle('unseen', !e.shown); document.dispatchEvent(new Event('visibilitychange')); }
+  document.dispatchEvent(new Event('attention')); emit(e);
+}
+if (desk) for (const [name, get] of [['hidden', () => !desk.shown], ['visibilityState', () => desk.shown ? 'visible' : 'hidden']]) Object.defineProperty(document, name, { get, configurable: true });
 if (desk) line.addEventListener('message', ({ data: e }) => {
-  if (e.t !== 'result') { if (e.t === 'visible') desk.visible = e.on; return emit(e); }
+  if (e.t !== 'result') return e.t === 'visible' ? heard(e) : emit(e);
   const w = waiting.get(e.id); waiting.delete(e.id); if (e.ok) w?.resolve(e.value); else w?.reject(new Error(e.error || 'That didn’t work'));
 });
 

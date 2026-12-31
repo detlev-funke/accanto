@@ -25,6 +25,7 @@ namespace Accanto {
       Func<string, string> given = name => args.Where(a => a.StartsWith("--" + name + "=", StringComparison.Ordinal)).Select(a => a.Substring(name.Length + 3)).FirstOrDefault();
       var home = Rules.HomeFrom(given("home")); var trying = home != Rules.Home; // the other switches only count together with a local address
       var data = trying && given("data") != null ? Path.GetFullPath(given("data")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Accanto");
+      if (trying) Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException); // to the console instead of a window
       if (args.Contains("--install")) { Setup.Install(data); return 0; } // without asking, for whoever looks after many computers
       if (args.Contains("--remove")) { Setup.Remove(data, args.Contains("--quiet")); return 0; }
       if (!trying && !Setup.Offer(data)) return 0;

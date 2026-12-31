@@ -75,14 +75,17 @@ namespace Accanto {
     void End() { quitting = true; tray.Visible = false; web.Dispose(); Application.Exit(); }
     protected override void OnFormClosing(FormClosingEventArgs e) {
       if (!quitting) Remember();
-      if (!quitting && kept.Stay && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); Seen(false); }
+      if (!quitting && kept.Stay && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); }
       base.OnFormClosing(e);
     }
     protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (!quitting) End(); } // also when Windows shuts down or another program asks: nothing stays behind without a window
     protected override void OnActivated(EventArgs e) { base.OnActivated(e); Seen(true); if (started) Native.Note(tray, "", "", true, null); }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Seen(false); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Badge(Math.Max(0, count)); if (started) Hotkeys(); }
-    void Seen(bool on) { Tell("visible", "on", on); }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); if (started && (WindowState == FormWindowState.Minimized) == shown) Seen(!shown); }
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (started) Seen(Visible && ActiveForm == this); }
+    bool shown;
+    void Seen(bool on) { shown = Visible && WindowState != FormWindowState.Minimized; Tell(new Dictionary<string, object> { ["t"] = "visible", ["on"] = on && shown, ["shown"] = shown }); }
 
     // --- What stays ---
     Kept Known() { try { return json.Deserialize<Kept>(File.ReadAllText(file)) ?? new Kept(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException) { return new Kept(); } }
@@ -103,7 +106,8 @@ namespace Accanto {
     }
 
     // --- Page ---
-    void Tell(string type, string name, object value) { if (web.CoreWebView2 != null && !quitting) web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new Dictionary<string, object> { ["t"] = type, [name] = value })); }
+    void Tell(string type, string name, object value) { Tell(new Dictionary<string, object> { ["t"] = type, [name] = value }); }
+    void Tell(object x) { if (!quitting && web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); } // quitting: the browser may already be gone, even asking for it would fail then
     void Hear(string text) {
       var x = json.Deserialize<Dictionary<string, object>>(text); object id; if (x == null || !x.TryGetValue("id", out id)) return;
       var answer = new Dictionary<string, object> { ["t"] = "result", ["id"] = id };
@@ -115,7 +119,7 @@ namespace Accanto {
     static bool Yes(Dictionary<string, object> x, string name) { object v; return x.TryGetValue(name, out v) && v is bool && (bool)v; }
     object Do(string method, Dictionary<string, object> a) {
       switch (method) {
-        case "ready": started = true; Hotkeys(); return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["settings"] = Settings() };
+        case "ready": started = true; Hotkeys(); return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["shown"] = shown = Visible && WindowState != FormWindowState.Minimized, ["settings"] = Settings() };
         case "notify": tag = Of(a, "tag"); path = Of(a, "path"); Native.Note(tray, Of(a, "title"), Of(a, "text"), Yes(a, "silent"), large); if (Yes(a, "ring") && Visible) Native.Blink(this); return null;
         case "clear": if (Of(a, "tag") == tag && tag != "") { tag = path = ""; Native.Note(tray, "", "", true, null); } return null;
         case "badge": object n; a.TryGetValue("n", out n); Badge(n is int ? (int)n : 0); return null;

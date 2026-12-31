@@ -11,6 +11,7 @@ Einzige Fremdanteile sind eingecheckt: die auditierte Kryptografie `vendor/noble
 | `src/platform/` | Speicher, Galerie, Mikrofon, Bilder, QR | Einzige Stelle mit Geräte-APIs; wird für native Apps ausgetauscht |
 | `android/` | Native Hülle | Zeigt dieselben Dateien und stellt über `src/platform/native.js` Bluetooth, Galerie und Benachrichtigungen bereit |
 | `ios/` | iPhone-Hülle in Swift | Dieselbe Brücke. Bluetooth nur, solange die App offen ist |
+| `windows/` | Windows-Hülle in C# | Fenster für die Web-Version, bleibt neben der Uhr erreichbar. Kein `native`, sondern `desk` (`src/platform/desk.js`). Siehe `windows/README.md` |
 | `src/lang/` | Übersetzungen | Schlüssel ist der englische Satz aus dem Code, siehe [SPRACHEN.md](SPRACHEN.md); `node dev/lang.mjs <Kürzel>` meldet fehlende und überzählige |
 | `src/games/` | Spielregeln | Reine Funktionen: `{id, title, start(), play(state, player, move) → state\|null, moves(state, player)}`. `live: true` heißt Echtzeit: Hier gibt es keine Züge der Reihe nach, sondern Ergebnismeldungen |
 | `src/ui/` | Oberfläche | Spricht nur mit `Messenger` (core) und `platform` |
@@ -332,6 +333,9 @@ gallery.save(name, bytes, mime), gallery.read(name) → File | null
 saveManually(name, bytes, mime)      // Teilen-Menü bzw. Download
 // qr.js
 qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) → string
+// desk.js  – Windows-Hülle, sonst null; heißt für notices.js wie native: visible, notify, clear, ring, on('visible' | 'open' | 'press')
+desk.visible (jemand arbeitet im Fenster), desk.shown (es ist zu sehen; daraus kommt document.hidden)   // gelesen gilt nur, was bei visible im Chat steht
+desk.set({autostart | stay | name, keys | pause | resume}) → settings, desk.badge(n), desk.look(dunkel), desk.words({open, quit}), desk.old
 // store.js  – IndexedDB; für Nachrichten zusätzlich ways(), ids(way), along(way, ab?), marked(marke), für alle Tabellen part(tabelle, nach, n), fill(tabelle, zeilen)
 ```
 

@@ -122,7 +122,7 @@ Send photos in five quality levels, plus GIFs, voice messages and files. A voice
 
 ## In the browser and on your computer
 
-**On a computer, Accanto runs in the browser. There is no separate program to download**, and you don’t need one: the web version can be installed like an app and then has its own window and its own icon. There is no app to download for the iPhone yet either, so use the web version there too.
+**On a computer, Accanto runs in the browser.** The web version can be installed like an app and then has its own window and its own icon. For Windows there is also a [small program](#windows-app) that stays reachable when you close it. There is no app to download for the iPhone yet either, so use the web version there too.
 
 <p align="center"><img src="docs/bilder/en/zwei-geraete.webp" width="860" alt="The same group chat on a computer and on a phone, signed in with the same secret key"></p>
 
@@ -148,6 +148,18 @@ Menu names vary a little between versions. In Accanto itself, you’ll find the 
 
 > [!TIP]
 > **On iPhone, install first, then start.** Safari deletes data from websites you haven’t visited for a while. The installed app also starts out empty. If you’ve already started in Safari, turn on “Use on multiple devices” there first, then sign in to the installed app with your secret key.
+
+<a id="windows-app"></a>
+
+### Or take the Windows app
+
+On Windows 10 and 11, **[Accanto.exe](https://github.com/detlev-funke/accanto/releases/latest/download/Accanto.exe)** gives you a bit more than the browser:
+
+- Close the window and Accanto keeps waiting next to the clock, so messages and calls still reach you.
+- Ctrl + Alt + A brings it to the front from anywhere, Ctrl + Alt + M mutes you during a call.
+- It can start with the computer.
+
+Download it, open it, done: one small file, no administrator rights needed. Windows may warn you because the program isn’t signed. Choose “More info” and then “Run anyway”. How it works inside is described [here](windows/README.md) (in German).
 
 ### 3. The same Accanto on phone and computer
 
