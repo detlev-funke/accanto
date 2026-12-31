@@ -5,7 +5,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Windows 10 und 11:** `Accanto.exe` unten herunterladen und öffnen. Vielleicht warnt Windows, weil das Programm nicht signiert ist, dann hilft „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Neu
-- **App für Windows:** Accanto bekommt am Computer ein eigenes Fenster und bleibt erreichbar, wenn du es schließt. Es meldet Nachrichten und Anrufe, startet auf Wunsch mit dem Computer, und schaltet mit Strg + Alt + M im Anruf dein Mikrofon stumm. Ein Tastenkürzel, das Accanto nach vorn holt, legst du bei Bedarf selbst fest. Im Browser geht es weiter wie bisher.
+- **App für Windows:** Accanto bekommt am Computer ein eigenes Fenster und bleibt erreichbar, wenn du es schließt. Es meldet Nachrichten und Anrufe und startet auf Wunsch mit dem Computer. In den Einstellungen kannst du Tastenkürzel festlegen, die Accanto nach vorn holen oder im Anruf dein Mikrofon stumm schalten. Im Browser geht es weiter wie bisher.
 - **Mehrere Profile:** Leg dir zum Beispiel eins für die Arbeit an, unter Mein Profil → Profil hinzufügen. Jedes hat seinen eigenen Schlüssel, eigene Kontakte und eigene Einstellungen. Auf der Startseite wechselst du über Tabs, die auch zeigen, wo etwas Neues wartet. Mitteilungen kommen aus allen Profilen.
 - **Rolle und Fachwissen:** Im Arbeitsprofil steht statt der Interessen, was deine Rolle ist und wozu man dich fragen kann.
 - **Status:** Bereit für alles, abwesend, bitte nicht stören, in Besprechung oder im Urlaub, dazu ein eigener Satz und auf Wunsch ein Ende. Deine Kontakte sehen ihn an deinem Bild, jedes Profil hat seinen eigenen.
