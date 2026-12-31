@@ -39,6 +39,15 @@ describe('Sleep', () => {
     a.stop(); b.stop(); air.close(); await s.close(); assert.equal(await a.watch(), null, 'ended');
   });
 
+  test('A read receipt still on its way comes first, otherwise the shell would hear it as something new', async () => {
+    const s = await startServer({ port: 0 }), [a, b, , conv] = await pair(s); await ready(a); // devices are in sync, nothing else keeps it awake
+    const { id } = await b.send(conv, { text: 'eben gelesen' }); await got(a, id); assert.equal(await a.watch(), null, 'receipt on its way');
+    const w = await ready(a), before = s.events.size; assert.ok(w.filters.length); await got(b, id, x => x.got?.[a.me.pubkey] >= 1); await pause(2000); assert.equal(s.events.size, before, 'nothing after that');
+    // Without a connection it can wait: the phone does not stay awake for it
+    const next = await b.send(conv, { text: 'noch eins' }); await got(a, next.id); await s.close(); await until(() => [...a.relayMap.values()].every(r => !r.connected), 'offline'); await ready(a);
+    a.stop(); b.stop();
+  });
+
   test('New things wake, known things do not, not even after a lost connection; what came in the gap does', { skip: !java && 'ohne Java' }, async () => {
     let s = await startServer({ port: 0 }); const { port } = s, [a, b, , conv] = await pair(s);
     const { id: read } = await b.send(conv, { text: 'schon gelesen' }); await got(a, read); // ready() then also waits for the receipt, which would otherwise be heard later as something new

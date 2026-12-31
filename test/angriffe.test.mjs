@@ -49,14 +49,6 @@ describe('Attacks and mishaps', { concurrency: 4 }, () => {
     await until(() => [...y.events.values()].filter(x => x.kind === 30078).length === count, 'whole vault on the new relay'); await done([a], [s, y]);
   });
 
-  test('A thousand reactions do not paralyse the app', async () => {
-    const [s] = await servers(1), [a, b, toB, fromA] = await pair(s), m = await b.send(fromA, { text: 'hi' }); await got(a, m.id);
-    const K = hexToBytes(b.contact(fromA).keys[0].k), sk = nostr.decodeSecret(b.me.nsec), relay = new Relay(s.relay);
-    const flood = Array.from({ length: 1000 }, (_, i) => channel.seal(nostr.signEvent({ kind: 7, content: i === 999 ? '🎉' : '👍' + 'x'.repeat(200), created_at: nostr.now() - 1000 + i, tags: [['p', fromA], ['e', m.id]] }, sk), K)), start = Date.now(); // the encrypting is the attacker's work
-    await Promise.all(flood.map(x => relay.publish(x)));
-    await until(() => a.message(m.id).reactions[toB] === '🎉', 'last reaction', 14000); assert.ok(a.ops.size <= 2, `${a.ops.size} remembered`); assert.ok(Date.now() - start < 15000); relay.close(); await done([a, b], [s]);
-  });
-
   test('Own devices find each other again after a relay move, even if one was off', async () => {
     const [d, x, y] = await servers(3), [a, b, toB, fromA] = await pair(d); await move(a, x); await until(() => b.contact(fromA).relays[0] === x.relay, 'Ben knows x');
     const a2 = await user(d, '', { nsec: a.me.nsec }), a3 = await user(d, '', { nsec: a.me.nsec }); await until(() => a2.isContact(toB) && a3.isContact(toB), 'contact'); assert.equal(a2.settings.relays[0], x.relay); a3.stop();
@@ -177,4 +169,15 @@ test('The clock of the other side is slow: invite and messages still arrive', as
   const real = Date.now, slow = async f => { Date.now = () => real() - 180_000; try { return await f(); } finally { Date.now = real; } };
   const [s] = await servers(1), [a, b, toB, fromA] = await pair(s); await a.removeContact(toB); const invite = await link(a); await slow(() => b.join(invite)); const m = await b.send(fromA, { text: 'wieder da' });
   await until(() => a.contact(toB), 'request'); await a.acceptConversation(toB); await got(a, m.id); await a.block(toB); await a.unblock(toB); const n = await slow(() => b.send(fromA, { text: 'nach der Sperre' })); await got(a, n.id); await done([a, b], [s]);
+});
+
+// Measures how long it takes, so nothing else runs beside it
+describe('Under load', () => {
+  test('A thousand reactions do not paralyse the app', async () => {
+    const [s] = await servers(1), [a, b, toB, fromA] = await pair(s), m = await b.send(fromA, { text: 'hi' }); await got(a, m.id);
+    const K = hexToBytes(b.contact(fromA).keys[0].k), sk = nostr.decodeSecret(b.me.nsec), relay = new Relay(s.relay);
+    const flood = Array.from({ length: 1000 }, (_, i) => channel.seal(nostr.signEvent({ kind: 7, content: i === 999 ? '🎉' : '👍' + 'x'.repeat(200), created_at: nostr.now() - 1000 + i, tags: [['p', fromA], ['e', m.id]] }, sk), K)), start = Date.now(); // the encrypting is the attacker's work
+    await Promise.all(flood.map(x => relay.publish(x)));
+    await until(() => a.message(m.id).reactions[toB] === '🎉', 'last reaction', 14000); assert.ok(a.ops.size <= 2, `${a.ops.size} remembered`); assert.ok(Date.now() - start < 15000); relay.close(); await done([a, b], [s]);
+  });
 });

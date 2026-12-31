@@ -654,14 +654,14 @@ export class Messenger extends EventTarget {
   /** Why the page must not sleep right now, otherwise '' */
   waking() {
     return !this.me || this.stopped ? 'no account' : this.#phone?.busy ? 'call' : this.burning ? 'campfire' : this.finding().length ? 'live location' : this.near?.busy() ? 'Bluetooth connection' : this.#swapping.size ? 'contact exchange' : this.#fetches.size ? 'file on its way'
-      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'server still syncing' : this.#sweeping ? 'vault being deleted' : this.sync?.busy ? 'devices syncing' : this.#plan?.busy ? 'planned messages going out' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'message waiting' : '';
+      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'server still syncing' : this.#sweeping ? 'vault being deleted' : this.sync?.busy ? 'devices syncing' : this.#plan?.busy ? 'planned messages going out' : this.#receipts.size && [...this.relayMap.values()].some(r => r.connected) ? 'receipt on its way' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'message waiting' : '';
   }
   /**
    * What the native shell has to listen for while the page sleeps: { relays, filters, slow, minutes }, only addresses, no keys.
    * null while something is still running here. Everything received has then been processed and saved.
    */
   async watch() {
-    await this.#queue; await this.store.settled?.();
+    for (let q; q !== this.#queue;) { q = this.#queue; await q; await this.store.settled?.(); } // something may have joined in the meantime
     if (this.waking()) return null;
     const relays = [...this.relayMap.values()];
     const all = [...this.routes].filter(([, r]) => !r.near && !r.beacon).map(([a]) => a); // that someone was online is no reason to wake up
