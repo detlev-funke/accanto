@@ -1,5 +1,5 @@
 // Accanto for Windows: a window of its own for the web version, which stays reachable next to the clock when it is closed. The page brings everything else.
-// Accanto.exe [--tray] [--install] [--remove [--quiet]]; for trying out: --home=http://localhost:PORT/ --data=FOLDER --debug=PORT
+// Accanto.exe [--tray] [--install] [--quit] [--remove [--quiet]]; for trying out: --home=http://localhost:PORT/ --data=FOLDER --debug=PORT
 using System;
 using System.IO;
 using System.Linq;
@@ -27,6 +27,7 @@ namespace Accanto {
       var data = trying && given("data") != null ? Path.GetFullPath(given("data")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Accanto");
       if (trying) Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException); // to the console instead of a window
       if (args.Contains("--install")) { Setup.Install(data); return 0; } // without asking, for whoever looks after many computers
+      if (args.Contains("--quit")) { QuitRunning(data); return 0; }
       if (args.Contains("--remove")) { Setup.Remove(data, args.Contains("--quiet")); return 0; }
       if (!trying && !Setup.Offer(data)) return 0;
       using (var one = new Mutex(false, NameOf(data, "one"))) using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "show"))) using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "quit"))) {
@@ -43,7 +44,7 @@ namespace Accanto {
         var ui = shell.Handle; // exists even if the window is never shown
         ThreadPool.RegisterWaitForSingleObject(show, (s, t) => Run(shell, shell.Bring), null, -1, false);
         ThreadPool.RegisterWaitForSingleObject(quit, (s, t) => Run(shell, shell.Quit), null, -1, false);
-        shell.Begin(hidden); Application.Run(); if (debug != null) Console.Error.WriteLine("  spur run over");
+        shell.Begin(hidden); Application.Run();
       }
     }
   }

@@ -14,7 +14,6 @@ const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32
 const screen = name => shell(`${API} [void][P.U]::SetProcessDPIAware(); Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $r.Width,$r.Height; $g=[System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location,[System.Drawing.Point]::Empty,$r.Size); $b.Save('${join(out, name)}.png')`);
 const windowOf = pid => shell(`(Get-Process -Id ${pid}).MainWindowHandle`) !== '0';
 const closeWindow = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x112,[IntPtr]0xF060,0)`); // like a click on the X
-const ask = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x10,0,0)`); // another program asks it to quit
 const press = (...keys) => shell(`${API} ${keys.map(k => `[P.U]::keybd_event(${k},0,0,[UIntPtr]::Zero);`).join('')} ${keys.toReversed().map(k => `[P.U]::keybd_event(${k},0,2,[UIntPtr]::Zero);`).join('')}`);
 
 /** The page through the browser's debugging port */
@@ -27,17 +26,17 @@ async function page() {
   const js = async code => { const { result } = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true, userGesture: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text); return result.result.value; };
   const button = text => `[...document.querySelectorAll('button, a.btn, a.row')].find(b => !b.hidden && b.textContent.includes(${JSON.stringify(text)}))`;
   return { js, close: () => ws.close(), click: text => until(() => js(`(b => b && (b.click(), true))(${button(text)})`), `button ${text}`), sees: text => until(() => js(`document.body.innerText.includes(${JSON.stringify(text)})`), `text ${text}`),
-    fill: (css, text) => js(`(f => { f.focus(); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector(${JSON.stringify(css)}))`), picture: async name => writeFileSync(join(out, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64')) };
+    fill: (css, text) => js(`(f => { f.focus(); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector(${JSON.stringify(css)}))`) };
 }
 
 let bad = 0; const step = async (name, fn) => { const t = Date.now(); try { const x = await fn(); console.log('ok  ', name, `${Date.now() - t} ms`, x ?? ''); } catch (e) { bad++; console.log('FAIL', name, e.message, '\n    window:', app.gone ? 'ended' : 'running'); try { shell(`Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Id) $($_.ProcessName) $($_.MainWindowTitle)" }`).split('\n').forEach(x => console.log('    window:', x.trim())); screen(`fehler-${bad}`); } catch { /* no picture then */ } } };
 const s = await startServer({ port: 0 }), args = [`--home=${s.http}/`, `--data=${join(out, 'daten')}`, `--debug=${DEBUG}`], start = (...more) => { const p = spawn(exe, [...args, ...more], { stdio: 'inherit' }); p.on('exit', code => { p.gone = true; console.log('  ended with', code); }); return p; };
 const ben = await user(s, 'Ben'); let app = start(), p, me;
 await step('Window and page', async () => { p = await page(); await until(() => p.js('!!globalThis.accantoDesk'), 'the shell in the page'); await p.js('localStorage.setItem("accanto-sprache", "de"); setTimeout(() => location.reload(), 0)'); await pause(500); await until(() => p.js('document.documentElement.lang === "de" && !!document.querySelector("main input")'), 'first page'); screen('1-start'); return p.js('accantoDesk.version + " " + navigator.userAgent'); });
-await step('Set up a profile', async () => { await p.fill('main input', 'Anna'); await p.click('Loslegen'); await until(() => p.js('!document.querySelector("main form")'), 'inside'); await pause(500); await p.picture('2-seite'); });
+await step('Set up a profile', async () => { await p.fill('main input', 'Anna'); await p.click('Loslegen'); await until(() => p.js('!document.querySelector("main form")'), 'inside'); await pause(500); await pause(300); screen('2-seite'); });
 await step('Connect with Ben', async () => {
   const code = ben.inviteCode(await ben.newInvite()); await p.js(`location.hash = '#/add/${code}?n=Ben'`); await p.click('Annehmen und schreiben');
-  me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await p.picture('3-chat');
+  me = await until(() => ben.requests?.()[0]?.id ?? ben.conversations().find(c => !c.accepted)?.id, 'request'); await ben.acceptConversation(me); await ben.send(me, { text: 'Hallo Anna' }); await p.sees('Hallo Anna'); await pause(300); screen('3-chat');
 });
 await step('Closing keeps it running, a message is reported', async () => {
   await p.js('location.hash = "#/"'); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden'); assert.ok(!app.gone); assert.ok(!windowOf(app.pid));
@@ -45,12 +44,12 @@ await step('Closing keeps it running, a message is reported', async () => {
 });
 await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
 await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });
-await step('Settings', async () => { await p.js('location.hash = "#/settings/desk"'); await until(() => p.js('document.querySelectorAll("main .row").length >= 3'), 'rows'); await p.picture('6-einstellungen'); await p.js('location.hash = "#/settings/notes"'); await pause(300); await p.picture('7-mitteilungen'); });
+await step('Settings', async () => { await p.js('location.hash = "#/settings/desk"'); await until(() => p.js('document.querySelectorAll("main .row").length >= 3'), 'rows'); await pause(300); screen('6-einstellungen'); await p.js('location.hash = "#/settings/notes"'); await pause(300); await pause(300); screen('7-mitteilungen'); });
 await step('Sharing the screen', async () => { await p.js('globalThis.got = ""; navigator.mediaDevices.getDisplayMedia({ video: true }).then(x => { got = "yes"; }, e => { got = e.name; }); 0'); await pause(3000); screen('8-bildschirm'); press(0x1B); await pause(500); return p.js('got'); });
 await step('Links go to the browser, not into the window', async () => { await p.js('location.href = "https://example.org/"').catch(() => {}); await pause(1500); shell('Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue'); assert.equal(await p.js('location.origin'), s.http); });
 await step('Remembers everything and starts next to the clock', async () => {
-  p.close(); assert.ok(windowOf(app.pid), 'has a window'); ask(app.pid); await until(() => app.gone, 'ended'); await pause(1500); app = start('--tray'); p = await page(); await until(() => p.js('document.title.includes("Accanto") && document.hidden'), 'hidden from the start'); assert.ok(!windowOf(app.pid));
-  await ben.send(me, { text: 'Bist du da?' }); await until(() => p.js('/^\\([12]\\)/.test(document.title)'), 'arrives without a window'); await pause(1000); screen('9-ohne-fenster'); p.close(); shell(`Stop-Process -Id ${app.pid} -Force`);
+  p.close(); start('--quit'); await until(() => app.gone, 'ended'); app = start('--tray'); p = await page(); await until(() => p.js('document.title.includes("Accanto") && document.hidden'), 'hidden from the start'); assert.ok(!windowOf(app.pid));
+  await ben.send(me, { text: 'Bist du da?' }); await until(() => p.js('/^\\([12]\\)/.test(document.title)'), 'arrives without a window'); await pause(1000); screen('9-ohne-fenster'); p.close(); start('--quit'); await until(() => app.gone, 'ended again');
 });
 await step('Set up and remove', async () => {
   const home = join(process.env.LOCALAPPDATA, 'Programs', 'Accanto', 'Accanto.exe'), key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Accanto';

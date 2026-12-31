@@ -15,7 +15,7 @@ Einstellungen dazu stehen in der App unter Einstellungen → Auf diesem Computer
 
 Datei herunterladen und öffnen. Sie fragt, ob sie sich einrichten soll. Dann kopiert sie sich nach `%LocalAppData%\Programs\Accanto` und legt einen Eintrag im Startmenü an. Administratorrechte braucht sie nicht. Entfernen geht in den Windows-Einstellungen unter Apps.
 
-Für viele Rechner: `Accanto.exe --install` richtet ohne Nachfrage ein, `Accanto.exe --remove --quiet` entfernt das Programm und lässt Schlüssel und Nachrichten liegen.
+Für viele Rechner: `Accanto.exe --install` richtet ohne Nachfrage ein, `Accanto.exe --remove --quiet` entfernt das Programm und lässt Schlüssel und Nachrichten liegen. `Accanto.exe --quit` beendet ein laufendes Accanto.
 
 Die Datei ist nicht signiert, deshalb warnt Windows beim ersten Öffnen („Weitere Informationen“ → „Trotzdem ausführen“).
 
