@@ -30,8 +30,8 @@ function send(ctx, conv, msgs, hint) {
   const albums = Map.groupBy(msgs.filter(x => x.album), x => x.album);
   for (const [key, list] of albums) albums.set(key, list.length > 1 ? newAlbum() : undefined);
   enqueue(ctx, conv, msgs.map(msg => {
-    const { text, style, file } = msg, forwarded = hint && foreign(msg);
-    if (msg.type === 'text') return { kind: 'text', label: text, style, prepare: () => ({ text, style, forwarded }) };
+    const { text, style, md, file } = msg, forwarded = hint && foreign(msg);
+    if (msg.type === 'text') return { kind: 'text', label: text, style, prepare: () => ({ text, style, md, forwarded }) };
     const { mime, name, w, h: high, duration, waveform, size } = file;
     return { kind: msg.type, src: msg.type === 'image' && (readyUrl(msg, BUBBLE) ?? readyUrl(msg, TILE)), label: name || t('File'), w, h: high, duration, size, album: albums.get(msg.album),
       prepare: async () => ({ bytes: new Uint8Array(await fileBytes(ctx, msg)), mime, name, w, h: high, duration, waveform, saved: msg.moved ? undefined : msg.saved ?? undefined, forwarded }) };

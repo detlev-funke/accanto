@@ -1,4 +1,5 @@
 // Small helpers for the UI. Text always ends up in the DOM as text nodes, never as HTML.
+import { plainText } from '../core/markdown.js';
 import { capital, date, list, num, t, tn } from './lang.js';
 
 /** h('button', {class: 'btn', onclick: fn}, 'Text', node, null) */
@@ -38,6 +39,7 @@ const ICONS = {
   grip: 'M5 9h14M5 15h14', sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   settings: 'M10.5 5.3L10.8 2.8L13.2 2.8L13.5 5.3A6.9 6.9 0 0 1 15.7 6.2L17.6 4.6L19.4 6.4L17.8 8.3A6.9 6.9 0 0 1 18.7 10.5L21.2 10.8L21.2 13.2L18.7 13.5A6.9 6.9 0 0 1 17.8 15.7L19.4 17.6L17.6 19.4L15.7 17.8A6.9 6.9 0 0 1 13.5 18.7L13.2 21.2L10.8 21.2L10.5 18.7A6.9 6.9 0 0 1 8.3 17.8L6.4 19.4L4.6 17.6L6.2 15.7A6.9 6.9 0 0 1 5.3 13.5L2.8 13.2L2.8 10.8L5.3 10.5A6.9 6.9 0 0 1 6.2 8.3L4.6 6.4L6.4 4.6L8.3 6.2A6.9 6.9 0 0 1 10.5 5.3ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z',
   share: 'M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1', download: 'M12 4v11M8 11.5l4 4 4-4M5 20h14', play: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13',
+  code: 'M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14', list: 'M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.8 6.5h.01M4.8 12h.01M4.8 17.5h.01',
   hash: 'M9.5 4.5l-2 15M16.5 4.5l-2 15M4.5 9.5h15.5M4 14.5h15.5', down: 'M6 9.5l6 6 6-6', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 7.5V12l3 2', warn: 'M12 4.5L21 19.5H3zM12 10v4.5M12 17h.01',
   logout: 'M10 4.5H5.5v15H10M14 8l4 4-4 4M18 12H9.5', next: 'M9 5l7 7-7 7', end: 'M6 5l7 7-7 7M17.5 5v14',
   bell: 'M6 16.5h12l-1.6-2.3V10a4.4 4.4 0 0 0-8.8 0v4.2zM10 19.3a2.2 2.2 0 0 0 4 0M12 4v1.6', mute: 'M7.6 9.2v5L6 16.5h9.5M9.2 6.6a4.4 4.4 0 0 1 7.2 3.4v3M10 19.3a2.2 2.2 0 0 0 4 0M4.5 4.5l15 15',
@@ -205,7 +207,7 @@ export function preview(msg, m, n = 1) {
   if (msg.type === 'love') return `⭐ ${t('Now also loves {topics}', { topics: msg.loves.map(x => x.title).join(', ') })}`;
   if (msg.type === 'find') return `📍 ${t('Live location')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
-  return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? msg.text.replace(/\s+/g, ' ');
+  return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? (msg.md ? plainText(msg.text) : msg.text).replace(/\s+/g, ' ');
 }
 
 export async function copyText(text, what = t('Copied')) {

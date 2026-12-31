@@ -233,6 +233,13 @@ describe('Messenger', { concurrency: true }, () => {
     await until(() => b.conversation(toA).unread === 2, 'both unread'); await b.markRead(toA, 'politik'); assert.equal(b.conversation(toA).unread, 0);
   });
 
+  test('Formatted messages: marked as such, code holds no hashtags or links, editing keeps or drops it', async () => {
+    const [a, b, toB] = await pair(s), text = '**Neu** #release\n```c\n#include <x>\n// https://code.example/a\n```', one = await a.send(toB, { text, md: true }), two = await a.send(toB, { text: '*lach* #spass' });
+    const x = await got(b, one.id); assert.deepEqual([x.md, x.tags, x.links, x.text], [true, ['release'], [], text]); assert.equal((await got(b, two.id)).md, undefined);
+    await a.edit(one.id, { text: 'schlicht' }); await got(b, one.id, y => y.text === 'schlicht' && !y.md && !y.tags.length);
+    await a.edit(two.id, { text: '`#kein` _ja_', md: true }); await got(b, two.id, y => y.md && !y.tags.length);
+    b.stop(); assert.equal((await user(s, '', { store: b.mem }).then(async m => (await m.messages(a.me.pubkey)).find(y => y.id === two.id))).md, true);
+  });
   test('Tagging afterwards: also messages from others, the newest list counts, tags in the text stay', async () => {
     const [a, b, toB] = await pair(s), one = await a.send(toB, { text: 'Zelt #urlaub' }), two = await a.send(toB, { text: 'Kocher', thread: 'alt' }); await got(b, one.id); await got(b, two.id);
     await b.tag([one.id, two.id], { add: ['#Packliste'], remove: ['alt', 'urlaub'] });

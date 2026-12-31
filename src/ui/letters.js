@@ -26,7 +26,7 @@ export function dressLetters(el, style) {
   const { fx } = styleOf(style?.id);
   if (!fx) return;
   const nodes = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('a, button, h3') && walk.currentNode.data.trim()) nodes.push(walk.currentNode);
+  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('a, button, h3, code') && walk.currentNode.data.trim()) nodes.push(walk.currentNode);
   const total = nodes.reduce((n, x) => n + x.data.replace(/\s/g, '').length, 0);
   let i = 0, k = 0; // k counts letters only
   for (const node of nodes) {

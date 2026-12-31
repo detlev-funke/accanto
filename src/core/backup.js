@@ -8,6 +8,7 @@ import { ENTRY_BYTES, FORM, PARTS, PAST, TODO_MAX } from './jots.js';
 import { deriveKey, getPublicKey, verifyEvent } from './nostr.js';
 import { cleanShots, openPicture } from './picture.js';
 import { marksOf, wayOf } from './rows.js';
+import { withoutCode } from './markdown.js';
 import { cleanStyle, isColor } from './styles.js';
 import { extractLinks, isTag } from './text.js';
 
@@ -69,7 +70,7 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, theirs: na
 });
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
 const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call', 'love'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call', 'love'), text: str(60_000) }, {
-  game: str(20), until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
+  game: str(20), until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), md: bool, tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
   via, unread: bool, quiet: bool, silent: bool, forwarded: bool, diary: bool, play: hex, again: hex, album: short, told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), gotAt: map(HEX64, when(x => Array.isArray(x) && x.length === 2 && x.every(n => Number.isSafeInteger(n) && n >= 0)), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
@@ -89,10 +90,10 @@ const TABLES = {
     if (m.type !== 'love') delete m.loves; else if (!m.loves?.length) return BAD;
     // The reference may come from another device and point to an unrelated picture here, see ui/files.js
     if (m.saved) m.moved = true;
-    m.links = m.kind === 'text' ? extractLinks(m.text) : [];
+    m.links = m.kind === 'text' ? extractLinks(m.md ? withoutCode(m.text) : m.text) : [];
     return { ...m, way: wayOf(m), marks: marksOf(m, Array.isArray(marks) && marks.includes('wach')) };
   },
-  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025, 1026), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), tags, was: list(ts, 100), quiet: bool, still: bool, recall: bool }),
+  ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025, 1026), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), md: bool, tags, was: list(ts, 100), quiet: bool, still: bool, recall: bool }),
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, color }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex }),
@@ -109,7 +110,7 @@ const TABLES = {
 const KV = {
   stands: map(HEX64, map(HEX64, ts, 100), 5000),
   account: obj({ sk: secret, since: ts }, { devices: bool }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, format: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };
 /**
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),

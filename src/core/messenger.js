@@ -25,6 +25,7 @@ import { Match } from './match.js';
 import { areasOf } from './interests.js';
 import { cut, log, who } from './trace.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
+import { withoutCode } from './markdown.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
 import { cleanTag, extractLinks, extractTags, inThread, isTag, normalize, printable, tagTree, words } from './text.js';
 
@@ -39,7 +40,7 @@ export const DEFAULTS = {
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // for calls; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, format: false, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, MAX_MEMBERS = 100, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 20, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_MOVES = 500, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, MATCH_TICK = 100, CONFIRM = 3000;
@@ -1819,7 +1820,7 @@ export class Messenger extends EventTarget {
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)), ...((r.kind === TEXT || file) && isHex64(tagValue(r.tags, 'play')) && { play: tagValue(r.tags, 'play') }),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
-      links: extractLinks(text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
+      ...(isMd(r) && { md: true }), links: extractLinks(isMd(r) ? withoutCode(text) : text), reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
     };
     if (this.#recalled(msg)) return void await this.#bury(msg); // already taken back before it arrived
     this.#insert(msg);
@@ -1859,7 +1860,7 @@ export class Messenger extends EventTarget {
     if (r.kind === LABEL) op.tags = messageTags(r);
     if (r.kind === MOVE) op.prev = tagValue(r.tags, 'prev');
     if (recall) op.recall = true;
-    if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), ...(was.length && { was }) });
+    if (r.kind === EDIT) Object.assign(op, { style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), ...(isMd(r) && { md: true }), ...(was.length && { was }) });
     await this.#keepOp(op);
     if (r.kind === MOVE) this.#typer(conv, r.pubkey, false);
     if (r.kind === CALLED) this.#phone?.noted(op.targets[0], r.pubkey, r.pubkey === this.me.pubkey, parse(op.content));
@@ -1893,9 +1894,9 @@ export class Messenger extends EventTarget {
     }
     const byTime = (a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1);
     const edit = ops.filter(o => o.kind === EDIT && o.from === msg.from && msg.kind === 'text').sort(byTime).at(-1);
-    if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, links: extractLinks(edit.content), editedAt: edit.ts });
+    if (edit) Object.assign(msg, { text: edit.content, style: edit.style, tags: edit.tags, md: edit.md, links: extractLinks(edit.md ? withoutCode(edit.content) : edit.content), editedAt: edit.ts });
     const label = ops.filter(o => o.kind === LABEL && this.contact(o.from)?.status !== 'blocked').sort(byTime).at(-1);
-    if (label && ['text', 'file'].includes(msg.kind)) msg.tags = uniq([...(msg.kind === 'text' ? extractTags(msg.text) : []), ...label.tags]).slice(0, 20);
+    if (label && ['text', 'file'].includes(msg.kind)) msg.tags = uniq([...tagsIn(msg), ...label.tags]).slice(0, 20);
     if (msg.type === 'find') { const end = ops.filter(o => o.kind === EDIT && o.from === msg.from).sort(byTime).at(-1), until = Number(parse(end?.content ?? '{}').until); if (until > 0) msg.until = Math.min(msg.until, until); }
     if (msg.call) this.#called(msg, ops.filter(o => o.kind === CALLED));
     for (const o of ops) if (o.kind === RECEIPT) this.#receipt(msg, o);
@@ -2087,17 +2088,17 @@ export class Messenger extends EventTarget {
     const all = [...tags, ...(silent ? [['silent', '1']] : []), ...(forwarded ? [['forwarded', '1']] : []), ...(play ? [['play', play]] : [])], [item] = about ? cleanLikes([about]) : [];
     if (item) all.push(['love', item.title, item.topic.id, item.topic.text]);
     if (replyTo) all.push(['e', replyTo, '', 'reply']);
-    for (const t of uniq([...(kind === TEXT ? extractTags(content) : []), ...(thread ? [cleanTag(thread)] : []), ...hashtags.map(cleanTag)])) all.push(['t', t]);
+    for (const t of uniq([...(kind === TEXT ? extractTags(tags.includes(MD) ? withoutCode(content) : content) : []), ...(thread ? [cleanTag(thread)] : []), ...hashtags.map(cleanTag)])) all.push(['t', t]);
     let msg;
     await this.#dispatch(conv, { kind, content, tags: all, created_at: this.#nextTs(conv) }, async (event, via) => { msg = await this.#addMessage(event, conv, true, 'pending', via); });
     if (!planned) await this.markRead(conv, thread && cleanTag(thread), play); // sent by itself: nobody has read anything there
     return msg;
   }
-  /** silent: arrives without a sound; forwarded: forwarded, nobody says from whom; planned: went out by itself; diary: diary reminder */
-  send(convId, { text, style, replyTo, thread, play, about, silent, forwarded, planned, diary }) {
+  /** md: formatted, see markdown.js; silent: arrives without a sound; forwarded: forwarded, nobody says from whom; planned: went out by itself; diary: diary reminder */
+  send(convId, { text, style, md, replyTo, thread, play, about, silent, forwarded, planned, diary }) {
     if (this.livesTo(convId) && !planned) this.#sendDraft(convId, null); // the draft is now a message
     const tag = styleToTag(cleanStyle(style));
-    return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, play, about, silent, forwarded, planned });
+    return this.#post(convId, { kind: TEXT, content: text, tags: [...(tag ? [tag] : []), ...(md ? [MD] : []), ...(diary ? [['diary', '1']] : [])], replyTo, thread, play, about, silent, forwarded, planned });
   }
   #signFor = hash => { const key = nostr.deriveKey(this.#sk, `blossom:${hash}`); return e => nostr.signEvent(e, key); };
   /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery; hashtags: further threads it belongs to, from the text written along with it */
@@ -2123,19 +2124,19 @@ export class Messenger extends EventTarget {
     const lastOp = Math.max(0, ...this.#opsFor(msg.id).filter(o => o.from === this.me.pubkey).map(o => o.ts));
     await this.#dispatch(msg.conv, { kind, content, tags, created_at: Math.max(nostr.now(), lastOp + 1, after) }, (event, via) => this.#addOp(event, msg.conv, via));
   }
-  async edit(id, { text, style }) {
+  async edit(id, { text, style, md }) {
     await this.#msg(id); const msg = this.message(id);
     if (!msg?.mine || msg.kind !== 'text' || msg.deleted) throw new Error('This message can’t be edited');
-    const inline = extractTags(msg.text), styleTag = styleToTag(cleanStyle(style));
-    const tags = uniq([...extractTags(text), ...msg.tags.filter(t => !inline.includes(t))]); // the message keeps its thread
-    await this.#sendOp(msg, EDIT, text, [['e', id], ...(styleTag ? [styleTag] : []), ...tags.map(t => ['t', t])]);
+    const inline = tagsIn(msg), styleTag = styleToTag(cleanStyle(style));
+    const tags = uniq([...extractTags(md ? withoutCode(text) : text), ...msg.tags.filter(t => !inline.includes(t))]); // the message keeps its thread
+    await this.#sendOp(msg, EDIT, text, [['e', id], ...(styleTag ? [styleTag] : []), ...(md ? [MD] : []), ...tags.map(t => ['t', t])]);
   }
   /** Tag messages afterwards, also those from others. Each time the whole list is sent and the newest one counts; what is in the text stays. */
   async tag(ids, { add = [], remove = [] }) {
     for (const id of ids) {
       await this.#msg(id); const msg = this.message(id);
       if (!msg || msg.deleted || !['text', 'file'].includes(msg.kind)) continue;
-      const inline = msg.kind === 'text' ? extractTags(msg.text) : [], gone = remove.map(cleanTag), had = msg.tags.filter(x => !inline.includes(x));
+      const inline = tagsIn(msg), gone = remove.map(cleanTag), had = msg.tags.filter(x => !inline.includes(x));
       const tags = uniq([...had.filter(x => !gone.includes(x)), ...add.map(cleanTag).filter(x => isTag(x) && !inline.includes(x))]).slice(0, 20 - inline.length);
       if (tags.length === had.length && tags.every(x => had.includes(x))) continue;
       const last = Math.max(0, ...this.#opsFor(id).filter(o => o.kind === LABEL).map(o => o.ts)); // the newest wins, whoever it came from
@@ -2627,7 +2628,10 @@ export class Messenger extends EventTarget {
 }
 
 // --- Reading other people's messages: accept nothing unchecked ---
-const messageTags = r => uniq([...(r.kind === TEXT ? extractTags(r.content) : []), ...tagValues(r.tags, 't').map(cleanTag).filter(isTag)]).slice(0, 20);
+const MD = ['format', 'md'], isMd = r => [TEXT, EDIT].includes(r.kind) && r.tags.some(t => t[0] === 'format' && t[1] === 'md');
+/** Hashtags in the text itself */
+export const tagsIn = msg => msg.kind !== 'text' ? [] : extractTags(msg.md ? withoutCode(msg.text) : msg.text);
+const messageTags = r => uniq([...(r.kind === TEXT ? extractTags(isMd(r) ? withoutCode(r.content) : r.content) : []), ...tagValues(r.tags, 't').map(cleanTag).filter(isTag)]).slice(0, 20);
 function parseAbout(tags) {
   const [, title, id, text] = tags.find(t => t[0] === 'love') ?? [], [item] = title ? cleanLikes([{ title, topic: { id, text } }]) : [];
   return item && { about: { title: item.title, topic: item.topic } };

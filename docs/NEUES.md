@@ -7,6 +7,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Lesestand in Gruppen:** Kleine Profilbilder zeigen, bis wohin jeder gelesen hat. Tippst du sie an, siehst du alle auf einen Blick und springst zur jeweiligen Stelle. Das gilt für Leute, die Lesebestätigungen eingeschaltet haben, und nur, wenn du es selbst auch hast.
 - **Auswählen am Rand:** Tippst du ganz links neben eine Nachricht, wählst du sie aus. Über die Häkchen kannst du ziehen und so mehrere auf einmal nehmen. Am Computer geht das auch mit der Umschalttaste.
 - **Nachträglich taggen:** Eine oder viele Nachrichten bekommen auch später noch ein Tag, auch solche von anderen. Alle im Chat sehen es.
+- **Schreiben mit Format:** Fett, Listen, Checklisten, Tabellen, Zitate und Code mit Farben, mit Knöpfen und Vorschau über dem Textfeld. Einschalten unter Einstellungen → Aussehen. Lesen kann es jeder mit dieser Fassung, auch ohne den Schalter.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

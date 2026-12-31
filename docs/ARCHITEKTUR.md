@@ -162,6 +162,8 @@ Grenze: Nimmt man die Freigabe zurück, leert sich die Liste auf der anderen Sei
 
 **Nachträglich taggen** (`tag(ids, {add, remove})`, `src/ui/tagging.js`): Ein Ereignis (1026) nennt die Nachricht (`e`) und die ganze neue Liste (`t`). Jeder im Chat darf das, es gilt die neueste Liste, egal von wem. Was im Text selbst steht, bleibt immer Tag. Ältere Fassungen lassen das Ereignis liegen.
 
+**Formatierte Nachrichten** (`markdown.js`, `code.js`, `src/ui/formatted.js`): Nur Nachrichten mit der Marke `['format','md']` werden als Markdown gelesen, damit Sternchen in gewöhnlichen Texten Sternchen bleiben. Gesetzt wird sie, wenn „Schreiben mit Format“ an ist und wirklich Format darin steckt. `blocks` und `inline` liefern einen Baum ohne DOM, `plainText` den Text für Liste, Zitat und Mitteilung. Hashtags und Links in Code zählen nicht (`withoutCode`). `colour` färbt Quelltext mit einem Muster je Sprachfamilie. Ältere Fassungen zeigen den Text mit seinen Zeichen.
+
 **Lesestand** (`readers(gruppe)`, `src/ui/readers.js`): Quittungen gehen an die ganze Gruppe, also lässt sich auch bei fremden Nachrichten sagen, wer sie gelesen hat. Gemerkt wird je Mitglied nur die Zeit der neuesten gelesenen Nachricht (kv `stands`), die Anzeige sucht dazu die letzte Nachricht bis dahin; wer selbst etwas schreibt, hat bis dorthin gelesen. Ohne eigene Lesebestätigungen bleibt die Liste leer. Grenze: Wer nur ein Thema gelesen hat, steht im ganzen Chat trotzdem bei dessen letzter Nachricht.
 
 **„Tippt gerade“** reist in einem flüchtigen Umschlag (Kind 21059): Relays reichen ihn durch, statt ihn aufzuheben. Es zählt nur, was höchstens zehn Minuten alt ist.

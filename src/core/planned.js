@@ -41,11 +41,11 @@ export class Planned {
     if (utf8ToBytes(JSON.stringify(text)).length > MAX_BYTES) throw new Error('The message is too long');
     return text;
   }
-  async add(conv, { at, text, style, replyTo, thread, play, about, silent }) {
+  async add(conv, { at, text, style, md, replyTo, thread, play, about, silent }) {
     text = this.#text(text);
     if (this.#rows.size >= MAX) throw new Error('You can’t schedule any more');
     if (!this.env.exists(conv)) throw new Error('Conversation not found');
-    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), replyTo: replyTo ?? null, thread: thread ?? null, ...(play && { play }), about: about ?? null, silent: !!silent, created: this.env.now() };
+    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), ...(md && { md: true }), replyTo: replyTo ?? null, thread: thread ?? null, ...(play && { play }), about: about ?? null, silent: !!silent, created: this.env.now() };
     await this.#put(row); this.#tell(row); this.run();
     return row;
   }

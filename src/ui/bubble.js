@@ -1,6 +1,9 @@
 // A message as a bubble. Gets a “view” from the chat screen:
 // { ctx, m, tag, play, group, query, plain: Set, observe(el, fn), onSight(el, fn), openTag, jump, actions, viewImage, mediaNode(msg, build) }
-import { extractTags, isEmojiOnly } from '../core/text.js';
+import { plainText } from '../core/markdown.js';
+import { tagsIn } from '../core/messenger.js';
+import { isEmojiOnly } from '../core/text.js';
+import { formatted } from './formatted.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { callCard } from './call.js';
@@ -22,13 +25,13 @@ export function summary(msg) {
   if (!msg) return h('span', {}, t('Message not available'));
   if (msg.deleted) return h('span', {}, t('Message deleted'));
   const [sign, label] = TYPE[msg.type] ?? [];
-  return h('span', {}, sign && icon(sign), sign ? msg.type === 'file' && msg.file.name || t(label) : msg.text.slice(0, 300));
+  return h('span', {}, sign && icon(sign), sign ? msg.type === 'file' && msg.file.name || t(label) : (msg.md ? plainText(msg.text) : msg.text).slice(0, 300));
 }
 
 export const forwardedNote = () => h('p', { class: 'msg-forwarded' }, icon('forward'), t('Forwarded'));
 /** What goes on the list as a to-do: the text, for a voice message the recognised text, otherwise the name. */
 export function todoText(msg, m) {
-  return (msg.type === 'text' ? msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
+  return (msg.type === 'text' ? msg.md ? plainText(msg.text) : msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
 }
 export const signOf = msg => TYPE[msg.type]?.[0];
 
@@ -39,7 +42,7 @@ export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain
 export function bubble(msg, view, { first, last, going }) {
   const { m } = view, name = m.displayName(msg.from);
   const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && !msg.about && isEmojiOnly(msg.text);
-  const inline = msg.type === 'text' ? extractTags(msg.text) : [];
+  const inline = tagsIn(msg);
   const threads = msg.deleted ? [] : msg.tags.filter(tag => tag !== view.tag && !inline.includes(tag) && !msg.tags.some(x => x.startsWith(`${tag}/`)));
   const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
   const cards = msg.deleted ? [] : linkCards(msg.links);
@@ -54,7 +57,7 @@ export function bubble(msg, view, { first, last, going }) {
     msg.about && loveNote(msg, view),
     body, cards, meta(msg, view, styled, plain));
   // The time sits in the last line of text when the text ends the bubble; data-time keeps the room for it free (chat.css).
-  if (msg.type === 'text' && !msg.deleted && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
+  if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
@@ -76,7 +79,7 @@ export function threadChips(tags, view, play) {
 }
 
 function content(msg, view, plain) {
-  if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), richText(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Write in the diary')));
+  if (msg.type === 'text') return h('div', { class: 'msg-text' }, plain && moodWord(msg.style), (msg.md ? formatted : richText)(msg.text, { query: view.query, onTag: view.openTag }), msg.diary && h('button', { type: 'button', class: 'btn primary to-diary', onclick: () => view.ctx.go('diary/neu') }, icon('diary'), t('Write in the diary')));
   if (msg.type === 'game') return gameCard(msg, view);
   if (msg.type === 'find') return findCard(msg, view);
   if (msg.type === 'call') return callCard(msg, view);

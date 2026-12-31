@@ -1,5 +1,6 @@
 // Tagging messages afterwards, one or many. Everyone in the chat sees the tags; those written in the text itself stay.
-import { cleanTag, extractTags, isTag } from '../core/text.js';
+import { tagsIn } from '../core/messenger.js';
+import { cleanTag, isTag } from '../core/text.js';
 import { h, icon, sheet, toast } from './dom.js';
 import { num, t } from './lang.js';
 import { guard } from './parts.js';
@@ -9,7 +10,7 @@ export const canTag = msg => !msg.deleted && ['text', 'image', 'audio', 'file'].
 
 /** done(): after saving, not on cancel */
 export async function tagSheet(m, conv, list, done) {
-  const msgs = list.filter(canTag), fixed = x => msgs.every(y => y.type === 'text' && extractTags(y.text).includes(x)), has = x => msgs.filter(y => y.tags.includes(x)).length;
+  const msgs = list.filter(canTag), fixed = x => msgs.every(y => tagsIn(y).includes(x)), has = x => msgs.filter(y => y.tags.includes(x)).length;
   const there = [...new Set(msgs.flatMap(x => x.tags))], used = (await m.usedTags(conv, true).catch(() => [])).filter(x => !there.includes(x)).slice(0, OFFERED);
   const want = new Map(), row = h('div', { class: 'tag-pick', role: 'group', 'aria-label': t('Tags') });
   const state = x => want.get(x) ?? (has(x) === msgs.length ? true : has(x) ? 'mixed' : false);

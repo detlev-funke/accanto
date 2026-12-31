@@ -11,6 +11,8 @@ import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
+import { createFormatBar, formatted, inFence } from './formatted.js';
+import { hasMarkup } from '../core/markdown.js';
 import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
 import { createTagMenu, createTagTips } from './tag-tips.js';
@@ -53,6 +55,11 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const styleBar = createStyleBar({ m, text: () => field.value, onChange: s => { style = s; applyStyle(field, s); styleBtn.classList.toggle('active', !!s); grow(); if (m.livesTo(conv.id)) typed(); document.fonts.ready.then(grow); } });
   const drawer = h('div', { class: 'drawer', hidden: true });
   const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Reading along with Sütterlin and ring script
+  // Formatting: the buttons above the field, and how it will look
+  const formats = createFormatBar(field, () => { grow(); typed(); }), look = h('div', { class: 'format-look', role: 'group', 'aria-label': t('Preview'), hidden: true });
+  const formatBtn = m.settings.format && iconBtn('code', t('Formatting'), () => { formats.el.hidden = !formats.el.hidden; formatBtn.setAttribute('aria-expanded', String(!formats.el.hidden)); }, { 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } });
+  /** Only what really contains formatting is sent as such */
+  const isMd = text => (m.settings.format || !!editing?.md) && hasMarkup(text);
   let drawerKind = null, panel;
   // Tapping the buttons should not close the keyboard.
   const keep = { onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } };
@@ -69,8 +76,8 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, tagMenu.button, liveBtn), tagMenu.el, sendBtn);
-  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, ...tips.el, row, recording, images, camera, files);
+  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, liveBtn), tagMenu.el, sendBtn);
+  const el = h('div', { class: 'composer' }, live.el, context, drawer, readable, look, formats.el, ...tips.el, row, recording, images, camera, files);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -79,6 +86,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     field.style.height = 'auto';
     field.style.height = `${field.scrollHeight}px`;
     row.style.minHeight = '';
+    look.hidden = !isMd(field.value); look.replaceChildren(...look.hidden ? [] : [formatted(field.value, { still: true })]); if (!look.hidden) look.scrollTop = look.scrollHeight;
     readable.hidden = !isCryptic(style) || !field.value.trim();
     readable.firstChild.textContent = field.value.replace(/\s+/g, ' ').slice(-200);
     const mode = editing ? 'check' : field.value.trim() ? 'send' : 'mic';
@@ -128,32 +136,32 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   /** The draft stays until a time is chosen. */
   function later() {
     pickTime(ctx, { own: conv.notes, plan: async (at, silent) => {
-      await m.plan(conv.id, { at, silent, text: outgoing(), style, replyTo, about, thread: tag, play });
+      await m.plan(conv.id, { at, silent, text: outgoing(), style, md: isMd(field.value), replyTo, about, thread: tag, play });
       tips.hide(); restore(null); if (m.livesTo(conv.id)) m.typing(conv.id, false);
       if (conv.notes) platform.native?.allowNotify().catch(() => {});
       toast(t('Scheduled: {time}', { time: planTime(at) }));
     } });
   }
   async function send({ silent } = {}) {
-    const text = outgoing();
+    const text = outgoing(), md = isMd(text);
     if (editing) {
       const msg = editing;
       if (!text) return toast(t('To remove the message, just delete it'));
-      try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style }); stopEditing(); } catch (e) { toast(t(e.message)); }
+      try { if (text !== msg.text || JSON.stringify(style) !== JSON.stringify(msg.style)) await m.edit(msg.id, { text, style, md }); stopEditing(); } catch (e) { toast(t(e.message)); }
       return;
     }
     const draft = { text: field.value, style, replyTo, about };
     tips.hide(); restore(null); // clear at once so a second Enter does not send anything twice
     if (drawerKind) toggleDrawer(drawerKind);
-    try { const msg = await m.send(conv.id, { text, style: draft.style, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent }); on.sent(msg); } catch (e) {
+    try { const msg = await m.send(conv.id, { text, style: draft.style, md, replyTo: draft.replyTo, about: draft.about, thread: tag, play, silent }); on.sent(msg); } catch (e) {
       if (!field.value) restore(draft);
       toast(t(e.message));
     }
   }
   field.addEventListener('keydown', e => {
-    if (tips.key(e)) return;
+    if (tips.key(e) || (m.settings.format && formats.key(e))) return;
     if (e.key === 'ArrowUp' && !field.value && !editing && !(e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing)) { const msg = on.last(); if (msg) { e.preventDefault(); edit(msg); } return; }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches) { e.preventDefault(); if (canSend()) send(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch.matches && !(m.settings.format && inFence(field))) { e.preventDefault(); if (canSend()) send(); }
     if (e.key === 'Escape' && (editing || replyTo || about)) { e.preventDefault(); cancelContext(); } else if (e.key === 'Escape' && drawerKind) toggleDrawer(drawerKind);
   });
 

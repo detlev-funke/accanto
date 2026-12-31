@@ -121,7 +121,8 @@ function lookPage(ctx) {
       h('button', { class: 'row', onclick: () => pickLook(ctx, () => { looks.textContent = lookName(); }) }, icon('moon'), h('span', { class: 'grow' }, t('Light or dark'), looks)),
       h('div', { class: 'symbol-row' }, h('span', { class: 'block' }, t('Icon colour'), h('span', { class: 'block muted small' }, platform.native ? t('This is how Accanto looks on your home screen.') : t('If Accanto is already on your home screen, the old icon may stay there.'))), symbolPicker(platform)),
       toggle('plainStyles', t('Plain text everywhere'), t('Shows messages without their font styles. A chosen mood then appears in italics before the text.')),
-      toggle('emoticons', t('Convert emoticons'), t('Turns :) into an emoji as you write.')))] };
+      toggle('emoticons', t('Convert emoticons'), t('Turns :) into an emoji as you write.')),
+      toggle('format', t('Write with formatting'), t('Markdown while writing: **bold**, lists, tables, code with colours. You see a preview above the text field.')))] };
 }
 
 async function imagesNow({ m, platform }) {

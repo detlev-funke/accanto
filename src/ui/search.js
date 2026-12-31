@@ -1,4 +1,5 @@
 // Search across everything. The state is kept so that you can get back from a hit to the list.
+import { plainText } from '../core/markdown.js';
 import { noonOf } from '../core/jots.js';
 import { bounds, SPANS } from '../core/span.js';
 import { normalize, words } from '../core/text.js';
@@ -152,7 +153,7 @@ export function render(root, _params, ctx) {
   function hit(msg, list, query) {
     const text = normalize(msg.text), tags = msg.tags.filter(tag => !text.includes(`#${normalize(tag)}`)).map(tag => `#${tag}`).join(' ');
     const label = { audio: `${t('Voice message')}${msg.file?.duration ? `, ${fmtDuration(msg.file.duration)}` : ''}`, image: t('Photo'), file: t('File') }[msg.type];
-    const what = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)], msg.said && [': ', snippet(msg.said, query)]] : snippet(msg.text, query);
+    const what = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)], msg.said && [': ', snippet(msg.said, query)]] : snippet(msg.md ? plainText(msg.text) : msg.text, query);
     const link = line(msg, `#/chat/${msg.conv}/m/${msg.id}`, 'hit',
       h('span', { class: 'line small muted' }, h('span', { class: 'grow ellipsis' }, msg.mine ? t('You') : m.displayName(msg.from)), h('time', {}, fmtWhen(msg.ts))),
       h('span', { class: 'hit-text' }, what, tags && h('span', { class: 'hit-tags' }, ' ', highlight(tags, query))));
