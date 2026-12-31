@@ -43,7 +43,7 @@ namespace Accanto {
         var ui = shell.Handle; // exists even if the window is never shown
         ThreadPool.RegisterWaitForSingleObject(show, (s, t) => Run(shell, shell.Bring), null, -1, false);
         ThreadPool.RegisterWaitForSingleObject(quit, (s, t) => Run(shell, shell.Quit), null, -1, false);
-        shell.Begin(hidden); Application.Run();
+        shell.Begin(hidden); Application.Run(); if (debug != null) Console.Error.WriteLine("  spur run over");
       }
     }
   }

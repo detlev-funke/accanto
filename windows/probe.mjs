@@ -41,7 +41,7 @@ await step('Connect with Ben', async () => {
 });
 await step('Closing keeps it running, a message is reported', async () => {
   await p.js('location.hash = "#/"'); closeWindow(app.pid); await until(() => p.js('document.hidden'), 'hidden'); assert.ok(!app.gone); assert.ok(!windowOf(app.pid));
-  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); screen('4-mitteilung');
+  await ben.send(me, { text: 'Kommst du heute Abend?' }); await until(() => p.js('document.title.startsWith("(1)")'), 'arrived while closed'); await pause(1500); press(0x5B, 0x4E); await pause(2500); screen('4-mitteilung'); press(0x1B); await pause(500);
 });
 await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
 await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });

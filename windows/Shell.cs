@@ -72,13 +72,14 @@ namespace Accanto {
 
     public void Bring() { if (WindowState == FormWindowState.Minimized) WindowState = kept.Large ? FormWindowState.Maximized : FormWindowState.Normal; Show(); Activate(); web.Focus(); }
     public void Quit() { if (quitting) return; Remember(); quitting = true; Close(); End(); }
-    void End() { quitting = true; tray.Visible = false; web.Dispose(); Application.Exit(); }
+    void Spur(string x) { if (debug != null) Console.Error.WriteLine("  spur " + x); }
+    void End() { Spur("end"); quitting = true; tray.Visible = false; Spur("tray"); web.Dispose(); Spur("web"); Application.Exit(); Spur("exit"); }
     protected override void OnFormClosing(FormClosingEventArgs e) {
-      if (!quitting) Remember();
+      Spur("closing " + e.CloseReason + " " + quitting); if (!quitting) Remember();
       if (!quitting && kept.Stay && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); }
       base.OnFormClosing(e);
     }
-    protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (!quitting) End(); } // also when Windows shuts down or another program asks: nothing stays behind without a window
+    protected override void OnFormClosed(FormClosedEventArgs e) { Spur("closed"); base.OnFormClosed(e); if (!quitting) End(); } // also when Windows shuts down or another program asks: nothing stays behind without a window
     protected override void OnActivated(EventArgs e) { base.OnActivated(e); Seen(true); if (started) Native.Note(tray, "", "", true, null); }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Seen(false); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Badge(Math.Max(0, count)); if (started) Hotkeys(); }
