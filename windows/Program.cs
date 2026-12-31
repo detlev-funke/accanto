@@ -35,12 +35,13 @@ namespace Accanto {
       }
       return 0;
     }
+    static void Run(Shell shell, Action what) { try { shell.BeginInvoke(what); } catch (InvalidOperationException) { /* just quitting */ } }
     static void Go(string home, string data, bool hidden, string debug, WaitHandle show, WaitHandle quit) {
       Directory.CreateDirectory(data);
       using (var shell = new Shell(home, data, debug)) {
         var ui = shell.Handle; // exists even if the window is never shown
-        ThreadPool.RegisterWaitForSingleObject(show, (s, t) => shell.BeginInvoke((Action)shell.Bring), null, -1, false);
-        ThreadPool.RegisterWaitForSingleObject(quit, (s, t) => shell.BeginInvoke((Action)shell.Quit), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(show, (s, t) => Run(shell, shell.Bring), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(quit, (s, t) => Run(shell, shell.Quit), null, -1, false);
         shell.Begin(hidden); Application.Run();
       }
     }

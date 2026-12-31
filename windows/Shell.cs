@@ -71,12 +71,14 @@ namespace Accanto {
     static void Outside(string address) { try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { /* no program for it */ } }
 
     public void Bring() { if (WindowState == FormWindowState.Minimized) WindowState = kept.Large ? FormWindowState.Maximized : FormWindowState.Normal; Show(); Activate(); web.Focus(); }
-    public void Quit() { if (quitting) return; quitting = true; Remember(); tray.Visible = false; Close(); web.Dispose(); Application.Exit(); }
+    public void Quit() { if (quitting) return; Remember(); quitting = true; Close(); End(); }
+    void End() { quitting = true; tray.Visible = false; web.Dispose(); Application.Exit(); }
     protected override void OnFormClosing(FormClosingEventArgs e) {
       if (!quitting) Remember();
-      if (!quitting && e.CloseReason == CloseReason.UserClosing) { if (kept.Stay) { e.Cancel = true; Hide(); Seen(false); } else BeginInvoke((Action)Quit); }
+      if (!quitting && kept.Stay && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); Seen(false); }
       base.OnFormClosing(e);
     }
+    protected override void OnFormClosed(FormClosedEventArgs e) { base.OnFormClosed(e); if (!quitting) End(); } // also when Windows shuts down or another program asks: nothing stays behind without a window
     protected override void OnActivated(EventArgs e) { base.OnActivated(e); Seen(true); if (started) Native.Note(tray, "", "", true, null); }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Seen(false); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Badge(Math.Max(0, count)); if (started) Hotkeys(); }

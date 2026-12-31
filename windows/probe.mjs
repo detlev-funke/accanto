@@ -13,7 +13,8 @@ const shell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInter
 const API = `Add-Type -Name U -Namespace P -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr x); [DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr w, uint m, System.IntPtr a, System.IntPtr b); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();';`;
 const screen = name => shell(`${API} [void][P.U]::SetProcessDPIAware(); Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $r=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $r.Width,$r.Height; $g=[System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location,[System.Drawing.Point]::Empty,$r.Size); $b.Save('${join(out, name)}.png')`);
 const windowOf = pid => shell(`(Get-Process -Id ${pid}).MainWindowHandle`) !== '0';
-const closeWindow = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x10,0,0)`);
+const closeWindow = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x112,[IntPtr]0xF060,0)`); // like a click on the X
+const ask = pid => shell(`${API} [void][P.U]::PostMessage((Get-Process -Id ${pid}).MainWindowHandle,0x10,0,0)`); // another program asks it to quit
 const press = (...keys) => shell(`${API} ${keys.map(k => `[P.U]::keybd_event(${k},0,0,[UIntPtr]::Zero);`).join('')} ${keys.toReversed().map(k => `[P.U]::keybd_event(${k},0,2,[UIntPtr]::Zero);`).join('')}`);
 
 /** The page through the browser's debugging port */
@@ -48,7 +49,7 @@ await step('Settings', async () => { await p.js('location.hash = "#/settings/des
 await step('Links go to the browser, not into the window', async () => { await p.js('location.href = "https://example.org/"').catch(() => {}); await pause(1500); assert.equal(await p.js('location.origin'), s.http); });
 await step('Sharing the screen', async () => { await p.js('globalThis.got = ""; navigator.mediaDevices.getDisplayMedia({ video: true }).then(x => { got = "yes"; }, e => { got = e.name; }); 0'); await pause(3000); screen('8-bildschirm'); return p.js('got'); });
 await step('Remembers everything and starts next to the clock', async () => {
-  p.close(); shell(`Stop-Process -Id ${app.pid} -Force`); await until(() => app.gone, 'ended'); await pause(1500); app = start('--tray'); p = await page(); await until(() => p.js('document.title.includes("Accanto") && document.hidden'), 'hidden from the start'); assert.ok(!windowOf(app.pid));
+  p.close(); ask(app.pid); await until(() => app.gone, 'ended'); await pause(1500); app = start('--tray'); p = await page(); await until(() => p.js('document.title.includes("Accanto") && document.hidden'), 'hidden from the start'); assert.ok(!windowOf(app.pid));
   await ben.send(me, { text: 'Bist du da?' }); await until(() => p.js('/^\\([12]\\)/.test(document.title)'), 'arrives without a window'); await pause(1000); screen('9-ohne-fenster'); p.close(); shell(`Stop-Process -Id ${app.pid} -Force`);
 });
 await step('Set up and remove', async () => {
