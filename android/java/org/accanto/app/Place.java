@@ -27,7 +27,7 @@ import org.accanto.link.Track;
 final class Place implements LocationListener, SensorEventListener {
   static final String[] RIGHTS = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
   static final String[] ROUGH = {Manifest.permission.ACCESS_COARSE_LOCATION};
-  private static final long MAX_AGE = 10_000, ROUGH_AGE = 1_800_000, SETTLE = 20_000;
+  private static final long MAX_AGE = 10_000, ROUGH_AGE = 1_800_000, SETTLE = 20_000, VAGUE = 5_000;
 
   interface Events { void place(double lat, double lon, double acc, long at); void heading(double deg); }
 
@@ -62,12 +62,25 @@ final class Place implements LocationListener, SensorEventListener {
   private void resume() {
     if (!wanted || (!visible && (pace == 0 || !BackgroundService.isSharing())) || running || places == null || !permitted()) return;
     running = true; track = new Track();
+    if (rough && known()) return;
     request(visible ? 2_000 : gap()); // get accurate quickly at the start
     if (!running) return;
     if (visible && gap() > 2_000) main.postDelayed(settled, SETTLE);
     Sensor s = sensors == null || rough || !visible ? null : sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
     if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_UI);
   }
+  /** Roughly, what the phone already knows from someone else is enough: then nothing is switched on. */
+  private boolean known() {
+    Location best = null;
+    for (String p : places.getAllProviders()) {
+      Location l = null;
+      try { l = places.getLastKnownLocation(p); } catch (SecurityException e) { /* up to Android 11 some of them want the exact location */ }
+      if (l != null && l.hasAccuracy() && l.getAccuracy() <= VAGUE && age(l) <= ROUGH_AGE && (best == null || age(l) < age(best))) best = l;
+    }
+    if (best != null) onLocationChanged(best);
+    return best != null;
+  }
+  private static long age(Location l) { return SystemClock.elapsedRealtime() - l.getElapsedRealtimeNanos() / 1_000_000; }
   /** Time between fixes: the interval that is set; on the open map at most 15 seconds, so that one's own dot keeps up. */
   private long gap() { return rough || (visible && fine) ? 2_000 : Math.max(2_000, (visible ? Math.min(pace, 15) : pace) * 1_000L); }
   /** The same receiver again: Android replaces the old request. */
@@ -75,12 +88,11 @@ final class Place implements LocationListener, SensorEventListener {
     if (!running) return;
     try {
       List<String> all = places.getAllProviders();
-      boolean net = rough && (all.contains("fused") || all.contains(LocationManager.NETWORK_PROVIDER));
-      for (String p : net ? new String[]{"fused", LocationManager.NETWORK_PROVIDER} : new String[]{LocationManager.GPS_PROVIDER, "fused"}) {
+      // Roughly: Wi-Fi and mobile network alone. Only phones without that fall back to what Android picks itself.
+      boolean net = all.contains(LocationManager.NETWORK_PROVIDER) && places.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+      for (String p : !rough ? new String[]{LocationManager.GPS_PROVIDER, "fused"} : net ? new String[]{LocationManager.NETWORK_PROVIDER} : all.contains("fused") ? new String[]{"fused"} : new String[]{LocationManager.GPS_PROVIDER}) {
         if (!all.contains(p)) continue;
         if (p.equals(LocationManager.GPS_PROVIDER) && context.checkSelfPermission(RIGHTS[0]) != PackageManager.PERMISSION_GRANTED) continue;
-        Location known = rough ? places.getLastKnownLocation(p) : null;
-        if (known != null) { onLocationChanged(known); if (!running) return; }
         places.requestLocationUpdates(p, gap, 0, this, Looper.getMainLooper());
       }
     } catch (SecurityException | IllegalArgumentException e) { Log.w("Accanto", "Location refused: " + e.getClass().getSimpleName()); }
@@ -94,7 +106,7 @@ final class Place implements LocationListener, SensorEventListener {
 
   @Override public void onLocationChanged(Location l) {
     long now = SystemClock.elapsedRealtime();
-    if (!running || !l.hasAccuracy() || now - l.getElapsedRealtimeNanos() / 1_000_000 > (rough ? ROUGH_AGE : MAX_AGE)) return; // old data from the cache
+    if (!running || !l.hasAccuracy() || age(l) > (rough ? ROUGH_AGE : MAX_AGE)) return; // old data from the cache
     if (!track.fix(l.getLatitude(), l.getLongitude(), Math.max(1, l.getAccuracy()), now)) return;
     declination = new GeomagneticField((float) l.getLatitude(), (float) l.getLongitude(), (float) l.getAltitude(), System.currentTimeMillis()).getDeclination();
     events.place(l.getLatitude(), l.getLongitude(), l.getAccuracy(), l.getTime());

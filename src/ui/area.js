@@ -5,7 +5,7 @@ import { townNear, townsIn } from '../core/towns.js';
 import { lang, landName, num, t } from './lang.js';
 import { guard } from './parts.js';
 
-const EVERY = 30 * 60_000, SAME = 15_000, OLD = 2 * 86400;
+const EVERY = 60 * 60_000, SAME = 15_000, OLD = 2 * 86400;
 /** As rough as the location: 10 km, from 100 km 50 km, from 1000 km 100 km */
 const km = d => { const n = d / 1000, step = n < 100 ? 10 : n < 1000 ? 50 : 100; return num(Math.round(n / step) * step, { style: 'unit', unit: 'kilometer' }); };
 /** “about 500 km away” or empty */
@@ -35,24 +35,28 @@ export async function here(ctx) {
 }
 const VAGUE = 3000;
 /** The place has just been named: everyone who may see it hears about it */
-export const arrived = fix => { last = Date.now(); return Promise.all([...all].filter(m => m.me).map(m => m.setArea(fix))); };
+export const arrived = fix => { looked(); return Promise.all([...all].filter(m => m.me).map(m => m.setArea(fix))); };
 
 const all = new Set(); // every profile gets the same location
-let last = 0, running = null, refused = false;
-/** Get my location, at most every half hour. asked: someone has just tapped it. */
+let running = null, refused = false, last = 0;
+// When it last tried, kept beyond a restart: the page goes to sleep in the background and starts anew each time Accanto is opened.
+const TRIED = 'accanto-geortet';
+const looked = () => { last = Date.now(); try { localStorage.setItem(TRIED, last); } catch { /* full */ } };
+const rested = () => { try { last = Math.max(last, Number(localStorage.getItem(TRIED)) || 0); } catch { /* not allowed */ } return Math.abs(Date.now() - last) >= EVERY; };
+/** Get my location, at most once an hour, whether that works or not. asked: someone has just tapped it. */
 function locate({ platform: { place } }, asked) {
   const mine = [...all].filter(m => m.me && m.wantsArea());
   if (running) return running;
-  if (!asked && (refused || document.hidden || !mine.length || Date.now() - last < EVERY)) return null;
+  if (!asked && (refused || document.hidden || !mine.length || !rested())) return null;
+  looked();
   return running = (async () => {
-    try { const fix = await place.once(); refused = false; if (fix) { last = Date.now(); await Promise.all([...all].filter(m => m.me && m.wantsArea()).map(m => m.setArea(fix))); } return !!fix; }
+    try { const fix = await place.once(); refused = false; if (fix) await Promise.all([...all].filter(m => m.me && m.wantsArea()).map(m => m.setArea(fix))); return !!fix; }
     catch (e) { refused = true; throw e; } finally { running = null; }
   })();
 }
 export function watchArea(ctx) {
   all.add(ctx.m);
   const check = () => { locate(ctx, false)?.catch(() => {}); };
-  ctx.m.addEventListener('change', ({ detail: { type } }) => { if (type === 'account') last = 0; });
   document.addEventListener('visibilitychange', check);
   setInterval(check, 5 * 60_000); check();
 }
