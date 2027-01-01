@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} to pre teba zatiaľ nemá zapnuté. Dovtedy nikto z vás nič nevidí.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} to pre teba už má zapnuté. Zapni to aj ty a uvidíte to obaja.',
   'Last seen: {when}': 'Naposledy online: {when}',
+  'seen {when}': 'naposledy: {when}',
+  'seen just now': 'naposledy: práve teraz',
   'Last seen': 'Naposledy online',
   'Share rough location': 'Zdieľať približnú polohu',
   'This only works once you’ve exchanged Nostr contacts': 'Pôjde to, až keď si vymeníte kontakty na Nostri',

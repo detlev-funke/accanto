@@ -123,7 +123,7 @@ export function meta(msg, view, styled, plain) {
     h('time', {}, fmtTime(msg.ts)));
   if (msg.mine && !msg.deleted) {
     if (msg.status === 'failed') el.append(h('button', { type: 'button', class: 'meta-btn failed', onclick: () => { view.m.retry(); toast(t('Sending again')); } }, icon('warn'), t('Send again')));
-    else el.append(tick(msg, view));
+    else el.append(tick(msg, view.m));
   }
   return el;
 }
@@ -133,9 +133,10 @@ export function reached(msg, m) {
   const { peers = [] } = m.conversation(msg.conv) ?? {}, level = p => Math.min(m.readUpTo(msg, p) ? 2 : msg.got?.[p] ?? 0, m.settings.receipts ? 2 : 1);
   return { peers, level, all: peers.length && msg.conv !== m.me.pubkey ? Math.min(...peers.map(level)) : 0 };
 }
-function tick(msg, { m }) {
+/** Sending, sent, delivered or read */
+export function tick(msg, m, { all } = reached(msg, m)) {
   if (msg.status === 'pending') return icon('clock', t('Sending'));
-  const { all } = reached(msg, m), el = all ? icon('checks', all > 1 ? t('Read') : t('Delivered')) : icon('check', t('Sent'));
+  const el = all ? icon('checks', all > 1 ? t('Read') : t('Delivered')) : icon('check', t('Sent'));
   if (all > 1) el.classList.add('read');
   return el;
 }

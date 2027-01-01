@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} nu a activat încă asta pentru tine. Până atunci, niciunul nu vede nimic.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} a activat asta pentru tine. Dacă activezi și tu, veți vedea amândoi.',
   'Last seen: {when}': 'Ultima accesare: {when}',
+  'seen {when}': 'ultima dată: {when}',
+  'seen just now': 'ultima dată: chiar acum',
   'Last seen': 'Ultima accesare',
   'Share rough location': 'Distribuie locația aproximativă',
   'This only works once you’ve exchanged Nostr contacts': 'Merge doar după ce ați făcut schimb de contacte Nostr',

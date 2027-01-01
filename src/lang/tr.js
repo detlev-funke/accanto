@@ -718,6 +718,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} bunu senin için henüz açmadı. O zamana kadar ikiniz de bir şey görmezsiniz.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} bunu senin için açtı. Sen de açarsan ikiniz de görürsünüz.',
   'Last seen: {when}': 'Son görülme: {when}',
+  'seen {when}': 'son görülme: {when}',
+  'seen just now': 'son görülme: az önce',
   'Last seen': 'Son görülme',
   'Share rough location': 'Yaklaşık konumu paylaş',
   'This only works once you’ve exchanged Nostr contacts': 'Bu, ancak Nostr kişilerinizi değiş tokuş ettikten sonra olur',

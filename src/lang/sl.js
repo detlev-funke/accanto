@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} tega zate še nima vklopljenega. Do takrat nihče od vaju ne vidi ničesar.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} ima to zate že vklopljeno. Vklopi še ti in videla bosta oba.',
   'Last seen: {when}': 'Nazadnje na spletu: {when}',
+  'seen {when}': 'nazadnje: {when}',
+  'seen just now': 'nazadnje: pravkar',
   'Last seen': 'Nazadnje na spletu',
   'Share rough location': 'Deli približno lokacijo',
   'This only works once you’ve exchanged Nostr contacts': 'To deluje šele, ko si izmenjata stike Nostr',

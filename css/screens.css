@@ -63,6 +63,10 @@ a.notice { text-decoration: none; }
 .conv strong { font-weight: 600; }
 .line { display: flex; align-items: center; gap: 8px; } .line .grow { flex: 1; min-width: 0; } .line + .line { margin-top: 2px; min-height: 22px; }
 .line time { flex: none; }
+.line.first { align-items: flex-start; } .line.first > :not(.who) { display: inline-flex; align-items: center; height: 1.6rem; flex: none; } .who > * { line-height: 1.6rem; } .who > .who-state:not(:first-child) { line-height: 1.45rem; } .sent { color: var(--muted); margin-right: -3px; } .sent .icon { width: 16px; height: 16px; } .sent .icon.read { color: var(--link); stroke-width: 2.6; }
+/* Status and last seen stand next to the name and move below it when there is no room */
+.who { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } .who > * { min-width: 0; max-width: 100%; }
+.who-state { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--muted); } .who-state .state-mark { width: 16px; height: 16px; } .who-state .state-mark .icon { width: 11px; height: 11px; } .who-state > .icon { width: 14px; height: 14px; flex: none; }
 .unread strong { font-weight: 750; } .unread .line .muted { color: var(--ink); } .unread time.muted { color: var(--brand); font-weight: 600; }
 .undelivered { display: grid; } .undelivered .icon { width: 18px; height: 18px; }
 .list-head { padding: 20px 16px 6px; font-size: .95rem; color: var(--muted); }

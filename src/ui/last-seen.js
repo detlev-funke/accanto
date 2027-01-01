@@ -1,6 +1,6 @@
 // Online and last seen: on for all contacts unless turned off, only mutual (messenger.js, present).
-import { fmtDay, fmtTime, h, icon } from './dom.js';
-import { ago, t } from './lang.js';
+import { dayDiff, fmtDay, fmtTime, fmtWhen, h, icon } from './dom.js';
+import { ago, date, t } from './lang.js';
 import { guard } from './parts.js';
 
 const JUST = 5 * 60, HOUR = 3600;
@@ -11,6 +11,14 @@ export function seenText(m, id) {
   if (m.online(id)) return t('Online');
   if (gone < JUST) return t('Last seen just now');
   return t('Last seen: {when}', { when: gone < HOUR ? ago(Math.floor(gone / 60), 'minute') : `${fmtDay(ts)}, ${fmtTime(ts)}` });
+}
+
+/** The same for the overview, short enough to stand next to the name. Empty while online, the dot on the picture shows that */
+export function seenShort(m, id) {
+  const ts = m.lastSeen(id), gone = Date.now() / 1000 - ts, days = ts && dayDiff(ts);
+  if (!ts || m.online(id)) return '';
+  if (gone < JUST) return t('seen just now');
+  return t('seen {when}', { when: gone < HOUR ? ago(Math.floor(gone / 60), 'minute', { style: 'short' }) : days === 1 ? ago(1, 'day', { numeric: 'auto' }) : days > 1 && days < 7 ? date(ts, { weekday: 'short' }) : fmtWhen(ts) });
 }
 
 /** Row on the contact page */

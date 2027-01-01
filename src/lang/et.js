@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} pole seda sinu jaoks veel sisse lülitanud. Seni ei näe kumbki midagi.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} on selle sinu jaoks sisse lülitanud. Kui sina ka lülitad, näete seda mõlemad.',
   'Last seen: {when}': 'Viimati nähtud: {when}',
+  'seen {when}': 'viimati: {when}',
+  'seen just now': 'viimati: äsja',
   'Last seen': 'Viimati nähtud',
   'Share rough location': 'Jaga ligikaudset asukohta',
   'This only works once you’ve exchanged Nostr contacts': 'See töötab alles siis, kui olete Nostri kontaktid vahetanud',

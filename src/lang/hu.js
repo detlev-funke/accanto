@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} még nem kapcsolta be ezt neked. Addig egyikőtök sem lát semmit.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} bekapcsolta ezt neked. Ha te is megteszed, mindketten látni fogjátok.',
   'Last seen: {when}': 'Utoljára aktív: {when}',
+  'seen {when}': 'utoljára: {when}',
+  'seen just now': 'utoljára: épp most',
   'Last seen': 'Utoljára aktív',
   'Share rough location': 'Hozzávetőleges hely megosztása',
   'This only works once you’ve exchanged Nostr contacts': 'Ez csak azután működik, hogy Nostr-elérhetőséget cseréltetek',

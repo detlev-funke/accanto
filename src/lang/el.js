@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} δεν το έχει ενεργοποιήσει ακόμη για εσένα. Μέχρι τότε κανείς σας δεν βλέπει τίποτα.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} το έχει ενεργοποιήσει για εσένα. Αν το κάνεις κι εσύ, θα το βλέπετε και οι δύο.',
   'Last seen: {when}': 'Τελευταία σύνδεση: {when}',
+  'seen {when}': 'τελευταία φορά: {when}',
+  'seen just now': 'τελευταία φορά: μόλις τώρα',
   'Last seen': 'Τελευταία σύνδεση',
   'Share rough location': 'Κοινή χρήση τοποθεσίας κατά προσέγγιση',
   'This only works once you’ve exchanged Nostr contacts': 'Αυτό γίνεται μόνο αφού ανταλλάξετε επαφές Nostr',

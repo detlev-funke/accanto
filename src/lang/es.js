@@ -718,6 +718,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} aún no te lo ha activado. Hasta entonces, nadie de los dos ve nada.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} te lo ha activado. Si tú también lo haces, lo veréis los dos.',
   'Last seen: {when}': 'Última conexión: {when}',
+  'seen {when}': 'última vez: {when}',
+  'seen just now': 'última vez: ahora mismo',
   'Last seen': 'Última conexión',
   'Share rough location': 'Compartir ubicación aproximada',
   'This only works once you’ve exchanged Nostr contacts': 'Solo funciona cuando hayáis intercambiado los contactos de Nostr',

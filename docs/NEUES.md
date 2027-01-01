@@ -7,6 +7,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 ## Neu
 - **Benachrichtigungen räumen sich auf:** Hast du eine Nachricht oder einen Spielzug in einer Partie angesehen, verschwindet die Mitteilung auf dem Handy. Bisher blieb sie stehen, wenn mit derselben Person noch etwas anderes offen war, zum Beispiel eine zweite Partie.
 - **Ruhigerer Kopf im Chat:** Ob jemand online ist, steht dort nur noch unter dem Namen. Der grüne Punkt am Bild bleibt in der Übersicht.
+- **Mehr auf einen Blick in der Übersicht:** Neben der Uhrzeit zeigen die Haken, ob deine letzte Nachricht gesendet, zugestellt oder gelesen ist. Neben dem Namen stehen der Status und wann jemand zuletzt da war. Wer gerade online ist, hat den grünen Punkt am Bild, jetzt auch mit gesetztem Status.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

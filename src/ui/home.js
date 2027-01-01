@@ -1,17 +1,19 @@
 // Home screen and left column: people nearby, conversations, below them contacts without messages.
 import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js';
+import { reached, tick } from './bubble.js';
 import { t, tn } from './lang.js';
+import { seenShort } from './last-seen.js';
 import { minePath } from './mine.js';
 import { nearbyPanel } from './nearby.js';
 import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
-import { guard, live, logo, plural, typingText, unlockGallery } from './parts.js';
+import { every, guard, live, logo, plural, typingText, unlockGallery, whenSeen } from './parts.js';
 import { reachRow } from './reach.js';
 import { resetSearch } from './search.js';
 import { overdueRow } from './planned.js';
 import { newTeam } from './team.js';
 import { profileTabs } from './profiles.js';
-import { faced } from './state.js';
+import { faced, stateNote } from './state.js';
 import { updateRow } from './update.js';
 
 const OFFLINE_DELAY = 4000;
@@ -64,14 +66,20 @@ export function render(root, _params, ctx) {
     mark();
     if (focused) list.querySelector(`a[href="${focused}"]`)?.focus({ preventScroll: true });
   }
+  /** How far my last message has got, as in the chat; with several pictures sent together the one furthest behind counts */
+  function sent({ last, notes }) {
+    if (!last?.mine || last.deleted || notes || ['crew', 'love'].includes(last.type) || last.active > last.ts) return null; // after a move in a game it would be about the invite
+    const all = m.together(last.id), by = x => ['failed', 'pending'].indexOf(x.status) + 1 || 3 + reached(x, m).all, msg = all.reduce((a, x) => by(x) < by(a) ? x : a, last);
+    return msg.status === 'failed' ? h('span', { class: 'danger undelivered' }, icon('warn', t('Not delivered'))) : h('span', { class: 'sent' }, tick(msg, m));
+  }
   function row(c) {
     const { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
     const who = last && !last.deleted && last.type !== 'game' && last.type !== 'crew' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
-    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id),
+    const state = !c.group && !c.notes && stateNote(m, c.id), seen = !c.group && !c.notes && seenShort(m, c.id);
+    return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id, { sign: false }),
       h('span', { class: 'grow' },
-        h('span', { class: 'line' }, h('strong', { class: 'ellipsis grow' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Muted'))), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
+        h('span', { class: 'line first' }, h('span', { class: 'who grow' }, h('strong', { class: 'ellipsis' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), state, seen && h('span', { class: 'who-state' }, seen)), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Muted'))), sent(c), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
         (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),
-          last?.status === 'failed' && h('span', { class: 'danger undelivered' }, icon('warn', t('Not delivered'))),
           c.called && h('span', { class: 'badge at', role: 'img', 'aria-label': t('You were mentioned'), title: t('You were mentioned') }, '@'),
           c.unread > 0 && h('span', { class: `badge ${c.muted ? 'quiet' : ''}`, 'aria-label': tn(c.unread, '{n} unread', '{n} unread') }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
@@ -90,7 +98,9 @@ export function render(root, _params, ctx) {
 
   const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'seen', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings', 'groups'], drawModules)];
   window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
-  const midnight = setInterval(draw, 600_000); // “Today” and “Yesterday” move on
+  // Receipts for what the list shows; everything else announces itself as “conversations”
+  let soon; const onReceipt = e => { const { type, message, isNew } = e.detail; if (type === 'message' && !isNew && message?.mine) soon ??= setTimeout(() => { soon = null; redraw(); }, 80); }, redraw = whenSeen(draw);
+  m.addEventListener('change', onReceipt); offs.push(every(60_000, draw), () => { m.removeEventListener('change', onReceipt); clearTimeout(soon); redraw.off(); }); // times move on
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();
-  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); clearInterval(midnight); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
+  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

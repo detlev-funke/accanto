@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} ende nuk e ka aktivizuar këtë për ty. Deri atëherë asnjëri nga ju nuk sheh gjë.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} e ka aktivizuar këtë për ty. Nëse e bën edhe ti, do ta shihni të dy.',
   'Last seen: {when}': 'Hyrja e fundit: {when}',
+  'seen {when}': 'herën e fundit: {when}',
+  'seen just now': 'herën e fundit: tani sapo',
   'Last seen': 'Hyrja e fundit',
   'Share rough location': 'Ndaj vendndodhjen e përafërt',
   'This only works once you’ve exchanged Nostr contacts': 'Kjo bëhet vetëm pasi t’i keni shkëmbyer kontaktet Nostr',

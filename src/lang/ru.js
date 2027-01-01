@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} пока не включает это для тебя. До тех пор никто из вас ничего не видит.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} уже делится этим с тобой. Включи и ты, и будете видеть оба.',
   'Last seen: {when}': 'Последнее посещение: {when}',
+  'seen {when}': 'последний раз: {when}',
+  'seen just now': 'последний раз: только что',
   'Last seen': 'Последнее посещение',
   'Share rough location': 'Делиться примерным местом',
   'This only works once you’ve exchanged Nostr contacts': 'Это работает, только когда вы обменялись контактами Nostr',

@@ -16,9 +16,11 @@ const when = ms => Number.isFinite(ms) ? untilText(ms / 1000) : '';
 /** Status of a contact, or that they have quiet time right now */
 export const restText = (m, id) => { const x = m.away(id); return stateText(m, id) || (x ? [t('Quiet time'), when(x.until)].filter(Boolean).join(' · ') : ''); };
 export const mark = s => h('span', { class: `state-mark ${s}`, role: 'img', 'aria-label': LOOKS[s][1](), title: LOOKS[s][1]() }, icon(LOOKS[s][0]));
-/** A picture with the sign of the status at its edge */
-/** dot: whoever is online gets a green dot; not where “Online” is written next to it */
-export function faced(face, m, id, { dot = true } = {}) { const s = read(m, id)?.s; return s || (dot && id && m.online(id)) ? h('span', { class: 'faced' }, face, s ? mark(s) : h('span', { class: 'state-mark online', role: 'img', 'aria-label': t('Online'), title: t('Online') })) : face; }
+/** A picture with the sign of the status at its edge, or a green dot for whoever is online. dot: false where “Online” is written next to it, sign: false where the status is */
+export function faced(face, m, id, { dot = true, sign = true } = {}) { const s = sign && read(m, id)?.s; return s || (dot && id && m.online(id)) ? h('span', { class: 'faced' }, face, s ? mark(s) : h('span', { class: 'state-mark online', role: 'img', 'aria-label': t('Online'), title: t('Online') })) : face; }
+
+/** Next to the name in the overview: the sign and what it says, or null */
+export function stateNote(m, id) { const text = restText(m, id), s = read(m, id)?.s; return text ? h('span', { class: 'who-state', title: text }, s ? mark(s) : !read(m, id) && icon('moon'), h('span', { class: 'ellipsis' }, text)) : null; }
 
 /** Row on my profile page: { el, draw } */
 export function stateRow(ctx) {

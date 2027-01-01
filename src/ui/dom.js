@@ -159,7 +159,7 @@ export function avatar(id, name, { group = false, small = false, ring = false, n
 const fmt = opts => ts => date(ts, opts);
 export const fmtTime = fmt({ timeStyle: 'short' });
 const fmtWeekday = ts => capital(date(ts, { weekday: 'long' })), fmtDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fmtShort = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' });
-const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
+export const dayDiff = ts => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts * 1000).setHours(0, 0, 0, 0)) / 864e5);
 export const fmtMonth = fmt({ month: 'long', year: 'numeric' }), fmtShortMonth = fmt({ month: 'short' });
 export const fmtDay = ts => { const d = dayDiff(ts); return d <= 0 ? t('Today') : d === 1 ? t('Yesterday') : d < 7 ? fmtWeekday(ts) : fmtDate(ts); };
 /** For lists: time if today, otherwise the day. */

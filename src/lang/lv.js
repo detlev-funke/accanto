@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} to tev vēl nav ieslēgusi vai ieslēdzis. Līdz tam neviens no jums neko neredz.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} to tev jau rāda. Ieslēdz arī tu, un redzēsiet abi.',
   'Last seen: {when}': 'Pēdējoreiz redzēts: {when}',
+  'seen {when}': 'pēdējoreiz: {when}',
+  'seen just now': 'pēdējoreiz: tikko',
   'Last seen': 'Pēdējoreiz redzēts',
   'Share rough location': 'Kopīgot aptuvenu vietu',
   'This only works once you’ve exchanged Nostr contacts': 'Tas darbojas tikai pēc apmaiņas ar Nostr kontaktiem',

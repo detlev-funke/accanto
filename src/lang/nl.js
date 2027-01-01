@@ -718,6 +718,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} heeft dit nog niet voor je aangezet. Tot die tijd zien jullie allebei niets.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} heeft dit voor je aangezet. Doe je mee, dan zien jullie het allebei.',
   'Last seen: {when}': 'Laatst gezien: {when}',
+  'seen {when}': 'laatst: {when}',
+  'seen just now': 'laatst: zojuist',
   'Last seen': 'Laatst gezien',
   'Share rough location': 'Globale locatie delen',
   'This only works once you’ve exchanged Nostr contacts': 'Dat kan pas als jullie Nostr-contacten hebben uitgewisseld',

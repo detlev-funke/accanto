@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} har ikke slået det til for dig endnu. Indtil da ser ingen af jer noget.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} har slået det til for dig. Gør du det også, ser I det begge.',
   'Last seen: {when}': 'Sidst set: {when}',
+  'seen {when}': 'sidst set {when}',
+  'seen just now': 'sidst set lige nu',
   'Last seen': 'Sidst set',
   'Share rough location': 'Del omtrentlig placering',
   'This only works once you’ve exchanged Nostr contacts': 'Det virker først, når I har udvekslet Nostr-kontakter',

@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} още не е включил(а) това за теб. Дотогава никой от вас не вижда нищо.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} вече споделя това с теб. Включи го и ти, и ще го виждате и двамата.',
   'Last seen: {when}': 'Последно посещение: {when}',
+  'seen {when}': 'последно: {when}',
+  'seen just now': 'последно: току-що',
   'Last seen': 'Последно посещение',
   'Share rough location': 'Сподели приблизителното си местоположение',
   'This only works once you’ve exchanged Nostr contacts': 'Става едва след като си размените Nostr контактите',

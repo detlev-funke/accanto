@@ -718,6 +718,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} ще не вмикає це для тебе. Доти ніхто з вас нічого не бачить.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} уже ділиться цим із тобою. Увімкни й ти, і бачитимете обоє.',
   'Last seen: {when}': 'Останнє відвідування: {when}',
+  'seen {when}': 'востаннє: {when}',
+  'seen just now': 'востаннє: щойно',
   'Last seen': 'Останнє відвідування',
   'Share rough location': 'Ділитися приблизним місцем',
   'This only works once you’ve exchanged Nostr contacts': 'Це можливо лише після обміну контактами Nostr',

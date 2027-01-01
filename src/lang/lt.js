@@ -716,6 +716,8 @@ export default {
   '{name} hasn’t turned this on for you yet. Until then, neither of you sees anything.': '{name} dar neįjungė to tau. Iki tol nė vienas nieko nematote.',
   '{name} has turned this on for you. If you do too, you’ll both see it.': '{name} jau įjungė tai tau. Įjunk ir tu, tada matysite abu.',
   'Last seen: {when}': 'Paskutinį kartą: {when}',
+  'seen {when}': 'paskutinį kartą: {when}',
+  'seen just now': 'paskutinį kartą: ką tik',
   'Last seen': 'Matyta paskutinį kartą',
   'Share rough location': 'Bendrinti apytikslę vietą',
   'This only works once you’ve exchanged Nostr contacts': 'Tai veiks tik apsikeitus Nostr kontaktais',

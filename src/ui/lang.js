@@ -86,7 +86,7 @@ const regions = {};
 /** Name of a country in this language, '' if unknown */
 export const landName = id => { try { const name = (regions[now] ??= new Intl.DisplayNames([now], { type: 'region' })).of(id); return name === id ? '' : name; } catch { return ''; } };
 /** “12 minutes ago” */
-export const ago = (n, unit) => new Intl.RelativeTimeFormat(now).format(-n, unit);
+export const ago = (n, unit, how) => new Intl.RelativeTimeFormat(now, how).format(-n, unit);
 
 // --- Texts ---
 /** Records a phrase that is only translated later with t(…), e.g. in tables at the top of a module. */
