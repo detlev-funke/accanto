@@ -1,6 +1,6 @@
 // Settings: a short overview with the state of each section, behind it one page each. Name and pictures are in the profile (profile.js), everything about Accanto in about.js.
 import { h, icon, toast } from './dom.js';
-import { appFits, chooseApp } from './in-app.js';
+import { appFits, chooseApp, onWindows } from './in-app.js';
 import { render as about } from './about.js';
 import { settingSearch } from './find-setting.js';
 import { keysPage } from './keys.js';
@@ -9,7 +9,7 @@ import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
-import { deskNow, deskOffer, deskPage, onWindows } from './desk.js';
+import { deskNow, deskOffer, deskPage } from './desk.js';
 import { render as profile } from './profile.js';
 import { bridgesNow, bridgesPage, bridgesShown } from './bridge.js';
 import { modulesNow, modulesPage } from './modules.js';

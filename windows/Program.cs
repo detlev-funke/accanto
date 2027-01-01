@@ -1,5 +1,5 @@
 // Accanto for Windows: a window of its own for the web version, which stays reachable next to the clock when it is closed. The page brings everything else.
-// Accanto.exe [--tray] [--install] [--quit] [--remove [--quiet]]; for trying out: --home=http://localhost:PORT/ --data=FOLDER --debug=PORT
+// Accanto.exe [--tray] [--link ADDRESS] [--install] [--quit] [--remove [--quiet]]; for trying out: --home=http://localhost:PORT/ --data=FOLDER --debug=PORT
 using System;
 using System.IO;
 using System.Linq;
@@ -20,7 +20,14 @@ namespace Accanto {
       }
     }
 
-    [STAThread] static int Main(string[] args) {
+    /// <summary>Invites that were clicked elsewhere wait here until the running Accanto picks them up.</summary>
+    static string Post(string data) { return Path.Combine(data, "einladung.txt"); }
+    static void Put(string data, string link) { if (link != "") try { Directory.CreateDirectory(data); File.WriteAllText(Post(data), link); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* then it only comes to the front */ } }
+    static string Take(string data) { try { if (!File.Exists(Post(data))) return ""; var link = File.ReadAllText(Post(data)); File.Delete(Post(data)); return Rules.Invite("accanto:" + link); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return ""; } }
+
+    [STAThread] static int Main(string[] all) {
+      // What comes after --link was written by some website: it is never read as a switch
+      var args = all.TakeWhile(a => a != "--link").ToArray(); var link = Rules.Invite(all.SkipWhile(a => a != "--link").Skip(1).FirstOrDefault());
       Setup.Unpack(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
       Func<string, string> given = name => args.Where(a => a.StartsWith("--" + name + "=", StringComparison.Ordinal)).Select(a => a.Substring(name.Length + 3)).FirstOrDefault();
       var home = Rules.HomeFrom(given("home")); var trying = home != Rules.Home; // the other switches only count together with a local address
@@ -32,7 +39,7 @@ namespace Accanto {
       if (!trying && !Setup.Offer(data)) return 0;
       using (var one = new Mutex(false, NameOf(data, "one"))) using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "show"))) using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "quit"))) {
         bool first; try { first = one.WaitOne(0); } catch (AbandonedMutexException) { first = true; }
-        if (!first) { show.Set(); return 0; } // already running: bring it to the front
+        Put(data, link); if (!first) { show.Set(); return 0; } // already running: bring it to the front
         try { Go(home, data, args.Contains("--tray"), trying ? given("debug") : null, show, quit); } finally { one.ReleaseMutex(); }
       }
       return 0;
@@ -42,9 +49,9 @@ namespace Accanto {
       Directory.CreateDirectory(data);
       using (var shell = new Shell(home, data, debug)) {
         var ui = shell.Handle; // exists even if the window is never shown
-        ThreadPool.RegisterWaitForSingleObject(show, (s, t) => Run(shell, shell.Bring), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(show, (s, t) => Run(shell, () => { shell.Bring(); shell.Follow(Take(data)); }), null, -1, false);
         ThreadPool.RegisterWaitForSingleObject(quit, (s, t) => Run(shell, shell.Quit), null, -1, false);
-        shell.Begin(hidden); Application.Run();
+        shell.Follow(Take(data)); shell.Begin(hidden); Application.Run();
       }
     }
   }

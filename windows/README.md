@@ -19,6 +19,8 @@ Für viele Rechner: `Accanto.exe --install` richtet ohne Nachfrage ein, `Accanto
 
 Die Datei ist nicht signiert, deshalb warnt Windows beim ersten Öffnen („Weitere Informationen“ → „Trotzdem ausführen“).
 
+Beim Einrichten meldet sich Accanto bei Windows für Adressen mit `accanto:` an (`HKCU\Software\Classes\accanto`), damit ein Einladungslink aus dem Browser in die App findet. Der Aufruf ist `Accanto.exe --link "accanto:add/…"`. Solche Adressen kann jede Webseite schicken: Was nach `--link` kommt, wird nie als Schalter gelesen, und `Rules.Invite` lässt nur Einladungen durch. Annehmen muss man sie in Accanto immer noch selbst. Läuft Accanto schon, liegt der Link kurz in `einladung.txt` im Datenordner, und die laufende App holt ihn ab.
+
 ## Wie sie gebaut ist
 
 Die App lädt https://detlev-funke.github.io/accanto/ in WebView2, dem Browser, den Windows mitbringt. Neue Fassungen von Accanto kommen damit von selbst an, und nach dem ersten Mal startet sie auch ohne Internet. Schlüssel, Kontakte und Nachrichten liegen getrennt vom normalen Browser in `%LocalAppData%\Accanto`.

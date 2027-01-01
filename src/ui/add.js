@@ -4,7 +4,7 @@ import { avatar, confirmSheet, copyText, fmtDay, h, icon, sheet, toast } from '.
 import { appButton, offerApp } from './in-app.js';
 import { t } from './lang.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
-import { PRESET, profileTabs } from './profiles.js';
+import { PRESET, profileChoice, profileTabs } from './profiles.js';
 
 const cardPath = (code, name, team) => `add/${code}?n=${encodeURIComponent(name || '')}${team ? `&t=${encodeURIComponent(team)}` : ''}`;
 /** Link of an invite into a team */
@@ -14,13 +14,28 @@ const inviteLink = ({ m, platform }, id) => `${platform.home}#/${cardPath(m.invi
 
 export function render(root, { code }, ctx) {
   if (!code) return overview(root, ctx);
-  confirm(root, ctx); // with several profiles: which one is this person for?
-  const tabs = profileTabs(ctx, { stay: true }); root.firstElementChild.after(tabs.el); return tabs.off;
+  // An invite from outside says nothing about the profile: with several, ask first. The tabs then show the answer and can still change it.
+  let off = null;
+  const details = () => { root.replaceChildren(); confirm(root, ctx); const tabs = profileTabs(ctx, { stay: true }); root.firstElementChild.after(tabs.el); off = tabs.off; };
+  if (chosen === code || ctx.all.filter(c => c.m?.me).length < 2 || !whichProfile(root, ctx, code, details)) details();
+  return () => { off?.(); setTimeout(() => { if (!location.hash.includes(code)) chosen = ''; }); }; // opened again later, it asks again
+}
+
+let chosen = ''; // the invite a profile has been picked for
+function whichProfile(root, ctx, code, details) {
+  let invite; try { invite = decodeInvite(location.hash); } catch { return false; } // confirm says what is wrong with it
+  if (invite.team || ctx.all.some(c => c.m?.me?.pubkey === invite.pubkey)) return false; // a team brings a profile of its own
+  const name = invite.name.trim().slice(0, 60), path = location.hash.replace(/^#\/?/, '');
+  const hint = ({ m }) => m.isContact(invite.pubkey) ? t('You already know {name}', { name: m.displayName(invite.pubkey) }) : m.me.name;
+  const pick = ({ profile }) => { chosen = code; if (profile.id === ctx.profile.id) details(); else ctx.show(profile.id, path); };
+  root.append(topBar(ctx, t('Invite')), page(h('div', { class: 'stack person' }, avatar(invite.pubkey, name || '?'), h('h2', {}, name ? t('Accept {name}’s invite?', { name }) : t('Accept this invite?')),
+    h('p', { class: 'muted' }, t('Which profile is this contact for?')), profileChoice(ctx, hint, pick), appButton(ctx))));
+  offerApp(ctx); return true;
 }
 
 function overview(root, ctx) {
   const { m, platform, go } = ctx;
-  const check = text => { const invite = decodeInvite(text); go(cardPath(invite.code, invite.name, invite.team)); };
+  const check = text => { const invite = decodeInvite(text); chosen = invite.code; go(cardPath(invite.code, invite.name, invite.team)); };
   const scan = h('button', { class: 'btn primary wide', hidden: true, onclick: () => scanSheet(platform, check) }, icon('qr'), t('Scan code'));
   platform.canScan().then(ok => { scan.hidden = !ok; });
   const link = h('input', { class: 'input', required: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': t('Invite link') });

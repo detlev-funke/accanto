@@ -21,7 +21,7 @@ namespace Accanto {
     readonly string home, data, debug, file; readonly WebView2 web = new WebView2(); readonly NotifyIcon tray = new NotifyIcon(); readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly ToolStripMenuItem open = new ToolStripMenuItem(), leave = new ToolStripMenuItem(); readonly Panel sorry = new Panel { Dock = DockStyle.Fill, Visible = false };
     readonly Icon large, small; readonly Dictionary<string, bool> taken = new Dictionary<string, bool>();
-    Kept kept; bool quitting, started; string tag = "", path = ""; int count = -1; Icon number, dotted;
+    Kept kept; bool quitting, started; string tag = "", path = "", wanted = ""; int count = -1; Icon number, dotted;
 
     public Shell(string home, string data, string debug) {
       this.home = home; this.data = data; this.debug = debug; file = Path.Combine(data, "fenster.json"); kept = Known();
@@ -71,6 +71,8 @@ namespace Accanto {
     static void Outside(string address) { try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { /* no program for it */ } }
 
     public void Bring() { if (WindowState == FormWindowState.Minimized) WindowState = kept.Large ? FormWindowState.Maximized : FormWindowState.Normal; Show(); Activate(); web.Focus(); }
+    /// <summary>An invite that was clicked elsewhere. Until the page is there it waits.</summary>
+    public void Follow(string to) { if (to == "") return; if (started) Tell("open", "path", to); else wanted = to; }
     public void Quit() { if (quitting) return; Remember(); quitting = true; tray.Visible = false; Close(); Application.Exit(); } // closing also puts away the browser and the symbol
     protected override void OnFormClosing(FormClosingEventArgs e) {
       if (!quitting) Remember();
@@ -118,7 +120,7 @@ namespace Accanto {
     static bool Yes(Dictionary<string, object> x, string name) { object v; return x.TryGetValue(name, out v) && v is bool && (bool)v; }
     object Do(string method, Dictionary<string, object> a) {
       switch (method) {
-        case "ready": started = true; Hotkeys(); return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["shown"] = shown = Visible && WindowState != FormWindowState.Minimized, ["settings"] = Settings() };
+        case "ready": started = true; Hotkeys(); if (wanted != "") { var to = wanted; wanted = ""; BeginInvoke(new Action(() => Follow(to))); } return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["shown"] = shown = Visible && WindowState != FormWindowState.Minimized, ["settings"] = Settings() };
         case "notify": tag = Of(a, "tag"); path = Of(a, "path"); var sent = Native.Note(tray, Of(a, "title"), Of(a, "text"), Yes(a, "silent"), large); if (Yes(a, "ring") && Visible) Native.Blink(this); return sent;
         case "clear": if (Of(a, "tag") == tag && tag != "") { tag = path = ""; Native.Note(tray, "", "", true, null); } return null;
         case "badge": object n; a.TryGetValue("n", out n); Badge(n is int ? (int)n : 0); return null;

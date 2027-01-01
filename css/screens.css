@@ -98,7 +98,7 @@ a.notice { text-decoration: none; }
 .crop { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; } .crop:active { cursor: grabbing; } .crop-frame:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .crop-zoom { display: flex; align-items: center; gap: 12px; min-height: 44px; } .crop-zoom input { flex: 1; min-width: 0; accent-color: var(--brand); }
 .person h2 { font-size: 1.4rem; margin-top: 6px; overflow-wrap: anywhere; max-width: 100%; }
-.person.stack { gap: 12px; } .person .field { width: 100%; text-align: left; margin-top: 8px; }
+.person.stack { gap: 12px; } .person .rows { width: 100%; text-align: left; } .person .field { width: 100%; text-align: left; margin-top: 8px; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; } .tags .chip { min-height: 44px; border-radius: 22px; max-width: 100%; text-decoration: none; }
 
 /* Settings */

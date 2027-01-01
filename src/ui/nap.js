@@ -10,7 +10,7 @@ import { uploading } from './uploads.js';
 
 const IDLE = 60_000, BRIEF = 15_000, JUST_LEFT = 90_000, LOOK = 20_000, OFTEN = 5000, MAX_REST = 15 * 60_000; // only just put away: wait longer, then the app is there at once at the next look
 /** Something that would be lost by sleeping: a draft, a file in transit, a half-completed sheet, audio playing, a recording being turned into text, a game of Pong, a call. */
-const unfinished = all => all.some(m => m.phone.busy) || unsent() || begun() || uploading() || playing() || writing() || onField() || [...document.querySelectorAll('dialog[open] input:not([type=checkbox], [type=radio]), dialog[open] textarea')].some(x => x.value);
+export const unfinished = all => all.some(m => m.phone.busy) || unsent() || begun() || uploading() || playing() || writing() || onField() || [...document.querySelectorAll('dialog[open] input:not([type=checkbox], [type=radio]), dialog[open] textarea')].some(x => x.value);
 
 /** Sleeps only when all profiles can. */
 export function watchIdle(ctx) {

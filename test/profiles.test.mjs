@@ -5,7 +5,7 @@ import { startServer } from '../dev/server.mjs';
 import { pack } from '../src/core/backup.js';
 import { Phone } from '../src/core/call.js';
 import { Messenger } from '../src/core/messenger.js';
-import { databaseOf, FIRST, pathOf, Profiles, readPath, tagOf, together } from '../src/core/profiles.js';
+import { databaseOf, FIRST, isPath, pathOf, Profiles, readPath, tagOf, together } from '../src/core/profiles.js';
 import { user } from './helpers.mjs';
 import { MemoryStore } from './memory-store.mjs';
 
@@ -47,4 +47,10 @@ suite('Profiles', { concurrency: true }, () => {
     await assert.rejects(b.restore(await pack(a.mem, 'drei grüne Äpfel'), 'drei grüne Äpfel'), again); assert.equal(b.me, null);
     await b.createAccount('Anna K.'); assert.notEqual(b.me.pubkey, a.me.pubkey); b.stop(); await s.close();
   });
+});
+
+test('Addresses from outside: everything an invite can contain, nothing else', () => {
+  for (const name of ['O\'Neil (neu)', 'Zoë & Söhne!', '*~_.-', '😀']) assert.ok(isPath(`add/Ab-_9?n=${encodeURIComponent(name)}`), name);
+  for (const path of ['', 'chat/ab', 'p/0123abcd/add/x?n=A&t=B']) assert.ok(isPath(path), path);
+  for (const path of [null, undefined, {}, 'add/x y', 'add/x"', 'a#b', 'https://example.org', '<b>', 'a\nb', 'x'.repeat(5000)]) assert.ok(!isPath(path), String(path).slice(0, 20));
 });

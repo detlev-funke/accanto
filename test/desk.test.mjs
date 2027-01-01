@@ -7,7 +7,7 @@ const load = async version => { globalThis.accantoDesk = version && { os: 'windo
 
 test('Only inside the Windows app, and it knows when that app is too old', async () => {
   assert.equal((await load('')).desk, null);
-  for (const [version, old] of [['0.1.9.999', true], ['0.2.0.230', false], ['0.2.0.0', false], ['1.0.0.1', false], ['0.10.0.1', false]]) assert.equal((await load(version)).desk.old, old, version);
+  for (const [version, old] of [['0.1.9.999', true], ['0.2.0.253', true], ['0.2.0.254', false], ['1.0.0.1', false], ['0.10.0.1', false]]) assert.equal((await load(version)).desk.old, old, version);
 });
 test('Calls get their answer, events arrive, a refusal is an error', async () => {
   const { desk } = await load('0.2.0.231'), seen = []; desk.on('visible', e => seen.push(e.on)); const up = desk.ready(); assert.equal(sent[0].method, 'ready');

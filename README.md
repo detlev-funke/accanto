@@ -130,7 +130,7 @@ Send photos in five quality levels, plus GIFs, voice messages and files. A voice
 
 Go to **<https://detlev-funke.github.io/accanto/>**. That’s all you need to get started. In a wide window the list of chats sits next to the chat; in a narrow one you see one at a time.
 
-Accanto runs in only one window per browser. If it’s already open, the second window tells you so.
+Accanto runs in only one window per browser. If it’s already open, a link opens there, or you carry on in the new window.
 
 ### 2. Install it as an app (if you like)
 

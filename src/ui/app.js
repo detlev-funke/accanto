@@ -1,5 +1,5 @@
 // Startup and navigation. Every screen: render(root, params, ctx) → cleanup function.
-import { databaseOf, FIRST, pathOf, Profiles, readPath, tagOf } from '../core/profiles.js';
+import { databaseOf, FIRST, isPath, pathOf, Profiles, readPath, tagOf } from '../core/profiles.js';
 import { Locked, SealedStore } from '../core/sealed.js';
 import { IdbStore } from '../platform/store.js';
 import { platform } from '../platform/index.js';
@@ -7,7 +7,7 @@ import { swapTold } from './bond.js';
 import { h, sheet, toast } from './dom.js';
 import { showFacesOf, startFaces } from './faces.js';
 import { freeFiles, startAutoSave } from './files.js';
-import { watchIdle } from './nap.js';
+import { unfinished, watchIdle } from './nap.js';
 import { createNav } from './nav.js';
 import { startNotices } from './notices.js';
 import { startPlanned } from './planned.js';
@@ -59,6 +59,7 @@ import * as team from './team.js';
 import * as bridge from './bridge.js';
 import { startDesk, wireDesk } from './desk.js';
 import * as tech from './tech.js';
+import { answerWindows, onlyWindow } from './windows.js';
 
 const app = document.getElementById('app'), list = document.getElementById('list'), main = document.getElementById('main');
 // The local development server brings its own relay and its own file server.
@@ -168,12 +169,7 @@ async function start() {
   await loadLang().catch(e => console.error('Language', e)); // English it is, then
   list.setAttribute('aria-label', t('Conversations'));
   list.setAttribute('aria-label', t('Conversations'));
-  // Two open windows would get in each other's way when saving: only one works.
-  if (navigator.locks) {
-    // The native shell has only one window: at most, the previous page is just going to sleep there
-    const first = await new Promise(resolve => navigator.locks.request('accanto', { ifAvailable: !platform.native }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }));
-    if (!first) { main.append(h('div', { class: 'empty' }, h('h2', {}, t('Accanto is already open')), h('p', {}, t('Close the other window and reload.')), h('button', { class: 'btn primary', onclick: () => location.reload() }, t('Reload')))); app.dataset.pane = 'main'; return; }
-  }
+  await onlyWindow({ m: {}, platform }, main, !!platform.native);
   if (platform.native) { tellLook(platform.native); tellSymbol(platform.native); }
   profiles = await new Profiles(await IdbStore.open('accanto-profiles')).load();
   all.push(...profiles.list.map(contextOf)); await Promise.all(all.map(boot));
@@ -189,6 +185,7 @@ async function start() {
   look(); updateBadge();
   if (started && (platform.native || platform.desk || matchMedia('(display-mode: standalone)').matches)) nav.settle();
   route(); tellClosed();
+  if (!platform.native) answerWindows({ open: goTo, busy: () => unfinished(all.filter(c => c.m?.me).map(c => c.m)) });
   if (!platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); for (const c of all) if (c.m) watchState(c.m); }
   if (platform.native) return startNative(platform.native);
   if (platform.desk) up = startDesk(platform.desk, { show: goTo, open: () => open() && now.outside.tag(open()) });
@@ -290,7 +287,7 @@ function wireNative(ctx, native, up) {
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
   up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
-  native.on('open', ({ path }) => { if (/^[\w/?=&%.~-]*$/.test(path)) goTo(path); });
+  native.on('open', ({ path }) => { if (isPath(path)) goTo(path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('answer', ({ key }) => { const to = readPath(String(key)), ctx = all.find(c => c.m && c.profile.id === (to.id ?? FIRST)); if (/^[0-9a-f]{64}$/.test(to.path)) ctx?.m.refuse(to.path, t('Can’t right now')).catch(e => console.warn('Answer', e.message)); });
   native.on('net', wake); // in the background the pauses are long

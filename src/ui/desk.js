@@ -1,17 +1,17 @@
 // Accanto for Windows (windows/, platform/desk.js): what the page sets up there, and its settings.
+import { isPath } from '../core/profiles.js';
 import { h, icon, toast } from './dom.js';
+import { EXE } from './in-app.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
 import { startNotices } from './notices.js';
 import { keysOf } from '../platform/desk.js';
 
-const EXE = 'https://github.com/detlev-funke/accanto/releases/latest/download/Accanto.exe';
-export const onWindows = () => /Windows NT 1\d/.test(navigator.userAgent);
 
 /** Once after starting. show(path): go there, in the right profile; open(): the conversation on screen, as { tag } or null */
 export function startDesk(desk, { show, open }) {
   const up = desk.ready(), dark = matchMedia('(prefers-color-scheme: dark)'), look = () => { const own = document.documentElement.dataset.look; return desk.look(own ? own === 'dark' : dark.matches).catch(() => {}); };
-  desk.on('open', ({ path }) => { if (/^[\w/?=&%.~-]*$/.test(path)) show(path); });
+  desk.on('open', ({ path }) => { if (isPath(path)) show(path); });
   const clear = () => { const at = desk.visible && open(); if (at) desk.clear(at).catch(() => {}); };
   desk.on('visible', clear); addEventListener('hashchange', clear);
   dark.addEventListener('change', look); addEventListener('look', look); look();

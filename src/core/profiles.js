@@ -15,6 +15,9 @@ export const pathOf = ({ id }, path) => id === FIRST ? path : `p/${id}/${path}`;
 /** → { id, path }; id is null when the address names no profile */
 export function readPath(path) { const [, id = null, rest = path] = path.match(/^p\/(\w+)(?:\/(.*))?$/s) ?? []; return { id, path: id ? rest === path ? '' : rest : path }; }
 
+/** An address from outside (link, notification, another window). Names in invites may contain everything encodeURIComponent leaves alone. */
+export const isPath = path => typeof path === 'string' && path.length < 4000 && /^[\w/?=&%.~!'()*-]*$/.test(path);
+
 export class Profiles {
   list = [{ id: FIRST, name: '', kind: 'private' }];
   /** store: a small store of its own, only kv is used */

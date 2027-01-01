@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 namespace Accanto {
   static class Setup {
-    const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Accanto", Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Accanto", Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Links = @"Software\Classes\accanto";
     static string Local { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
     static string Folder { get { return Path.Combine(Local, "Programs", "Accanto"); } }
     static string Target { get { return Path.Combine(Folder, "Accanto.exe"); } }
@@ -39,11 +39,19 @@ namespace Accanto {
         k.SetValue("DisplayName", "Accanto"); k.SetValue("DisplayVersion", Version); k.SetValue("Publisher", "Accanto"); k.SetValue("DisplayIcon", Target); k.SetValue("InstallLocation", Folder); k.SetValue("URLInfoAbout", "https://github.com/detlev-funke/accanto");
         k.SetValue("UninstallString", "\"" + Target + "\" --remove"); k.SetValue("QuietUninstallString", "\"" + Target + "\" --remove --quiet"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", (int)(new FileInfo(Target).Length / 1024));
       }
+      Listen();
+    }
+    /// <summary>accanto: addresses open here, so that an invite gets from the browser into the app.</summary>
+    static void Listen() {
+      using (var k = Registry.CurrentUser.CreateSubKey(Links)) {
+        k.SetValue("", "URL:Accanto"); k.SetValue("URL Protocol", "");
+        using (var i = k.CreateSubKey("DefaultIcon")) i.SetValue("", "\"" + Target + "\",0"); using (var c = k.CreateSubKey(@"shell\open\command")) c.SetValue("", "\"" + Target + "\" --link \"%1\"");
+      }
     }
     public static void Remove(string data, bool quiet) {
       if (!quiet && MessageBox.Show(Text.Say("Remove Accanto from this computer?"), "Accanto", MessageBoxButtons.OKCancel) != DialogResult.OK) return;
       var all = !quiet && MessageBox.Show(Text.Say("Also delete your key, contacts and messages on this computer?\n\nWithout a backup or another device they can’t be recovered."), "Accanto", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-      Program.QuitRunning(data); Autostart = false; File.Delete(Shortcut); Registry.CurrentUser.DeleteSubKeyTree(Uninstall, false);
+      Program.QuitRunning(data); Autostart = false; File.Delete(Shortcut); Registry.CurrentUser.DeleteSubKeyTree(Uninstall, false); Registry.CurrentUser.DeleteSubKeyTree(Links, false);
       if (all) for (var i = 0; Directory.Exists(data); i++) try { Directory.Delete(data, true); } catch (Exception e) when ((e is IOException || e is UnauthorizedAccessException) && i < 20) { Thread.Sleep(250); }
       // A running program cannot delete itself: a moment later the command line does it
       if (Installed) Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del /q \"" + Target + "\" & rmdir \"" + Folder + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Local });

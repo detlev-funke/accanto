@@ -130,7 +130,7 @@ Unter „Für mich“ liegen To-dos, Tagebuch, Notizen und ein Gesundheitstagebu
 
 Geh auf **<https://detlev-funke.github.io/accanto/>**. Mehr ist nicht nötig, um loszulegen. Im breiten Fenster steht die Chatliste neben dem Chat, im schmalen siehst du eins nach dem anderen.
 
-Accanto läuft je Browser nur in einem Fenster. Ist es schon offen, sagt dir das zweite Bescheid.
+Accanto läuft je Browser nur in einem Fenster. Ist es schon offen, geht ein Link dort auf, oder du machst im neuen Fenster weiter.
 
 ### 2. Als App installieren (wenn du magst)
 

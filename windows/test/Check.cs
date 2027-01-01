@@ -13,6 +13,8 @@ static class Check {
     Is(Rules.Opens(home, "https://example.org/") == Rules.Where.Browser && Rules.Opens(home, "mailto:a@example.org") == Rules.Where.Browser, "browser");
     foreach (var a in new[] { "file:///C:/Windows/notepad.exe", "javascript:alert(1)", "ms-settings:", "data:text/html,x", "blob:https://example.org/1", "\\\\server\\share", null }) Is(Rules.Opens(home, a) == Rules.Where.Nowhere, "nowhere: " + a);
     Is(Rules.Opens(home, "blob:https://detlev-funke.github.io/1-2") == Rules.Where.Beside && Rules.Opens(home, "about:blank") == Rules.Where.Beside, "file from a message");
+    var code = new string('A', 70) + "_-z"; Is(Rules.Invite("accanto:add/" + code + "?n=O'Neil%20(neu)&t=Team") == "add/" + code + "?n=O'Neil%20(neu)&t=Team" && Rules.Invite("accanto://add/" + code) == "add/" + code, "invite");
+    foreach (var a in new[] { null, "", "accanto:", "accanto:settings/keys", "accanto:add/short", "accanto:add/" + code + "\" --remove", "accanto:add/" + code + "?n=a b", "accanto:add/" + code + "#/x", "accanto:add/" + code + "\n", "https://example.org/add/" + code }) Is(Rules.Invite(a) == "", "no invite: " + a);
     Is(Rules.Keys("Ctrl+Alt+A", out m, out k) && m == 3 && k == 65, "Ctrl+Alt+A"); Is(Rules.Keys("Win+Shift+F12", out m, out k) && m == 12 && k == 0x7b, "Win+Shift+F12"); Is(Rules.Keys("Ctrl+Space", out m, out k) && k == 32, "Space");
     foreach (var t in new[] { "A", "Shift+A", "", null, "Ctrl", "Ctrl+", "Ctrl+a", "Ctrl+F25", "Ctrl+F01", "Strg+A", "Ctrl+Ö", "Ctrl+Alt" }) Is(!Rules.Keys(t, out m, out k), "no shortcut: " + t);
     var one = new[] { new[] { 0, 0, 1920, 1040 } };

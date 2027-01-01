@@ -138,7 +138,7 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Hell oder dunkel** (`src/ui/look-early.js`, `look.js`): Alle Farben hängen an `color-scheme`; `data-look` an der Wurzel legt es fest. Das kleine Skript im Kopf läuft vor dem ersten Bild. Die Hülle merkt sich die Wahl für Leisten, Ränder und Startbildschirm (`Memo.java`, `Look` in `App.swift`).
 
-**Im Hintergrund erreichbar** (`src/ui/reach.js`, `Reach.java`): Unter Android von Anfang an an; wer Accanto schon hatte, bekam es einmalig eingeschaltet (`accanto-reach-on`). Nach der Erlaubnis für Mitteilungen fragt Android einmal, sobald es einen Kontakt gibt. Die Seite „Benachrichtigungen“ und eine Zeile auf der Startseite nennen, was im Weg steht: Mitteilungen verboten, im Hintergrund angehalten, Akkusparen. Vom Akkusparen nimmt Android die App erst nach einer eigenen Rückfrage aus. Nach einem Neustart des Handys (sobald es einmal entsperrt ist) und nach einem Update startet `Due` den Dienst samt Seite wieder, wenn `Memo.background` es so festhält.
+**Im Hintergrund erreichbar** (`src/ui/reach.js`, `Reach.java`): Unter Android von Anfang an an; wer Accanto schon hatte, bekam es einmalig eingeschaltet (`accanto-reach-on`). Sobald es ein Profil gibt, holt ein Dialog (`guide`, einmal, `accanto-reach-guide`) alles Nötige nacheinander. Er wartet, solange eine Einladung oder ein anderer Dialog offen ist oder jemand schreibt. Früher kam die Frage erst mit dem ersten Kontakt: Wer eine Einladung verschickte und Accanto schloss, erfuhr dann nie von der Antwort. Die Ausnahme vom Akkusparen ist nötig, weil Android im Ruhezustand auch einem Vordergrunddienst das Netz nimmt. Ob „Autostart“ an ist (`STRICT`: Hersteller, die das verlangen), erfährt keine App; der Schritt gilt als erledigt, sobald die Einstellungen offen waren. Die Seite „Benachrichtigungen“ und eine Zeile auf der Startseite nennen, was im Weg steht: Mitteilungen verboten, im Hintergrund angehalten, Akkusparen. Vom Akkusparen nimmt Android die App erst nach einer eigenen Rückfrage aus. Nach einem Neustart des Handys (sobald es einmal entsperrt ist) und nach einem Update startet `Due` den Dienst samt Seite wieder, wenn `Memo.background` es so festhält.
 
 **Symbole in der Statusleiste** (aus `dev/symbole.mjs`): `ic_new` (gefüllte Sprechblase) für Nachrichten und Anrufe, `ic_game` (Figuren über einem Gamepad), wenn im Chat nur Spielzüge oder Einladungen ungelesen sind, `ic_quiet` (kleine Umrisse, ohne Farbe, nicht auf dem Sperrbildschirm) für die Daueranzeige, `ic_note` für laufende Anrufe und den Live-Standort.
 
@@ -361,6 +361,13 @@ Pause über einen Einladungslink kommt, bekäme sonst eine Fassung, die ihn nich
 
 Auf Android fragt die Webversion beim ersten Besuch und bei Einladungen „Öffnen mit“: App, App installieren oder Browser (`src/ui/in-app.js`). Die App öffnet eine
 `intent:`-Adresse. Fehlt sie, führt der Browser mit `?app=fehlt` zurück, und der Dialog zeigt die Anleitung. „Hier im Browser“ merkt sich `localStorage`.
+Unter Windows fragt sie nur bei Einladungen; der Link dorthin heißt `accanto:add/…` (`deskLink`). Fehlt die App, passiert beim Antippen nichts, deshalb steht „App installieren“ gleich darunter.
+
+**Ein Fenster** (`src/ui/windows.js`): Accanto läuft je Browser nur einmal (`navigator.locks`), sonst kämen sich zwei beim Speichern in die Quere. Ein weiteres Fenster gibt
+seine Adresse über `BroadcastChannel` an das offene weiter; nach vorn holen darf der Browser es nicht, deshalb steht das da. „Hier weitermachen“ bittet das offene, aufzuhören.
+Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Entwurf, Hochladen). Antwortet es drei Sekunden lang nicht, wird ihm die Sperre genommen; es merkt das und macht Platz.
+
+**Einladung und Profile** (`src/ui/add.js` `whichProfile`): Ein Link von außen sagt nichts über das Profil. Haben mehrere einen Schlüssel, fragt die Seite zuerst; Team-Einladungen nicht, sie bringen ein eigenes mit.
 
 ### Benachrichtigungen, Stummschalten, Gesprächseinstiege
 - `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.

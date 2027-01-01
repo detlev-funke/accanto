@@ -36,6 +36,9 @@ export function profileTabs(ctx, { stay = false } = {}) {
   draw(); return { el, draw, off: follow(ctx, draw) };
 }
 
+/** One row per profile to pick from. hint(ctx) → second line */
+export const profileChoice = (ctx, hint, pick) => h('div', { class: 'rows profile-choice' }, ctx.all.filter(c => c.m?.me).map(c => h('button', { type: 'button', class: 'row', onclick: () => pick(c) }, icon(SIGN[c.profile.kind]), h('span', { class: 'grow' }, profileName(c.profile), h('span', { class: 'block muted small' }, hint(c))), icon('next'))));
+
 /** For the end of the profile page: what this profile is called here, what it shows, and adding another one. */
 export function profileRows(ctx) {
   const box = h('div', { class: 'rows' }), row = (sign, label, hint, end, run) => h('button', { type: 'button', class: 'row', onclick: run }, icon(sign), h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), end && icon(end));

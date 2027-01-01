@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Accanto {
   public static class Rules {
@@ -23,6 +24,11 @@ namespace Accanto {
       if (Ours(home, address)) return Where.Here;
       if (address == "about:blank" || (address != null && address.StartsWith("blob:" + new Uri(home).GetLeftPart(UriPartial.Authority) + "/", StringComparison.Ordinal))) return Where.Beside;
       Uri u; return address != null && Uri.TryCreate(address, UriKind.Absolute, out u) && new[] { "https", "http", "mailto", "tel", "geo" }.Contains(u.Scheme) ? Where.Browser : Where.Nowhere;
+    }
+
+    /// <summary>accanto:add/CODE?n=NAME, as the browser hands it over → path for the page, otherwise empty. Any website can send one, so nothing but an invite gets through; the page then asks before accepting it.</summary>
+    public static string Invite(string link) {
+      var m = Regex.Match(link ?? "", @"\Aaccanto:/{0,3}(add/[A-Za-z0-9_-]{66,1000}(\?[A-Za-z0-9_=&%.~!'()*-]{0,1000})?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); return m.Success ? m.Groups[1].Value : "";
     }
 
     static readonly string[] Mods = { "Alt", "Ctrl", "Shift", "Win" }; // in the order of their bits in RegisterHotKey

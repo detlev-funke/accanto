@@ -49,6 +49,10 @@ await step('Closing keeps it running, a message is reported', async () => {
 await step('Shortcut brings it back and hides it', async () => { press(0x11, 0x12, 0x41); await pause(700); assert.ok(await p.js('document.hidden'), 'none is set at first');
   await p.js(`chrome.webview.postMessage({ id: 'probe', method: 'settings', args: { name: 'show', keys: 'Ctrl+Alt+A' } })`); await pause(300); press(0x11, 0x12, 0x41); await until(() => p.js('!document.hidden'), 'visible again'); await pause(800); screen('5-wieder-da'); press(0x11, 0x12, 0x41); await until(() => p.js('document.hidden'), 'hidden again'); });
 await step('Starting it a second time shows the first', async () => { const two = start(); await until(() => two.gone, 'second one ends'); await until(() => p.js('!document.hidden'), 'visible'); assert.ok(!app.gone); });
+await step('An invite from the browser opens in the running window', async () => {
+  const code = ben.inviteCode(await ben.newInvite()), two = start('--link', `accanto:add/${code}?n=O'Neil%20(neu)`, '--quit'); await until(() => two.gone, 'second one ends'); assert.ok(!app.gone, 'what follows the link is not a switch');
+  await until(() => p.js(`location.hash.startsWith('#/add/${code}')`), 'the invite'); await pause(300); screen('5-einladung'); await p.js('location.hash = "#/"');
+});
 await step('Settings', async () => { await p.js('location.hash = "#/settings/desk"'); await until(() => p.js('document.querySelectorAll("main .row").length >= 3'), 'rows'); await pause(300); screen('6-einstellungen'); await p.js('location.hash = "#/settings/notes"'); await pause(300); await pause(300); screen('7-mitteilungen'); });
 await step('Sharing the screen', async () => { await p.js('globalThis.got = ""; navigator.mediaDevices.getDisplayMedia({ video: true }).then(x => { got = "yes"; }, e => { got = e.name; }); 0'); await pause(3000); screen('8-bildschirm'); press(0x1B); await pause(500); return p.js('got'); });
 await step('Links go to the browser, not into the window', async () => { await p.js('location.href = "https://example.org/"').catch(() => {}); await pause(1500); shell('Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue'); assert.equal(await p.js('location.origin'), s.http); });
@@ -58,7 +62,7 @@ await step('Remembers everything and starts next to the clock', async () => {
 });
 await step('Set up and remove', async () => {
   const home = join(process.env.LOCALAPPDATA, 'Programs', 'Accanto', 'Accanto.exe'), key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Accanto';
-  execFileSync(exe, ['--install'], { timeout: 30_000 }); assert.ok(existsSync(home) && readFileSync(home).equals(readFileSync(exe))); assert.ok(existsSync(join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Accanto.lnk'))); const version = shell(`(Get-ItemProperty '${key}').DisplayVersion`);
-  execFileSync(home, ['--remove', '--quiet'], { timeout: 30_000 }); await until(() => !existsSync(home), 'gone'); assert.equal(shell(`Test-Path '${key}'`), 'False'); return version;
+  execFileSync(exe, ['--install'], { timeout: 30_000 }); assert.ok(existsSync(home) && readFileSync(home).equals(readFileSync(exe))); assert.equal(shell(`(Get-ItemProperty 'HKCU:\\Software\\Classes\\accanto\\shell\\open\\command').'(default)'`), `"${home}" --link "%1"`); assert.ok(existsSync(join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Accanto.lnk'))); const version = shell(`(Get-ItemProperty '${key}').DisplayVersion`);
+  execFileSync(home, ['--remove', '--quiet'], { timeout: 30_000 }); await until(() => !existsSync(home), 'gone'); assert.equal(shell(`Test-Path '${key}'`), 'False'); assert.equal(shell("Test-Path 'HKCU:\\Software\\Classes\\accanto'"), 'False'); return version;
 });
 ben.stop(); await s.close(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);

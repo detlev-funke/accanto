@@ -277,7 +277,8 @@ export class Phone {
       this.#over(c, c.state === 'ring' ? 'missed' : 'lost', { quiet: true });
     }
     const call = this.#open({ id: x.id, conv: x.conv, from: x.from, host: x.s, video: x.video, group, state: 'ring', out: false, s: session() });
-    this.say(call, 'ring', { to: x.from, t: x.s });
+    // Kept by nobody, and whoever is calling may just be renewing the subscriptions: so a few times
+    for (const ms of [0, 1000, 3000, 8000]) { const tell = () => { if (call.state === 'ring') this.say(call, 'ring', { to: x.from, t: x.s }); }; if (ms) this.#after(call, ms, tell); else tell(); }
     this.#after(call, Math.max(1, (RING - Math.max(0, age)) * 1000), () => { if (call.state === 'ring') this.#over(call, 'missed', { quiet: true }); });
     this.changed();
   }
