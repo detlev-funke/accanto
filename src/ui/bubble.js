@@ -75,7 +75,7 @@ export function bubble(msg, view, { first, last, going }) {
 
   return h('div', { class: `msg ${msg.mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': msg.id, role: 'article', 'aria-label': `${msg.mine ? t('You') : name}, ${msg.deleted || !moodName(msg.style) ? '' : `${moodName(msg.style)}, `}${fmtDay(msg.ts)} ${fmtTime(msg.ts)}` },
     h('span', { class: 'swipe-hint' }, icon('reply')),
-    h('div', { class: 'msg-line' }, box, iconBtn('more', t('More about this message'), () => view.actions(msg), { class: 'icon-btn msg-more' })),
+    h('div', { class: 'msg-line' }, box, view.around(msg), iconBtn('more', t('More about this message'), () => view.actions(msg), { class: 'icon-btn msg-more' })),
     reactions);
 }
 

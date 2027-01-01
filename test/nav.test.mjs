@@ -48,6 +48,12 @@ test('Whatever was opened from a list or a search leads back there', () => {
   assert.equal(go(['', 'search', 'chat/a/m/9'], 'chat/b'), ' > chat/b');
   assert.equal(go(['', 'chat/a', 'media/image/a'], 'chat/a/m/9'), ' > chat/a > media/image/a > chat/a/m/9');
   assert.equal(go(['', 'chat/a', 'media/image/a', 'chat/a/m/9'], 'media/image/a'), ' > chat/a > media/image/a');
+  // What was said around a message of a thread: back leads into the thread, and the pile does not grow
+  assert.equal(go(['', 'chat/a', 'chat/a/t/x'], 'chat/a/m/9'), ' > chat/a > chat/a/t/x > chat/a/m/9');
+  assert.equal(go(['', 'chat/a', 'chat/a/t/x', 'chat/a/m/9'], 'chat/a/m/7'), ' > chat/a > chat/a/t/x > chat/a/m/7');
+  assert.equal(go(['', 'chat/a', 'chat/a/t/x', 'chat/a/m/9'], 'chat/a/t/x'), ' > chat/a > chat/a/t/x');
+  assert.equal(go(['', 'chat/a', 'chat/a/t/x', 'chat/a/m/9'], 'chat/a/t/y'), ' > chat/a > chat/a/t/y');
+  assert.equal(go(['', 'tags', 'chat/a/t/x', 'chat/a/m/9'], 'chat/a/t/y'), ' > tags > chat/a/t/y');
   assert.equal(go(['', 'tags'], 'chat/a/t/x'), ' > tags > chat/a/t/x');
   assert.equal(go(['', 'tags', 'chat/a/t/x'], 'chat/a/t/y'), ' > tags > chat/a/t/y');
   assert.equal(go(['', 'games', 'game/1'], 'game/3'), ' > games > game/3');

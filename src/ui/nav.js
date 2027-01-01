@@ -24,14 +24,14 @@ export function place(open, path, chatOf = () => undefined) {
   if (path === '' || open.length > DEEP) return { path, below: above };
   const list = LIST.test(here ?? '');
   if (isChat(path)) {
-    if (list) return upTo(open.length);
+    if (list || isThread(here ?? '') && path.includes('/m/') && chatIn(here) === chatIn(path)) return upTo(open.length); // from a thread to what was said around a message, and back
     const i = open.findLastIndex(p => isChat(p) && chatIn(p) === chatIn(path));
     if (i < 0) return { path, below: above };
     return { path: path.includes('/m/') || i === open.length - 1 ? path : open[i], below: open.slice(0, i) };
   }
   if (isThread(path) || isGame(path)) {
     if (list) return upTo(open.length);
-    const chat = chatIn(above.at(-1)), same = isThread(path) ? p => isChat(p) && chatIn(p) === chat : p => !!chat && chatIn(p) === chat;
+    const chat = chatIn(above.at(-1)), same = isThread(path) ? (p, i) => isChat(p) && chatIn(p) === chat && !isThread(open[i - 1] ?? '') : p => !!chat && chatIn(p) === chat;
     const i = open.findLastIndex(same);
     if (i >= 0) return upTo(i + 1);
     const sibling = open.findLastIndex(p => isGame(path) ? isGame(p) : isThread(p) && chatIn(p) === chat); // the next one from the same list

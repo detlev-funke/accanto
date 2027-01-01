@@ -55,7 +55,7 @@ export function albumBubble(run, ups, view, { first, last, going }) {
   if (!head) return h('div', { class: 'msg own first last upload' }, h('div', { class: 'msg-line' }, box));
   return h('div', { class: `msg ${mine ? 'own' : 'other'} ${first ? 'first' : ''} ${last ? 'last' : ''}`, 'data-id': `+${head.id}`, role: 'article', 'aria-label': `${mine ? t('You') : name}, ${fmtDay(head.ts)} ${fmtTime(head.ts)}, ${count(all.length)}` },
     h('span', { class: 'swipe-hint' }, icon('reply')),
-    h('div', { class: 'msg-line' }, box, iconBtn('more', t('More about these photos'), () => view.albumActions(run), { class: 'icon-btn msg-more' })));
+    h('div', { class: 'msg-line' }, box, view.around(run.at(-1)), iconBtn('more', t('More about these photos'), () => view.albumActions(run), { class: 'icon-btn msg-more' })));
 }
 
 /** One picture of the tile: loads as soon as it gets near the viewport */

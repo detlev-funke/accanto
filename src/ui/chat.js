@@ -37,6 +37,7 @@ import { sameAlbum } from '../core/album.js';
 import { openViewer } from './viewer.js';
 
 const PAGE = 60, GROUP_GAP = 300;
+let trip = null; // out of a thread to one of its messages in the whole chat: coming back leads to that message again
 const plain = new Set(); // Messages whose style the user has toggled here
 
 /** play: only what was written in this game, embedded in its screen (game.js) */
@@ -50,9 +51,10 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     return () => {};
   }
   const notes = conv.peers[0] === m.me.pubkey;
+  if (!match) { const back = trip?.id === id && trip.tag === tag; if (back) msgId = trip.msgId; if (back || trip?.id !== id || tag || !msgId) trip = null; }
 
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: the history is there all the way to its start
-  const tiles = new Map(); // picture → key of the tile it is in
+  const gaps = new Set(), tiles = new Map(); // picture → key of the tile it is in
   const nodes = new Map(), versions = new Map(), media = new Map();
   const pins = pinStrip(ctx, id);
   const head = h('header', { class: `bar chat-head ${tag ? 'thread-head' : ''}` }), threads = h('div', { class: 'thread-bar chips', role: 'group', 'aria-label': t('Threads'), hidden: true });
@@ -77,6 +79,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     mediaNode(msg, build, kind = '') { const k = `${msg.id} ${trusted(ctx, msg)} ${kind}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
     openTag: other => other === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(other)}`),
     jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Message not available')),
+    /** In a thread: a small arrow where more was said without the hashtag, to the same message among everything else */
+    around: msg => gaps.has(msg.id) && iconBtn('jump', t('Show in chat'), () => { trip = { id, tag, msgId: msg.id }; ctx.go(`chat/${id}/m/${msg.id}`); }, { class: 'icon-btn msg-around' }),
     actions: msg => openActions(view, msg, { reply: x => composer?.reply(x), edit: x => composer?.edit(x), togglePlain: view.togglePlain }),
     albumOf: msg => { const i = all.findIndex(x => x.id === msg.id); if (i < 0) return [msg]; let from = i; while (sameAlbum(all[from - 1], all[from])) from--; return all.slice(from, albumEnd(all, from)); },
     viewAlbum: msg => { const images = view.albumOf(msg).filter(x => !x.deleted); openViewer(ctx, images, images.findIndex(x => x.id === msg.id)); },
@@ -98,7 +102,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
     const wanted = [], waiting = new Set(uploadsFor(m, id, tag, match)), silent = !waiting.size && !all.some(x => !isNote(x)); let day = '';
-    tiles.clear();
+    tiles.clear(); findGaps();
     const standing = conv.group && !match ? readTo(m, id, all) : new Map(), state = () => ({ all, at: readTo(m, id, all) });
     /** Below the message or tile up to which someone has read */
     const read = (from, end) => { const who = [...standing].flatMap(([i, list]) => i >= from && i < end ? list : []); if (who.length) wanted.push([`read ${all[from].id}`, `${who} ${epoch}`, () => readRow(m, who, id, state, view.jump)]); };
@@ -111,7 +115,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       if (msg.type === 'crew') { wanted.push([msg.id, `${epoch}`, () => h('p', { class: 'crew-note muted small', 'data-id': msg.id }, crewText(msg, m))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
-      wanted.push([msg.id, `${first} ${last} ${going} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
+      wanted.push([msg.id, `${first} ${last} ${going} ${gaps.has(msg.id)} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
     const opening = !tag && !match && m.isContact(id) && conv.accepted && (m.uses('play') || m.uses('interests') || !!m.bridge(id));
@@ -137,9 +141,14 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (select.active) select.mark();
     showDown();
   }
+  /** Messages of the thread that are followed in the whole chat by something outside it; the first one also if something came before it */
+  function findGaps() {
+    gaps.clear(); if (!tag) return; let last = null, other = false;
+    for (const x of everything) { if (isNote(x) || x.deleted) continue; if (!belongs(x)) { other = true; if (last) gaps.add(last.id); } else { if (!last && other) gaps.add(x.id); last = x; } }
+  }
   function tile(key, run, ups, ends) {
     for (const x of run) tiles.set(x.id, key);
-    return [key, `${ends.first} ${ends.last} ${ends.going} ${epoch} ${run.map(x => `${x.id} ${versions.get(x.id) ?? 0}`)} ${ups.map(u => `${u.key} ${u.error ?? ''}`)}`, () => albumBubble(run, ups, view, ends)];
+    return [key, `${ends.first} ${ends.last} ${ends.going} ${gaps.has(run.at(-1)?.id)} ${epoch} ${run.map(x => `${x.id} ${versions.get(x.id) ?? 0}`)} ${ups.map(u => `${u.key} ${u.error ?? ''}`)}`, () => albumBubble(run, ups, view, ends)];
   }
   /** Under which key is a message at the moment? It may have ended up in a tile by now. */
   const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;

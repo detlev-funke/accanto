@@ -9,6 +9,7 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Einladungen in der Windows-App:** Öffnest du unter Windows einen Einladungslink im Browser, kannst du ihn an die App weitergeben. Dafür muss die neue Windows-App einmal eingerichtet sein.
 - **Welches Profil?** Hast du mehrere Profile, fragt Accanto bei einer Einladung zuerst, zu welchem der Kontakt gehören soll.
 - **Damit Nachrichten dich erreichen:** Gleich nach dem Einrichten holt Accanto auf Android nacheinander die Freigaben, ohne die Nachrichten im Hintergrund zu spät oder gar nicht ankommen: Mitteilungen, die Ausnahme vom Akkusparen und auf manchen Handys „Autostart“. Wer Accanto schon hat und noch etwas davon braucht, wird einmal gefragt.
+- **Vom Hashtag in den Chat:** In einem Thread zeigt ein kleiner Pfeil neben einer Nachricht, dass im Chat noch etwas ohne den Hashtag folgte. Tippe darauf, und du siehst die Stelle im ganzen Gespräch. „Zurück“ bringt dich wieder an dieselbe Stelle im Thread.
 - **Seltener orten:** Für den groben Ort fragt Accanto jetzt höchstens einmal in der Stunde. Bisher geschah das fast jedes Mal, wenn du die App geöffnet hast, und Android zeigte dafür seinen Punkt. Auf Android reicht oft der Ort, den das Handy schon kennt.
 - **Einstellungen durchsuchen:** Oben in den Einstellungen gibt es ein Suchfeld. Es findet jeden Schalter, auch über seine Erklärung, und führt dich direkt zur Stelle. „Mein Profil“ und „Über Accanto“ werden mit durchsucht.
 

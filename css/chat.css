@@ -80,6 +80,7 @@
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
 /* More button: on hover with the mouse, on focus with the keyboard, by long press on a phone */
+.msg-around { flex: none; width: 36px; height: 44px; color: var(--muted); } .msg-around .icon { width: 18px; height: 18px; } .msg-line:has(> .msg-around) { max-width: min(calc(86% + 38px), 638px); } .selecting .msg-around { visibility: hidden; }
 .msg-more { opacity: 0; width: 36px; height: 44px; color: var(--muted); } .msg-more:focus-visible { opacity: 1; }
 @media (hover: hover) { .msg:hover .msg-more { opacity: 1; } .bubble a, .bubble button { cursor: pointer; } }
 @media (hover: none) { .msg-more { position: absolute; pointer-events: none; } .msg.own .msg-more { left: 0; } .msg.other .msg-more { right: 0; } .bubble { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }

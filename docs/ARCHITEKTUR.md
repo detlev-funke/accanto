@@ -170,6 +170,8 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Hashtags mit Unterthemen** (`tagTree`, `inThread` in `src/core/text.js`, `src/ui/tags.js`): `#politik/china` liegt unter `#politik`, so wie in Obsidian oder Bear. Ein Punkt trennt nicht, er stünde dem Satzende und Adressen im Weg. Gespeichert und gesendet wird nur der ganze Pfad als ein `t`-Tag; der Baum entsteht beim Anzeigen. Der Thread `politik` zeigt alles darunter mit. Ein Thema, das nur aus einem Unterthema besteht, erscheint als ein Chip. Die Seite `#/tags` sammelt alle Chats, `m.allTags()`.
 
+**Vom Thread in den Chat** (`findGaps`, `around`, `trip` in `src/ui/chat.js`): Ein Pfeil steht nur an Nachrichten, auf die im ganzen Chat etwas außerhalb des Threads folgt (an der ersten auch, wenn davor etwas steht). Er führt zu `chat/…/m/…`; `nav.js` lässt den Thread darunter liegen, und `trip` merkt sich die Stelle für den Rückweg.
+
 **Hashtags an Bildern und Dateien** (`written()` in `src/ui/composer.js`, `hashtags` in `sendFile`): Im Thread bekommt alles Eingefügte dessen Tag. Dazu kommen die Hashtags aus dem Text, der gerade im Eingabefeld steht. Das Bilderblatt und die Rückfrage bei Dateien zeigen sie vorher (`tagMarks`).
 
 **Chat in der Partie** (`play` an Nachricht, `render` in `src/ui/chat.js`, `sit()` in `src/ui/game.js`): kein Hashtag, sondern `["play", <Kennung der Partie>]`. So bleiben zwei Schachpartien getrennt, und zwischen den eigenen Themen steht nichts Fremdes. Die Partie bettet die Chatansicht ein, gefiltert auf diese Kennung. Im normalen Chat steht alles, die Partie zeigt nur ihres.
