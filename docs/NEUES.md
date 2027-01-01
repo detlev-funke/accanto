@@ -5,15 +5,10 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 **Windows 10 und 11:** `Accanto.exe` unten herunterladen und öffnen. Vielleicht warnt Windows, weil das Programm nicht signiert ist, dann hilft „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Neu
-- **Einladungslinks kommen immer an:** Ist Accanto schon in einem anderen Fenster offen, öffnet sich die Einladung dort. Mit „Hier weitermachen“ holst du Accanto in das Fenster, in dem du gerade bist.
-- **Einladungen in der Windows-App:** Öffnest du unter Windows einen Einladungslink im Browser, kannst du ihn an die App weitergeben. Dafür muss die neue Windows-App einmal eingerichtet sein.
-- **Welches Profil?** Hast du mehrere Profile, fragt Accanto bei einer Einladung zuerst, zu welchem der Kontakt gehören soll.
-- **Damit Nachrichten dich erreichen:** Gleich nach dem Einrichten holt Accanto auf Android nacheinander die Freigaben, ohne die Nachrichten im Hintergrund zu spät oder gar nicht ankommen: Mitteilungen, die Ausnahme vom Akkusparen und auf manchen Handys „Autostart“. Wer Accanto schon hat und noch etwas davon braucht, wird einmal gefragt.
-- **Vom Hashtag in den Chat:** In einem Thread zeigt ein kleiner Pfeil neben einer Nachricht, dass im Chat noch etwas ohne den Hashtag folgte. Tippe darauf, und du siehst die Stelle im ganzen Gespräch. „Zurück“ bringt dich wieder an dieselbe Stelle im Thread.
-- **Mehrere Nachrichten auswählen:** Dafür gibt es jetzt ein Symbol oben im Chat, auf sehr schmalen Displays im Drei-Punkte-Menü. Am linken Rand startet die Auswahl nicht mehr von selbst, und sie endet, sobald du die letzte Nachricht abwählst.
-- **Kein markierter Text beim Halten:** Hältst du eine Nachricht für das Menü gedrückt, wird dabei kein Text mehr markiert.
-- **Seltener orten:** Für den groben Ort fragt Accanto jetzt höchstens einmal in der Stunde. Bisher geschah das fast jedes Mal, wenn du die App geöffnet hast, und Android zeigte dafür seinen Punkt. Auf Android reicht oft der Ort, den das Handy schon kennt.
-- **Einstellungen durchsuchen:** Oben in den Einstellungen gibt es ein Suchfeld. Es findet jeden Schalter, auch über seine Erklärung, und führt dich direkt zur Stelle. „Mein Profil“ und „Über Accanto“ werden mit durchsucht.
+- **Windows: viel weniger Speicher nach dem Schließen:** Ist das Fenster zu, läuft Accanto weiter wie bisher, gibt aber den größten Teil seines Speichers zurück, auch nach jeder neuen Nachricht.
+- **Lange Chats bleiben schlank:** Kommen in einem offenen Chat sehr viele Nachrichten an, verschwinden ältere wieder aus der Anzeige. Beim Hochscrollen sind sie sofort da.
+- **Windows: Autostart im Menü neben der Uhr:** Ein Rechtsklick auf das Symbol schaltet „Mit dem Computer starten“ an und aus.
+- **Angefangene Nachrichten bleiben:** Was du getippt, aber noch nicht gesendet hast, ist auch nach einem Neustart von Accanto noch da, je Chat und Thread. Auf allen Geräten, aber nur dort, wo du es getippt hast.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

@@ -19,6 +19,14 @@ test('Next due time by the calendar, also across midnight and clock changes', ()
   for (let d = 0; d < 366; d++) assert.equal(new Date(nextAt('21:00', at(2026, 0, d, 22)) * 1000).getHours(), 21);
 });
 
+test('What was typed but not sent is still there after a restart, per chat and thread, and goes with the chat', async () => {
+  const s = await startServer({ port: 0 }), [a, b, toB] = await pair(s), d = text => ({ text, style: null, replyTo: null, about: null });
+  a.keepUnsent(`${toB}/`, d('halb')); a.keepUnsent(`${toB}/urlaub`, d('im Thread')); a.keepUnsent(`${a.me.pubkey}/`, d('Notiz')); a.keepUnsent(`${'0'.repeat(64)}/`, d('niemand'));
+  let again = await user(s, '', { store: a.mem, devices: false }); a.stop(); assert.deepEqual([...again.unsent].map(([k, x]) => [k, x.text]), [[`${toB}/`, 'halb'], [`${toB}/urlaub`, 'im Thread'], [`${again.me.pubkey}/`, 'Notiz']]);
+  again.keepUnsent(`${again.me.pubkey}/`, null); await again.deleteConversation(toB); assert.equal(again.unsent.size, 0); assert.deepEqual((await again.mem.get('kv', 'unsent')).v, {});
+  for (const m of [again, b]) m.stop(); await s.close();
+});
+
 describe('Planned', () => {
   test('Goes out at the right time, nobody sees it before, and my side does not count as read', async () => {
     const s = await startServer({ port: 0 }), [a, b, toB, toA] = await pair(s), before = (await texts(b, toA)).length;

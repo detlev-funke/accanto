@@ -109,7 +109,7 @@ export class Messenger extends EventTarget {
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
-    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.#online.clear(); this.#toldAt = null;
+    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -123,7 +123,7 @@ export class Messenger extends EventTarget {
     const oldest = nostr.now() - 10 * DAY;
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
-    this.area = (await this.#kv('area')) ?? null; this.stands = (await this.#kv('stands')) ?? {}; this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
+    this.area = (await this.#kv('area')) ?? null; this.stands = (await this.#kv('stands')) ?? {}; this.unsent = new Map(Object.entries((await this.#kv('unsent')) ?? {})); this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -1246,9 +1246,20 @@ export class Messenger extends EventTarget {
     if (await this.#joinOffer(id)) return;
     await this.#change('contacts', id, { status: 'contact' }); await this.#greet(id);
   }
+  /** What was typed but not sent, per chat and thread (key: conversation/thread): { text, style, replyTo, about } or null. Only on this device. */
+  keepUnsent(key, d) {
+    const now = JSON.stringify(d ?? null); if (now === JSON.stringify(this.unsent.get(key) ?? null)) return;
+    if (d && this.conversation(key.split('/')[0])) this.unsent.set(key, JSON.parse(now)); else this.unsent.delete(key);
+    this.#setKv('unsent', Object.fromEntries(this.unsent)).catch(e => console.warn('Typed text', e.message));
+  }
+  async #moveUnsent(from, to) {
+    const mine = [...this.unsent].filter(([key]) => key.startsWith(`${from}/`)); if (!mine.length) return;
+    for (const [key, d] of mine) { this.unsent.delete(key); if (to) this.unsent.set(to + key.slice(from.length), d); }
+    await this.#setKv('unsent', Object.fromEntries(this.unsent));
+  }
   /** For contacts only the history on this device; a group is left, on all own devices. */
   async deleteConversation(id) {
-    this.stopFind(id); await this.#plan?.dropAll(id);
+    this.stopFind(id); await this.#plan?.dropAll(id); await this.#moveUnsent(id);
     if (this.#group(id) && this.#pic(id + OWN)) await this.#change('pics', id + OWN, { pic: null });
     if (this.#group(id)) { await this.#sayGoodbye(id); return void await this.#change('groups', id, { status: 'gone', key: '', members: [], admins: [], name: '' }); }
     await this.#load(id);
@@ -3049,7 +3060,7 @@ export class Messenger extends EventTarget {
     this.byConv.set(to, [...this.#list(to), ...this.#list(from)].sort((a, b) => a.ts - b.ts)); this.byConv.delete(from);
     for (const [id, g] of this.games) if (g.conv === from) this.games.delete(id);
     this.rows.contacts.set(to, { ...row, _once: [...(row._once ?? []).filter(o => o.id !== from), { id: from, me, sk, key }] }); this.rows.contacts.delete(from); this.rows.likes.delete(from);
-    this.near?.rename(from, to); this.#fire?.rename(from, to); await this.#plan?.rename(from, to);
+    this.near?.rename(from, to); this.#fire?.rename(from, to); await this.#plan?.rename(from, to); await this.#moveUnsent(from, to);
     await this.store.put('contacts', this.rows.contacts.get(to)); await this.#movePics(from, to);
     for (const [table, x] of moved) if ({ messages: this.msgs, ops: this.ops, outbox: this.outbox, near: this.recent }[table].get(x.id) === x) await (table === 'messages' ? this.#store(x) : this.store.put(table, x));
     await this.store.delete('contacts', from); await this.store.delete('likes', from);

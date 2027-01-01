@@ -5,7 +5,7 @@ import { farText, placeText } from './area.js';
 import { lovesTitle } from './favorites.js';
 import { seenText } from './last-seen.js';
 import { faced, restText } from './state.js';
-import { stopAudio } from './bubble-media.js';
+import { playing, stopAudio } from './bubble-media.js';
 import { bubble } from './bubble.js';
 import { createChatSearch } from './chat-search.js';
 import { createBond } from './bond.js';
@@ -53,7 +53,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   const notes = conv.peers[0] === m.me.pubkey;
   if (!match) { const back = trip?.id === id && trip.tag === tag; if (back) msgId = trip.msgId; if (back || trip?.id !== id || tag || !msgId) trip = null; }
 
-  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false; // whole: the history is there all the way to its start
+  let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false, shownFrom = 0; // whole: the history is there all the way to its start
   const gaps = new Set(), tiles = new Map(); // picture → key of the tile it is in
   const nodes = new Map(), versions = new Map(), media = new Map();
   const pins = pinStrip(ctx, id);
@@ -97,7 +97,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   // --- History ---
   /** Reconciles the visible section with the messages; only what changed is rebuilt. */
   function paint() {
-    const at = anchor ? all.findIndex(x => x.id === anchor.id) : -1, recent = Math.max(0, all.length - PAGE);
+    let at = anchor ? all.findIndex(x => x.id === anchor.id) : -1; const recent = Math.max(0, all.length - PAGE);
+    if (at >= 0 && recent - at > PAGE && stick && !search.active && !select.active && !playing()) at = -1; // at the bottom nobody needs what has piled up above
     from = at >= 0 ? Math.min(at, recent) : recent; // whatever is sorted in before the first one shown (someone else's clock is slow) belongs in view too
     while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
@@ -125,6 +126,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     let ref = stick ? null : topVisible(); const refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
     const keys = new Set(wanted.map(w => w[0]));
     for (const [k, { el }] of nodes) if (!keys.has(k)) { el.remove(); nodes.delete(k); }
+    if (from > shownFrom) { const here = new Set(all.slice(from).map(x => x.id)); for (const k of media.keys()) if (!here.has(k.slice(0, k.indexOf(' ')))) media.delete(k); } shownFrom = from;
     let cursor = timeline.firstChild;
     for (const [k, sig, build] of wanted) {
       const old = nodes.get(k);
@@ -217,6 +219,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   function rest() {
     if (!document.hidden) { if (!release) schedule(); return; }
     release?.(); release = null;
+    if (stick && nodes.size > 2 * PAGE) paint();
     if (from) { all = all.slice(from); from = 0; whole = false; }
     everything = all;
   }

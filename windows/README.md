@@ -4,7 +4,7 @@ Ein eigenes Fenster für die Web-Version, das erreichbar bleibt, wenn man es sch
 
 ## Was sie kann
 
-- **Nach dem Schließen weiterlaufen:** Das Fenster verschwindet, Accanto wartet als Symbol neben der Uhr. Ganz beenden geht mit einem Rechtsklick darauf.
+- **Nach dem Schließen weiterlaufen:** Das Fenster verschwindet, Accanto wartet als Symbol neben der Uhr und braucht dann viel weniger Speicher. Ganz beenden geht mit einem Rechtsklick darauf.
 - **Mitteilungen** für Nachrichten, Anrufe, Spielzüge und Erinnerungen. Ein Klick führt an die richtige Stelle. Die Zahl der ungelesenen Nachrichten steht am Knopf in der Taskleiste.
 - **Tastenkürzel**, die überall funktionieren: eins zeigt und versteckt Accanto, eins schaltet im Anruf das Mikrofon aus und ein. Beide sind ab Werk nicht belegt, man legt sie bei Bedarf in den Einstellungen fest.
 - **Mit dem Computer starten**, wenn man es einschaltet: in den Einstellungen oder mit einem Rechtsklick auf das Symbol neben der Uhr. Beides gibt es, sobald Accanto eingerichtet ist.
@@ -37,6 +37,14 @@ Die App lädt https://detlev-funke.github.io/accanto/ in WebView2, dem Browser, 
 - Kamera, Mikrofon und Zwischenablage sind für Accanto erlaubt, dafür hat Windows eigene Schalter. Nach Standort und Ordnern wird gefragt. Beim Bildschirmteilen wählt man jedes Mal selbst.
 - Adressprüfung und Absturzberichte an Microsoft sind im Fenster ausgeschaltet.
 - Einzige Zutat von außen ist die Schnittstelle zu WebView2 von Microsoft (drei kleine Bibliotheken in der Datei). `packages.lock.json` legt die genaue Fassung mit Prüfsumme fest.
+
+## Prozesse und Speicher
+
+WebView2 ist ein vollständiger Edge. Er verteilt sich immer auf mehrere Prozesse, auch bei einer einzigen Seite: Steuerung, die Seite selbst, Grafik, Netzwerk, Speicherzugriff, bei Bedarf Ton und ein Wächter für Abstürze. So reißt ein Absturz nicht alles mit, und die Seite kommt nicht direkt an den Computer heran. Abschalten lässt sich das nicht.
+
+Nach dem Schließen des Fensters läuft die Seite weiter, mit allen Verbindungen. Nur der Speicher schrumpft: Sobald 10 Sekunden nichts los war, räumt die WebView auf (`MemoryUsageTargetLevel`) und Windows bekommt zurück, was gerade niemand braucht (`Rest()` in `Shell.cs`). Nach jeder Nachricht passiert das von Neuem, während eines Anrufs nicht. Außerdem wirft ein Chat, in dem viel angekommen ist, ältere Blasen wieder aus der Anzeige (`paint()` in `src/ui/chat.js`).
+
+Gemessen mit einem Chat mit 600 Nachrichten, alle Prozesse zusammen: offen etwa 500 MB, 45 Sekunden nach dem Schließen etwa 80 MB, eine Minute nach einer neuen Nachricht wieder etwa 80 MB. Geteilte Bibliotheken sind dabei mehrfach gezählt. Prozesse über Browser-Schalter zusammenzulegen spart dann fast nichts mehr und nimmt die Trennung weg, deshalb bleibt es bei den normalen.
 
 ## Bauen und ausprobieren
 

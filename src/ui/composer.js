@@ -22,23 +22,23 @@ import { pollTitle, startPoll } from './poll.js';
 import { newTask } from './tasks.js';
 import { enqueue } from './uploads.js';
 
-const drafts = new Map(); // per profile, chat and thread, only while the app is open
-const keyOf = (m, conv, part = '') => `${m.me.pubkey}/${conv}/${part}`;
+const keyOf = (conv, part = '') => `${conv}/${part}`; // per chat and thread: what was typed but not sent is in m.unsent and survives a restart
+const SAVE = 300;
 let writing = null;
-/** Is there anything unfinished anywhere? */
-export const unsent = () => drafts.size > 0 || !!writing?.();
+/** Is there anything that would be lost if the app closed now? Typed text is only on its way to disk for a moment. */
+export const unsent = () => waiting.size > 0 || !!writing?.();
 /** Opens the chat; the entry is already attached to the next message, the text is up to the user. */
 export function talkAbout(ctx, conv, item) {
-  const key = keyOf(ctx.m, conv);
-  drafts.set(key, { text: '', style: null, ...drafts.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
+  const { m } = ctx, key = keyOf(conv);
+  m.keepUnsent(key, { text: '', style: null, ...m.unsent.get(key), replyTo: null, about: { title: item.title, topic: item.topic } });
   ctx.go(`chat/${conv}`);
 }
 const waiting = new Map(); // conversation → files from another app
 /** Puts shared content into this chat. It is not sent until the user does so there. */
 export function handOver(m, conv, { text, files }) {
-  const key = keyOf(m, conv), d = { text: '', style: null, ...drafts.get(key) };
-  if (text) drafts.set(key, { ...d, text: [d.text, text].filter(Boolean).join('\n') });
-  if (files.length) waiting.set(key, files);
+  const key = keyOf(conv), d = { text: '', style: null, ...m.unsent.get(key) };
+  if (text) m.keepUnsent(key, { ...d, text: [d.text, text].filter(Boolean).join('\n') });
+  if (files.length) waiting.set(`${m.me.pubkey}/${key}`, files);
 }
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const MIN_BUTTON = 36; // pixels, narrower is hard to hit
@@ -46,8 +46,8 @@ const isImage = f => f.type.startsWith('image/');
 
 /** on: { sent(), last(): the user's newest text here }; play: id of the game this is written in */
 export function createComposer({ ctx, conv, tag, play, on }) {
-  const { m, platform } = ctx, key = keyOf(m, conv.id, play ?? tag);
-  let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false;
+  const { m, platform } = ctx, key = keyOf(conv.id, play ?? tag), shared = `${m.me.pubkey}/${key}`;
+  let style = null, replyTo = null, about = null, editing = null, parked = null, recorder = null, choosing = false, dead = false, saving = 0, open = false;
 
   // --- Structure ---
   const field = h('textarea', { rows: '1', 'aria-label': tag ? t('Message in thread {tag}', { tag }) : t('Message'), placeholder: tag ? t('Write in #{tag}', { tag }) : t('Message'), autocapitalize: 'sentences', oninput: () => { grow(); typed(); tips.draw(); names && names.draw(); } });
@@ -111,7 +111,10 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const sizes = new ResizeObserver(fit); sizes.observe(row);
 
   const canSend = () => editing || field.value.trim();
+  const keepNow = () => { clearTimeout(saving); saving = 0; if (!m.me) return; const d = editing ? parked : { text: field.value, style, replyTo, about }; m.keepUnsent(key, d.text || d.replyTo || d.about ? d : null); };
+  const keepSoon = () => { if (!open || dead) return; clearTimeout(saving); saving = setTimeout(keepNow, SAVE); };
   function grow() {
+    keepSoon();
     if (drawerKind === 'style') styleBar.refresh();
     row.style.minHeight = `${row.offsetHeight}px`; // the history above must not jerk while measuring
     field.style.height = 'auto';
@@ -144,6 +147,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
 
   // --- Replying and editing ---
   function setContext() {
+    keepSoon();
     const msg = editing ?? (replyTo && m.message(replyTo));
     context.hidden = !msg && !about; showLive();
     if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('About')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Remove topic'), cancelContext));
@@ -263,9 +267,9 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     } catch (e) { if (recorder === me) { finish(); toast(t(e.message), 5000); } }
   }
 
-  restore(drafts.get(key));
-  if (!tag && !play && waiting.has(key)) { const list = waiting.get(key); waiting.delete(key); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
-  const mine = writing = () => !!(field.value || replyTo || about || editing || recorder || choosing);
+  restore(m.unsent.get(key)); open = true;
+  if (!tag && !play && waiting.has(shared)) { const list = waiting.get(shared); waiting.delete(shared); setTimeout(() => { if (!dead) addFiles(list); }); } // the chat has to be there first
+  const mine = writing = () => !!(saving || editing || recorder || choosing);
   return {
     el, reply, edit, addFiles, suggest,
     /** The next message is about this entry. */
@@ -274,9 +278,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; sizes.disconnect(); rest && rest.off(); tips.destroy(); names && names.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
-      const d = editing ? parked : { text: field.value, style, replyTo, about };
-      d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
+      keepNow(); dead = true; sizes.disconnect(); rest && rest.off(); tips.destroy(); names && names.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
     },
   };
 }

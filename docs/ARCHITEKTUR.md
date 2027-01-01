@@ -154,6 +154,10 @@ Name und Bilder stehen im Profil (`#/profile`), Einführung, Datenschutz und Tec
 
 **Der Wecker** (`Nap.schedule`, im Mittel alle 15 Minuten): wechselt die Funkkennung, prüft Verbindungen, von denen länger nichts kam, und stößt die Abfrage der übrigen Relays an. Er muss `setAndAllowWhileIdle` sein: Einen gewöhnlichen hält Android im Tiefschlaf zurück, auf einem S20 kam er 42 Minuten zu spät. Solange bleibt die Kennung dieselbe.
 
+**Lange Chats** (`paint` in `chat.js`): Die Anzeige beginnt bei `anchor`. Steht man am Ende und haben sich darüber mehr als zwei Seiten (`PAGE`) angesammelt, rückt er nach, beim Ausblenden ebenso. Je Nachricht hängen sonst einige Dutzend Kilobyte im Browser. Wer hochgescrollt hat, sucht, auswählt oder etwas abspielt, behält alles.
+
+**Nicht Gesendetes** (`m.unsent`, `keepUnsent`, `composer.js`): Text, Stil und Bezug je Chat und Thread liegen in `kv` unter `unsent`, 0,3 s nach dem letzten Tippen. Nur auf diesem Gerät, weder in der Sicherung noch bei den eigenen anderen Geräten; mit dem Gespräch verschwinden sie. Schlafen (Android) und Neustarten dürfen sie deshalb nicht mehr aufhalten.
+
 **Nach dem Wecken im Hintergrund** (`nap.js`): Kam eine Nachricht, bleibt die Seite noch eine Minute wach, vermutlich folgt gleich die nächste. War nichts für mich dabei, schläft sie nach 15 Sekunden wieder. Beim Einschlafen wird auch der Prozess der WebView beendet, sonst läuft er leer weiter.
 
 **Funk im Leerlauf** (`Radio.eager()`): Unsichtbar, ohne Feuer und eine Minute nach dem letzten Ereignis sendet Android nur noch jede Sekunde und sammelt Treffer im Funkchip bis zu 10 Sekunden. Jede Anwahl oder Trennung schaltet für eine Minute zurück auf schnell.
@@ -369,7 +373,7 @@ Unter Windows fragt sie nur bei Einladungen; der Link dorthin heißt `accanto:ad
 
 **Ein Fenster** (`src/ui/windows.js`): Accanto läuft je Browser nur einmal (`navigator.locks`), sonst kämen sich zwei beim Speichern in die Quere. Ein weiteres Fenster gibt
 seine Adresse über `BroadcastChannel` an das offene weiter; nach vorn holen darf der Browser es nicht, deshalb steht das da. „Hier weitermachen“ bittet das offene, aufzuhören.
-Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Entwurf, Hochladen). Antwortet es drei Sekunden lang nicht, wird ihm die Sperre genommen; es merkt das und macht Platz.
+Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Bearbeitung, Hochladen). Antwortet es drei Sekunden lang nicht, wird ihm die Sperre genommen; es merkt das und macht Platz.
 
 **Einladung und Profile** (`src/ui/add.js` `whichProfile`): Ein Link von außen sagt nichts über das Profil. Haben mehrere einen Schlüssel, fragt die Seite zuerst; Team-Einladungen nicht, sie bringen ein eigenes mit.
 

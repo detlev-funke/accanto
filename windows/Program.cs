@@ -39,7 +39,7 @@ namespace Accanto {
       if (!trying && !Setup.Offer(data)) return 0;
       using (var one = new Mutex(false, NameOf(data, "one"))) using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "show"))) using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, NameOf(data, "quit"))) {
         bool first; try { first = one.WaitOne(0); } catch (AbandonedMutexException) { first = true; }
-        Put(data, link); if (!first) { show.Set(); return 0; } // already running: bring it to the front
+        Put(data, link); if (!first) { Native.AllowSetForegroundWindow(-1); show.Set(); return 0; } // already running: bring it to the front
         try { Go(home, data, args.Contains("--tray"), trying ? given("debug") : null, show, quit); } finally { one.ReleaseMutex(); }
       }
       return 0;

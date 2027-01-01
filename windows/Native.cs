@@ -10,6 +10,10 @@ namespace Accanto {
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr window, int id, uint mods, uint key);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr window, int id);
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+    /// <summary>What a process isn’t using right now no longer takes up memory; it comes back when needed</summary>
+    [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr process);
+    /// <summary>-1: any program may come to the front, as far as this one was allowed to itself</summary>
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int process);
     [DllImport("user32.dll")] static extern bool FlashWindowEx(ref Flash f);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIcon(int what, NoteData data);

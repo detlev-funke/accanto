@@ -62,13 +62,17 @@ namespace Accanto {
       c.ProcessFailed += (o, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) { Application.Restart(); Quit(); } };
       c.WebMessageReceived += (o, e) => { if (Rules.Ours(home, e.Source)) Hear(e.WebMessageAsJson); };
       await c.AddScriptToExecuteOnDocumentCreatedAsync("if (self === top && location.href.startsWith(" + json.Serialize(home) + ")) globalThis.accantoDesk = { os: 'windows', version: " + json.Serialize(Setup.Version) + " };");
-      c.IsDocumentPlayingAudioChanged += (o, e) => Rest();
+      c.IsDocumentPlayingAudioChanged += (o, e) => { if (c.IsDocumentPlayingAudio) Rest(); else rest.Start(); };
       Hotkeys(); c.Navigate(home); if (!Visible) rest.Start();
     }
-    /// <summary>Some time after closing, the browser gives back memory; the page goes on running. Not during a call, which would stutter.</summary>
+    /// <summary>While the window is closed, memory is given back once it has been quiet for a moment; the page goes on running. Not during a call, which would stutter.</summary>
     void Rest() {
-      rest.Stop(); if (quitting || web.CoreWebView2 == null) return;
-      try { web.CoreWebView2.MemoryUsageTargetLevel = Visible || web.CoreWebView2.IsDocumentPlayingAudio ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception e) when (e is NotImplementedException || e is InvalidCastException || e is System.Runtime.InteropServices.COMException) { Debug.WriteLine(e.Message); } // an older WebView2
+      rest.Stop(); var c = web.CoreWebView2; if (quitting || c == null) return;
+      try {
+        c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; if (Visible || c.IsDocumentPlayingAudio) return;
+        c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; // only the change to it clears up, so it is made each time
+      } catch (Exception e) when (e is NotImplementedException || e is InvalidCastException || e is System.Runtime.InteropServices.COMException) { Debug.WriteLine(e.Message); } // an older WebView2 can’t
+      Native.EmptyWorkingSet(new IntPtr(-1)); // this process
     }
     void Startup() {
       try { Setup.Autostart = !Setup.Autostart; } catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException || e is IOException) { MessageBox.Show(Accanto.Text.Say("That didn’t work: {0}", e.Message), "Accanto"); }
@@ -132,6 +136,7 @@ namespace Accanto {
     static string Of(Dictionary<string, object> x, string name) { object v; return x.TryGetValue(name, out v) ? v as string ?? "" : ""; }
     static bool Yes(Dictionary<string, object> x, string name) { object v; return x.TryGetValue(name, out v) && v is bool && (bool)v; }
     object Do(string method, Dictionary<string, object> a) {
+      if (!Visible) { rest.Stop(); rest.Start(); } // something was going on
       switch (method) {
         case "ready": started = true; Hotkeys(); if (wanted != "") { var to = wanted; wanted = ""; BeginInvoke(new Action(() => Follow(to))); } return new Dictionary<string, object> { ["visible"] = ActiveForm == this, ["shown"] = shown = Visible && WindowState != FormWindowState.Minimized, ["settings"] = Settings() };
         case "notify": tag = Of(a, "tag"); path = Of(a, "path"); var sent = Native.Note(tray, Of(a, "title"), Of(a, "text"), Yes(a, "silent"), large); if (Yes(a, "ring") && Visible) Native.Blink(this); return sent;
