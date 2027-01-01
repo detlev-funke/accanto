@@ -148,4 +148,8 @@ export function swallowClick() {
   const done = () => setTimeout(() => document.removeEventListener('click', stop, true), 60);
   document.addEventListener('click', stop, true);
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, done, { once: true, capture: true });
+  // The browser notices the long press on its own, perhaps only now: it would mark a word wherever the finger is, in the sheet too
+  const root = document.documentElement, still = e => e.preventDefault(), free = () => setTimeout(() => { root.classList.remove('holding'); document.removeEventListener('contextmenu', still, true); }, 300);
+  root.classList.add('holding'); if (!getSelection().isCollapsed) getSelection().removeAllRanges(); document.addEventListener('contextmenu', still, true);
+  for (const type of ['touchend', 'touchcancel', 'pointerup']) window.addEventListener(type, free, { once: true, capture: true });
 }

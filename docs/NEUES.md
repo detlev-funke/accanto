@@ -10,6 +10,8 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Welches Profil?** Hast du mehrere Profile, fragt Accanto bei einer Einladung zuerst, zu welchem der Kontakt gehören soll.
 - **Damit Nachrichten dich erreichen:** Gleich nach dem Einrichten holt Accanto auf Android nacheinander die Freigaben, ohne die Nachrichten im Hintergrund zu spät oder gar nicht ankommen: Mitteilungen, die Ausnahme vom Akkusparen und auf manchen Handys „Autostart“. Wer Accanto schon hat und noch etwas davon braucht, wird einmal gefragt.
 - **Vom Hashtag in den Chat:** In einem Thread zeigt ein kleiner Pfeil neben einer Nachricht, dass im Chat noch etwas ohne den Hashtag folgte. Tippe darauf, und du siehst die Stelle im ganzen Gespräch. „Zurück“ bringt dich wieder an dieselbe Stelle im Thread.
+- **Mehrere Nachrichten auswählen:** Dafür gibt es jetzt ein Symbol oben im Chat, auf sehr schmalen Displays im Drei-Punkte-Menü. Am linken Rand startet die Auswahl nicht mehr von selbst, und sie endet, sobald du die letzte Nachricht abwählst.
+- **Kein markierter Text beim Halten:** Hältst du eine Nachricht für das Menü gedrückt, wird dabei kein Text mehr markiert.
 - **Seltener orten:** Für den groben Ort fragt Accanto jetzt höchstens einmal in der Stunde. Bisher geschah das fast jedes Mal, wenn du die App geöffnet hast, und Android zeigte dafür seinen Punkt. Auf Android reicht oft der Ort, den das Handy schon kennt.
 - **Einstellungen durchsuchen:** Oben in den Einstellungen gibt es ein Suchfeld. Es findet jeden Schalter, auch über seine Erklärung, und führt dich direkt zur Stelle. „Mein Profil“ und „Über Accanto“ werden mit durchsucht.
 

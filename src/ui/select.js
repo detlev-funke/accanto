@@ -7,9 +7,8 @@ import { askRemove } from './message-actions.js';
 import { canTag, tagSheet } from './tagging.js';
 import { mayLoad } from './viewer.js';
 
-const EDGE = 30;
-/** may(): is selecting possible right now? begin(ids): start it from outside; albumOf(msg): the images of the same tile; closed(): header and footer as before again */
-export function createSelect({ ctx, id, root, head, foot, scroller, timeline, albumOf, may, begin, closed }) {
+/** albumOf(msg): the images of the same tile; closed(): header and footer as before again */
+export function createSelect({ ctx, id, root, head, foot, scroller, timeline, albumOf, closed }) {
   const { m } = ctx, self = { active: false, start, mark, destroy }, picked = new Set();
   const chosen = () => [...picked].map(x => m.message(x)).filter(Boolean).sort((a, b) => a.ts - b.ts);
   const count = h('h1', { class: 'ellipsis', role: 'status' });
@@ -32,7 +31,7 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
     const all = albumOf(msg).filter(x => !x.deleted).map(x => x.id), at = cell ? all.indexOf(cell.dataset.item) : -1;
     return at < 0 ? all : cell.querySelector('.album-more') ? all.slice(at) : [all[at]];
   }
-  function toggle(ids) { const on = ids.every(x => picked.has(x)); for (const x of ids) if (on) picked.delete(x); else picked.add(x); mark(); }
+  function toggle(ids) { const on = ids.every(x => picked.has(x)); for (const x of ids) if (on) picked.delete(x); else picked.add(x); mark(); if (!picked.size) stop(); }
   /** Ticks on everything currently shown; also after every redraw */
   function mark() {
     for (const x of picked) if (!m.message(x)) picked.delete(x);
@@ -54,16 +53,15 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
     if (!self.active) return;
     e.preventDefault(); e.stopPropagation();
     if (dragged) { dragged = false; return; }
-    const el = e.target.closest?.('.msg[data-id]') ?? (atEdge(e) ? rowAt(e.clientY) : null);
+    const el = e.target.closest?.('.msg[data-id]');
     if (!el) return;
     if (e.shiftKey && anchor) { getSelection().removeAllRanges(); return range(anchor, el, picked, true); }
     anchor = el.dataset.id; toggle(idsAt(el, e.target.closest('.album-cell[data-item]')));
   }
 
-  // --- The left edge: a tap there starts selecting, dragging along it takes everything in between, Shift does the same with the mouse. ---
+  // --- Dragging along the ticks takes everything in between, Shift does the same with the mouse. ---
   let anchor = '', drag = null, dragged = false;
   const rowsNow = () => [...timeline.querySelectorAll('.msg[data-id]')].filter(el => idsAt(el).length);
-  const atEdge = e => e.clientX < timeline.getBoundingClientRect().left + EDGE && !e.target.closest('a, button:not(.select-tick), input');
   const rowAt = y => rowsNow().find(el => { const r = el.getBoundingClientRect(); return y >= r.top - 5 && y <= r.bottom + 5; });
   /** Everything from one row to the other, on top of what was there before */
   function range(from, to, before, on) {
@@ -74,25 +72,17 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
   }
   function onDown(e) {
     dragged = false; drag = null;
-    if (e.button || !atEdge(e) || !(self.active ? e.target.closest('.select-tick') || e.pointerType === 'mouse' : e.pointerType === 'mouse')) return;
+    if (!self.active || e.button || !e.target.closest('.select-tick')) return;
     const el = rowAt(e.clientY); if (el) drag = { from: el.dataset.id, y: e.clientY, id: e.pointerId, before: new Set(picked), on: !idsAt(el).every(x => picked.has(x)) };
   }
   function onMove(e) {
-    if (e.pointerType === 'mouse' && !drag) edge(!self.active && atEdge(e) ? rowAt(e.clientY) : null);
     if (drag?.id !== e.pointerId || (!dragged && Math.abs(e.clientY - drag.y) < 8)) return;
-    if (!dragged) { dragged = true; edge(null); scroller.setPointerCapture(e.pointerId); if (!self.active) start([]); anchor = drag.from; }
+    if (!dragged) { dragged = true; scroller.setPointerCapture(e.pointerId); anchor = drag.from; }
     const box = scroller.getBoundingClientRect(), up = box.top + 48 - e.clientY, down = e.clientY - box.bottom + 48;
     if (up > 0 || down > 0) scroller.scrollBy(0, down > 0 ? down / 3 : -up / 3);
     const to = rowAt(e.clientY); if (to) range(drag.from, to, drag.before, drag.on);
   }
-  const onUp = () => { drag = null; };
-  /** With the mouse, an empty tick shows that something can be selected here. */
-  let shown = null; const edge = el => { if (shown === el) return; shown?.classList.remove('edge'); (shown = el)?.classList.add('edge'); };
-  function onEdge(e) {
-    if (self.active || !atEdge(e) || !getSelection().isCollapsed || !may()) return;
-    const el = rowAt(e.clientY); if (!el) return;
-    e.preventDefault(); e.stopImmediatePropagation(); edge(null); anchor = el.dataset.id; begin(idsAt(el));
-  }
+  const onUp = () => { if (drag && dragged && !picked.size) stop(); drag = null; };
   const onPop = () => end(), onKey = e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); stop(); } };
   function start(ids) {
     picked.clear(); ids.forEach(x => picked.add(x));
@@ -106,7 +96,7 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
   function end() { if (!self.active) return; destroy(); self.active = false; picked.clear(); root.classList.remove('selecting'); foot.inert = false; foot.style.visibility = ''; mark(); closed(); }
   function stop() { end(); if (history.state?.picking) history.back(); }
   function destroy() { window.removeEventListener('popstate', onPop); document.removeEventListener('keydown', onKey); }
-  scroller.addEventListener('click', onEdge, true); scroller.addEventListener('click', onClick, true);
-  scroller.addEventListener('pointerdown', onDown); scroller.addEventListener('mousedown', e => { if (drag) e.preventDefault(); }); scroller.addEventListener('pointermove', onMove); scroller.addEventListener('pointerup', onUp); scroller.addEventListener('pointercancel', onUp); scroller.addEventListener('pointerleave', () => edge(null));
+  scroller.addEventListener('click', onClick, true);
+  scroller.addEventListener('pointerdown', onDown); scroller.addEventListener('mousedown', e => { if (drag) e.preventDefault(); }); scroller.addEventListener('pointermove', onMove); scroller.addEventListener('pointerup', onUp); scroller.addEventListener('pointercancel', onUp);
   return self;
 }

@@ -80,10 +80,13 @@
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
 /* More button: on hover with the mouse, on focus with the keyboard, by long press on a phone */
+@media (max-width: 379px) { .chat-head:not(.thread-head) .head-pick { display: none; } } /* then it is in the menu */
 .msg-around { flex: none; width: 36px; height: 44px; color: var(--muted); } .msg-around .icon { width: 18px; height: 18px; } .msg-line:has(> .msg-around) { max-width: min(calc(86% + 38px), 638px); } .selecting .msg-around { visibility: hidden; }
 .msg-more { opacity: 0; width: 36px; height: 44px; color: var(--muted); } .msg-more:focus-visible { opacity: 1; }
 @media (hover: hover) { .msg:hover .msg-more { opacity: 1; } .bubble a, .bubble button { cursor: pointer; } }
-@media (hover: none) { .msg-more { position: absolute; pointer-events: none; } .msg.own .msg-more { left: 0; } .msg.other .msg-more { right: 0; } .bubble { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+@media (hover: none) { .msg-more { position: absolute; pointer-events: none; } .msg.own .msg-more { left: 0; } .msg.other .msg-more { right: 0; } }
+/* Fingers hold for the menu, so they never mark text here; the mouse still does. data-pointer: what was used last (app.js), as some phones claim to have a mouse. holding: the menu has opened under the finger. */
+[data-pointer=touch] .timeline, [data-pointer=touch] .timeline *, .holding dialog, .holding dialog * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .swipe-hint { position: absolute; left: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); opacity: 0; pointer-events: none; }
 .swiping .swipe-hint { opacity: .5; } .swiping.ready .swipe-hint { opacity: 1; scale: 1.12; }
 .msg .msg-line, .msg .reactions { transform: translateX(var(--dx, 0)); } .msg:not(.swiping) .msg-line { transition: transform .16s ease-out; }
@@ -250,7 +253,6 @@
 .msg-forwarded { display: flex; align-items: center; gap: 4px; margin: 0 0 2px; font-size: .8rem; opacity: .75; } .msg-forwarded .icon { width: 15px; height: 15px; } .type-image > .msg-forwarded { margin: 4px 8px 5px; }
 .selecting .timeline { user-select: none; -webkit-user-select: none; } .selecting .msg { cursor: pointer; padding-left: 44px; } .selecting .msg-line, .selecting .reactions, .selecting .msg-line * { pointer-events: none; } .selecting .album-cell { pointer-events: auto; } .selecting .msg-more { visibility: hidden; }
 .selecting .msg.picked::before { content: ''; position: absolute; inset: -1px -8px; border-radius: 12px; background: var(--brand-soft); pointer-events: none; z-index: -1; } .selecting .msg { isolation: isolate; }
-.msg.edge::after { content: ''; position: absolute; z-index: 2; left: 2px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--brand); background: var(--surface); cursor: pointer; }
 .tag-pick { display: flex; flex-wrap: wrap; gap: 8px; } .tag-pick:empty { display: none; } .tag-pick .chip[aria-pressed=true] { background: var(--thread); color: var(--surface); } .tag-pick .chip[aria-pressed=mixed] { box-shadow: inset 0 0 0 2px var(--thread); } .tag-pick .chip:disabled { opacity: .7; }
 .select-tick { touch-action: none; position: absolute; left: 0; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
 .select-tick .tick, .forward .tick { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--muted); color: transparent; } .select-tick .icon, .forward .tick .icon { width: 17px; height: 17px; stroke-width: 3; }
@@ -271,7 +273,8 @@ dialog .quick { justify-content: space-between; gap: 0; } dialog .quick button {
 .reached-when { text-align: right; flex: none; max-width: 60%; }
 /* Last seen, in the header */
 /* Online, status, place: several lines rather than cut off */
-.chat-who .who-line { display: -webkit-box; -webkit-line-clamp: 3; font-size: .78rem; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; overflow-wrap: anywhere; } .who-line.online::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--ok); }
+.chat-who .who-line { display: -webkit-box; -webkit-line-clamp: 3; font-size: .78rem; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; overflow-wrap: anywhere; } .who-line.online { position: relative; padding-left: 13px; } .who-line.online::before { content: ''; position: absolute; left: 0; top: calc(.625em - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+@media (max-width: 339px) { .who-line.online { padding-left: 0; } .who-line.online::before { display: none; } } /* the word is enough */
 .rest-strip { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; font-size: .84rem; line-height: 1.3; color: var(--muted); } .rest-strip .icon { width: 18px; height: 18px; flex: none; } .rest-strip .grow { flex: 1; min-width: 0; } .rest-strip .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; } .rest-strip.urgent { color: var(--text); }
 .urgent-note { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: .78rem; font-weight: 700; } .urgent-note .icon { width: 14px; height: 14px; } .refuse { margin: 8px 0 2px; }
 .forward-away { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }

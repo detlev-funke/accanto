@@ -268,6 +268,8 @@ async function addProfile(kind) {
   told(ctx); return ctx;
 }
 
+// Finger, pen or mouse, whatever was used last: marking text differs, see chat.css
+document.addEventListener('pointerdown', e => { const { dataset } = document.documentElement; if (dataset.pointer !== e.pointerType) dataset.pointer = e.pointerType; }, true);
 /** From a notification: the profile may be another one */
 const goTo = path => { const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); };
 let up = null; // the shell has answered: from then on it is clear whether anyone is looking

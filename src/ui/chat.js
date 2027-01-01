@@ -236,16 +236,18 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (!force && sig === headSig) return;
     headSig = sig; tint(root, m.color(id));
     if (match) return head.replaceChildren(); // the game has its own header
-    if (tag) return head.replaceChildren(iconBtn('back', t('Back'), ctx.back), h('button', { type: 'button', class: 'title thread-title', title: t('Back to chat'), onclick: () => ctx.go(`chat/${id}`) }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
+    if (tag) return head.replaceChildren(iconBtn('back', t('Back'), ctx.back), h('button', { type: 'button', class: 'title thread-title', title: t('Back to chat'), onclick: () => ctx.go(`chat/${id}`) }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), pick(), iconBtn('search', t('Search this chat'), () => search.open()));
     const face = faced(avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true }), m, id, { dot: false });
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
         h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : line ? h('span', { class: `small muted who-line ${there ? 'online' : ''}`, title: line }, line) : conv.group && !conv.out && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
+      pick(),
       iconBtn('search', t('Search this chat'), () => search.open()),
       iconBtn('more', t('More'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Info'), run: () => ctx.go(`info/${id}`) },
+        !head.querySelector('.head-pick')?.offsetWidth && { icon: 'select', label: t('Select'), run: () => view.select([]) },
         m.uses('play') && m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
         m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: lovesTitle(ctx, conv.name), run: () => ctx.go(`contact/${id}`) },
         m.uses('live') && m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Turn off live typing') : t('Live typing'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
@@ -255,6 +257,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
         { icon: 'file', label: t('Files'), run: () => ctx.go(`media/file/${id}`) }, { icon: 'mic', label: t('Voice messages'), run: () => ctx.go(`media/audio/${id}`) },
       ], { title: conv.name }))].filter(Boolean));
   }
+  const pick = () => iconBtn('select', t('Select'), () => view.select([]), { class: 'icon-btn head-pick' });
   function showThreads() {
     if (threads.querySelector(':popover-open')) return; // do not pull the open list away from anyone
     // Heavy use counts, but fades with the days since the last message.
@@ -267,7 +270,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   }
   const search = createChatSearch({ m, id, tag, show: hit => reveal(hit), setQuery(q) { if (view.query === q) return; view.query = q; epoch++; paint(); }, restore: () => showHead(true), head });
 
-  const select = createSelect({ ctx, id, root, head, foot, scroller, timeline, albumOf: view.albumOf, may: () => !search.active, begin: ids => view.select(ids.map(x => m.message(x))), closed: () => showHead(true) });
+  const select = createSelect({ ctx, id, root, head, foot, scroller, timeline, albumOf: view.albumOf, closed: () => showHead(true) });
 
   // --- Footer: input, request or blocked ---
   let footKind;
