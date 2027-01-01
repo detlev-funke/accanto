@@ -107,7 +107,7 @@ export function collect() {
   for (const key of keys.keys()) if (plurals.has(key)) problems.push(`“${key}” exists with and without a plural`);
   return { keys, plurals, problems };
 }
-const looksLikeText = s => /[äöüßÄÖÜ„“’]/.test(s) || (/^\p{Lu}\p{Ll}{2,}([ .,!?:–-]|$)/u.test(s) && !/^(Accanto|Enter|Escape|Tab|Files|Status|Backspace|Arrow\w+|Home|End|Delete)\b/.test(s)) || /\b(the|and|not|your|with|this|you)\b [a-z]/.test(s);
+const looksLikeText = s => /[äöüßÄÖÜ„“’]/.test(s) || (/^\p{Lu}\p{Ll}{2,}([ .,!?:–-]|$)/u.test(s) && !/^(Accanto|Google Maps|Enter|Escape|Tab|Files|Status|Backspace|Arrow\w+|Home|End|Delete)\b/.test(s)) || /\b(the|and|not|your|with|this|you)\b [a-z]/.test(s);
 
 // --- Checking a dictionary ---
 /** Digits in the phrase, without thousands separators and decimal places */

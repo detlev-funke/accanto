@@ -10,6 +10,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('
 const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x)), ease = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
 
+/** Hand the place over to a map outside. Only whoever taps it tells that service which place it is. */
+export const mapLinks = ({ lat, lon }) => { const at = [lat, lon].map(x => x.toFixed(6)); return h('div', { class: 'map-links' }, [['Google Maps', `https://www.google.com/maps/search/?api=1&query=${at.join('%2C')}`], ['OpenStreetMap', `https://www.openstreetmap.org/?mlat=${at[0]}&mlon=${at[1]}#map=16/${at.join('/')}`]].map(([name, href]) => h('a', { class: 'btn', href, target: '_blank', rel: 'noopener noreferrer' }, name))); };
+
 /** still: view only, for example in a message. onmove(true): someone moved it themselves, it no longer follows; fit() follows again.
  *  set([{ id, el, lat, lon, acc, stale, trail, ink }]): the map centres el on the location, trail [{ lat, lon }] is drawn as a line to it in the colour ink. Without dots it loads nothing. */
 export function createMap({ label = '', still = false, onmove = () => {} } = {}) {

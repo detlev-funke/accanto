@@ -293,7 +293,8 @@ export class Messenger extends EventTarget {
     if (showPic !== undefined) mine.showPic = !!showPic;
     if (quiet) mine.quiet = this.settings.quiet = cleanQuiet(quiet);
     if (places) mine.places = this.settings.places = cleanPlaces(places);
-    if (modules) { mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); if (this.state() && !uses(mine.modules, 'presence')) await this.setState(null); }
+    if (modules) { if (!uses(modules, 'live')) for (const conv of this.drafts.keys()) if (this.livesTo(conv)) this.#sendDraft(conv, null); // nothing half-written stays on their screen
+      mine.modules = this.settings.modules = cleanModules(modules); if (this.burning && !uses(mine.modules, 'meet')) await this.leaveFire(); if (this.state() && !uses(mine.modules, 'presence')) await this.setState(null); }
     if (doubts) mine.doubts = cleanInterests(doubts, 500);
     if (languages) mine.languages = uniq(languages.filter(x => /^[a-z-]{2,12}$/.test(x))).slice(0, 8);
     if (Object.keys(mine).length) await this.#change('self', ME, mine);
@@ -1711,7 +1712,7 @@ export class Messenger extends EventTarget {
     this.#sendLive(conv, TYPING, on ? '1' : '0');
   }
   /** May this person read along while I write? Only with permission, per contact. */
-  livesTo(conv) { return this.isContact(conv) && !!this.contact(conv).live && this.settings.typing; }
+  livesTo(conv) { return this.uses('live') && this.isContact(conv) && !!this.contact(conv).live && this.settings.typing; }
   async setLive(conv, on) {
     if (!on && this.livesTo(conv)) this.#sendDraft(conv, null);
     await this.#change('contacts', conv, { live: !!on });
@@ -2540,9 +2541,8 @@ export class Messenger extends EventTarget {
   /** album: common mark of pictures sent together (album.js); saved: reference if exactly this file is already in the gallery; hashtags: further threads it belongs to, from the text written along with it */
   async sendFile(convId, { bytes, mime, name, w, h, duration, waveform, replyTo, thread, hashtags, play, about, silent, urgent, forwarded, album, saved: there }, onProgress) {
     if (!this.#channel(convId)) throw new Error('Conversation not found');
-    const enc = await blossom.encryptFile(bytes);
-    const hash = await blossom.sha256Hex(enc.data), servers = this.fileServers(), image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
-    const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', await blossom.sha256Hex(bytes)], ['size', String(bytes.length)]];
+    const enc = await blossom.sealFile({ file: bytes }), { hash } = enc, servers = this.fileServers(), image = /^image\//.test(mime) && { bytes, mime, key: enc.key, nonce: enc.nonce, saved: there }, url = await this.#putFile(convId, enc.data, hash, onProgress, image);
+    const tags = [['file-type', mime || 'application/octet-stream'], ['encryption-algorithm', 'aes-gcm'], ['decryption-key', enc.key], ['decryption-nonce', enc.nonce], ['x', hash], ['ox', enc.ox], ['size', String(blossom.lengthOf(bytes))]];
     // If the file only gets to a server later, it is not yet certain which one.
     if (this.blobs.some(b => b.id === hash && (b.late || b.only || b.mine))) for (const s of servers.slice(1, 5)) tags.push(['fallback', `${s}/${hash}`]);
     if (name) tags.push(['name', name]);
@@ -2808,15 +2808,15 @@ export class Messenger extends EventTarget {
     const { me } = this, servers = this.fileServers(), mine = this.#stays(conv), only = this.nearOnly(conv), near = only || mine || (this.near && conv !== me.pubkey);
     let late = false, url;
     if (only || mine) url = `${servers[0]}/${hash}`; // is only here until the other side fetches it over Bluetooth or you exchange accounts
-    else try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress)); } catch (e) {
+    else try { ({ url } = await blossom.upload(servers, data, this.#signFor, onProgress, hash)); } catch (e) {
       if (!near || !servers.length || [...this.relayMap.values()].some(r => r.connected)) throw e;
       late = true; url = `${servers[0]}/${hash}`; // Blossom addresses are already fixed by the content
     }
     if (this.me !== me) throw new Error('signed-out');
     if (near) {
-      const saved = image && (image.saved ?? await this.album?.save(image.bytes, image.mime).catch(e => console.warn('Gallery', e.message)));
-      if (!saved) await this.store.put('blobs', { id: hash, data });
-      this.blobs.push({ id: hash, ts: nostr.now(), size: data.length, late, ...(only && { only }), ...(mine && { mine }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
+      const saved = image && (image.saved ?? await this.album?.save(await blossom.bytesOf(image.bytes), image.mime).catch(e => console.warn('Gallery', e.message)));
+      if (!saved) await this.store.put('blobs', { id: hash, data: await blossom.bytesOf(data) });
+      this.blobs.push({ id: hash, ts: nostr.now(), size: blossom.lengthOf(data), late, ...(only && { only }), ...(mine && { mine }), ...(saved && { saved, key: image.key, nonce: image.nonce }) });
       await this.#setKv('blobs', this.blobs);
     }
     return url;

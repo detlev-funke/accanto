@@ -1,8 +1,8 @@
 // Live location: a map with everyone currently sharing, plus direction and distance. The compass works without a map server.
 import { PACES } from '../core/find.js';
-import { avatar, fmtTime, h, hueVar, icon, iconBtn } from './dom.js';
+import { avatar, fmtTime, h, hueVar, icon, iconBtn, sheet } from './dom.js';
 import { num, t, tk } from './lang.js';
-import { createMap } from './map.js';
+import { createMap, mapLinks } from './map.js';
 import { guard, live, topBar } from './parts.js';
 
 const TIMES = [15, 60, 240, 480];
@@ -111,11 +111,13 @@ export function render(root, { id }, ctx) {
       return t('about {distance} {direction}', { distance: metres(rough(p.distance)), direction: t(heading === null ? COMPASS[eighth(p.bearing)] : AROUND[eighth(p.bearing - heading)]) });
     };
     const old = p => p.left ? '' : p.at && Date.now() / 1000 - p.at > 60 ? t('As of {time}', { time: fmtTime(p.at) }) : !p.here ? t('no signal right now') : '';
-    const lines = [...people.map(p => [p.id, m.displayName(p.id), where(p), old(p)]), ...view.watchers.map(pid => [pid, m.displayName(pid), t('is watching'), ''])], now = JSON.stringify(lines);
+    const lines = [...people.map(p => [p.id, m.displayName(p.id), where(p), old(p), p.lat !== null && !p.left]), ...view.watchers.map(pid => [pid, m.displayName(pid), t('is watching'), ''])], now = JSON.stringify(lines);
     if (now === listed) return;
     listed = now;
-    rows.replaceChildren(...lines.map(([pid, name, place, since]) => h('li', { class: 'row' }, avatar(pid, name), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, name), h('span', { class: 'block' }, place), since && h('span', { class: 'block muted small' }, since)))));
+    rows.replaceChildren(...lines.map(([pid, name, place, since, spot]) => { const inner = [avatar(pid, name), h('span', { class: 'grow' }, h('b', { class: 'block ellipsis' }, name), h('span', { class: 'block' }, place), since && h('span', { class: 'block muted small' }, since))]; return h('li', { class: spot ? '' : 'row' }, spot ? h('button', { type: 'button', class: 'row', onclick: () => elsewhere(pid, name) }, inner, icon('next')) : inner); }));
   }
+  /** To walk or drive there with another map */
+  function elsewhere(pid, name) { const p = m.find(id).people.find(x => x.id === pid); if (p && p.lat !== null) sheet(h('div', { class: 'stack' }, h('p', { class: 'muted small' }, t('Opens where {name} is right now. The map service learns this place, but not who it is.', { name })), mapLinks(p)), { title: name }); }
   function say(view, open) {
     const text = view.on && blocked === 'off' ? t('Location is turned off. Turn it on in your device settings and this will pick up on its own.')
       : view.on && blocked ? t('Accanto can’t see your location. Allow it in your device’s settings, or the others won’t be able to find you.')

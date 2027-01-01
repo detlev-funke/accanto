@@ -1,5 +1,6 @@
 // Queue for files. Until the message exists, a provisional bubble is shown in the chat; the bytes are only in memory.
 // The queue keeps running even if the chat is left.
+import { lengthOf } from '../core/blossom.js';
 import { Pace } from '../core/pace.js';
 import { inThread } from '../core/text.js';
 import { fmtDuration, fmtSize, h, icon } from './dom.js';
@@ -38,10 +39,10 @@ function run(ctx, entry) {
     try {
       const data = await entry.prepare(), to = { replyTo: entry.replyTo, about: entry.about, thread: entry.thread, hashtags: entry.hashtags, play: entry.play, silent: entry.silent, urgent: entry.urgent, album: entry.album };
       if (entry.kind === 'text') { await ctx.m.send(entry.conv, { ...data, ...to }); return drop(entry); }
-      entry.size = data.bytes.length;
+      entry.size = lengthOf(data.bytes);
       // The real message appears before sendFile is done: take over the image at once instead of downloading it again.
       prime = ({ detail: { type, isNew, message: msg } }) => {
-        if (type !== 'message' || !isNew || !msg.mine || msg.conv !== entry.conv || msg.file?.size !== data.bytes.length || !entries.has(entry)) return;
+        if (type !== 'message' || !isNew || !msg.mine || msg.conv !== entry.conv || msg.file?.size !== lengthOf(data.bytes) || !entries.has(entry)) return;
         if (msg.type !== 'file') primeFile(msg.id, new Blob([data.bytes], { type: msg.file.mime }));
         drop(entry);
       };
@@ -113,6 +114,7 @@ function node(ctx, entry) {
     bar.hidden = !!error;
     bar.style.setProperty('--p', progress); bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     box.classList.toggle('upload-failed', !!error);
+    if (note.hasChildNodes() && entry.told === error) return; entry.told = error; // only the bar moves, many times a second
     note.replaceChildren(...(error ? [h('p', {}, icon('warn'), error), h('div', { class: 'upload-actions' },
       h('button', { type: 'button', class: 'chip', onclick: () => run(ctx, entry) }, icon('retry'), t('Retry')),
       h('button', { type: 'button', class: 'chip', onclick: () => drop(entry) }, t('Discard')))] : [entry.sum?.el ?? '', icon('clock', t('Sending'))]));

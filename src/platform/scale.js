@@ -1,5 +1,6 @@
 // Scales pictures down to what can be seen. A phone photo has twelve megapixels, a bubble does not show even one.
 // Runs in scale-worker.js, where it holds nobody up; where that is not possible, here.
+import { lane } from '../core/lane.js';
 
 /** w, h: dimensions according to the sender, may be missing or wrong. side: longest side afterwards; square: square from the middle. Returns null if the picture is already small enough. */
 export async function scale(blob, { w, h, side, square = false }) {
@@ -21,16 +22,6 @@ export async function scale(blob, { w, h, side, square = false }) {
   return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Photo too large')), type, quality));
 }
 
-let worker, broken = false, running = null;
-const queue = [];
-function next() {
-  if (running || !queue.length) return;
-  const job = running = queue.shift(), done = (fn, x) => { running = null; fn(x); next(); }, here = () => scale(job.blob, job.want).then(x => done(job.ok, x), e => done(job.no, e));
-  if (broken || !globalThis.Worker || !globalThis.OffscreenCanvas) return here();
-  try { worker ??= new Worker(new URL('./scale-worker.js', import.meta.url), { type: 'module' }); } catch { broken = true; return here(); }
-  worker.onmessage = ({ data }) => data.error ? done(job.no, new Error(data.error)) : done(job.ok, data.blob);
-  worker.onerror = e => { e.preventDefault?.(); broken = true; worker.terminate(); worker = null; here(); };
-  worker.postMessage({ blob: job.blob, want: job.want });
-}
-/** Always one after another, otherwise several large pictures are in memory at once. first: someone is waiting for it right now. */
-export const scaled = (blob, want, first = false) => new Promise((ok, no) => { queue[first ? 'unshift' : 'push']({ blob, want, ok, no }); next(); });
+const run = lane(() => { if (!globalThis.OffscreenCanvas) throw new Error(); return new Worker(new URL('./scale-worker.js', import.meta.url), { type: 'module' }); }, ({ blob, want }) => scale(blob, want));
+/** first: someone is waiting for it right now. */
+export const scaled = (blob, want, first = false) => run({ blob, want }, first);

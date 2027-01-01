@@ -1,6 +1,7 @@
 // Encrypted files on Blossom servers (BUD-01/02). The server sees only random bytes and
 // one throwaway key per file, not the account (signFor in messenger.js).
 import { bytesToHex, fromBase64, hexToBytes, randomBytes, toBase64, utf8ToBytes } from './bytes.js';
+import { lane } from './lane.js';
 import { now } from './nostr.js';
 
 const subtle = globalThis.crypto.subtle;
@@ -12,6 +13,16 @@ export async function encryptFile(bytes, key = randomBytes(32), nonce = randomBy
   const data = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv: nonce }, await aesKey(key, 'encrypt'), bytes));
   return { data, key: bytesToHex(key), nonce: bytesToHex(nonce) };
 }
+/** Length of bytes or of a Blob */
+export const lengthOf = x => x.size ?? x.length;
+export const bytesOf = async x => x instanceof Uint8Array ? x : new Uint8Array(await x.arrayBuffer());
+/** Everything a file needs before it goes out; ox is the fingerprint of the readable file. */
+export async function seal(file) {
+  let bytes; try { bytes = await bytesOf(file); } catch { throw Object.assign(new Error('Couldn’t read the file. Please choose it again.'), { unreadable: true }); }
+  const enc = await encryptFile(bytes); return { ...enc, hash: await sha256Hex(enc.data), ox: await sha256Hex(bytes) };
+}
+/** The same in seal-worker.js. file: bytes or a Blob, the latter without a copy; data then is a Blob too. */
+export const sealFile = lane(() => new Worker(new URL('./seal-worker.js', import.meta.url), { type: 'module' }), ({ file }) => seal(file));
 // Some clients write keys as Base64 instead of hex.
 const decodeParam = s => /^([0-9a-f]{2})+$/i.test(s) ? hexToBytes(s) : fromBase64(s);
 export async function decryptFile(data, key, nonce) {
@@ -32,13 +43,13 @@ function put(url, headers, body, onProgress) {
     xhr.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded, e.total);
     xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText, reason: xhr.getResponseHeader('x-reason') });
     xhr.onerror = xhr.ontimeout = () => reject(new Error('not reachable'));
-    xhr.send(body);
+    xhr.send(body instanceof Blob ? body : new Blob([body])); // bytes would be copied several times while everything waits
   });
 }
 
-/** Uploads to the first server that accepts; returns {url, hash}. signFor(hash) → signing function. onProgress(bytes through, bytes in all) */
-export async function upload(servers, data, signFor, onProgress) {
-  const hash = await sha256Hex(data), sign = signFor(hash);
+/** Uploads to the first server that accepts; returns {url, hash}. signFor(hash) → signing function. known: the hash, if it has been worked out already; data may then be a Blob. onProgress(bytes through, bytes in all) */
+export async function upload(servers, data, signFor, onProgress, known) {
+  const hash = known ?? await sha256Hex(data), sign = signFor(hash);
   const errors = [];
   for (const server of servers) {
     try {

@@ -239,7 +239,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
         { icon: conv.group ? 'users' : 'user', label: t('Info'), run: () => ctx.go(`info/${id}`) },
         m.uses('play') && m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
         m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: lovesTitle(ctx, conv.name), run: () => ctx.go(`contact/${id}`) },
-        m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Turn off live typing') : t('Live typing'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
+        m.uses('live') && m.isContact(id) && { icon: 'live', label: m.livesTo(id) ? t('Turn off live typing') : t('Live typing'), run: guard(async () => { await toggleLive(ctx, id); composer?.refresh(); }) },
         m.uses('place') && m.canFind(id) && { icon: 'find', label: t('Share live location'), run: () => ctx.go(`find/${id}`) },
         m.uses('months') && { icon: 'calendar', label: t('History by month'), run: () => ctx.go(`months/${id}`) },
         { icon: 'image', label: t('Photos'), run: () => ctx.go(`media/image/${id}`) }, { icon: 'link', label: t('Links'), run: () => ctx.go(`media/link/${id}`) },

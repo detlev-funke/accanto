@@ -19,7 +19,7 @@ export function openImageSheet({ m, platform }, files, tags, onSend, onClose) {
     if (slot(file, q).promise) return slot(file, q).promise;
     const r = {};
     results.set(`${q} ${files.indexOf(file)}`, r);
-    r.promise = chain.then(() => closed && !sent ? null : platform.encodeImage(file, q)).then(out => { r.size = out?.bytes.length; return out; }, e => { r.error = e; throw e; });
+    r.promise = chain.then(() => closed && !sent ? null : platform.encodeImage(file, q)).then(out => { r.size = out?.bytes.size; return out; }, e => { r.error = e; throw e; });
     chain = r.promise.then(() => {}, () => {});
     return r.promise;
   }

@@ -1,5 +1,6 @@
 // Bring pictures to one of the five levels before sending; profile pictures become a small square.
 import { toBase64 } from '../core/bytes.js';
+import { lane } from '../core/lane.js';
 import { MAX_PIC, MAX_SHOT, THUMB_SIZE, SHOT_SIDE } from '../core/picture.js';
 
 export const QUALITIES = [
@@ -15,26 +16,35 @@ export async function readFile(file) {
   try { return new Uint8Array(await file.arrayBuffer()); } catch { throw Object.assign(new Error('Couldn’t read the file. Please choose it again.'), { unreadable: true }); }
 }
 
-/** Re-encoded levels no longer contain metadata (EXIF, location); “original” keeps it. */
+/** file → { blob, w, h }, at most max pixels long. Runs in encode-worker.js, because reading back a large canvas stops everything. */
+export async function redraw(file, { max, quality }) {
+  // Without the imageOrientation option: the default respects the EXIF rotation, older browsers do not know 'from-image'.
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) { await readFile(file.slice(0, 1)); throw new Error('Your browser can’t convert this format. You can still send it as “Original”.'); }
+  try {
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height)), w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale)), blob = await toJpeg(bitmap, w, h, quality);
+    if (!blob) throw new Error('This photo is too big for your device to convert. Pick a lower quality or “Original”.');
+    return { blob, w, h };
+  } finally { bitmap.close(); }
+}
+const redrawn = lane(() => { if (!globalThis.OffscreenCanvas) throw new Error(); return new Worker(new URL('./encode-worker.js', import.meta.url), { type: 'module' }); }, ({ file, want }) => redraw(file, want));
+
+/** → { bytes: Blob, mime, name, w, h }. Re-encoded levels no longer contain metadata (EXIF, location); “original” keeps it. */
 export async function encodeImage(file, qualityId) {
   const q = QUALITIES.find(x => x.id === qualityId);
   if (!q) throw new Error(`Unknown photo quality: ${qualityId}`);
-  // Without the imageOrientation option: the default respects the EXIF rotation, older browsers do not know 'from-image'.
-  const bitmap = await createImageBitmap(file).catch(() => null), moving = await isMoving(file);
+  const moving = await isMoving(file), name = file.name || 'Photo', same = q.id === 'original' || moving; // Re-encoded, only the first frame would remain
+  await readFile(file.slice(0, 1)); // gone by now?
+  const bitmap = same ? await createImageBitmap(file).catch(() => null) : null;
   try {
-    const name = file.name || 'Photo';
-    if (q.id === 'original' || moving) { // Re-encoded, only the first frame would remain
+    if (same) {
       return {
-        bytes: await readFile(file), mime: file.type || 'application/octet-stream', name,
+        bytes: file, mime: file.type || 'application/octet-stream', name,
         w: bitmap?.width ?? null, h: bitmap?.height ?? null,
       };
     }
-    if (!bitmap) { await readFile(file.slice(0, 1)); throw new Error('Your browser can’t convert this format. You can still send it as “Original”.'); }
-    const scale = Math.min(1, q.max / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-    const blob = await toJpeg(bitmap, w, h, q.quality);
-    if (!blob) throw new Error('This photo is too big for your device to convert. Pick a lower quality or “Original”.');
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/jpeg', name: name.replace(/\.[^.]*$/, '') + '.jpg', w, h };
+    const { blob, w, h } = await redrawn({ file, want: { max: q.max, quality: q.quality } });
+    return { bytes: blob, mime: 'image/jpeg', name: name.replace(/\.[^.]*$/, '') + '.jpg', w, h };
   } finally {
     bitmap?.close();
   }
@@ -94,8 +104,7 @@ export async function encodeShot(source, x, y, width, height) {
 
 /** Returns null if the canvas exceeds the browser's limits. */
 async function toJpeg(bitmap, w, h, quality, from = [0, 0, bitmap.width, bitmap.height]) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
+  const canvas = globalThis.OffscreenCanvas ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
   try {
     const c = canvas.getContext('2d');
     c.fillStyle = '#fff';
@@ -104,7 +113,7 @@ async function toJpeg(bitmap, w, h, quality, from = [0, 0, bitmap.width, bitmap.
     c.drawImage(bitmap, ...from, 0, 0, w, h);
     // iOS does not report a canvas that is too large, it simply stays empty.
     if (c.getImageData(0, 0, 1, 1).data[3] !== 255) return null;
-    return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+    return canvas.convertToBlob ? await canvas.convertToBlob({ type: 'image/jpeg', quality }) : await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
   } catch {
     return null;
   } finally {

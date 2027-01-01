@@ -10,7 +10,11 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Mehr auf einen Blick in der Übersicht:** Neben der Uhrzeit zeigen die Haken, ob deine letzte Nachricht gesendet, zugestellt oder gelesen ist. Neben dem Namen stehen der Status und wann jemand zuletzt da war. Wer gerade online ist, hat den grünen Punkt am Bild, jetzt auch mit gesetztem Status.
 - **Umfragen für alle:** Umfragen sind jetzt auch im privaten Profil dabei. Planungs- und Entscheidungspoker sind ein eigenes Modul, das du unter Einstellungen → Module anschaltest.
 - **Umfragen im Chat nur ansehen:** Die Karte im Chat zeigt den Stand. Zum Antworten tippst du sie an, so stimmt niemand mehr aus Versehen ab.
-- **Eigene Symbole neben dem Textfeld:** Umfrage, Live-Standort, Spiel und gemeinsame Aufgabe haben jetzt je ein eigenes Symbol, sobald ihr Modul an ist. Die Büroklammer ist nur noch für Bilder und Dateien da. Passt auf einem schmalen Handy nicht alles nebeneinander, steht der Rest unter „Mehr“. Lautlos oder später senden geht weiter, wenn du den Senden-Knopf gedrückt hältst.
+- **Eigene Symbole neben dem Textfeld:** Umfrage, Live-Standort, Spiel und gemeinsame Aufgabe haben jetzt je ein eigenes Symbol, sobald ihr Modul an ist. Die Büroklammer ist nur noch für Bilder und Dateien da. Passt auf einem schmalen Handy nicht alles nebeneinander, steht der Rest unter „Mehr“. Lautlos oder später senden geht weiter, wenn du den Senden-Knopf gedrückt hältst. Auch auf breiten Bildschirmen stehen die Symbole jetzt unter dem Textfeld statt weit rechts daneben.
+- **Live mittippen als Modul:** Wer es nicht braucht, schaltet es unter Einstellungen → Module aus. Dann verschwindet das Symbol, und niemand liest mehr mit.
+- **Infos zu einem Bild:** In der Vollbildansicht zeigt der Infoknopf oben, wann, wo und womit ein Bild aufgenommen wurde, dazu alle EXIF-Daten. Den Ort öffnest du auf der Karte in Accanto, in Google Maps oder in OpenStreetMap. Diese Daten sind nur dabei, wenn ein Bild als „Original“ verschickt wurde.
+- **Live-Standort in anderen Karten:** Tippe unter der Karte auf eine Person, um ihren Ort in Google Maps oder OpenStreetMap zu öffnen.
+- **Flüssig tippen beim Hochladen:** Große Dateien und Bilder halten die Eingabe nicht mehr auf.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

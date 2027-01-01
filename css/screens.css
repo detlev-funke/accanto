@@ -165,6 +165,10 @@ a.notice { text-decoration: none; }
 .viewer .bar { position: absolute; inset: 0 0 auto; padding-bottom: 12px; background: linear-gradient(rgb(13 10 15 / .85), transparent); }
 .viewer footer { position: absolute; inset: auto 0 0; display: grid; place-items: center; padding: 24px 0 calc(16px + var(--safe-b)); background: linear-gradient(transparent, rgb(13 10 15 / .85)); pointer-events: none; }
 .viewer .btn { min-height: 44px; font-size: .9rem; background: rgb(255 255 255 / .16); color: inherit; pointer-events: auto; }
+/* About a photo */
+.photo-info { gap: 14px; } .photo-fact { display: grid; gap: 1px; overflow-wrap: anywhere; } .photo-place { margin-inline: -16px; width: auto; } .photo-map .map { height: min(62dvh, 520px); border-radius: 16px; overflow: hidden; }
+.map-links { display: flex; gap: 10px; } .map-links .btn { flex: 1; }
+.photo-all { display: grid; gap: 6px; padding-top: 6px; } .photo-all > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; overflow-wrap: anywhere; }
 .viewer-track { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .viewer figure { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; place-content: center; gap: 16px; text-align: center; padding: 0; }
 .viewer figure p { padding: 0 32px; }

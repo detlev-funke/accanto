@@ -41,7 +41,7 @@ export function handOver(m, conv, { text, files }) {
   if (files.length) waiting.set(key, files);
 }
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
-const BUTTON = 44, MIN_BUTTON = 36; // pixels, narrower is hard to hit
+const MIN_BUTTON = 36; // pixels, narrower is hard to hit
 const isImage = f => f.type.startsWith('image/');
 
 /** on: { sent(), last(): the user's newest text here }; play: id of the game this is written in */
@@ -78,7 +78,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     if (gameBtn) gameBtn.hidden = !m.uses('play') || !m.isContact(conv.id);
     if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks');
     if (pollBtn) { pollBtn.hidden = !m.uses('polls') && !m.uses('poker'); pollBtn.title = pollTitle(m); pollBtn.setAttribute('aria-label', pollTitle(m)); pollBtn.replaceChildren(icon(pollSign())); }
-    if (!liveBtn) return fit(); const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); fit();
+    if (!liveBtn) return fit(); const on = m.livesTo(conv.id); liveBtn.hidden = !m.uses('live') || !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); fit();
   }
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
   const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Choose photos'), onchange: () => picked(images, addFiles) });
@@ -99,9 +99,8 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const over = () => buttons.filter(b => b.classList.contains('over') && !b.hidden), moreBtn = iconBtn('more', t('More'), () => menuSheet(over().map(b => ({ icon: b === pollBtn ? pollSign() : SIGN.get(b), label: b.title, run: () => b.click() })), { title: t('More') }), { ...keep, hidden: true });
   const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
   const tools = h('div', { class: 'tools' }, buttons, moreBtn);
-  /** In one line with the text field they get a share of it (--tools), below it the whole width */
   function fit() {
-    const share = Number(getComputedStyle(row).getPropertyValue('--tools')) || 1, room = share < 1 ? row.clientWidth * share : row.clientWidth - sendBtn.offsetWidth - 8, here = buttons.filter(b => !b.hidden), n = Math.floor(room / (share < 1 ? BUTTON : MIN_BUTTON));
+    const room = row.clientWidth - sendBtn.offsetWidth - 8, here = buttons.filter(b => !b.hidden), n = Math.floor(room / MIN_BUTTON);
     if (!(room > 0)) return;
     // with a single one too many, two go: the button for the rest needs room as well
     here.forEach((b, i) => b.classList.toggle('over', here.length > n && i >= n - 1)); moreBtn.hidden = here.length <= n;
@@ -226,7 +225,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     else others();
   }
   function sendFiles(list, hashtags = written()) {
-    submit(list.map(f => ({ kind: 'file', hashtags, label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: await platform.readFile(f), mime: f.type, name: f.name } })));
+    submit(list.map(f => ({ kind: 'file', hashtags, label: f.name, size: f.size, prepare: async () => isImage(f) ? platform.encodeImage(f, 'original') : { bytes: (await platform.readFile(f.slice(0, 1)), f), mime: f.type, name: f.name } })));
   }
   const fromKeyboard = e => { if (document.activeElement === field) addFiles([e.detail]); };
   document.addEventListener('keyboardimage', fromKeyboard);

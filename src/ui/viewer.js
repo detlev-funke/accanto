@@ -4,6 +4,7 @@ import { BUBBLE, canCopy, copyPhoto, fileUrl, imageUrl, readyUrl, saveFile, scre
 import { canForward, forward } from './forward.js';
 import { t } from './lang.js';
 import { guard } from './parts.js';
+import { photoInfo } from './photo-info.js';
 
 const MAX_ZOOM = 6;
 const allowed = new Set(); // Images from strangers that the user tapped themselves
@@ -20,10 +21,11 @@ export function openViewer(ctx, messages, index = 0, own) {
   const save = h('button', { class: 'icon-btn', 'aria-label': t('Save photo'), title: t('Save photo'), onclick: guard(() => saveFile(ctx, messages[index])) }, icon('download'));
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, [messages[index]], conv => conv && (location.hash === `#/chat/${conv}` ? el.close() : ctx.go(`chat/${conv}`, { replace: true }))));
   const copy = iconBtn('copy', t('Copy photo'), () => copyPhoto(ctx, messages[index]));
-  const showSave = () => { const msg = messages[index]; copy.hidden = !!own || !canCopy(ctx, msg) || !mayLoad(ctx, msg); send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || !mayLoad(ctx, msg); };
+  const info = iconBtn('info', t('Info'), guard(() => photoInfo(ctx, messages[index])));
+  const showSave = () => { const msg = messages[index]; info.hidden = !!own || !mayLoad(ctx, msg); copy.hidden = !!own || !canCopy(ctx, msg) || !mayLoad(ctx, msg); send.hidden = !!own || !canForward(msg) || !mayLoad(ctx, msg); save.hidden = !!own || !mayLoad(ctx, msg); };
   const el = h('dialog', { class: 'viewer', 'aria-label': t('Photo viewer') }, track,
     h('header', { class: 'bar' }, iconBtn('close', t('Close'), () => el.close()), h('div', { class: 'title' }, title, when),
-      copy, send, save),
+      info, copy, send, save),
     prev, next, h('footer', {}, own ? note : h('button', { class: 'btn', onclick: showInChat }, t('Show in chat'))));
 
   const picture = (msg, src, less) => {

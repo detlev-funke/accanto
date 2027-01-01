@@ -13,6 +13,7 @@ const all = ({ platform, radio, profile }) => [
     ['style', 'style', t('Fonts and moods'), t('Give a message its own handwriting and mood.')],
     ['presence', 'clock', t('Status'), t('Tell your contacts what you’re up to: up for anything, in a meeting, on vacation.')],
     ['status', 'image', t('Status pictures'), t('Pictures your contacts can see for a while.')],
+    ['live', 'live', t('Live typing'), t('Let individual contacts see what you type while you’re writing.')],
     ['format', 'code', t('Write with formatting'), t('Markdown while writing: **bold**, lists, tables, code with colours. You see a preview above the text field.')]]],
   [t('Keep things in order'), [
     ['tags', 'hash', t('Tags'), t('Threads within a chat, and an overview of all of them.')],

@@ -11,5 +11,5 @@ test('A picture that can no longer be read reports it clearly', async t => {
   await assert.rejects(isMoving({ ...lost, type: 'image/png' }), clear);
   const odd = new File(['kein Bild'], 'a.heic', { type: 'image/heic' }); // readable, just not convertible
   await assert.rejects(encodeImage(odd, 'sd'), e => !e.unreadable && /convert this format/.test(e.message));
-  assert.equal((await encodeImage(odd, 'original')).bytes.length, 9);
+  assert.equal((await encodeImage(odd, 'original')).bytes.size, 9);
 });

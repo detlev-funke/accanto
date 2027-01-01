@@ -27,6 +27,13 @@ suite('Modules', { concurrency: true }, () => {
     await a.setSettings({ modules: { ...a.settings.modules, todos: true } }); assert.equal(a.todos().length, 1, 'nothing was deleted'); await until(() => a2.uses('todos'), 'back on'); await s.close();
   });
 
+  test('Switching off live typing ends it at once, and it stays off while writing', async () => {
+    const s = await startServer({ port: 0 }), a = await user(s, 'Anna'), b = await user(s, 'Ben'); await connect(a, b); const { pubkey } = b.me, from = a.me.pubkey;
+    await a.setLive(pubkey, true); a.typing(pubkey, true, { text: 'halb fertig' }); await until(() => b.draft(from)?.text === 'halb fertig', 'Ben reads along');
+    await a.setSettings({ modules: { live: false } }); assert.equal(a.livesTo(pubkey), false); await until(() => !b.draft(from), 'gone for Ben', 3000);
+    a.typing(pubkey, true, { text: 'geheim' }); await new Promise(r => setTimeout(r, 1200)); assert.equal(b.draft(from), null, 'only “typing…” goes along'); await s.close();
+  });
+
   test('Switching off “New people nearby” makes you invisible at once', async () => {
     const s = await startServer({ port: 0 }), air = new Air(), a = await user(s, 'Anna'); await a.useRadio(air.radio()); await a.lightFire(); assert.equal(a.fire().on, true);
     await a.setSettings({ modules: { meet: false } }); assert.equal(a.fire().on, false); assert.equal(a.burning, false); await s.close();
