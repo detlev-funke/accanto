@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Pridať kontakt',
   'For example, Family': 'Napríklad Rodina',
   'Search contacts': 'Hľadať v kontaktoch',
+  'Search settings': 'Hľadať v nastaveniach',
   'No one by that name.': 'Nikto s týmto menom.',
   'Pick at least two contacts': 'Vyber aspoň dva kontakty',
   'Create group with {n} contacts': { one: 'Vytvoriť skupinu s {n} kontaktom', few: 'Vytvoriť skupinu s {n} kontaktmi', other: 'Vytvoriť skupinu s {n} kontaktmi' },

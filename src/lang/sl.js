@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Dodaj stik',
   'For example, Family': 'Na primer Družina',
   'Search contacts': 'Išči med stiki',
+  'Search settings': 'Išči v nastavitvah',
   'No one by that name.': 'S tem imenom ni nikogar.',
   'Pick at least two contacts': 'Izberi vsaj dva stika',
   'Create group with {n} contacts': { one: 'Ustvari skupino ({n} stik)', two: 'Ustvari skupino ({n} stika)', few: 'Ustvari skupino ({n} stiki)', other: 'Ustvari skupino ({n} stikov)' },

@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Дадаць кантакт',
   'For example, Family': 'Напрыклад, сям’я',
   'Search contacts': 'Пошук па кантактах',
+  'Search settings': 'Пошук у наладах',
   'No one by that name.': 'Нікога з такім іменем.',
   'Pick at least two contacts': 'Выберы хаця б два кантакты',
   'Create group with {n} contacts': { one: 'Стварыць групу з {n} кантактам', few: 'Стварыць групу з {n} кантактамі', many: 'Стварыць групу з {n} кантактамі', other: 'Стварыць групу з {n} кантакту' },

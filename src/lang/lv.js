@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Pievienot kontaktu',
   'For example, Family': 'Piemēram, Ģimene',
   'Search contacts': 'Meklēt kontaktos',
+  'Search settings': 'Meklēt iestatījumos',
   'No one by that name.': 'Neviena ar tādu vārdu.',
   'Pick at least two contacts': 'Izvēlies vismaz divus kontaktus',
   'Create group with {n} contacts': { zero: 'Izveidot grupu ar {n} kontaktiem', one: 'Izveidot grupu ar {n} kontaktu', other: 'Izveidot grupu ar {n} kontaktiem' },

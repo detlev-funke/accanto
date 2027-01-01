@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Προσθήκη επαφής',
   'For example, Family': 'Για παράδειγμα, Οικογένεια',
   'Search contacts': 'Αναζήτηση επαφών',
+  'Search settings': 'Αναζήτηση στις ρυθμίσεις',
   'No one by that name.': 'Κανείς με αυτό το όνομα.',
   'Pick at least two contacts': 'Διάλεξε τουλάχιστον δύο επαφές',
   'Create group with {n} contacts': { one: 'Δημιουργία ομάδας με {n} επαφή', other: 'Δημιουργία ομάδας με {n} επαφές' },

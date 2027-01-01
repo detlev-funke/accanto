@@ -1,13 +1,16 @@
 // Settings: a short overview with the state of each section, behind it one page each. Name and pictures are in the profile (profile.js), everything about Accanto in about.js.
 import { h, icon, toast } from './dom.js';
 import { appFits, chooseApp } from './in-app.js';
+import { render as about } from './about.js';
+import { settingSearch } from './find-setting.js';
 import { keysPage } from './keys.js';
-import { t, tn } from './lang.js';
+import { t, tk, tn } from './lang.js';
 import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
 import { galleryChanged, guard, langSelect, live, page, section, settingToggle, topBar, unlockGallery } from './parts.js';
 import { deskNow, deskOffer, deskPage, onWindows } from './desk.js';
+import { render as profile } from './profile.js';
 import { bridgesNow, bridgesPage, bridgesShown } from './bridge.js';
 import { modulesNow, modulesPage } from './modules.js';
 import { quietPart } from './state.js';
@@ -15,6 +18,7 @@ import { reachPart, reachState, setBackground } from './reach.js';
 import { keepName, serversPage } from './servers.js';
 import { vibrationPart } from './vibration.js';
 
+const LANGUAGE = tk('Language'); // also found by its English name, for whoever can’t read the one that is set
 // The browser offers installation early, usually before anyone opens the settings.
 let installPrompt = null, onInstallable = () => {};
 globalThis.addEventListener?.('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; onInstallable(); });
@@ -58,11 +62,15 @@ function overview(root, ctx) {
     } };
   });
   const draw = () => { if (m.me) for (const row of rows) row.draw(); };
-  root.append(topBar(ctx, t('Settings')), page(langSelect(), h('div', { class: 'rows' }, rows.map(row => row.el))));
+  const lang = langSelect(), rest = h('div', { class: 'stack' }, lang, h('div', { class: 'rows' }, rows.map(row => row.el))), whole = render => () => { const box = h('div'); return { off: render(box, {}, ctx), body: [box] }; };
+  // People also look here for what is in the profile and under “About Accanto”
+  const search = settingSearch(ctx, { rest, built: () => { onInstallable = draw; }, pages: () => [{ icon: 'globe', title: t(LANGUAGE), hint: LANGUAGE, here: lang }, ...Object.entries(PARTS).filter(([, part]) => !part.shown || part.shown(ctx)).map(([id, part]) => ({ path: `settings/${id}`, icon: part.icon, title: part.title(ctx), build: () => part.page(ctx) })),
+    { path: 'profile', icon: 'user', title: t('My profile'), build: whole(profile) }, { path: 'about', icon: 'info', title: t('About Accanto'), build: whole(about) }] });
+  root.append(topBar(ctx, t('Settings')), page(search.el, rest));
   draw(); onInstallable = draw;
   window.addEventListener('gallerychange', draw);
   const offs = [live(ctx, ['settings', 'relays', 'account'], draw), native && native.radio.watch(draw), native && watchUpdates(draw)];
-  return () => { offs.forEach(off => off && off()); onInstallable = () => {}; window.removeEventListener('gallerychange', draw); };
+  return () => { offs.forEach(off => off && off()); search.off(); onInstallable = () => {}; window.removeEventListener('gallerychange', draw); };
 }
 
 function notesPage(ctx) {

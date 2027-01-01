@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Ismerős hozzáadása',
   'For example, Family': 'Például Család',
   'Search contacts': 'Ismerősök keresése',
+  'Search settings': 'Keresés a beállításokban',
   'No one by that name.': 'Nincs ilyen nevű ismerős.',
   'Pick at least two contacts': 'Válassz legalább két ismerőst',
   'Create group with {n} contacts': { one: 'Csoport létrehozása {n} ismerőssel', other: 'Csoport létrehozása {n} ismerőssel' },

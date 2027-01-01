@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Lisa kontakt',
   'For example, Family': 'Näiteks Pere',
   'Search contacts': 'Otsi kontakte',
+  'Search settings': 'Otsi seadetest',
   'No one by that name.': 'Sellise nimega pole kedagi.',
   'Pick at least two contacts': 'Vali vähemalt kaks kontakti',
   'Create group with {n} contacts': { one: 'Loo grupp {n} kontaktiga', other: 'Loo grupp {n} kontaktiga' },

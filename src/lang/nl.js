@@ -169,6 +169,7 @@ export default {
   'Add contact': 'Contact toevoegen',
   'For example, Family': 'Bijvoorbeeld Familie',
   'Search contacts': 'Contacten doorzoeken',
+  'Search settings': 'Zoeken in instellingen',
   'No one by that name.': 'Niemand met die naam.',
   'Pick at least two contacts': 'Kies minstens twee contacten',
   'Create group with {n} contacts': { one: 'Groep met {n} contact maken', other: 'Groep met {n} contacten maken' },

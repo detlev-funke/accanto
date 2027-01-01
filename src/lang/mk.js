@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Додај контакт',
   'For example, Family': 'На пример, Семејство',
   'Search contacts': 'Пребарај контакти',
+  'Search settings': 'Пребарај во поставките',
   'No one by that name.': 'Нема никого со тоа име.',
   'Pick at least two contacts': 'Избери барем два контакта',
   'Create group with {n} contacts': { one: 'Направи група со {n} контакт', other: 'Направи група со {n} контакти' },

@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Afegeix un contacte',
   'For example, Family': 'Per exemple, Família',
   'Search contacts': 'Cerca contactes',
+  'Search settings': 'Cerca a la configuració',
   'No one by that name.': 'No hi ha ningú amb aquest nom.',
   'Pick at least two contacts': 'Tria com a mínim dos contactes',
   'Create group with {n} contacts': { one: 'Crea un grup amb {n} contacte', other: 'Crea un grup amb {n} contactes' },

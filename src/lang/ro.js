@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Adaugă un contact',
   'For example, Family': 'De exemplu, Familie',
   'Search contacts': 'Caută în contacte',
+  'Search settings': 'Caută în setări',
   'No one by that name.': 'Nimeni cu numele ăsta.',
   'Pick at least two contacts': 'Alege cel puțin două contacte',
   'Create group with {n} contacts': { one: 'Creează un grup cu {n} contact', few: 'Creează un grup cu {n} contacte', other: 'Creează un grup cu {n} de contacte' },

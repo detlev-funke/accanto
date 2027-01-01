@@ -169,6 +169,7 @@ export default {
   'Add contact': 'Kişi ekle',
   'For example, Family': 'Örneğin Aile',
   'Search contacts': 'Kişilerde ara',
+  'Search settings': 'Ayarlarda ara',
   'No one by that name.': 'Bu adda kimse yok.',
   'Pick at least two contacts': 'En az iki kişi seç',
   'Create group with {n} contacts': { one: '{n} kişiyle grup kur', other: '{n} kişiyle grup kur' },

@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Lägg till kontakt',
   'For example, Family': 'Till exempel Familjen',
   'Search contacts': 'Sök bland kontakter',
+  'Search settings': 'Sök i inställningarna',
   'No one by that name.': 'Ingen med det namnet.',
   'Pick at least two contacts': 'Välj minst två kontakter',
   'Create group with {n} contacts': { one: 'Skapa grupp med {n} kontakt', other: 'Skapa grupp med {n} kontakter' },

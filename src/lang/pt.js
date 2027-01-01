@@ -169,6 +169,7 @@ export default {
   'Add contact': 'Adicionar contato',
   'For example, Family': 'Por exemplo, Família',
   'Search contacts': 'Buscar contatos',
+  'Search settings': 'Buscar nas configurações',
   'No one by that name.': 'Ninguém com esse nome.',
   'Pick at least two contacts': 'Escolha pelo menos dois contatos',
   'Create group with {n} contacts': { one: 'Criar grupo com {n} contato', many: 'Criar grupo com {n} de contatos', other: 'Criar grupo com {n} contatos' },

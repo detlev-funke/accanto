@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Pridėti kontaktą',
   'For example, Family': 'Pavyzdžiui, Šeima',
   'Search contacts': 'Ieškoti kontaktų',
+  'Search settings': 'Ieškoti nustatymuose',
   'No one by that name.': 'Tokio vardo nėra.',
   'Pick at least two contacts': 'Pasirink bent du kontaktus',
   'Create group with {n} contacts': { one: 'Kurti grupę su {n} kontaktu', few: 'Kurti grupę su {n} kontaktais', other: 'Kurti grupę su {n} kontaktų' },

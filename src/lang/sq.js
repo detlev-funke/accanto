@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Shto kontakt',
   'For example, Family': 'Për shembull, Familja',
   'Search contacts': 'Kërko te kontaktet',
+  'Search settings': 'Kërko te cilësimet',
   'No one by that name.': 'Askush me këtë emër.',
   'Pick at least two contacts': 'Zgjidh të paktën dy kontakte',
   'Create group with {n} contacts': { one: 'Krijo grup me {n} kontakt', other: 'Krijo grup me {n} kontakte' },

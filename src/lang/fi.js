@@ -168,6 +168,7 @@ export default {
   'Add contact': 'Lisää kontakti',
   'For example, Family': 'Esimerkiksi Perhe',
   'Search contacts': 'Hae kontakteista',
+  'Search settings': 'Hae asetuksista',
   'No one by that name.': 'Ei ketään sen nimistä.',
   'Pick at least two contacts': 'Valitse vähintään kaksi kontaktia',
   'Create group with {n} contacts': { one: 'Luo ryhmä, {n} kontakti', other: 'Luo ryhmä, {n} kontaktia' },

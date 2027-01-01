@@ -259,3 +259,6 @@ input[type=radio] { accent-color: var(--brand); } .state-sign { display: grid; p
 .shelf.first.many { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } .shelf.first a { hyphens: auto; }
 .command { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .82rem; overflow-wrap: anywhere; }
 .person .avatar.big.plain .icon { width: 36px; height: 36px; }
+/* A hit of the settings search stands out briefly */
+.setting-search:not(:has(.rows:not([hidden]))) { margin-bottom: 0; } .setting-search mark { background: var(--thread-soft); color: inherit; border-radius: 3px; }
+.spot { animation: spot 2s ease-out; border-radius: 10px; } @keyframes spot { 0%, 60% { background: var(--thread-soft); } 100% { background: transparent; } }
