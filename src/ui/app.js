@@ -274,8 +274,8 @@ async function addProfile(kind) {
 /** From a notification: the profile may be another one */
 const goTo = path => { const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); };
 let up = null; // the shell has answered: from then on it is clear whether anyone is looking
-/** The conversation on screen */
-const open = () => location.hash.match(/^#\/chat\/(\w+)/)?.[1];
+/** The conversation on screen, or the one the game on screen belongs to */
+const open = () => { const [, kind, id] = location.hash.match(/^#\/(chat|game)\/(\w+)/) ?? []; return kind === 'game' ? now.m?.game(id)?.conv : id; };
 const clearOpen = native => { if (open()) native.clear(now.outside.tag(open())).catch(() => {}); };
 function wireNative(ctx, native, up) {
   const { m } = ctx;
@@ -298,6 +298,7 @@ async function startNative(native) {
   native.onContent(file => file ? document.dispatchEvent(new CustomEvent('keyboardimage', { detail: file })) : toast(t('The picture from your keyboard can’t be read')));
   native.on('camera', () => toast(t('Accanto isn’t allowed to use your camera. Allow it in your phone’s settings.'), 5000));
   for (const c of able) wireNative(c, native, up);
+  up.then(() => { if (native.visible) clearOpen(native); }, () => {}); // the page may have started with it
   if (!main.m) return;
   startShortcuts(main, native);
   up.then(() => startUpdates(main, native)).catch(() => {});

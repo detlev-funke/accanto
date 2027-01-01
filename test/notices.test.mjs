@@ -70,6 +70,14 @@ describe('Notifications', () => {
     await b.markSeen(id); await until(() => gone.includes(fromA), 'invite seen');
   });
 
+  test('A message that has been read does not stay because something else in the chat is still open', async () => {
+    const [a, b, toB, fromA] = await pair(server), gone = [], told = [];
+    startNotices({ m: b, outside }, { visible: false, on() {}, clear: async tag => { gone.push(tag); }, ring: async () => {}, notify: async tag => { told.push(tag); } }, Promise.resolve());
+    const one = await a.invitePlay(toB, 'ttt'), two = await a.invitePlay(toB, 'vier'); await until(() => told.length === 2, 'both invites');
+    await b.markSeen(one.id); await pause(50); assert.deepEqual(gone, [], 'the other one is what is shown'); await a.send(toB, { text: 'los gehts', play: one.id }); await until(() => told.length === 3, 'written in the game');
+    await b.markRead(fromA, undefined, one.id); await until(() => gone.length, 'gone'); assert.deepEqual(gone, [fromA]); assert.equal(b.conversation(fromA).unread, 1, `${two.id} still waits`);
+  });
+
   test('Battleship: the answer sent ahead arrives, and nobody is notified twice', async () => {
     const [a, b, toB, fromA] = await pair(server), told = [], ships = await import('../src/games/ships.js'), salt = 'a'.repeat(32), fleet = [ships.randomFleet(), ships.randomFleet()];
     startNotices({ m: b, outside }, { visible: false, on() {}, clear: async () => {}, ring: async () => {}, notify: async (tag, title, text, path) => { told.push(path); } }, Promise.resolve());
