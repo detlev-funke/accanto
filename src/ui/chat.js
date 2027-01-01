@@ -228,7 +228,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     headSig = sig; tint(root, m.color(id));
     if (match) return head.replaceChildren(); // the game has its own header
     if (tag) return head.replaceChildren(iconBtn('back', t('Back'), ctx.back), h('button', { type: 'button', class: 'title thread-title', title: t('Back to chat'), onclick: () => ctx.go(`chat/${id}`) }, h('h1', { class: 'ellipsis' }, `#${tag}`), h('div', { class: 'small ellipsis' }, t('Thread in “{chat}”', { chat: conv.name }))), iconBtn('search', t('Search this chat'), () => search.open()));
-    const face = faced(avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true }), m, id);
+    const face = faced(avatar(conv.id, conv.name, { group: conv.group, notes: conv.notes, small: true, ring: true }), m, id, { dot: false });
     head.replaceChildren(...[iconBtn('back', t('Back'), ctx.back, { class: 'icon-btn chat-back' }),
       shots.length > 0 && h('button', { type: 'button', class: 'chat-face', 'aria-label': shotsLabel(shots, conv.name), onclick: () => viewShots(ctx, id) }, face),
       h('button', { type: 'button', class: 'chat-who', 'aria-label': t('{name}, info', { name: conv.name }), onclick: () => ctx.go(`info/${id}`) }, !shots.length && face,
