@@ -2,6 +2,7 @@
 import { openRestore } from './backup.js';
 import { h, icon, sheet, toast } from './dom.js';
 import { num, t, tn } from './lang.js';
+import { modulesNow } from './modules.js';
 import { importKey } from './onboarding.js';
 import { guard, live, section } from './parts.js';
 
@@ -35,15 +36,12 @@ export function profileTabs(ctx, { stay = false } = {}) {
   draw(); return { el, draw, off: follow(ctx, draw) };
 }
 
-/** For the profile page: switch, rename, add. { el, off } */
-export function profileList(ctx) {
-  const box = h('div', { class: 'rows' });
-  const draw = () => box.replaceChildren(...shown(ctx).map(c => {
-    const here = c.profile.id === ctx.profile.id;
-    return h('button', { class: 'row', 'aria-current': here ? 'true' : null, onclick: () => here ? editSheet(ctx) : ctx.show(c.profile.id, 'profile') }, icon(c.shut ? 'lock' : SIGN[c.profile.kind]),
-      h('span', { class: 'grow' }, h('span', { class: 'block ellipsis' }, profileName(c.profile)), h('span', { class: 'block muted small ellipsis' }, [c.m?.me?.name, here && t('Open right now')].filter(Boolean).join(' · '))), here ? icon('edit', t('Edit')) : icon('next'));
-  }), h('button', { class: 'row', onclick: () => addSheet(ctx) }, icon('plus'), h('span', { class: 'grow' }, t('Add a profile'), h('span', { class: 'block muted small' }, t('For work, for example. With its own key, contacts and settings.')))));
-  draw(); return { el: section(t('Profiles on this device'), box), off: follow(ctx, draw) };
+/** For the end of the profile page: what this profile is called here, what it shows, and adding another one. */
+export function profileRows(ctx) {
+  const box = h('div', { class: 'rows' }), row = (sign, label, hint, end, run) => h('button', { type: 'button', class: 'row', onclick: run }, icon(sign), h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), end && icon(end));
+  const draw = () => box.replaceChildren(row(SIGN[ctx.profile.kind], t('Edit profile'), profileName(ctx.profile), 'edit', () => editSheet(ctx)), row('modules', t('Modules'), modulesNow(ctx), 'next', () => ctx.go('settings/modules')),
+    row('plus', t('Add a profile'), t('For work, for example. With its own key, contacts and settings.'), '', () => addSheet(ctx)));
+  draw(); return { el: section(null, box), draw };
 }
 
 /** What for, and what it is called here: { el, value() } */
