@@ -37,8 +37,7 @@ export function startNotices(ctx, native, up) {
   m.addEventListener('change', async ({ detail: { type, conv } }) => {
     if (type !== 'read') return;
     await up;
-    const shown = shownText.get(conv); // whatever else is still open in this chat, such as another game, does not keep a message there that has been read
-    if (!m.conversation(conv)?.unread || shown && !m.message(shown)?.unread) { shownText.delete(conv); native.clear(tag(conv)).catch(() => {}); }
+    if (!m.conversation(conv)?.unread) { shownText.delete(conv); native.clear(tag(conv)).catch(() => {}); }
   });
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {
     if (type !== 'message' || late || msg.type === 'call') return; // late: passed on later by one of the user's own devices
