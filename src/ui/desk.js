@@ -15,7 +15,7 @@ export function startDesk(desk, { show, open }) {
   const clear = () => { const at = desk.visible && open(); if (at) desk.clear(at).catch(() => {}); };
   desk.on('visible', clear); addEventListener('hashchange', clear);
   dark.addEventListener('change', look); addEventListener('look', look); look();
-  desk.words({ open: t('Open'), quit: t('Quit') }).catch(() => {});
+  desk.words({ open: t('Open'), autostart: t('Start with the computer'), quit: t('Quit') }).catch(() => {});
   return up;
 }
 export const wireDesk = (ctx, desk, up) => startNotices(ctx, desk, up);
@@ -48,8 +48,8 @@ export function deskPage({ platform: { desk } }) {
       h('div', { class: 'rows' }, shortcut('show', t('Show or hide Accanto')), shortcut('mic', t('Mute or unmute the microphone during a call'))),
       h('p', { class: 'muted small' }, t('Version {version}', { version: desk.version }))].filter(Boolean));
   }
-  addEventListener('keydown', press, true); draw(); if (!desk.settings) desk.ready().then(draw, () => {});
-  return { body: [box], off() { removeEventListener('keydown', press, true); if (typing) stop({}).catch(() => {}); } };
+  addEventListener('keydown', press, true); document.addEventListener('desk', draw); draw(); if (!desk.settings) desk.ready().then(draw, () => {});
+  return { body: [box], off() { removeEventListener('keydown', press, true); document.removeEventListener('desk', draw); if (typing) stop({}).catch(() => {}); } };
 }
 
 /** Settings → Install the app, on a Windows computer */

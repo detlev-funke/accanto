@@ -7,12 +7,13 @@ const load = async version => { globalThis.accantoDesk = version && { os: 'windo
 
 test('Only inside the Windows app, and it knows when that app is too old', async () => {
   assert.equal((await load('')).desk, null);
-  for (const [version, old] of [['0.1.9.999', true], ['0.2.0.253', true], ['0.2.0.254', false], ['1.0.0.1', false], ['0.10.0.1', false]]) assert.equal((await load(version)).desk.old, old, version);
+  for (const [version, old] of [['0.1.9.999', true], ['0.2.0.256', true], ['0.2.0.257', false], ['1.0.0.1', false], ['0.10.0.1', false]]) assert.equal((await load(version)).desk.old, old, version);
 });
 test('Calls get their answer, events arrive, a refusal is an error', async () => {
   const { desk } = await load('0.2.0.231'), seen = []; desk.on('visible', e => seen.push(e.on)); const up = desk.ready(); assert.equal(sent[0].method, 'ready');
   tell({ t: 'result', id: sent[0].id, ok: true, value: { visible: false, shown: true, settings: { stay: true } } }); await up; assert.deepEqual([desk.visible, desk.settings.stay, seen], [false, true, [false]]);
   assert.equal(document.hidden, false, 'next to another window'); tell({ t: 'visible', on: false, shown: false }); assert.equal(document.visibilityState, 'hidden'); tell({ t: 'visible', on: true, shown: true }); assert.ok(desk.visible && !document.hidden); desk.notify('a', 'Ben', 'Hallo', 'chat/1', true); assert.deepEqual(sent.at(-1).args, { tag: 'a', title: 'Ben', text: 'Hallo', path: 'chat/1', silent: true });
+  let changed = 0; document.addEventListener('desk', () => changed++); tell({ t: 'settings', settings: { stay: true, autostart: true } }); assert.ok(changed === 1 && desk.settings.autostart, 'switched next to the clock');
   const no = desk.badge(1); tell({ t: 'result', id: sent.at(-1).id, ok: false, error: 'x' }); await assert.rejects(no, /x/);
 });
 test('Shortcuts from key presses', async () => {

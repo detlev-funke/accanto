@@ -2,7 +2,7 @@
 // Calls: chrome.webview.postMessage({ id, method, args }); replies and events arrive as messages. What notices.js expects of a phone's shell is called the same here.
 const info = globalThis.accantoDesk, line = globalThis.chrome?.webview;
 /** Oldest version of the shell that can do everything the page asks for. Raise it with windows/ when something is added there. */
-const NEEDED = [0, 2, 0, 254];
+const NEEDED = [0, 2, 0, 257];
 
 const waiting = new Map(), listeners = new Map(); let count = 0;
 const on = (type, fn) => { listeners.set(type, [...(listeners.get(type) ?? []), fn]); };
@@ -29,6 +29,7 @@ function heard(e) {
 }
 if (desk) for (const [name, get] of [['hidden', () => !desk.shown], ['visibilityState', () => desk.shown ? 'visible' : 'hidden']]) Object.defineProperty(document, name, { get, configurable: true });
 if (desk) line.addEventListener('message', ({ data: e }) => {
+  if (e.t === 'settings') { desk.settings = e.settings; return void document.dispatchEvent(new Event('desk')); } // changed next to the clock
   if (e.t !== 'result') return e.t === 'visible' ? heard(e) : emit(e);
   const w = waiting.get(e.id); waiting.delete(e.id); if (e.ok) w?.resolve(e.value); else w?.reject(new Error(e.error || 'That didn’t work'));
 });

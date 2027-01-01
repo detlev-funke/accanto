@@ -13,6 +13,7 @@ using Microsoft.Win32;
 namespace Accanto {
   static class Setup {
     const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Accanto", Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Links = @"Software\Classes\accanto";
+    const string Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; // where the task manager and the Windows settings switch a program off: then the first byte is odd
     static string Local { get { return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); } }
     static string Folder { get { return Path.Combine(Local, "Programs", "Accanto"); } }
     static string Target { get { return Path.Combine(Folder, "Accanto.exe"); } }
@@ -59,8 +60,8 @@ namespace Accanto {
     static void Start(string file, string args) { Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false }); }
 
     public static bool Autostart {
-      get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k != null && k.GetValue("Accanto") != null; }
-      set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Accanto", "\"" + Self + "\" --tray"); else k.DeleteValue("Accanto", false); }
+      get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) using (var a = Registry.CurrentUser.OpenSubKey(Approved)) { var off = a == null ? null : a.GetValue("Accanto") as byte[]; return k != null && k.GetValue("Accanto") != null && (off == null || off.Length == 0 || off[0] % 2 == 0); } }
+      set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Accanto", "\"" + Self + "\" --tray"); else k.DeleteValue("Accanto", false); using (var a = Registry.CurrentUser.OpenSubKey(Approved, true)) if (a != null) a.DeleteValue("Accanto", false); }
     }
 
     /// <summary>The libraries of WebView2 are inside this one file. .NET loads its own from there, the native one has to lie somewhere.</summary>

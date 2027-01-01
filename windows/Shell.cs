@@ -19,8 +19,9 @@ namespace Accanto {
     const string Timers = "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-features=IntensiveWakeUpThrottling"; // closed does not mean asleep: messages should still arrive
     const string Get = "https://developer.microsoft.com/microsoft-edge/webview2/";
     readonly string home, data, debug, file; readonly WebView2 web = new WebView2(); readonly NotifyIcon tray = new NotifyIcon(); readonly JavaScriptSerializer json = new JavaScriptSerializer();
-    readonly ToolStripMenuItem open = new ToolStripMenuItem(), leave = new ToolStripMenuItem(); readonly Panel sorry = new Panel { Dock = DockStyle.Fill, Visible = false };
+    readonly ToolStripMenuItem open = new ToolStripMenuItem(), auto = new ToolStripMenuItem(), leave = new ToolStripMenuItem(); readonly Panel sorry = new Panel { Dock = DockStyle.Fill, Visible = false };
     readonly Icon large, small; readonly Dictionary<string, bool> taken = new Dictionary<string, bool>();
+    readonly Timer rest = new Timer { Interval = 10000 };
     Kept kept; bool quitting, started; string tag = "", path = "", wanted = ""; int count = -1; Icon number, dotted;
 
     public Shell(string home, string data, string debug) {
@@ -33,7 +34,9 @@ namespace Accanto {
       web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web); Controls.Add(sorry);
       var again = new Button { AutoSize = true, Text = Accanto.Text.Say("Try again") }; again.Click += (s, e) => { sorry.Hide(); web.Show(); web.CoreWebView2.Navigate(home); };
       var row = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, Location = new Point(40, 60) }; row.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(420, 0), Font = new Font("Segoe UI", 11), Text = Accanto.Text.Say("No connection. The first time, Accanto has to load once from the internet."), Margin = new Padding(3, 3, 3, 16) }); row.Controls.Add(again); sorry.Controls.Add(row);
-      var menu = new ContextMenuStrip(); open.Font = new Font(open.Font, FontStyle.Bold); open.Click += (s, e) => Bring(); leave.Click += (s, e) => Quit(); menu.Items.AddRange(new ToolStripItem[] { open, leave });
+      var menu = new ContextMenuStrip(); open.Font = new Font(open.Font, FontStyle.Bold); open.Click += (s, e) => Bring(); leave.Click += (s, e) => Quit(); menu.Items.AddRange(new ToolStripItem[] { open, auto, leave });
+      auto.Click += (s, e) => Startup(); menu.Opening += (s, e) => { auto.Visible = Setup.Installed; auto.Checked = Setup.Autostart; }; // asked each time: the task manager can change it too
+      rest.Tick += (s, e) => Rest();
       tray.Icon = small; tray.Text = "Accanto"; tray.ContextMenuStrip = menu; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Bring(); }; tray.BalloonTipClicked += (s, e) => { var to = path; Bring(); if (to != "") Tell("open", "path", to); };
       Words(kept.Words);
     }
@@ -59,7 +62,17 @@ namespace Accanto {
       c.ProcessFailed += (o, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) { Application.Restart(); Quit(); } };
       c.WebMessageReceived += (o, e) => { if (Rules.Ours(home, e.Source)) Hear(e.WebMessageAsJson); };
       await c.AddScriptToExecuteOnDocumentCreatedAsync("if (self === top && location.href.startsWith(" + json.Serialize(home) + ")) globalThis.accantoDesk = { os: 'windows', version: " + json.Serialize(Setup.Version) + " };");
-      Hotkeys(); c.Navigate(home);
+      c.IsDocumentPlayingAudioChanged += (o, e) => Rest();
+      Hotkeys(); c.Navigate(home); if (!Visible) rest.Start();
+    }
+    /// <summary>Some time after closing, the browser gives back memory; the page goes on running. Not during a call, which would stutter.</summary>
+    void Rest() {
+      rest.Stop(); if (quitting || web.CoreWebView2 == null) return;
+      try { web.CoreWebView2.MemoryUsageTargetLevel = Visible || web.CoreWebView2.IsDocumentPlayingAudio ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception e) when (e is NotImplementedException || e is InvalidCastException || e is System.Runtime.InteropServices.COMException) { Debug.WriteLine(e.Message); } // an older WebView2
+    }
+    void Startup() {
+      try { Setup.Autostart = !Setup.Autostart; } catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException || e is IOException) { MessageBox.Show(Accanto.Text.Say("That didn’t work: {0}", e.Message), "Accanto"); }
+      Tell("settings", "settings", Settings());
     }
     string Origin { get { return new Uri(home).GetLeftPart(UriPartial.Authority) + "/"; } }
     static CoreWebView2PermissionState Asked(CoreWebView2PermissionKind kind) {
@@ -84,7 +97,7 @@ namespace Accanto {
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Seen(false); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Badge(Math.Max(0, count)); if (started) Hotkeys(); }
     protected override void OnResize(EventArgs e) { base.OnResize(e); if (started && (WindowState == FormWindowState.Minimized) == shown) Seen(!shown); }
-    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (started) Seen(Visible && ActiveForm == this); }
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (started) Seen(Visible && ActiveForm == this); if (Visible) Rest(); else if (!quitting) rest.Start(); }
     bool shown;
     void Seen(bool on) { shown = Visible && WindowState != FormWindowState.Minimized; Tell(new Dictionary<string, object> { ["t"] = "visible", ["on"] = on && shown, ["shown"] = shown }); }
 
@@ -137,7 +150,7 @@ namespace Accanto {
       if (Yes(a, "pause")) for (var i = 1; i <= Names.Length; i++) Native.UnregisterHotKey(Handle, i); // a new one is being typed: it should reach the page
       if (Yes(a, "resume")) Hotkeys(); Save();
     }
-    void Words(Dictionary<string, string> w) { string x; open.Text = w.TryGetValue("open", out x) ? x : Accanto.Text.Say("Open"); leave.Text = w.TryGetValue("quit", out x) ? x : Accanto.Text.Say("Quit"); }
+    void Words(Dictionary<string, string> w) { string x; open.Text = w.TryGetValue("open", out x) ? x : Accanto.Text.Say("Open"); auto.Text = w.TryGetValue("autostart", out x) ? x : Accanto.Text.Say("Start with the computer"); leave.Text = w.TryGetValue("quit", out x) ? x : Accanto.Text.Say("Quit"); }
 
     /// <summary>Unread messages: a number on the taskbar button, a dot on the symbol next to the clock</summary>
     void Badge(int n) {
@@ -149,6 +162,6 @@ namespace Accanto {
     }
     static void Disc(Graphics g, int x, int y, int d) { using (var b = new SolidBrush(Color.FromArgb(0xd0, 0x2a, 0x3e))) g.FillEllipse(b, x, y, d, d); }
     static Icon Draw(int n, Action<Graphics> paint) { using (var b = new Bitmap(n, n)) { using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; paint(g); } return Icon.FromHandle(b.GetHicon()); } }
-    protected override void Dispose(bool all) { if (all) { tray.Dispose(); web.Dispose(); } base.Dispose(all); }
+    protected override void Dispose(bool all) { if (all) { rest.Dispose(); tray.Dispose(); web.Dispose(); } base.Dispose(all); }
   }
 }

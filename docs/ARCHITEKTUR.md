@@ -343,7 +343,7 @@ saveManually(name, bytes, mime)      // Teilen-Menü bzw. Download
 qrSvg(text) → SVGElement; canScan() → Promise<bool>; scan(videoEl, signal) → string
 // desk.js  – Windows-Hülle, sonst null; heißt für notices.js wie native: visible, notify, clear, ring, on('visible' | 'open' | 'press')
 desk.visible (jemand arbeitet im Fenster), desk.shown (es ist zu sehen; daraus kommt document.hidden)   // gelesen gilt nur, was bei visible im Chat steht
-desk.set({autostart | stay | name, keys | pause | resume}) → settings, desk.badge(n), desk.look(dunkel), desk.words({open, quit}), desk.old
+desk.set({autostart | stay | name, keys | pause | resume}) → settings, desk.badge(n), desk.look(dunkel), desk.words({open, autostart, quit}), desk.old
 // store.js  – IndexedDB; für Nachrichten zusätzlich ways(), ids(way), along(way, ab?), marked(marke), für alle Tabellen part(tabelle, nach, n), fill(tabelle, zeilen)
 ```
 

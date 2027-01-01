@@ -12,7 +12,7 @@ namespace Accanto {
       ["Also delete your key, contacts and messages on this computer?\n\nWithout a backup or another device they can’t be recovered."] = "Auch deinen Schlüssel, deine Kontakte und Nachrichten auf diesem Computer löschen?\n\nOhne Sicherung oder ein anderes Gerät sind sie dann weg.",
       ["Accanto needs the WebView2 component from Microsoft, which is missing here. Open the download page?"] = "Accanto braucht die Komponente WebView2 von Microsoft, die hier fehlt. Seite zum Herunterladen öffnen?",
       ["No connection. The first time, Accanto has to load once from the internet."] = "Keine Verbindung. Beim ersten Mal muss Accanto einmal aus dem Internet geladen werden.",
-      ["Try again"] = "Noch einmal versuchen", ["Open"] = "Öffnen", ["Quit"] = "Beenden",
+      ["Try again"] = "Noch einmal versuchen", ["Open"] = "Öffnen", ["Start with the computer"] = "Mit dem Computer starten", ["Quit"] = "Beenden",
     };
     public static string Say(string text, params object[] with) {
       string de; if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" && De.TryGetValue(text, out de)) text = de;

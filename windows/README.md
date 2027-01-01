@@ -7,7 +7,7 @@ Ein eigenes Fenster für die Web-Version, das erreichbar bleibt, wenn man es sch
 - **Nach dem Schließen weiterlaufen:** Das Fenster verschwindet, Accanto wartet als Symbol neben der Uhr. Ganz beenden geht mit einem Rechtsklick darauf.
 - **Mitteilungen** für Nachrichten, Anrufe, Spielzüge und Erinnerungen. Ein Klick führt an die richtige Stelle. Die Zahl der ungelesenen Nachrichten steht am Knopf in der Taskleiste.
 - **Tastenkürzel**, die überall funktionieren: eins zeigt und versteckt Accanto, eins schaltet im Anruf das Mikrofon aus und ein. Beide sind ab Werk nicht belegt, man legt sie bei Bedarf in den Einstellungen fest.
-- **Mit dem Computer starten**, wenn man es einschaltet.
+- **Mit dem Computer starten**, wenn man es einschaltet: in den Einstellungen oder mit einem Rechtsklick auf das Symbol neben der Uhr. Beides gibt es, sobald Accanto eingerichtet ist.
 
 Einstellungen dazu stehen in der App unter Einstellungen → Auf diesem Computer.
 
