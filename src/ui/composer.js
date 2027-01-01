@@ -18,7 +18,7 @@ import { guard, tagMarks } from './parts.js';
 import { createStyleBar } from './style-bar.js';
 import { createTagMenu, createTagTips, NAMES } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
-import { startPoll } from './poll.js';
+import { pollTitle, startPoll } from './poll.js';
 import { newTask } from './tasks.js';
 import { enqueue } from './uploads.js';
 
@@ -41,6 +41,7 @@ export function handOver(m, conv, { text, files }) {
   if (files.length) waiting.set(key, files);
 }
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
+const BUTTON = 44, MIN_BUTTON = 36; // pixels, narrower is hard to hit
 const isImage = f => f.type.startsWith('image/');
 
 /** on: { sent(), last(): the user's newest text here }; play: id of the game this is written in */
@@ -62,7 +63,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const readable = h('p', { class: 'readable', hidden: true, 'aria-hidden': 'true' }, h('span', {})); // Reading along with Sütterlin and ring script
   // Formatting: the buttons above the field, and how it will look
   const formats = createFormatBar(field, () => { grow(); typed(); }), look = h('div', { class: 'format-look', role: 'group', 'aria-label': t('Preview'), hidden: true });
-  const formatBtn = m.uses('format') && iconBtn('code', t('Formatting'), () => { formats.el.hidden = !formats.el.hidden; formatBtn.setAttribute('aria-expanded', String(!formats.el.hidden)); }, { 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } });
+  const formatBtn = iconBtn('code', t('Formatting'), () => { formats.el.hidden = !formats.el.hidden; formatBtn.setAttribute('aria-expanded', String(!formats.el.hidden)); }, { 'aria-expanded': 'false', onpointerdown: e => { if (document.activeElement === field) e.preventDefault(); } });
   /** Only what really contains formatting is sent as such */
   const isMd = text => (m.uses('format') || !!editing?.md) && hasMarkup(text);
   let drawerKind = null, panel;
@@ -72,18 +73,43 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const emojiBtn = iconBtn('smile', t('Emoji'), () => toggleDrawer('emoji'), { 'aria-expanded': 'false' });
   const styleBtn = iconBtn('style', t('Style for this message'), () => toggleDrawer('style'), { 'aria-expanded': 'false', ...keep });
   const liveBtn = !conv.group && !conv.notes && iconBtn('live', t('Live typing'), guard(async () => { await toggleLive(ctx, conv.id); showLive(); if (m.livesTo(conv.id)) typed(); }), { 'aria-pressed': 'false' });
-  function showLive() { live.draw(); if (!liveBtn) return; const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); }
+  function showLive() {
+    live.draw(); for (const [b, id] of [[styleBtn, 'style'], [formatBtn, 'format'], [tagMenu.button, 'tags']]) b.hidden = !m.uses(id);
+    if (gameBtn) gameBtn.hidden = !m.uses('play') || !m.isContact(conv.id);
+    if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks');
+    if (pollBtn) { pollBtn.hidden = !m.uses('polls') && !m.uses('poker'); pollBtn.title = pollTitle(m); pollBtn.setAttribute('aria-label', pollTitle(m)); pollBtn.replaceChildren(icon(pollSign())); }
+    if (!liveBtn) return fit(); const on = m.livesTo(conv.id); liveBtn.hidden = !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); fit();
+  }
   const sendBtn = h('button', { type: 'button', class: 'send', ...keep, onclick: () => canSend() ? send() : record() });
   const images = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': t('Choose photos'), onchange: () => picked(images, addFiles) });
   // Android reaches the camera via the native shell (Requests.java), otherwise the browser opens it itself
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, 'aria-label': t('Take a photo'), onchange: () => { choosing = false; picked(camera, ([photo]) => addFiles([photo], { photo })); }, oncancel: () => { choosing = false; } });
+  const pollSign = () => m.uses('polls') ? 'poll' : 'cards';
+  const pollBtn = !conv.notes && !play && iconBtn('poll', '', () => startPoll(ctx, conv.id, { thread: tag, done: () => on.sent() }));
   const cameraBtn = touch.matches && iconBtn('camera', t('Take a photo'), () => { choosing = true; camera.click(); }, keep);
   const files = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': t('Choose files'), onchange: () => picked(files, sendFiles) });
   onHold(sendBtn, () => !editing && !!field.value.trim() && otherWays().length > 0 && !!menuSheet(otherWays()));
   const recording = h('div', { class: 'recording', hidden: true });
   const rest = !conv.group && !conv.notes && restStrip(ctx, conv.id), urgent = silent => { const on = !silent && !!rest && rest.urgent(); if (on) rest.spent(); return on; }; // counts for one message
-  const row = h('div', { class: 'compose' }, field, h('div', { class: 'tools' }, clipBtn, cameraBtn, emojiBtn, m.uses('style') && styleBtn, formatBtn, m.uses('tags') && tagMenu.button, liveBtn), tagMenu.el, sendBtn);
+  const gameBtn = !play && !conv.group && !conv.notes && iconBtn('game', t('Game'), () => pickGame(m, conv.id, () => on.sent()));
+  const taskBtn = !conv.notes && !play && iconBtn('tasks', t('Shared task'), () => newTask(ctx, conv.id, { title: editing ? '' : field.value.trim() }, { thread: tag, done: msg => { if (!editing) restore(null); on.sent(msg); } }));
+  const findBtn = !play && !conv.notes && iconBtn('find', t('Live location'), () => ctx.go(`find/${conv.id}`));
+  // The most important first: whatever no longer fits goes into a menu at the end
+  const buttons = [clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, pollBtn, findBtn, taskBtn, gameBtn, liveBtn].filter(Boolean);
+  const over = () => buttons.filter(b => b.classList.contains('over') && !b.hidden), moreBtn = iconBtn('more', t('More'), () => menuSheet(over().map(b => ({ icon: b === pollBtn ? pollSign() : SIGN.get(b), label: b.title, run: () => b.click() })), { title: t('More') }), { ...keep, hidden: true });
+  const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
+  const tools = h('div', { class: 'tools' }, buttons, moreBtn);
+  /** In one line with the text field they get a share of it (--tools), below it the whole width */
+  function fit() {
+    const share = Number(getComputedStyle(row).getPropertyValue('--tools')) || 1, room = share < 1 ? row.clientWidth * share : row.clientWidth - sendBtn.offsetWidth - 8, here = buttons.filter(b => !b.hidden), n = Math.floor(room / (share < 1 ? BUTTON : MIN_BUTTON));
+    if (!(room > 0)) return;
+    // with a single one too many, two go: the button for the rest needs room as well
+    here.forEach((b, i) => b.classList.toggle('over', here.length > n && i >= n - 1)); moreBtn.hidden = here.length <= n;
+  }
+  const row = h('div', { class: 'compose' }, field, tools, tagMenu.el, sendBtn);
   const el = h('div', { class: 'composer' }, live.el, rest && rest.el, context, drawer, readable, look, formats.el, ...tips.el, ...names ? names.el : [], row, recording, images, camera, files);
+
+  const sizes = new ResizeObserver(fit); sizes.observe(row);
 
   const canSend = () => editing || field.value.trim();
   function grow() {
@@ -172,10 +198,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   });
 
   // --- Attachments ---
-  const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() },
-    m.uses('play') && m.isContact(conv.id) && { icon: 'game', label: t('Game'), run: () => pickGame(m, conv.id, () => on.sent()) },
-    m.uses('polls') && conv.id !== m.me.pubkey && { icon: 'poll', label: t('Poll or poker'), run: () => startPoll(ctx, conv.id, { thread: tag, done: () => on.sent() }) }, m.uses('tasks') && conv.id !== m.me.pubkey && { icon: 'tasks', label: t('Shared task'), run: () => newTask(ctx, conv.id, { title: editing ? '' : field.value.trim() }, { thread: tag, done: msg => { if (!editing) restore(null); on.sent(msg); } }) },
-    m.uses('place') && m.canFind(conv.id) && { icon: 'find', label: t('Live location'), run: () => ctx.go(`find/${conv.id}`) }, ...(!editing && field.value.trim() ? otherWays() : [])], { title: t('Attach') });
+  const attach = () => menuSheet([{ icon: 'image', label: t('Photos'), run: () => images.click() }, { icon: 'file', label: t('File'), run: () => files.click() }], { title: t('Attach') });
   function picked(input, use) { const list = [...input.files]; input.value = ''; if (list.length) use(list); }
   /** Hashtags in the text being written also count for what is attached to it. */
   const written = () => editing ? [] : extractTags(field.value).filter(x => x !== tag);
@@ -252,7 +275,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     /** Message was deleted: stop replying to it or editing it. */
     forget(id) { if (editing?.id === id) stopEditing(); if (replyTo === id) { replyTo = null; setContext(); } },
     destroy() {
-      dead = true; rest && rest.off(); tips.destroy(); names && names.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
+      dead = true; sizes.disconnect(); rest && rest.off(); tips.destroy(); names && names.destroy(); tagMenu.destroy(); document.removeEventListener('keyboardimage', fromKeyboard); recorder?.cancel(); if (m.livesTo(conv.id)) m.typing(conv.id, false); if (writing === mine) writing = null;
       const d = editing ? parked : { text: field.value, style, replyTo, about };
       d.text || d.replyTo || d.about ? drafts.set(key, d) : drafts.delete(key);
     },

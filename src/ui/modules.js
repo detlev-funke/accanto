@@ -17,7 +17,8 @@ const all = ({ platform, radio, profile }) => [
   [t('Keep things in order'), [
     ['tags', 'hash', t('Tags'), t('Threads within a chat, and an overview of all of them.')],
     ['todos', 'todo', t('To-dos'), t('Turn messages into to-dos that only you see.')],
-    ['polls', 'poll', t('Polls and poker'), t('Ask, estimate and decide together, with hidden votes if you like.')],
+    ['polls', 'poll', t('Polls'), t('Ask everyone in the chat something, with hidden answers if you like.')],
+    ['poker', 'cards', t('Planning and decision poker'), t('Estimate and decide together: everyone picks a card face down, then all are turned over.')],
     ['tasks', 'tasks', t('Shared tasks'), t('Tasks everyone in the chat sees, with who does them and by when.')],
     ['bridges', 'link', t('Connections'), t('Keep tasks in step with awork or Jira, and let your status follow your calendar.')],
     ['pins', 'pin', t('Pins and decisions'), t('Keep important messages at the top of the chat, and see later what was decided.')],
@@ -33,7 +34,7 @@ export const modulesNow = ctx => { const ids = all(ctx).flatMap(([, list]) => li
 export function modulesPage(ctx) {
   const { m } = ctx, boxes = new Map();
   const row = ([id, name, label, hint]) => {
-    const box = h('input', { type: 'checkbox', role: 'switch', checked: m.uses(id), onchange: () => m.setSettings({ modules: { ...m.settings.modules, [id]: box.checked } }).catch(e => { box.checked = m.uses(id); toast(t(e.message)); }) });
+    const box = h('input', { type: 'checkbox', role: 'switch', checked: m.uses(id), onchange: () => m.setSettings({ modules: { ...m.settings.modules, poker: m.uses('poker'), [id]: box.checked } }).catch(e => { box.checked = m.uses(id); toast(t(e.message)); }) });
     boxes.set(id, box); return h('label', { class: 'row toggle' }, typeof name === 'string' ? icon(name) : name(), h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box);
   };
   return { body: [h('p', { class: 'muted small' }, t('Switch off what you don’t need. It only disappears from view: nothing is deleted, and you still get what others send you.')), all(ctx).map(([title, list]) => section(title, h('div', { class: 'rows' }, list.map(row))))],

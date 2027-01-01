@@ -8,6 +8,9 @@ Neue Fassung von **Accanto**, dem privaten Chat ohne Konto.
 - **Benachrichtigungen räumen sich auf:** Hast du eine Nachricht oder einen Spielzug in einer Partie angesehen, verschwindet die Mitteilung auf dem Handy. Bisher blieb sie stehen, wenn mit derselben Person noch etwas anderes offen war, zum Beispiel eine zweite Partie.
 - **Ruhigerer Kopf im Chat:** Ob jemand online ist, steht dort nur noch unter dem Namen. Der grüne Punkt am Bild bleibt in der Übersicht.
 - **Mehr auf einen Blick in der Übersicht:** Neben der Uhrzeit zeigen die Haken, ob deine letzte Nachricht gesendet, zugestellt oder gelesen ist. Neben dem Namen stehen der Status und wann jemand zuletzt da war. Wer gerade online ist, hat den grünen Punkt am Bild, jetzt auch mit gesetztem Status.
+- **Umfragen für alle:** Umfragen sind jetzt auch im privaten Profil dabei. Planungs- und Entscheidungspoker sind ein eigenes Modul, das du unter Einstellungen → Module anschaltest.
+- **Umfragen im Chat nur ansehen:** Die Karte im Chat zeigt den Stand. Zum Antworten tippst du sie an, so stimmt niemand mehr aus Versehen ab.
+- **Eigene Symbole neben dem Textfeld:** Umfrage, Live-Standort, Spiel und gemeinsame Aufgabe haben jetzt je ein eigenes Symbol, sobald ihr Modul an ist. Die Büroklammer ist nur noch für Bilder und Dateien da. Passt auf einem schmalen Handy nicht alles nebeneinander, steht der Rest unter „Mehr“. Lautlos oder später senden geht weiter, wenn du den Senden-Knopf gedrückt hältst.
 
 ## Gut zu wissen
 - Dies ist eine frühe Fassung. Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft.

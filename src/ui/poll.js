@@ -35,13 +35,14 @@ function state(v) {
 }
 const single = poll => poll.kind === 'form' && poll.fields.length === 1 && ['one', 'many'].includes(poll.fields[0].t);
 
-/** One question with options, or the cards: can be answered right here. */
-function options(m, v, i, chosen, pick, { full } = {}) {
+/** What was picked for one question with options. full: with who picked it, peek: a mere look from the chat */
+function options(m, v, i, chosen, { full, peek } = {}) {
   const f = v.poll.fields[i], seen = v.now.shown && v.now.answers.size > 0, { rows, n } = tally(v.poll, i, v.now.answers);
-  return h('div', { class: 'poll-options', role: 'group' }, rows.map((x, k) => {
+  const tag = peek ? 'span' : 'div';
+  return h(tag, { class: 'poll-options' }, rows.map((x, k) => {
     const value = x.own ? x.label : k, on = chosen?.some(c => c === value || (x.own && typeof c === 'string' && c.toLowerCase() === x.label.toLowerCase())), part = seen && n ? x.who.length / n : 0;
-    return h(pick ? 'button' : 'div', { ...(pick && { type: 'button', 'aria-pressed': String(!!on), onclick: () => pick(f.t === 'one' ? on ? null : [value] : on ? chosen.filter(c => c !== value) : [...chosen ?? [], value]) }), class: `poll-option ${on ? 'on' : ''}`, vars: { '--w': `${Math.round(part * 100)}%` } },
-      h('span', { class: `poll-mark ${f.t}` }, on && icon('check', t('Your answer'))), h('span', { class: 'grow' }, x.label, full && seen && faces(m, x.who)), seen && h('b', {}, num(x.who.length)));
+    return h(tag, { class: `poll-option ${on ? 'on' : ''}`, vars: { '--w': `${Math.round(part * 100)}%` } },
+      on && h('span', { class: `poll-mark ${f.t}` }, icon('check', t('Your answer'))), h('span', { class: 'grow' }, x.label, full && seen && faces(m, x.who)), seen && h('b', {}, num(x.who.length)));
   }));
 }
 function deck(v, chosen, pick) {
@@ -54,7 +55,7 @@ export function pollCard(msg, { m, ctx }) {
   const head = h('button', { type: 'button', class: 'poll-head', onclick: go }, h('span', { class: 'game-sign' }, icon(sign)), h('span', { class: 'grow' }, h('span', { class: 'block small poll-kind' }, pollName(poll.kind)), h('b', {}, poll.title), h('span', { class: 'block small' }, state(v))), icon('next'));
   const more = label => h('button', { type: 'button', class: 'btn small poll-more', onclick: go }, label);
   let rest;
-  if (single(poll)) rest = [options(m, v, 0, v.own?.[0], v.open && (a => a?.length || !poll.hidden ? vote(a?.length ? [a] : null) : null)), v.open && poll.fields[0].own && more(t('Something else …'))];
+  if (single(poll)) rest = [h('button', { type: 'button', class: 'poll-peek', onclick: go }, options(m, v, 0, v.own?.[0], { peek: true })), v.open && v.own === null && more(t('Answer'))]; // answering happens on the page, so that nobody votes by accident while reading
   else if (poll.kind === 'plan') rest = !v.now.shown ? deck(v, v.own, vote) : h('div', { class: 'poll-table' }, [...v.now.answers].map(([who, a]) => h('span', { class: 'poll-played' }, h('span', { class: 'poll-card' }, card(poll, a)), avatar(who, m.displayName(who), { small: true }))));
   else rest = more(v.open && v.own === null ? t('Answer') : v.now.shown ? t('See the results') : t('Change my answer'));
   return h('div', { class: 'poll' }, head, rest);
@@ -125,7 +126,7 @@ function results(m, v) {
 function formResults(m, v, answers) {
   return v.poll.fields.map((f, i) => {
     const { n, rows, stats } = tally(v.poll, i, answers); let body;
-    if (f.t === 'one' || f.t === 'many') body = options(m, v, i, answers.get(v.me)?.[i], null, { full: true });
+    if (f.t === 'one' || f.t === 'many') body = options(m, v, i, answers.get(v.me)?.[i], { full: true });
     else if (f.t === 'when') body = bars(rows.map(x => h('div', { class: `poll-option ${x.best ? 'best' : ''}`, vars: { '--w': `${n ? Math.round((x.yes.length + x.maybe.length / 2) / n * 100) : 0}%` } }, h('span', { class: 'grow' }, whenText(x.label), x.best && h('span', { class: 'poll-best small' }, icon('star'), t('Suits best')), h('span', { class: 'block muted small' }, [x.yes.length && t('Yes: {names}', { names: names(m, x.yes) }), x.maybe.length && t('If need be: {names}', { names: names(m, x.maybe) })].filter(Boolean).join(' · '))), h('b', {}, num(x.yes.length)))));
     else if (f.t === 'text') body = rows.length ? h('div', { class: 'stack' }, rows.map(x => h('div', { class: 'poll-said' }, avatar(x.who, m.displayName(x.who), { small: true }), h('p', { class: 'grow' }, x.text)))) : null;
     else body = stats && [h('div', { class: 'poll-facts' }, line(t('Average'), `${short(stats.mean)} ${f.unit ?? ''}`), line(t('Median'), `${short(stats.median)} ${f.unit ?? ''}`), stats.min !== stats.max && line(t('Range'), `${short(stats.min)}–${short(stats.max)}`)),
@@ -165,9 +166,13 @@ function hostRow(ctx, v) {
 }
 
 // --- Creating ---
-/** Which of the three? */
+/** What can be started here, going by the modules that are on */
+export const pollTitle = m => !m.uses('poker') ? t('Poll') : m.uses('polls') ? t('Poll or poker') : t('Planning and decision poker');
+/** Which of the three? With polls alone there is nothing to choose */
 export function startPoll(ctx, conv, more) {
-  const s = sheet(h('div', { class: 'rows' }, Object.entries(KIND).map(([kind, [sign, hint]]) => h('button', { type: 'button', class: 'row', onclick: () => { s.close(); newPoll(ctx, conv, kind, more); } }, icon(sign), h('span', { class: 'grow' }, pollName(kind), h('span', { class: 'block muted small' }, t(hint)))))), { title: t('Poll or poker') });
+  const { m } = ctx, kinds = Object.entries(KIND).filter(([kind]) => m.uses(kind === 'form' ? 'polls' : 'poker'));
+  if (kinds.length === 1) return newPoll(ctx, conv, kinds[0][0], more);
+  const s = sheet(h('div', { class: 'rows' }, kinds.map(([kind, [sign, hint]]) => h('button', { type: 'button', class: 'row', onclick: () => { s.close(); newPoll(ctx, conv, kind, more); } }, icon(sign), h('span', { class: 'grow' }, pollName(kind), h('span', { class: 'block muted small' }, t(hint)))))), { title: pollTitle(m) });
 }
 const choice = (label, items, value, change) => { const el = h('select', { class: 'input', 'aria-label': label, onchange: () => change?.(el.value) }, items.map(([id, name]) => h('option', { value: id }, name))); el.value = value; return el; };
 const tick = (label, hint, on = false) => { const box = h('input', { type: 'checkbox', role: 'switch', checked: on }); return { box, el: h('label', { class: 'row toggle' }, h('span', { class: 'grow' }, label, hint && h('span', { class: 'block muted small' }, hint)), box) }; };

@@ -99,5 +99,5 @@
 @media (min-width: 1100px) {
   .game-table { flex-direction: row; }
   .game-table > .game-chat, .keys > .game-table > .game-chat { width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--line); } .game-chat .chat-body { flex: 1; }
-  .game-chat .compose { grid-template: 'field field' auto 'tools send' auto / 1fr auto; } .game-chat .tag-menu { left: 4px; right: auto; }
+  .game-chat .compose { --tools: 1; grid-template: 'field field' auto 'tools send' auto / 1fr auto; } .game-chat .tag-menu { left: 4px; right: auto; }
 }

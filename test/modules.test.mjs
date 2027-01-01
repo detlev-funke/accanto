@@ -10,8 +10,10 @@ import { Air } from './radio.mjs';
 
 suite('Modules', { concurrency: true }, () => {
   test('Everything there was before is on, writing with formatting is not', () => {
-    assert.deepEqual(Object.keys(MODULES).filter(id => !uses({}, id)), ['polls', 'tasks', 'pins', 'bridges', 'format']); assert.equal(uses(undefined, 'play'), true); assert.equal(uses({ play: false }, 'play'), false);
+    assert.deepEqual(Object.keys(MODULES).filter(id => !uses({}, id)), ['poker', 'tasks', 'pins', 'bridges', 'format']); assert.equal(uses(undefined, 'play'), true); assert.equal(uses({ play: false }, 'play'), false);
     assert.deepEqual(cleanModules({ play: false, format: true, tags: 'no', nonsense: true, constructor: true }), { play: false, format: true });
+    // Once one module: polls alone are there from the start, and whoever had both on keeps both
+    assert.deepEqual([{}, { polls: true }, { polls: false }, { polls: true, poker: false }].map(x => [uses(x, 'polls'), uses(x, 'poker')]), [[true, false], [true, true], [false, false], [true, false]]);
     for (const x of [null, 'x', 7, undefined]) assert.deepEqual(cleanModules(x), {});
   });
 

@@ -290,6 +290,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     const { type, message: msg, isNew } = detail;
     if (type === 'moved') { if (detail.from === id && !match) ctx.go(`chat/${detail.to}`, { replace: true }); return; }
     if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
+    if (type === 'settings') composer?.refresh(); // modules switched on or off
     if (['pics', 'contacts'].includes(type)) { faces.draw(); if (type === 'pics' && !search.active) showHead(); }
     if (type === 'message') {
       if (msg.conv !== id) return;

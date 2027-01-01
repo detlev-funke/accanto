@@ -7,7 +7,7 @@ import { guard, live, section } from './parts.js';
 
 const SIGN = { private: 'user', work: 'work' };
 /** What a new profile for work starts with; everything can be switched on later. */
-export const PRESET = { private: {}, work: { meet: false, play: false, style: false, status: false, diary: false, health: false, place: false, format: true, pins: true, polls: true, tasks: true, bridges: true } };
+export const PRESET = { private: {}, work: { meet: false, play: false, style: false, status: false, diary: false, health: false, place: false, format: true, pins: true, polls: true, poker: true, tasks: true, bridges: true } };
 export const kindName = kind => kind === 'work' ? t('Work') : t('Private');
 export const profileName = ({ name, kind }) => name || kindName(kind);
 const waiting = c => c.m?.me ? c.m.conversations().filter(x => x.accepted && !x.muted).reduce((n, x) => n + x.unread, 0) : 0;
