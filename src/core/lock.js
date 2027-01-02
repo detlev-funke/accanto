@@ -32,7 +32,7 @@ export const stale = (left, after, now = Date.now()) => !after || !left || now <
 export function roomOf(path, convOf = () => undefined) {
   const [, kind, id] = path.match(/^(chat|info|months|pins|tasks|find|expenses|game|poll|meetup|expense|diary|health)(?:\/(\w+))?(?:\/|$)/) ?? path.match(/^(media)\/\w+\/(\w+)$/) ?? [];
   if (kind === DIARY || kind === HEALTH) return kind;
-  if (path === 'settings/keys') return KEYS;
+  if (path === 'settings/keys' || /^rescue(\/|$)/.test(path)) return KEYS;
   return !id ? null : ['game', 'poll', 'meetup', 'expense'].includes(kind) ? convOf(id) ?? null : id;
 }
 

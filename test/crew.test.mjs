@@ -79,6 +79,15 @@ test('Someone away meanwhile catches up, step by step, and my own second device 
   await c2.send(id, { text: 'zurück' }); await when(async () => (await texts(b2, id)).includes('zurück') && (await texts(a, id)).includes('zurück'), 'answer');
   await end(s, a, b, b2, c2);
 });
+test('A new name holds for everyone: right after creating the group, and for whoever opens the invite only later', async () => {
+  const [s, a, b, c] = await trio(), d = await user(s, 'Dora'), store = d.mem; await connect(a, d); const { put } = a.store;
+  a.store.put = async function (table, row) { if (table === 'outbox' && row.event?.kind === 1012) await pause(600); return put.call(this, table, row); }; // the invites leave in different seconds
+  const id = await a.createGroup([b.me.pubkey, c.me.pubkey], 'Wandern'); a.store.put = put; await when(() => b.conversation(id) && c.conversation(id), 'group'); assert.equal(new Set([a, b, c].map(x => x.rows.groups.get(id).at.name)).size, 1);
+  d.stop(); await a.addMembers(id, [d.me.pubkey]); await when(() => b.conversation(id).peers.length === 3, 'added'); await b.renameGroup(id, 'Bergziegen'); await when(() => [a, c].every(x => x.conversation(id).name === 'Bergziegen'), 'renamed'); await pause(2100);
+  const d2 = await user(s, 'Dora', { store, nsec: undefined }); await when(() => d2.conversation(id)?.name === 'Bergziegen', 'the new name');
+  await d2.deleteConversation(id); await when(() => a.conversation(id).peers.length === 2, 'left'); await pause(1100); await a.addMembers(id, [d2.me.pubkey]); await when(() => d2.conversation(id)?.name === 'Bergziegen', 'back with the name');
+  await end(s, a, b, c, d2);
+});
 test('Whoever joins gets nothing from before, neither sent again nor over Bluetooth', async () => {
   const [s, a, b, c, d] = await trio(4), id = await a.createGroup([b.me.pubkey, c.me.pubkey], 'Team'), D = d.me.pubkey, C = c.me.pubkey; await when(() => b.conversation(id) && c.conversation(id), 'group'); const air = new Air();
   try {

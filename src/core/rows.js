@@ -27,12 +27,12 @@ const joinKeys = (keys, dead = []) => {
 const joinDead = (...lists) => [...new Set(lists.flatMap(l => l ?? []))].sort();
 const settle = row => { if (row.keys) row.keys = joinKeys(row.keys, row.dead); return row; };
 
-/** Without ts: an action by the user, always wins. With ts: from a message, wins only against older values. Returns the same row if nothing changes. */
-export function patch(old, fields, now, { ts, key, dead } = {}) {
+/** Without ts: an action by the user, always wins. With ts: from a message, wins only against older values. times: the same for single fields. Returns the same row if nothing changes. */
+export function patch(old, fields, now, { ts, times, key, dead } = {}) {
   const row = { ...old, at: { ...old.at } };
   for (const [f, value] of Object.entries(fields)) {
     if (value === undefined || (json(value) === json(old[f]) && f in old.at)) continue;
-    const at = ts ?? Math.max(now, (old.at[f] ?? 0) + 1);
+    const at = times?.[f] ?? ts ?? Math.max(now, (old.at[f] ?? 0) + 1);
     const before = old.at[f] ?? 0;
     if (at > before || (at === before && json(value) > json(old[f]))) { // tie as in merge
       row[f] = value; row.at[f] = at; }

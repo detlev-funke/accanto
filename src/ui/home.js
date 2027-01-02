@@ -11,6 +11,7 @@ import { newsRow } from './news.js';
 import { gamesTile, playsRow } from './game.js';
 import { every, guard, live, logo, plural, topBar, typingText, unlockGallery, whenSeen } from './parts.js';
 import { reachRow } from './reach.js';
+import { triesRow } from './rescue.js';
 import { resetSearch } from './search.js';
 import { onHold, overdueRow } from './planned.js';
 import { newTeam } from './team.js';
@@ -63,8 +64,8 @@ export function render(root, _params, ctx) {
   const notices = h('div', { class: 'home-notices' }), list = h('div', { class: 'conv-list' });
   const offline = h('p', { class: 'notice', role: 'status', hidden: true }, icon('warn'), t('Offline – messages will go out as soon as you’re back.'));
   const gallery = h('button', { class: 'notice action', hidden: true, onclick: guard(() => unlockGallery(ctx)) }, icon('image'), h('span', { class: 'grow' }, t('Allow gallery access again')), icon('down'));
-  const games = gamesTile(ctx), plays = playsRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx), reach = ctx.platform.native?.staysAwake && reachRow(ctx);
-  notices.append(offline, gallery, overdue.el, reach?.el ?? '', update?.el ?? '', news.el, plays.el);
+  const games = gamesTile(ctx), plays = playsRow(ctx), tries = triesRow(ctx), news = newsRow(), overdue = overdueRow(ctx), update = ctx.platform.native?.staysAwake && updateRow(ctx), reach = ctx.platform.native?.staysAwake && reachRow(ctx);
+  notices.append(offline, tries.el, gallery, overdue.el, reach?.el ?? '', update?.el ?? '', news.el, plays.el);
   const profile = iconBtn('user', t('My profile'), () => go('profile')), tabs = profileTabs(ctx); // with its own picture as soon as there is one
   const drawMe = () => { if (m.me) profile.replaceChildren(faced(m.picture(m.me.pubkey) ? avatar(m.me.pubkey, m.me.name) : icon('user'), m)); };
   // The parts that can be switched off, see modules.js. Browsers cannot be found by people nearby.
@@ -88,7 +89,7 @@ export function render(root, _params, ctx) {
 
   let showRequests = false;
   function draw() {
-    games.draw(); plays.draw(); overdue.draw();
+    games.draw(); plays.draw(); tries.draw(); overdue.draw();
     const focused = document.activeElement?.closest?.('.conv-list a')?.getAttribute('href');
     const all = m.conversations(), open = all.filter(c => c.accepted), requests = all.filter(c => !c.accepted);
     const away = open.filter(c => c.archived), here = open.filter(c => !c.archived), inChats = c => c.last || c.group || c.top, chats = here.filter(inChats), quiet = here.filter(c => !inChats(c));

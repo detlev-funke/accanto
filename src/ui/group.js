@@ -14,7 +14,7 @@ export function picker(m, contacts, chosen, changed) {
   const none = h('p', { class: 'muted', hidden: true }, t('No one by that name.'));
   const rows = contacts.map(({ id: pubkey }) => {
     const label = m.displayName(pubkey);
-    const box = h('input', { type: 'checkbox', onchange: () => { if (box.checked) chosen.add(pubkey); else chosen.delete(pubkey); changed(); } });
+    const box = h('input', { type: 'checkbox', checked: chosen.has(pubkey), onchange: () => { if (box.checked) chosen.add(pubkey); else chosen.delete(pubkey); changed(); } });
     return [h('label', { class: 'row pick' }, avatar(pubkey, label), h('span', { class: 'grow ellipsis' }, label), box, h('span', { class: 'tick' }, icon('check'))), normalize(label)];
   });
   return [contacts.length > 7 && search, h('div', { class: 'rows' }, rows.map(r => r[0])), none];

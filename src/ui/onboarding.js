@@ -7,6 +7,7 @@ import { introPages, pager, seen, sawIt } from './intro.js';
 import { t } from './lang.js';
 import { readNews } from './news.js';
 import { guard, langSelect, logo } from './parts.js';
+import { seekSheet } from './rescue.js';
 
 export function render(root, _params, ctx) {
   const { m, platform } = ctx;
@@ -20,7 +21,7 @@ export function render(root, _params, ctx) {
     h('form', { class: 'stack', onsubmit: guard(() => name.value.trim() && m.createAccount(name.value)) },
       h('label', { class: 'field' }, h('span', {}, t('Your name')), name),
       h('button', { class: 'btn primary wide' }, t('Get started'))),
-    h('button', { class: 'btn plain wide', onclick: () => importKey(m) }, t('I already have an Accanto key')),
+    h('button', { class: 'btn plain wide', onclick: () => importKey(ctx) }, t('I already have an Accanto key')),
     h('button', { class: 'btn plain wide', onclick: () => openRestore({ m }) }, t('Restore from a backup')),
     appButton(ctx),
     h('div', { class: 'welcome-more' },
@@ -32,11 +33,11 @@ export function render(root, _params, ctx) {
   return () => { view.destroy(); intro.destroy(); };
 }
 
-export function importKey(m) {
+export function importKey({ m, platform }) {
   const key = h('input', { class: 'input mono', type: 'password', name: 'nsec', required: true, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: 'nsec1…' });
   const error = h('p', { class: 'danger small', role: 'alert' });
   const submit = h('button', { class: 'btn primary wide' }, t('Sign in'));
-  sheet(h('form', {
+  const s = sheet(h('form', {
     class: 'stack', onsubmit: async e => {
       e.preventDefault();
       error.textContent = ''; submit.disabled = true; submit.textContent = t('Looking for your data…');
@@ -46,7 +47,8 @@ export function importKey(m) {
       } catch (err) { error.textContent = t(err.message); submit.disabled = false; submit.textContent = t('Sign in'); }
     },
   }, h('p', { class: 'muted' }, t('Turn on “Multiple devices” in the settings on your other device. You’ll find the secret key there too. Your name, contacts and groups then arrive by themselves.')),
-  h('label', { class: 'field' }, h('span', {}, t('Secret key')), key), error, submit), { title: t('Sign in with your key') });
+  h('label', { class: 'field' }, h('span', {}, t('Secret key')), key), error, submit,
+  h('button', { type: 'button', class: 'btn plain wide', onclick: guard(async () => { await seekSheet({ m, platform }, () => { if (!m.me.name) askName(m); }); s.close(); }) }, t('Lost your key? Friends can help'))), { title: t('Sign in with your key') });
 }
 
 function askName(m) {

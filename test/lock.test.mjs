@@ -62,7 +62,7 @@ suite('App lock', () => {
 
   test('What an address shows', () => {
     const conv = id => ({ g1: ann })[id];
-    for (const [path, room] of [[`chat/${ann}`, ann], [`chat/${ann}/t/x`, ann], [`chat/${ann}/m/1`, ann], [`info/${ann}`, ann], [`months/${ann}`, ann], [`pins/${ann}`, ann], [`tasks/${ann}`, ann], [`find/${ann}`, ann], [`media/image/${ann}`, ann], ['game/g1', ann], ['poll/g1', ann], ['meetup/g1', ann], ['expense/g1', ann], [`expenses/${ann}`, ann], ['diary', DIARY], ['diary/neu', DIARY], ['health/x', HEALTH], ['settings/keys', KEYS],
+    for (const [path, room] of [[`chat/${ann}`, ann], [`chat/${ann}/t/x`, ann], [`chat/${ann}/m/1`, ann], [`info/${ann}`, ann], [`months/${ann}`, ann], [`pins/${ann}`, ann], [`tasks/${ann}`, ann], [`find/${ann}`, ann], [`media/image/${ann}`, ann], ['game/g1', ann], ['poll/g1', ann], ['meetup/g1', ann], ['expense/g1', ann], [`expenses/${ann}`, ann], ['diary', DIARY], ['diary/neu', DIARY], ['health/x', HEALTH], ['settings/keys', KEYS], ['rescue', KEYS], [`rescue/for/${ann}`, KEYS], ['rescue/abc-def', KEYS],
       ['', null], ['pins', null], ['tasks', null], ['media/image', null], ['settings', null], ['settings/privacy', null], [`contact/${ann}`, null], ['game/g2', null], ['games', null], ['search', null]]) assert.equal(roomOf(path, conv), room, path);
   });
 

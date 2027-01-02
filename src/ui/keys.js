@@ -5,13 +5,15 @@ import { confirmSheet, copyText, h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 import { live, section } from './parts.js';
 import { openTakeover } from './takeover.js';
+import { rescueRow } from './rescue.js';
 
 export function keysPage(ctx) {
-  const { m } = ctx, devices = devicesSection(ctx, () => showSecret(m));
-  return { off: live(ctx, ['settings', 'account', 'sync'], () => m.me && devices.draw()), body: [
-    section(t('My key'), h('p', { class: 'muted small' }, t('The secret key is your way in. Without it you can’t get back in, and nobody can replace it.')),
+  const { m } = ctx, devices = devicesSection(ctx, () => showSecret(m)), friends = h('div'), alone = h('p', { class: 'muted small' }, t('The secret key is your way in. Without it you can’t get back in, and nobody can replace it.'));
+  const draw = () => { friends.replaceChildren(rescueRow(ctx)); alone.hidden = !!m.rescue.state()?.ready; }; draw();
+  return { off: live(ctx, ['settings', 'account', 'sync', 'contacts'], () => { if (m.me) { devices.draw(); draw(); } }), body: [
+    section(t('My key'), alone,
       h('div', { class: 'rows' },
-        h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Back up secret key'))))),
+        h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Back up secret key'))), friends)),
     section(t('Backup'), h('p', { class: 'muted small' }, t('Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.')),
       h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Back up everything to a file'))),
         h('button', { class: 'row', onclick: () => openTakeover(ctx) }, icon('archive'), h('span', { class: 'grow' }, t('Bring over chats from WhatsApp or Threema'))))),

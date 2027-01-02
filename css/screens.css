@@ -107,7 +107,7 @@ dialog.lock[open] { display: flex; flex-direction: column; } dialog.lock::backdr
 .crop { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; } .crop:active { cursor: grabbing; } .crop-frame:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .crop-zoom { display: flex; align-items: center; gap: 12px; min-height: 44px; } .crop-zoom input { flex: 1; min-width: 0; accent-color: var(--brand); }
 .person h2 { font-size: 1.4rem; margin-top: 6px; overflow-wrap: anywhere; max-width: 100%; }
-.person.stack { gap: 12px; } .person .rows { width: 100%; text-align: left; } .person .field { width: 100%; text-align: left; margin-top: 8px; }
+.person.stack { gap: 12px; } .person .rows { width: 100%; text-align: left; } .person .rows .avatar { width: 36px; height: 36px; font-size: .9rem; } .person .field { width: 100%; text-align: left; margin-top: 8px; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; } .tags .chip { min-height: 44px; border-radius: 22px; max-width: 100%; text-decoration: none; }
 
 /* Settings */
@@ -189,7 +189,7 @@ dialog.lock[open] { display: flex; flex-direction: column; } dialog.lock::backdr
 
 /* Nearby (Bluetooth) */
 .near { color: var(--ok); } .near-dot { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }
-.near-card { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--brand-soft); text-align: center; } .near-code { font: 700 2.2rem/1.1 var(--display); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.near-card { display: grid; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--brand-soft); text-align: center; } /* also the word when friends help with a key */ .near-code { font: 700 2.2rem/1.1 var(--display); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
 @media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } .home-bar .wordmark { font-size: 1.3rem; } .home-bar .title { padding: 0 4px; } .home-bar .icon-btn { width: 42px; } }

@@ -51,6 +51,7 @@ import * as profile from './profile.js';
 import * as shots from './shots.js';
 import { profileName, profileTabs } from './profiles.js';
 import { forAll, startReach } from './reach.js';
+import * as rescue from './rescue.js';
 import * as search from './search.js';
 import * as settings from './settings.js';
 import * as months from './months.js';
@@ -94,6 +95,7 @@ const ROUTES = [
   [/^health(?:\/(\w+))?$/, health, ['id']],
   [/^media\/(image|link|file|audio)(?:\/(\w+))?$/, media, ['type', 'convId']],
   [/^settings(?:\/(\w+))?$/, settings, ['part']],
+  [/^rescue$/, rescue, []], [/^rescue\/for\/(\w+)$/, { render: rescue.renderFor }, ['id']], [/^rescue\/([\w-]+)$/, { render: rescue.renderHelp }, ['code']],
   [/^profile$/, profile, []], [/^status$/, shots, []],
   [/^about$/, about, []],
   [/^news$/, news, []],
@@ -180,7 +182,7 @@ async function start() {
   await startLock(device, platform, { all, now: () => now, route, go: path => nav.go(path, { top: true }), show });
   all.push(...profiles.list.map(contextOf)); await Promise.all(all.map(boot));
   // Adding a profile was begun and then left
-  for (const c of all.filter(c => c.m && !c.m.me)) if (all.length > 1) await drop(c);
+  for (const c of all.filter(c => c.m && !c.m.me)) if (all.length > 1 && !await c.m.seeking()) await drop(c);
   const last = (() => { try { return localStorage.getItem(HERE); } catch { return null; } })();
   (all.find(c => c.m && c.profile.kind !== 'work') ?? all.find(c => c.m) ?? all[0]).radio = true; // there is only one Bluetooth
   now = all.find(c => c.profile.id === asked.id) ?? all.find(c => c.profile.id === last) ?? all[0];
@@ -262,7 +264,7 @@ function wire(ctx) {
     await (all.length > 1 ? drop(ctx) : dropLock(ctx.profile.id, true)).catch(err => console.warn('Profile', err.message));
     history.replaceState(null, '', '#/'); location.reload(); // leave nothing of the old account in memory. A changed hash would start a walk back that calls the reload off
   });
-  watchLock(ctx); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
+  watchLock(ctx); startFaces(ctx); rescue.startRescue(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   if (ctx.radio) fire.watchHearts(m);
 }
 /** Opens an empty profile next to the others; it appears as soon as it has a key. One that was left halfway is used again. */

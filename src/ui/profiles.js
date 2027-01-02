@@ -64,6 +64,6 @@ function addSheet(ctx) {
     if (!name.value.trim()) return;
     const { kind } = fields.value(), fresh = await ready(); await fresh.m.createAccount(name.value); await fresh.m.setSettings({ modules: PRESET[kind] }); // app.js shows it as soon as it has a key
   }) }, fields.el, h('label', { class: 'field' }, h('span', {}, t('Your name there')), name), h('button', { class: 'btn primary wide' }, t('Create profile')),
-  h('button', { type: 'button', class: 'btn plain wide', onclick: guard(async () => { const { m } = await ready(); s.close(); importKey(m); }) }, t('I already have an Accanto key')),
+  h('button', { type: 'button', class: 'btn plain wide', onclick: guard(async () => { const to = await ready(); s.close(); importKey(to); }) }, t('I already have an Accanto key')),
   h('button', { type: 'button', class: 'btn plain wide', onclick: guard(async () => { const { m } = await ready(); s.close(); openRestore({ m }); }) }, t('Restore from a backup'))), { title: t('Add a profile') });
 }

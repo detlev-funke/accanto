@@ -11,6 +11,7 @@ import { cleanShots, openPicture } from './picture.js';
 import { cleanModules } from './modules.js';
 import { cleanPlaces } from './places.js';
 import { cleanQuiet, cleanState } from './quiet.js';
+import { cleanPlan, cleanShare } from './rescue.js';
 import { marksOf, wayOf } from './rows.js';
 import { cleanPoll } from './poll.js';
 import { cleanTask } from './task.js';
@@ -72,7 +73,8 @@ const row = (id, fields, own = {}) => {
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
 const told = maybe(obj({ state: str(40), at: ts })); // what a contact last received of my pictures
-const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, inPerson: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, translate: bool, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
+const aid = one('', 'asked', 'yes', 'no'); // friends help with the secret key, see rescue.js
+const contact = row(hex, { aid, parts: list(x => cleanShare(x) ?? BAD, 3), beat: ts, halt: ts, mate: aid, has: maybe(obj({ set: short, at: ts })), gave: ts, status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, inPerson: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, translate: bool, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -117,7 +119,7 @@ const TABLES = {
   contacts: contact,
   groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, top: bool, archived: ts, color, translate: bool, admins: list(hex, 100), team: x => cleanTeam(x) ?? BAD, past: num(3650), out: ts, from: hex, step: obj({ id: hex, v: num(1e9), prev: hex, by: hex, ts }) }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex, team: x => cleanTeamInvite(x) ?? BAD }),
-  self: row(one('ich', 'geraete'), { on: bool, top: bool, archived: ts, name, home: hex, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, online: bool, urgent: bool, plan: bool, beacon: ts, rests: str(3000), modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, places: x => Array.isArray(x) ? cleanPlaces(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
+  self: row(one('ich', 'geraete'), { rescue: maybe(x => cleanPlan(x) ?? BAD), on: bool, top: bool, archived: ts, name, home: hex, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, online: bool, urgent: bool, plan: bool, beacon: ts, rests: str(3000), modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, places: x => Array.isArray(x) ? cleanPlaces(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),
   todos: row(short, { text: str(TODO_MAX), done: ts, top: ts, created: ts, from: maybe(obj({ conv: hex, id: hex })) }),
   diary: row(short, { entry: obj({ past: list(ts, PAST) }, { day: like(/^\d{4}-\d\d-\d\d$/), text: str(ENTRY_BYTES), style: maybe(style), created: ts, form: like(FORM), cuts: list(num(ENTRY_BYTES), PARTS) }) }),
@@ -135,9 +137,9 @@ const KV = {
 /**
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),
  * the app lock (lock.js, next to the list of profiles: it protects this one device. In a backup, a restored phone could ask for a PIN nobody knows any more, and its check value could be tried out at leisure),
- * planned (otherwise two devices would send the same thing), unsent (half-typed messages belong to the device they were typed on), carry (what is taken along for others belongs to this device and expires within days; looked and carried are notes about it), porters and air (how a message travelled), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
+ * planned (otherwise two devices would send the same thing), hilfe (the same with a share of a friend’s key that is about to go out), rettung (a throwaway key from before there was an account here), unsent (half-typed messages belong to the device they were typed on), carry (what is taken along for others belongs to this device and expires within days; looked and carried are notes about it), porters and air (how a message travelled), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
  */
-const LEFT = { messages: ['porters', 'air'], groups: ['_steps', '_wait', '_left', '_past', '_told', '_bridges'], contacts: ['_area', '_region', '_seen', '_state', '_bridge', '_refused', '_refusedBy', '_urged', '_urgedBy'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
+const LEFT = { messages: ['porters', 'air'], groups: ['_steps', '_wait', '_left', '_past', '_told', '_bridges'], contacts: ['_area', '_region', '_seen', '_state', '_bridge', '_refused', '_refusedBy', '_urged', '_urgedBy', '_try'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
 /** Checked row or null; also for what another of the user's own devices sends (sync.js) */
 export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };

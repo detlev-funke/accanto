@@ -100,7 +100,7 @@ async function nearbySheet(ctx) {
   m.addEventListener('change', change); m.searchNearby(true); draw();
 }
 
-function scanSheet(platform, found) {
+export function scanSheet(platform, found) {
   const abort = new AbortController(), video = h('video', { class: 'scanner', 'aria-label': t('Camera view') }), hint = h('p', { class: 'muted small' }, t('Point the camera at the code.'));
   const s = sheet(h('div', { class: 'stack' }, video, hint), { title: t('Scan code'), onclose: () => abort.abort() });
   (async () => {
