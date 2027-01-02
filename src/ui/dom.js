@@ -172,9 +172,19 @@ export const fmtDuration = s => `${Math.floor(s / 60)}:${String(Math.round(s % 6
 export function gameStatus(m, g) {
   const other = m.displayName(g.players[1 - g.me]).split(' ')[0];
   if (g.engine.live) return liveStatus(m, g, other);
+  if (g.engine.free) return freeStatus(g, other);
   if (g.over) return g.over.winner === null ? t('Draw') : g.over.winner === g.me ? t('You won') : t('{name} won', { name: other });
   if (g.state.phase === 'zeig') return t('Final check in progress');
   return g.turn ? t('Your turn') : t('{name}’s turn', { name: other });
+}
+
+/** Questions: what is next? There is no winner and no score. */
+function freeStatus({ over, turn, state: { asked }, me }, name) {
+  if (over) return t('Finished');
+  if (turn) return t('Your turn');
+  if (asked.some(q => q.stage === 'open')) return t('{name}’s turn', { name });
+  const last = asked.findLast(q => q.stage !== 'skipped');
+  return !last ? t('Pick a question') : last.stage === 'done' || last.by === me ? t('Both answers are here') : t('{name}’s answer is on its way', { name });
 }
 
 /** What the history shows for a call: { title, note, missed } */

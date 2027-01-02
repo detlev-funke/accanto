@@ -14,7 +14,8 @@ Accanto spricht dreißig Sprachen. Die Quelle ist Englisch: Der englische Satz s
 1. `node dev/lang.mjs xx --neu > src/lang/xx.js` legt die Vorlage an.
 2. Zeile in `LANGS` (`src/ui/lang.js`), Datei in `FILES` (`sw.js`).
 3. Suchwörter für Emojis, falls es sie gibt: `dev/build-emoji.mjs`. Sonst sucht man dort auf Englisch.
-4. iPhone: `ios/App/xx.lproj/InfoPlist.strings`.
+4. Fragen zum Kennenlernen: `src/data/talk-xx.json` mit allen Fragen und Paaren in derselben Reihenfolge wie `talk-en.json`, auch in `FILES`. Lange Wörter der Paare bekommen ein weiches Trennzeichen.
+5. iPhone: `ios/App/xx.lproj/InfoPlist.strings`.
 
 ## Regeln
 

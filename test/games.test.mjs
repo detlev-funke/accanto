@@ -21,7 +21,7 @@ const JUNK = [undefined, null, 0, 4, NaN, true, {}, [], ['0'], ['e2e4'], new Str
 const refuses = (game, state) => { const legal = game.moves(state, state.turn); for (const m of JUNK) if (!legal.includes(m) || game === ships) for (const p of [0, 1, 2, '0', null, undefined]) assert.equal(game.play(freeze(state), p, m), null); };
 
 test('All: same shape, garbage gives null, only the player whose turn it is may move', () => {
-  for (const [id, game] of Object.entries(GAMES)) if (!game.live) {
+  for (const [id, game] of Object.entries(GAMES)) if (!game.live && !game.free) { // free: no turns, see talk.test.mjs
     const s = game.start();
     assert.equal(game.id, id); assert.ok(game.title); assert.equal(s.turn, 0); assert.equal(s.over, null); assert.deepEqual(JSON.parse(JSON.stringify(s)), s); assert.deepEqual(game.moves(s, 1), []);
     if (id === 'ttt' || id === 'vier') assert.equal(game.play(s, 0, 4), null, 'number instead of string');

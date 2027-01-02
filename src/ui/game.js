@@ -4,14 +4,17 @@ import { RESIGN, positions } from '../core/play.js';
 import { bytesToHex, randomBytes } from '../core/bytes.js';
 import { COLUMNS, ROWS } from '../games/vier.js';
 import { answer, commit, decodeFleet, encodeFleet, randomFleet, reveal } from '../games/ships.js';
+import * as questions from '../games/talk.js';
 import { avatar, confirmSheet, gameStatus, h, icon, iconBtn, menuSheet, sheet, toast } from './dom.js';
 import { capital, date, t, tk, tn } from './lang.js';
 import { fitKeyboard, live, page, section, topBar } from './parts.js';
 import { gameArt } from './game-art.js';
 import * as chat from './chat.js';
 import * as pong from './pong.js';
+import * as talk from './talk.js';
 
 const ABOUT = {
+  talk: tk('You both answer, then you see each other’s answers.'),
   pong: tk('Two players at once. First to 7 points wins.'),
   ttt: tk('Three in a row, over in no time.'), dame: tk('You have to capture. German rules.'),
   vier: tk('Line up four pieces. They always drop to the bottom.'),
@@ -21,8 +24,9 @@ const fail = e => toast(t(e.message));
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (box, ...paths) => { const el = document.createElementNS(SVG, 'svg'); el.setAttribute('viewBox', box); el.setAttribute('aria-hidden', 'true'); for (const d of paths) { const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); el.append(p); } return el; };
 
-/** Sends an invite. With Pong it goes straight to the playing field, because both meet there; otherwise done(). */
-const invite = (m, conv, game, done) => GAMES[game].live ? pong.meet(m, conv).then(id => { location.hash = `#/game/${id}`; }, fail) : m.invitePlay(conv, game).then(done, fail);
+/** Sends an invite. With Pong and the questions it goes straight there, because both can begin at once; otherwise done(). */
+const SCREEN = { pong, talk };
+const invite = (m, conv, game, done) => SCREEN[game] ? SCREEN[game].meet(m, conv).then(id => { location.hash = `#/game/${id}`; }, fail) : m.invitePlay(conv, game).then(done, fail);
 /** Sheet with all games; done() after inviting. */
 export function pickGame(m, conv, done) {
   const s = sheet(h('div', { class: 'rows' }, Object.values(GAMES).map(({ id, title }) => h('button', { class: 'row', onclick: () => { s.close(); invite(m, conv, id, done); } },
@@ -30,11 +34,13 @@ export function pickGame(m, conv, done) {
 }
 /** All games as small cards, one tap invites. */
 export const gameTiles = (m, conv, done) => h('div', { class: 'mini-games' }, Object.values(GAMES).map(({ id, title }) => h('button', { type: 'button', class: `mini-game tile-${id}`, onclick: () => invite(m, conv, id, done) }, h('span', { class: 'game-art' }, gameArt(id)), h('span', { class: 'mini-name' }, t(title)))));
-const sign = id => svg('0 0 40 40', { pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, vier: 'M4 8v27h32V8M11 24a4 4 0 1 0 .01 0zM29 24a4 4 0 1 0 .01 0zM20 24a4 4 0 1 0 .01 0zM20 12a4 4 0 1 0 .01 0z', chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
+const sign = id => svg('0 0 40 40', { talk: 'M5 8h22v14H15l-6 5v-5H5zM31 15h4v13h-3v5l-6-5H16M12 13h8M12 17h5', pong: 'M10 9h14M16 31h14M27 20a3 3 0 1 0 .01 0z', ttt: 'M8 8l10 10M18 8L8 18M31 22a6 6 0 1 0 .01 0zM20 4v32M4 20h32', dame: DISC, vier: 'M4 8v27h32V8M11 24a4 4 0 1 0 .01 0zM29 24a4 4 0 1 0 .01 0zM20 24a4 4 0 1 0 .01 0zM20 12a4 4 0 1 0 .01 0z', chess: PIECES.n, ships: 'M5 24h30l-4 8H9zM12 24v-6h7v-7h3v7h6v6z' }[id] ?? DISC);
 
 
 export const titled = (m, g) => t('{game} with {name}', { game: t(g.engine.title), name: m.displayName(g.conv) });
 const waiting = (m, g) => g.turn || (!g.over && m.awaits(g.id));
+/** Nobody has to do anything in it: questions have no end, they just rest until someone has another one */
+const resting = g => !g.over && !g.turn && !!g.engine.pending && !g.engine.pending(g.state);
 /** Games in progress, first those where someone is waiting on the playing field right now. In the chat, unanswered ones fade after three days. */
 const current = (m, conv) => m.plays().filter(g => !g.over && (!conv || (g.conv === conv && (waiting(m, g) || Date.now() / 1000 - (g.moves.at(-1)?.ts ?? m.message(g.id).ts) < 3 * 86400))))
   .sort((a, b) => m.awaits(b.id) - m.awaits(a.id));
@@ -74,7 +80,7 @@ export function gamesTile({ m }) {
 export function playsRow({ m }) {
   const mine = h('span', { class: 'grow ellipsis' }), el = h('a', { class: 'notice action', hidden: true }, icon('game'), mine, icon('down'));
   return { el, draw() {
-    const open = current(m), turns = open.filter(g => waiting(m, g)).length, one = open.length === 1 || (open.length && m.awaits(open[0].id)) ? open[0] : null;
+    const open = current(m).filter(g => !resting(g)), turns = open.filter(g => waiting(m, g)).length, one = open.length === 1 || (open.length && m.awaits(open[0].id)) ? open[0] : null;
     el.hidden = !open.length; el.setAttribute('href', one ? `#/game/${one.id}` : '#/games');
     const status = one && gameStatus(m, one), named = status?.includes(m.displayName(one.conv).split(' ')[0]);
     mine.textContent = one ? `${named ? t(one.engine.title) : titled(m, one)}: ${status}` : turns ? tn(turns, 'It’s your turn in one game', 'It’s your turn in {n} games') : tn(open.length, 'One game in progress', '{n} games in progress');
@@ -105,21 +111,43 @@ export function gameCard(msg, { m, ctx }) {
 // --- Battleship: what the app takes care of by itself ---
 const mySecret = (m, g) => { try { const { fleet, salt } = JSON.parse(m.openForMe(g.state.geheim[g.me])); return { fleet: decodeFleet(fleet), salt }; } catch { return null; } };
 const busy = new Set();
-/** Say at once whether a shot hit, and reveal games played to the end: there is nothing to decide in doing so. */
+/** Say at once whether a shot hit, reveal games played to the end and answers to questions: there is nothing to decide in doing so. */
 async function settle(m, id) {
   const g = m.game(id);
+  if (g?.game === 'talk') return show(m, g);
   if (g?.game !== 'ships' || !m.isContact(g.conv) || !g.turn || g.state.phase === 'flotte' || busy.has(id)) return;
   const mine = mySecret(m, g), said = x => x?.end ?? (g.told ? null : x?.reply), move = mine && (g.state.phase === 'zeig' ? reveal(mine.fleet, mine.salt) : said(answer(g.state, g.me, mine.fleet, mine.salt)));
   if (!move) return;
   busy.add(id);
   try { await m.playMove(id, move); } catch (e) { console.warn('Reveal', e); } finally { busy.delete(id); }
 }
-export function watchGames(m) { m.addEventListener('change', ({ detail: { type, message } }) => { if (type === 'message' && message.game === 'ships') settle(m, message.id); }); }
+/** The other person has answered my question: now my answer, too, no longer needs to be hidden */
+async function show(m, { id, conv, me, state }) {
+  const q = state.asked.find(x => x.stage === 'answered' && x.by === me), own = q && m.isContact(conv) && !busy.has(id) && questions.mine(q, x => m.openForMe(x));
+  if (!own) return;
+  busy.add(id);
+  try { await m.playMove(id, questions.reveal(q, own)); } catch (e) { console.warn('Reveal', e); } finally { busy.delete(id); }
+}
+export function watchGames(m) {
+  m.addEventListener('change', ({ detail: { type, message } }) => { if (type === 'message' && ['ships', 'talk'].includes(message.game)) settle(m, message.id); });
+  for (const g of m.plays()) if (g.game === 'talk') settle(m, g.id); // the app may have been closed just before
+}
+
+/** Chat below or next to the board: the same view as the conversation, only with what was written in this game */
+function seat(table, id, ctx) {
+  let talk = null, leave = null, at = '';
+  return { leave: () => leave?.(), sit(conv) {
+    if (at === conv) return;
+    leave?.(); talk?.remove(); at = conv; talk = h('div', { class: 'game-chat' }); table.append(talk);
+    leave = chat.render(talk, { id: conv, play: id }, ctx);
+  } };
+}
 
 // --- Game screen ---
 export function render(root, { id }, ctx) {
   const { m } = ctx;
-  if (m.game(id)?.engine.live) return pong.render(root, { id }, ctx);
+  const own = SCREEN[m.game(id)?.game];
+  if (own) { settle(m, id); return own.render(root, { id }, ctx, table => seat(table, id, ctx)); }
   let path = [], fleet = null, sending = false, gone = false, shown = '', fell = -Infinity;
   let step = null, all = { last: '', list: [] }; // Looking back: how many moves have been played on the board shown, null: all of them
   const bar = h('div'), body = h('div', { class: 'game' }), table = h('div', { class: 'game-table' }, page(body));
@@ -139,13 +167,7 @@ export function render(root, { id }, ctx) {
   const point = () => { clearTimeout(pointing); field.classList.add('point'); }, unpoint = () => { clearTimeout(pointing); pointing = setTimeout(() => field.classList.remove('point'), 700); };
   for (const el of [range, latest]) el.addEventListener('pointerdown', () => { point(); for (const type of ['pointerup', 'pointercancel']) addEventListener(type, unpoint, { once: true }); });
   range.addEventListener('keydown', e => { if (e.key !== 'Tab') { point(); unpoint(); } });
-  let talk = null, leave = null, seat = ''; // Chat below or next to the board: the same view as the conversation, only with what was written in this game
-  function sit(conv) {
-    if (seat === conv) return;
-    leave?.(); talk?.remove(); seat = conv; talk = h('div', { class: 'game-chat' }); table.append(talk);
-    leave = chat.render(talk, { id: conv, play: id }, ctx);
-  }
-  const unfit = fitKeyboard(root);
+  const beside = seat(table, id, ctx), unfit = fitKeyboard(root);
 
   async function play(move) {
     if (sending || step !== null) return;
@@ -160,7 +182,7 @@ export function render(root, { id }, ctx) {
       if (!gone) { gone = true; ctx.go(`game/${g.id}`, { replace: true }); }
       return;
     }
-    sit(g.conv); if (!document.hidden) m.markSeen(id);
+    beside.sit(g.conv); if (!document.hidden) m.markSeen(id);
     const moves = g.moves.filter(x => x.move !== RESIGN), first = Math.min(g.game === 'ships' ? 2 : 0, moves.length); // with ships only once both fleets are in place
     if (step >= moves.length) step = null;
     const next = m.nextRound(id), theirs = next && !m.message(next.id).mine, sig = `${g.last} ${path} ${m.displayName(g.conv)} ${theirs} ${step} ${g.told?.result}`;
@@ -257,7 +279,7 @@ export function render(root, { id }, ctx) {
   const onShow = () => draw();
   m.addEventListener('change', onChange); document.addEventListener('visibilitychange', onShow);
   draw(); settle(m, id);
-  return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); leave?.(); unfit(); };
+  return () => { m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', onShow); beside.leave(); unfit(); };
 }
 
 // --- Pieces ---

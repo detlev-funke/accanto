@@ -35,11 +35,11 @@ export function positions(engine, moves) {
   return all;
 }
 
-/** For real-time games (engine.live): the moves are reports from both sides. Each counts on its own, even if they cross on the way. */
+/** For real-time games and those without turns (engine.live, engine.free): the moves are reports from both sides. Each counts on its own, even if they cross on the way. */
 export function gather(engine, id, players, moves) {
   const played = []; let state = engine.start();
   for (const m of moves.filter(m => players.includes(m.from)).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1))) {
-    const player = players.indexOf(m.from), after = engine.play(state, player, m.move);
+    const player = players.indexOf(m.from), after = engine.play(state, player, m.move, m.id);
     if (after) { state = after; played.push({ id: m.id, player, move: m.move, ts: m.ts }); }
   }
   return { state, last: played.at(-1)?.id ?? id, moves: played };
