@@ -85,7 +85,8 @@ Verschick Bilder in fünf Qualitätsstufen, dazu GIFs, Sprachnachrichten und Dat
 
 - **Sprach- und Videoanrufe** gehen direkt von Gerät zu Gerät, in Gruppen mit bis zu fünf Personen.
 - **Live-Standort:** Teile für eine begrenzte Zeit, wo du bist, auf der Karte oder im Kompass. Einzelnen Kontakten kannst du auch dauerhaft deine ungefähre Gegend zeigen, dann steht dort etwa „500 km entfernt“.
-- **Spiele zu zweit:** Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe.
+- **Spiele zu zweit:** Pong, Schach, Dame, Vier gewinnt, Schiffe versenken und Tic-Tac-Toe. Bei „Fragen“ beantwortet ihr beide dieselbe Frage und seht erst danach, was die andere Person geschrieben hat.
+- **Treffen:** Schlag direkt im Chat mehrere Termine und einen Ort vor und sieh, wer mitkommt, auf Wunsch mit Erinnerung.
 
 <p align="center">
   <img src="bilder/standort.webp" width="31%" alt="Live-Standort: Karte mit drei Personen und ihren Wegen, darunter Entfernung und Richtung">
@@ -112,6 +113,10 @@ Unter „Für mich“ liegen To-dos, Tagebuch, Notizen und ein Gesundheitstagebu
 - Reaktionen, Emojis und Emoticons, die sich beim Schreiben umwandeln
 - Nachrichten planen oder lautlos schicken: Sendeknopf gedrückt halten
 - „Live mittippen“: Dein Kontakt sieht schon beim Schreiben, was du tippst, wenn du es einschaltest
+- Chats oben anheften oder archivieren, was erledigt ist
+- Die ganze App oder nur einzelne Chats sperren, mit der Gerätesperre oder einer PIN
+- Chats aus WhatsApp und Threema übernehmen. Sie bleiben auf deinem Gerät
+- Gemeinsame Ausgaben aufteilen und Nachrichten auf deinem Gerät übersetzen, wenn es das kann. Beides schaltest du unter „Module“ ein
 - Suche nach Wortteilen und Zeiträumen, Übersichten für Bilder, Links, Dateien und Audio
 - Listen, wofür du brennst: Tätigkeiten, Orte, Bücher. Nur deine Kontakte sehen sie
 - Lesebestätigungen und „Zuletzt gesehen“, beides nur gegenseitig
@@ -204,7 +209,7 @@ Alles andere geht auch im Browser: Schriften, Threads, Bilder, Sprachnachrichten
 
 Nur hier gibt es:
 
-- **Chatten über Bluetooth**, auch ganz ohne Internet, wenn ihr nah beieinander seid
+- **Chatten über Bluetooth**, auch ganz ohne Internet, wenn ihr nah beieinander seid. Handys in der Nähe nehmen außerdem versiegelte Nachrichten füreinander mit, bis sie ankommen
 - **[Menschen in deiner Nähe kennenlernen](#menschen-in-deiner-nähe-kennenlernen)** am Lagerfeuer
 - **Benachrichtigungen und Klingeln** im Hintergrund
 - **Bilder** direkt in der Galerie
@@ -221,7 +226,7 @@ Nur hier gibt es:
 **Wo die Grenzen sind**
 
 - **Früher Stand, ungeprüft:** Verschlüsselung und Protokoll hat noch niemand Unabhängiges geprüft. Vertrau Accanto nichts an, wovon deine Sicherheit abhängt.
-- **Kein Zurück ohne Schlüssel:** Ohne Sicherung oder notierten geheimen Schlüssel ist bei Verlust alles weg. Niemand kann ihn ersetzen. Und ohne „Mehrere Geräte“ bringt nur eine Sicherung deine Kontakte zurück, der Schlüssel allein genügt dann nicht.
+- **Kein Zurück ohne Schlüssel:** Ohne Sicherung oder notierten geheimen Schlüssel ist bei Verlust alles weg. Niemand kann ihn ersetzen, außer du hast vorher Freunde darum gebeten: Alle bewahren ein Teil auf, und genug Teile zusammen bringen ihn zurück. Und ohne „Mehrere Geräte“ bringt nur eine Sicherung deine Kontakte zurück, der Schlüssel allein genügt dann nicht.
 - **Nicht mit anderen Nostr-Apps:** Accanto spricht nur mit Accanto.
 - **Server sehen etwas:** deine IP-Adresse, wann du verbunden bist und wie groß etwas ist. Bei Anrufen sehen auch deine Gesprächspartner deine IP-Adresse.
 - **Server heben nicht ewig auf:** Nach zwei Wochen sollen sie Nachrichten löschen, das ist einstellbar. Wer länger offline war, kann etwas verpassen, wenn kein anderes Gerät es nachreicht.

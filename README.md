@@ -85,7 +85,8 @@ Send photos in five quality levels, plus GIFs, voice messages and files. A voice
 
 - **Voice and video calls** go directly from device to device, in groups of up to five people.
 - **Live location:** Share where you are for a limited time, on the map or in the compass. You can also show individual contacts your rough area permanently, so they see something like “500 km away”.
-- **Games for two:** Pong, Chess, Checkers, Four in a Row, Battleship and Tic-Tac-Toe.
+- **Games for two:** Pong, Chess, Checkers, Four in a Row, Battleship and Tic-Tac-Toe. In “Questions”, you both answer the same question and only then see each other’s answers.
+- **Meetups:** Suggest several times and a place right in the chat and see who’s coming, with a reminder if you like.
 
 <p align="center">
   <img src="docs/bilder/en/standort.webp" width="31%" alt="Live location: map with three people and their paths, with distance and direction below">
@@ -112,6 +113,10 @@ Send photos in five quality levels, plus GIFs, voice messages and files. A voice
 - Reactions, emojis, and emoticons that convert as you type
 - Schedule messages or send them silently: hold the send button
 - “Live typing”: if you turn it on, your contact sees what you’re writing while you write it
+- Pin chats to the top, or archive the ones you’re done with
+- Lock the whole app or only some chats, with your phone’s lock or a PIN
+- Bring over chats from WhatsApp and Threema. They stay on your device
+- Split shared expenses and translate messages on your device, where it can do that. You turn both on under “Modules”
 - Search by parts of words and time ranges, overviews of photos, links, files and audio
 - Lists of the things you love: activities, places, books. Only your contacts see them
 - Read receipts and “Last seen”, both only if mutual
@@ -216,7 +221,7 @@ Everything else works in the browser too: fonts, threads, photos, voice messages
 
 Only available here:
 
-- **Chat over Bluetooth**, even without any internet, when you’re close to each other
+- **Chat over Bluetooth**, even without any internet, when you’re close to each other. Phones nearby also carry sealed messages for each other until they arrive
 - **[Get to know people near you](#get-to-know-people-near-you)** at the campfire
 - **Notifications and ringing** in the background
 - **Photos** straight into the gallery
@@ -233,7 +238,7 @@ Only available here:
 **Where the limits are**
 
 - **Early days, not reviewed:** Nobody independent has reviewed the encryption and protocol yet. Don’t trust Accanto with anything your safety depends on.
-- **No way back without the key:** Without a backup or a written-down secret key, everything is gone if you lose the device. Nobody can replace the key. And without “Multiple devices”, only a backup brings back your contacts; the key alone isn’t enough then.
+- **No way back without the key:** Without a backup or a written-down secret key, everything is gone if you lose the device. Nobody can replace the key, unless you’ve asked friends beforehand: each of them keeps one part, and enough parts together bring it back. And without “Multiple devices”, only a backup brings back your contacts; the key alone isn’t enough then.
 - **Not with other Nostr apps:** Accanto only talks to Accanto.
 - **Servers do see something:** your IP address, when you’re connected and how big things are. During calls, the people you’re talking to also see your IP address.
 - **Servers don’t keep things forever:** They’re asked to delete messages after two weeks, which you can change. If you’re offline for longer, you may miss something unless another device passes it on.

@@ -6,6 +6,14 @@ import { page, section, topBar } from './parts.js';
 
 // Add to the top here before a release; id counts up. Item: [icon, title, text, address?, app only?]
 const NEWS = [
+  { id: 7, title: tk('Helping each other and meeting up'), items: [
+    ['key', tk('Help from friends'), tk('Lost your phone? Friends can give you your key back. Each of them keeps one part, and one part alone reveals nothing.'), 'rescue'],
+    ['calendar', tk('Suggest a meetup'), tk('Several times and a place, right in the chat. Everyone says when they can make it.')],
+    ['game', tk('Questions'), tk('You both answer, then you see each other’s answers.'), 'games'],
+    ['lock', tk('App lock'), tk('Opens only after unlocking. Messages and calls still arrive.'), 'settings/privacy'],
+    ['archive', tk('Bring over chats from WhatsApp or Threema'), tk('Choose the exported file. The messages stay on this device.'), 'settings/keys'],
+    ['near', tk('Messages travel along'), tk('Without internet, you carry sealed messages for each other until they arrive. Nobody can read them on the way.'), null, true],
+  ] },
   { id: 6, title: tk('Thirty languages'), items: [
     ['globe', tk('Accanto in your language'), tk('Accanto now speaks thirty languages and starts in the one your device uses. You can pick another at the top of the settings.'), 'settings'],
     ['image', tk('Arrange status photos'), tk('Your status photos now have their own page. Crop and arrange them, add a title and a description, and choose how long they stay visible.'), 'status'],
