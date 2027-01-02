@@ -345,7 +345,8 @@ Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(na
 `send(convId, {text, style, replyTo, thread})`,
 `sendFile(convId, {bytes, mime, name, w, h, duration, waveform, replyTo, thread}, onProgress)` – wirft bei Upload-Fehler,
 `edit(id, {text, style})`, `remove(id, {everyone, trace?})` (`trace: false` nimmt zurück: Löschung mit der Marke `recall`, die Nachricht verschwindet überall ganz, ältere Fassungen zeigen „Nachricht gelöscht“), `react(id, emoji | null)`, `retry()`, `markRead(convId)`,
-`search(query, {conv?, limit?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
+`takeOver(rows)`, `tookOver(conv, took)`, `dropTaken(conv, took)`, `author(message)` → Name (siehe „Chats aus anderen Messengern“),
+`search(query, {conv?, limit?, wanted?})` → `{conversations: Conversation[], messages: Message[]}` (Teilwörter, mehrere Wörter = UND, ohne Akzente/Groß-Klein),
 `media({conv?, type: 'image'|'audio'|'file'|'link'})` → Message[] neueste zuerst, `unsaved()` → empfangene Bilder ohne Galerie, `fetchFile(message)` → Uint8Array (entschlüsselt, geprüft),
 `offerSwap(conv, an)`, `shareArea(id, an)`, `sharesArea(id)`, `wantsArea()`, `setArea(ort)`, `distanceTo(id)` (`{at, distance: Meter oder null}` oder null), `setSaved(id, name)`, `startCall(id, {audio, video}, mitBild)`, `acceptCall({audio, video})`, `lightFire()`, `leaveFire()`, `startFind(conv, minuten)`.
 
@@ -387,7 +388,7 @@ lock.leave()                         // nur Android: Zurück auf der Sperre legt
 // desk.js  – Windows-Hülle, sonst null; heißt für notices.js wie native: visible, notify, clear, ring, on('visible' | 'open' | 'press')
 desk.visible (jemand arbeitet im Fenster), desk.shown (es ist zu sehen; daraus kommt document.hidden)   // gelesen gilt nur, was bei visible im Chat steht
 desk.set({autostart | stay | name, keys | pause | resume}) → settings, desk.badge(n), desk.look(dunkel), desk.words({open, autostart, quit}), desk.old
-// store.js  – IndexedDB; für Nachrichten zusätzlich ways(), ids(way), along(way, ab?), marked(marke), für alle Tabellen part(tabelle, nach, n), fill(tabelle, zeilen)
+// store.js  – IndexedDB; für Nachrichten zusätzlich ways(), ids(way), along(way, ab?), marked(marke), ends(way), slice(way, {before | after, n}), tally(way, zeiten), drop(wege), add(tabelle, zeilen), für alle Tabellen part(tabelle, nach, n), fill(tabelle, zeilen)
 ```
 
 ## Oberfläche (src/ui/)
@@ -415,6 +416,31 @@ seine Adresse über `BroadcastChannel` an das offene weiter; nach vorn holen dar
 Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Bearbeitung, Hochladen). Antwortet es drei Sekunden lang nicht, wird ihm die Sperre genommen; es merkt das und macht Platz.
 
 **Einladung und Profile** (`src/ui/add.js` `whichProfile`): Ein Link von außen sagt nichts über das Profil. Haben mehrere einen Schlüssel, fragt die Seite zuerst; Team-Einladungen nicht, sie bringen ein eigenes mit.
+
+### Chats aus anderen Messengern
+
+Einstellungen → „Schlüssel und Sicherung“, oder die exportierte Datei aus der anderen App mit Accanto teilen (`src/ui/takeover.js`). Quellen:
+
+| Datei | gelesen von |
+|---|---|
+| WhatsApp „Chat exportieren“, Android und iPhone, `.txt` oder `.zip` mit Medien | `src/core/chat-text.js` |
+| Threema, einzelner Chat, `.zip` mit Kennwort | `src/core/chat-text.js` |
+| Threema-Daten-Backup (Android), alle Chats, `threema-backup_*.zip` | `src/core/threema.js` |
+
+`src/core/unzip.js` öffnet ZIP samt WinZip-AES ohne Abhängigkeit (`zip.js` kann nur schreiben). `src/core/takeover.js` macht daraus Nachrichten, im Worker und in Schritten zu 500, damit weder die
+Oberfläche wartet noch alle Chats zugleich im Speicher liegen. `identity` und `settings` aus dem Threema-Backup werden nie geöffnet (`allowed`). Systemzeilen, Anrufe und gelöschte Nachrichten bleiben weg.
+Ob Tag oder Monat vorn steht, entscheidet der ganze Verlauf; bleibt es offen, fragt das Blatt nach dem Datum der ersten Nachricht.
+
+- **Eigene Art, eigener Weg:** `kind: 'took'`, `took: 'whatsapp' | 'threema'`, in der Datenbank unter dem Weg `<conv> ~<took>` (`rows.js`). Kein Ereignis, kein Absenden, kein Ungelesen, keine Quittung, keine Haken.
+  Ältere Fassungen überspringen diese Zeilen beim Einspielen einer Sicherung. Wer aus einer Gruppe hier kein Mitglied ist, steht mit Namen in `who` und hat in `from` einen Schlüssel, der niemandem gehört; `m.author(msg)` liefert immer den Namen.
+- **Nichts davon im Speicher** (`src/core/past.js`, `m.past`): Beim Start werden je Block nur Anzahl, erste und letzte Nachricht gelesen. Der Chat holt Abschnitte zu 200 (`section`), sobald jemand hochblättert oder dorthin springt,
+  und zeigt dann nur die Zeit, die der Abschnitt abdeckt. `m.messages()` enthält sie deshalb nicht; `search`, `media`, `recall` schon. Suche liest stückweise (`scan`), die Übersichten über `marks`, Monate zählt die Datenbank (`tally`).
+- **Kennungen** entstehen aus Quelle, Gespräch, Minute, Absender und Text. Dieselbe Datei noch einmal, oder eine spätere mit demselben Anfang, bringt nur Neues. Einzeln Gelöschtes hinterlässt einen Grabstein und bleibt weg.
+  `m.dropTaken(conv, took)` (Chat-Info) entfernt alles samt Grabsteinen in einem Schritt, ebenso das Löschen von Chat, Gruppe oder Kontakt.
+- **Eigene Geräte** bekommen sie nicht (`wants`, `#ask`, `#adopt`): Zehntausende Nachrichten sprengten die Ablage auf den Servern, und die Datei lässt sich dort genauso wählen. In der **Sicherung** sind sie.
+- **Medien:** Auf Wunsch in die Galerie, mit Verweis in `saved` wie bei allen Bildern, auch Dateien und Aufnahmen. Sie liegen auf keinem Server; fehlt der Verweis, steht „Nicht auf diesem Gerät“ mit dem Dateinamen da.
+- **Antworten** zitieren den Text im Wortlaut, denn die andere Seite kennt die Nachricht nicht. Reagieren, Taggen, Anheften und Bearbeiten gibt es aus demselben Grund nicht.
+- **Noch nicht in Accanto:** Zugeordnet wird nur zu vorhandenen Kontakten und Gruppen. Ein Platzhalter ohne Schlüssel bräuchte überall eine neue Art Kontakt; die Datei läuft nicht weg.
 
 ### Benachrichtigungen, Stummschalten, Gesprächseinstiege
 - `ui/notices.js` meldet nur, wenn niemand hinsieht. `settings.notes` schaltet alles ab, `settings.noteText` lässt den Inhalt weg; beides gilt je Gerät.

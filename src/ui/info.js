@@ -14,6 +14,7 @@ import { translateRow } from './translate.js';
 import { tagChips } from './tags.js';
 import { guard, live, page, plural, section, topBar } from './parts.js';
 import { resetSearch } from './search.js';
+import { takenRows } from './takeover.js';
 
 export function render(root, { id }, ctx) {
   const { m, go } = ctx;
@@ -48,6 +49,7 @@ export function render(root, { id }, ctx) {
         conv.group && conv.accepted && !conv.out && groupRows(ctx, id),
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
+      takenRows(ctx, id),
       threads.length > 0 && section(t('Threads'), h('div', { class: 'tags' }, tagChips(threads, tag => go(`chat/${id}/t/${encodeURIComponent(tag)}`)))),
       conv.group && (team?.id === id ? '' : members(ctx, conv, draw)),
       h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: guard(async () => {

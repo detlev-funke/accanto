@@ -82,7 +82,11 @@ const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('
   game: str(20), poll: x => cleanPoll(x) ?? BAD, task, meetup: x => cleanStored(x) ?? BAD, expense: x => cleanExpense(x) ?? BAD, until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), md: bool, tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
   via, unread: bool, quiet: bool, silent: bool, urgent: bool, through: bool, refused: bool, forwarded: bool, diary: bool, play: hex, again: hex, album: short, pin: one('pin', 'decision'), at: list(obj({ id: or(hex, one('all')), name }), 20), handed: hex, crew: obj({ what: one('add', 'remove', 'leave', 'raise', 'lower', 'past', 'files', 'closed'), by: hex, who: list(obj({ pubkey: hex, name }), 100) }, { past: num(3650), files: list(str(200), 5) }), told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), gotAt: map(HEX64, when(x => Array.isArray(x) && x.length === 2 && x.every(n => Number.isSafeInteger(n) && n >= 0)), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
-const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
+// Taken over from another messenger (takeover.js): a kind of its own, so that older versions of Accanto leave these rows out instead of taking them for sent ones
+const SOURCE = one('whatsapp', 'threema'), plainFile = obj({ mime: like(/^[\w.+-]{1,100}\/[\w.+-]{1,100}$/) }, { url: one(''), key: one(''), nonce: one(''), x: one(null), size: maybe(num()), name: maybe(str(120)), w: maybe(num(99999)), h: maybe(num(99999)), duration: maybe(num(1e6)), waveform: list(num(100), 0) }, { url: '', key: '', nonce: '', x: null, size: null, name: null, w: null, h: null, duration: null, waveform: [] });
+const taken = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('took'), took: SOURCE, type: one('text', 'image', 'audio', 'file'), text: str(60_000) }, { who: name, file: maybe(plainFile), replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), saved: maybe(str(1000)), moved: bool, style: one(null), tags: list(hex, 0), deleted: one(false), status: one(null), unread: one(false) },
+  { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
+const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via, took: SOURCE });
 const hello = obj({ guest: hex, secret: hex32, relays, key: hex }), entry = obj({ id: str(80), conv: hex, event }, { via, done: list(str(140), 1000), hello, own: obj({ key: hex, peers: list(hex, 100) }), step: hex });
 const tweak = (x, id) => { const s = cleanStyle({ ...x, id }); return s ? { size: s.size, ink: s.ink, paper: s.paper, ...(s.deco && { deco: s.deco }) } : BAD; };
 
@@ -90,6 +94,11 @@ const TABLES = {
   messages(x, note) {
     const { way, marks, links, ...rest } = x;
     if (x.gone) { const m = stone(rest, note); return m === BAD ? BAD : { ...m, way: wayOf(m), marks: [] }; }
+    if (x.took) {
+      const m = taken(rest, note); if (m === BAD || !m.file !== (m.type === 'text')) return BAD;
+      if (m.saved) m.moved = true; // as below
+      return { ...m, links: extractLinks(m.text), way: wayOf(m), marks: marksOf({ ...m, links: extractLinks(m.text) }) };
+    }
     const m = message(rest, note);
     if (m === BAD) return BAD;
     const type = m.kind !== 'file' ? m.kind : m.file ? FILE_TYPE.find(([re]) => re.test(m.file.mime))[1] : 'file';

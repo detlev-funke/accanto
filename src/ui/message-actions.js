@@ -1,8 +1,9 @@
 // What can be done with a message: sheet with actions, plus the gestures (long press, swipe).
+import { APPS } from '../core/past.js';
 import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { isPlain, reached, todoText } from './bubble.js';
 import { canForward, canShare, forward, shareOut } from './forward.js';
-import { canCopy, canOpen, copyPhoto, inGallery, openFile, saveFile } from './files.js';
+import { canCopy, canOpen, copyPhoto, inGallery, isThere, openFile, saveFile } from './files.js';
 import { dropExpense } from './expenses.js';
 import { num, t, tn } from './lang.js';
 import { pinItems } from './pins.js';
@@ -16,7 +17,7 @@ import { mayLoad } from './viewer.js';
 /** on: { reply(msg), edit(msg), togglePlain(msg) } */
 export function openActions(view, msg, on) {
   const { m, ctx } = view;
-  const head = !msg.deleted && [quickRow(m, msg, () => menu.close()), delivery(m, [msg])];
+  const head = !msg.deleted && [!msg.took && quickRow(m, msg, () => menu.close()), delivery(m, [msg])];
   const text = msg.type === 'text' && !msg.deleted;
   const menu = menuSheet([
     !msg.deleted && { icon: 'reply', label: t('Reply'), run: () => on.reply(msg) },
@@ -26,16 +27,16 @@ export function openActions(view, msg, on) {
     text && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.text) },
     translateItem(ctx, msg),
     m.uses('todos') && !msg.deleted && { icon: 'todo', label: t('Save as to-do'), run: () => m.addTodo({ text: todoText(msg, m), from: { conv: msg.conv, id: msg.id } }).then(() => toast(t('It’s on your to-do list')), e => toast(t(e.message))) },
-    m.uses('tasks') && msg.type !== 'task' && !msg.deleted && msg.conv !== m.me.pubkey && { icon: 'tasks', label: t('Make it a shared task'), run: () => newTask(ctx, msg.conv, { title: todoText(msg, m).replace(/\s+/g, ' ').slice(0, 300) }, { replyTo: msg.id }) },
+    m.uses('tasks') && msg.type !== 'task' && !msg.deleted && !msg.took && msg.conv !== m.me.pubkey && { icon: 'tasks', label: t('Make it a shared task'), run: () => newTask(ctx, msg.conv, { title: todoText(msg, m).replace(/\s+/g, ' ').slice(0, 300) }, { replyTo: msg.id }) },
     m.uses('tags') && canTag(msg) && { icon: 'hash', label: t('Tags'), run: () => tagSheet(m, msg.conv, [msg]) },
     ...pinItems(m, msg),
-    text && msg.mine && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
+    text && msg.mine && !msg.took && { icon: 'edit', label: t('Edit'), run: () => on.edit(msg) },
     text && msg.style && { icon: 'style', label: isPlain(view, msg) ? t('Show style') : t('Read plainly'), run: () => view.togglePlain(msg) },
     msg.said && { icon: 'copy', label: t('Copy text'), run: () => copyText(msg.said) },
     canWrite(msg) && { icon: 'edit', label: t('As text'), run: () => write(ctx, msg) },
     canOpen(ctx, msg) && { icon: 'file', label: t('Open'), run: () => openFile(ctx, msg) },
-    msg.file && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
-    view.group && msg.mine && !msg.deleted && reached(msg, m).peers.some(reached(msg, m).level) && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
+    msg.file && isThere(msg) && !inGallery(ctx, msg) && { icon: 'download', label: { image: t('Save photo'), audio: t('Save recording'), file: t('Save file') }[msg.type], run: () => saveFile(ctx, msg) },
+    view.group && msg.mine && !msg.took && !msg.deleted && reached(msg, m).peers.some(reached(msg, m).level) && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },
     { icon: 'check', label: t('Select'), run: () => view.select([msg]) },
     counts(m, msg) ? msg.mine && { icon: 'trash', label: t('Delete'), danger: true, run: () => dropExpense(m, msg.id) } : { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },
@@ -52,9 +53,9 @@ const timesOf = (msg, p) => { const [come, seen] = msg.gotAt?.[p] ?? []; return 
 /** Sent, delivered, read and every edit. In groups: by how many, showReached shows the times per person. */
 export function delivery(m, msgs) {
   const msg = msgs.at(-1), rows = [], add = (sign, label, value, cls = '') => rows.push(h('div', { class: `delivery-step ${cls}` }, icon(sign), h('span', {}, h('b', {}, label), value && h('span', { class: 'block' }, value))));
-  if (msg.status === 'pending') add(...(msg.porters ? ['near', t('On its way with phones nearby')] : ['clock', t('Sending')]), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
+  if (msg.took) add('archive', t('Brought over from {app}', { app: APPS[msg.took] }), moment(msg.ts)); else if (msg.status === 'pending') add(...(msg.porters ? ['near', t('On its way with phones nearby')] : ['clock', t('Sending')]), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
   if (msg.air) add('near', msg.air > 1 ? t('Passed on over Bluetooth') : t('Over Bluetooth'));
-  if (msg.mine && msg.conv !== m.me.pubkey) for (const [n, label] of [[1, t('Delivered')], [2, t('Read')]]) {
+  if (msg.mine && !msg.took && msg.conv !== m.me.pubkey) for (const [n, label] of [[1, t('Delivered')], [2, t('Read')]]) {
     const all = msgs.map(x => reached(x, m)), { peers } = all[0], count = peers.filter(p => all.every(x => x.level(p) >= n)).length;
     if (!count) continue;
     const times = msgs.map(x => timesOf(x, peers[0])[n - 1]);
@@ -83,7 +84,7 @@ export function askRemove(m, list, done) {
     try { for (const x of msgs) if (!everyone || !trace || !x.deleted) await m.remove(x.id, { everyone, trace }); } catch (e) { toast(t(e.message)); }
     done?.();
   };
-  const mine = msgs.every(x => x.mine), all = mine && msgs.some(x => !x.deleted);
+  const mine = msgs.every(x => x.mine && !x.took), all = mine && msgs.some(x => !x.deleted);
   const s = sheet(h('div', { class: 'stack' },
     h('p', { class: 'muted' }, all ? t('Taking it back removes it for everyone and leaves nothing behind in the chat. If you delete it, everyone sees “Message deleted”. Of course, anyone who already read or copied it still has that.')
       : mine ? t('Taking it back also removes the “Message deleted” note for everyone.') : msgs.length > 1 ? t('They only disappear from this device. Everyone else can still see them.') : t('It only disappears from this device. Everyone else can still see it.')),

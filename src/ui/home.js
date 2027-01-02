@@ -25,13 +25,13 @@ const badges = ({ called, unread, muted }) => [called && h('span', { class: 'bad
   unread > 0 && h('span', { class: `badge ${muted ? 'quiet' : ''}`, 'aria-label': tn(unread, '{n} unread', '{n} unread') }, unread > 99 ? '99+' : String(unread))];
 /** How far my last message has got, as in the chat; with several pictures sent together the one furthest behind counts */
 function sent(m, { last, notes }) {
-  if (!last?.mine || last.deleted || notes || ['crew', 'love'].includes(last.type) || last.active > last.ts) return null; // after a move in a game it would be about the invite
+  if (!last?.mine || last.took || last.deleted || notes || ['crew', 'love'].includes(last.type) || last.active > last.ts) return null; // after a move in a game it would be about the invite
   const all = m.together(last.id), by = x => ['failed', 'pending'].indexOf(x.status) + 1 || 3 + reached(x, m).all, msg = all.reduce((a, x) => by(x) < by(a) ? x : a, last);
   return msg.status === 'failed' ? h('span', { class: 'danger undelivered' }, icon('warn', t('Not delivered'))) : h('span', { class: 'sent' }, tick(msg, m));
 }
 function row(ctx, c) {
   const { m } = ctx, { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
-  const who = last && !last.deleted && last.type !== 'game' && last.type !== 'crew' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
+  const who = last && !last.deleted && last.type !== 'game' && last.type !== 'crew' && (last.mine ? `${t('You')}: ` : c.group ? `${m.author(last).split(' ')[0]}: ` : '');
   const state = !c.group && !c.notes && stateNote(m, c.id), seen = !c.group && !c.notes && seenShort(m, c.id);
   return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}`, 'data-conv': c.id, draggable: 'false' }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id, { sign: false }),
     h('span', { class: 'grow' },

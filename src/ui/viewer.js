@@ -63,7 +63,7 @@ export function openViewer(ctx, messages, index = 0, own) {
     for (const old of [...track.children]) if (!figs.includes(old)) old.remove();
     for (const fig of figs) if (fig.parentNode !== track) track.append(fig); // what is already there stays, otherwise it would have to be redrawn
     zoom = { s: 1, x: 0, y: 0 }; move(0, 0);
-    title.textContent = own ? own.title(msg) : msg.mine ? t('You') : m.displayName(msg.from);
+    title.textContent = own ? own.title(msg) : msg.mine ? t('You') : m.author(msg);
     when.textContent = `${own ? own.when(msg) : `${fmtDay(msg.ts)}, ${fmtTime(msg.ts)}`}${messages.length > 1 ? ` · ${t('{n} of {max}', { n: index + 1, max: messages.length })}` : ''}`;
     if (own) { const words = own.words(msg); note.replaceChildren(...words ? [words] : []); note.hidden = !words; own.shown(msg); }
     showSave(); prev.hidden = index === 0; next.hidden = index === messages.length - 1;

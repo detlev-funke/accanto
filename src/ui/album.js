@@ -37,7 +37,7 @@ export function albumBubble(run, ups, view, { first, last, going }) {
     else if (x.status === 'pending' && live.some(y => y.status !== 'pending')) cells[i].append(h('span', { class: 'album-state' }, icon('clock', t('Sending'))));
   });
 
-  const answers = live.find(x => x.replyTo), talks = live.find(x => x.about), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.displayName(head.from);
+  const answers = live.find(x => x.replyTo), talks = live.find(x => x.about), tags = [...new Set(live.flatMap(x => x.tags))].filter(tag => tag !== view.tag), name = head && m.author(head);
   const box = h('div', { class: `bubble ${mine ? 'own' : 'other'} type-image type-album ${failed.length ? 'upload-failed' : ''}` },
     view.group && !mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(head.from), onclick: () => view.ctx.go(`contact/${head.from}`) }, name),
     threadChips(tags, view, !going && live[0]?.play),
@@ -66,7 +66,7 @@ function picture(msg, view) {
     const mine = ++turn;
     el.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Loading photo') }));
     try {
-      const img = h('img', { alt: msg.mine ? t('Photo from you') : t('Photo from {name}', { name: view.m.displayName(msg.from) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
+      const img = h('img', { alt: msg.mine ? t('Photo from you') : t('Photo from {name}', { name: view.m.author(msg) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Couldn’t show this photo')); });
       view.loaded.add(msg.id);
       el.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('View full screen'), onclick: () => view.viewAlbum(msg) }, img));

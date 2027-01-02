@@ -3,12 +3,12 @@
 import { newAlbum } from '../core/album.js';
 import { normalize } from '../core/text.js';
 import { avatar, h, icon, sheet, toast } from './dom.js';
-import { BUBBLE, TILE, fileBytes, fileName, readyUrl } from './files.js';
+import { BUBBLE, TILE, fileBytes, fileName, isThere, readyUrl } from './files.js';
 import { t, tn } from './lang.js';
 import { enqueue } from './uploads.js';
 
 /** Games, calls and locations belong in their chat. */
-export const canForward = msg => !msg.deleted && (msg.type === 'text' ? !!msg.text : ['image', 'audio', 'file'].includes(msg.type) && !!msg.file);
+export const canForward = msg => !msg.deleted && (msg.type === 'text' ? !!msg.text : ['image', 'audio', 'file'].includes(msg.type) && !!msg.file && isThere(msg));
 
 const foreign = msg => !msg.mine || !!msg.forwarded;
 

@@ -7,6 +7,7 @@ import { t, tn } from './lang.js';
 import { page, topBar } from './parts.js';
 import { profileTabs } from './profiles.js';
 import { chatOf } from './shortcuts.js';
+import { looksOld, openTakeover } from './takeover.js';
 
 /** From the app icon's menu: straight to the chat */
 export function renderTo(_root, { to }, ctx) { const conv = chatOf(ctx.m, to); queueMicrotask(() => ctx.go(conv ? `chat/${conv}` : '', { replace: true })); }
@@ -29,7 +30,8 @@ export function render(root, { id, to }, ctx) {
   const pick = (conv, found) => { handOver(m, conv, found); go(`chat/${conv}`, { replace: true }); };
   function choose(found) {
     const { search, list, none } = chatList(m, (conv, name, face) => h('button', { type: 'button', class: 'row', onclick: () => pick(conv, found) }, face, h('span', { class: 'grow ellipsis' }, name)));
-    body.replaceChildren(what(found), search || '', list, none);
+    const old = looksOld(found.files) && h('div', { class: 'rows' }, h('button', { type: 'button', class: 'row', onclick: () => openTakeover(ctx, found.files) }, icon('archive'), h('span', { class: 'grow' }, t('Bring over chats from WhatsApp or Threema'))));
+    body.replaceChildren(what(found), old || '', search || '', list, none);
   }
   shared(id).then(found => { const conv = to && chatOf(m, to); if (!gone) found ? conv ? pick(conv, found) : choose(found) : nothing(t('Nothing is waiting here any more. Share it from the other app again.')); },
     e => { console.warn('Share', e.message); forget(id).catch(() => {}); if (!gone) nothing(t(e.message)); });

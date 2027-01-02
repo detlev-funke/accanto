@@ -12,7 +12,7 @@ export function createChatSearch({ m, id, tag, head, show, setQuery, restore }) 
 
   async function run() {
     const query = input.value.trim();
-    hits = query ? (await m.search(query, { conv: id, limit: 1000 })).messages.filter(x => !tag || inThread(x.tags, tag)) : [];
+    hits = query ? (await m.search(query, { conv: id, limit: 1000, wanted: () => self.active && query === input.value.trim() })).messages.filter(x => !tag || inThread(x.tags, tag)) : [];
     if (!self.active || query !== input.value.trim()) return;
     at = 0; setQuery(query); go();
   }

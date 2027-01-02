@@ -91,6 +91,7 @@ function privacy({ native }, devices, bridged) {
       t('Accanto treats your health diary like to-dos and diary: no contact sees it, and counting happens only on your device. A table for your doctor’s visit is only created when you save one. It isn’t encrypted.'),
       t('When a contact adds something new to their list, it shows up as a line in the chat. Your device creates it itself; nothing extra is sent for it.'),
       t('A backup file is only made when you create it. It’s encrypted with your password and stays where you put it.'),
+      t('Chats you bring over from WhatsApp or Threema are read on this device and stay on it. They aren’t sent to anyone, not even to your other devices, but they’re part of a backup.'),
       native && t('Your phone creates notifications itself, without a push service from Google or Apple.'),
       native?.staysAwake && t('If you turn on “Recent chats when sharing”, Android gets the names and pictures of your four most recent chats for the share menu and the menu on the app icon. If you turn it off, Accanto removes them there again.'),
       native?.debug && t('This test version records when it connects and sleeps, to help find bugs. The log contains no content, names or keys, and it stays on your phone, unless you share it yourself.')),

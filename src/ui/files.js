@@ -70,7 +70,7 @@ const fromGallery = async (ctx, msg) => {
 };
 const lost = new Set(); // has a reference but is no longer there
 /** Is this picture already in the gallery? Then there is nothing to save. */
-export const inGallery = (ctx, msg) => { const now = ctx.m.message(msg.id) ?? msg; return msg.type === 'image' && !!now.saved && !lost.has(msg.id); };
+export const inGallery = (ctx, msg) => { const now = ctx.m.message(msg.id) ?? msg; return (msg.type === 'image' || !!msg.took) && !!now.saved && !lost.has(msg.id); };
 /** Calls fn once as soon as a relay or a nearby contact is available again. alive() → false unsubscribes. */
 export function onceReachable(ctx, error, fn, alive = () => true) {
   if (!error.passing) return;
@@ -85,19 +85,21 @@ export function onceReachable(ctx, error, fn, alive = () => true) {
 export const primeFile = (id, blob) => cache.set(id, Promise.resolve(link(blob)));
 
 /** Is there a photo here that can go onto the clipboard? */
-export const canCopy = (ctx, msg) => msg.type === 'image' && !msg.deleted && !!ctx.platform.copyImage;
+export const canCopy = (ctx, msg) => msg.type === 'image' && !msg.deleted && isThere(msg) && !!ctx.platform.copyImage;
 export async function copyPhoto(ctx, msg) {
   try { await ctx.platform.copyImage(fileUrl(ctx, msg).then(url => blobs.get(url))); toast(t('Copied')); } catch (e) { console.warn('Copy', e.message); toast(t('Couldn’t copy that')); }
 }
 
 /** Can this file be opened here with a tap? */
-export const canOpen = (ctx, msg) => msg.type === 'file' && !msg.deleted && ctx.platform.opens(msg.file.name, msg.file.mime);
+export const canOpen = (ctx, msg) => msg.type === 'file' && !msg.deleted && isThere(msg) && ctx.platform.opens(msg.file.name, msg.file.mime);
 /** Only call it directly on the tap, see platform/open.js */
 export async function openFile(ctx, msg) {
   try { if (!await ctx.platform.openFile(fileName(msg), msg.file.mime, async () => new Uint8Array(await fileBytes(ctx, msg)), t('Loading…'))) toast(t('Your browser blocked the new tab.')); }
   catch (e) { console.warn('Open', e.message); toast(t(e.message), 5000); }
 }
 
+/** What was taken over from another messenger is on no server: its file is in the gallery or nowhere. */
+export const isThere = msg => !msg.took || !!msg.saved;
 /** The bytes from the gallery or the server */
 export async function loadPhoto(ctx, msg) { const there = await fromGallery(ctx, msg); return there ? new Uint8Array(await there.arrayBuffer()) : ctx.m.fetchFile(msg); }
 /** Into the gallery, unless it is still there */
@@ -134,7 +136,7 @@ export async function settlePhoto({ platform: { native, gallery } }, file, keep)
 }
 
 /** Neither load nor save pictures from strangers: that would reveal the IP and fill up the gallery. */
-export const trusted = (ctx, msg) => msg.mine || ctx.m.isContact(msg.from);
+export const trusted = (ctx, msg) => msg.mine || !!msg.took || ctx.m.isContact(msg.from);
 
 /** Sent from here? Then the picture comes from this gallery. What another of the user's own devices sent carries no sending status. */
 export const sentHere = msg => msg.mine && !!msg.status;
@@ -148,7 +150,7 @@ export function startAutoSave(ctx) {
   let queue = Promise.resolve(); const tries = new Map();
   const save = (old, bytes) => { queue = queue.then(async () => {
     const msg = ctx.m.message(old.id) ?? old;
-    if (msg.type !== 'image' || sentHere(msg) || msg.saved || msg.deleted || msg.gone || !(bytes || trusted(ctx, msg)) || await gallery.state() !== 'ready') return; // deleted means deleted: saved stays set
+    if (msg.type !== 'image' || msg.took || sentHere(msg) || msg.saved || msg.deleted || msg.gone || !(bytes || trusted(ctx, msg)) || await gallery.state() !== 'ready') return; // deleted means deleted: saved stays set
     try { await ctx.m.setSaved(msg.id, await gallery.save(fileName(msg), bytes ?? await ctx.m.fetchFile(msg), msg.file.mime)); } catch (e) { console.warn('Gallery', e.message); const tried = tries.get(msg.id) ?? 0; tries.set(msg.id, tried + 1); if (tried < 10) onceReachable(ctx, e, () => save(msg)); }
   }); };
   ctx.keepImage = save;

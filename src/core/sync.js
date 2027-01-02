@@ -79,7 +79,7 @@ export class Sync {
   // --- Asking ---
   async #ask() {
     const { gap } = this.#state, ids = [];
-    await this.#each(['messages', 'ops'], (table, x) => { if (x.ts >= gap.from - DAY) ids.push(concatBytes(hexToBytes(x.id.slice(0, SHORT * 2)), Uint8Array.of(table === 'messages' ? stateOf(x) : 1))); });
+    await this.#each(['messages', 'ops'], (table, x) => { if (x.ts >= gap.from - DAY && !x.took) ids.push(concatBytes(hexToBytes(x.id.slice(0, SHORT * 2)), Uint8Array.of(table === 'messages' ? stateOf(x) : 1))); });
     const q = bytesToHex(randomBytes(8));
     const have = await this.#pack(concatBytes(...ids));
     if (this.#closed || this.#state.gap !== gap) return;

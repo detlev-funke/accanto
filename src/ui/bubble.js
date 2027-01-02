@@ -7,6 +7,7 @@ import { formatted } from './formatted.js';
 import { fmtDay, fmtTime, h, hueVar, icon, iconBtn, toast } from './dom.js';
 import { audioNode, fileNode, imageNode } from './bubble-media.js';
 import { callCard } from './call.js';
+import { isThere } from './files.js';
 import { findCard } from './find.js';
 import { gameCard, titled } from './game.js';
 import { t, tk } from './lang.js';
@@ -48,7 +49,7 @@ export const isPlain = (view, msg) => view.m.settings.plainStyles !== view.plain
 
 /** going: the message above comes from the same game, its sign is already there */
 export function bubble(msg, view, { first, last, going }) {
-  const { m } = view, name = m.displayName(msg.from);
+  const { m } = view, name = m.author(msg);
   const jumbo = msg.type === 'text' && !msg.deleted && !msg.replyTo && !msg.about && isEmojiOnly(msg.text);
   const inline = tagsIn(msg);
   const threads = msg.deleted ? [] : msg.tags.filter(tag => tag !== view.tag && !inline.includes(tag) && !msg.tags.some(x => x.startsWith(`${tag}/`)));
@@ -58,8 +59,8 @@ export function bubble(msg, view, { first, last, going }) {
   const told = translation(view.ctx, msg, view);
   const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Message deleted')) : content(msg, view, plain);
 
-  const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''} ${m.calls(msg) && !msg.deleted ? 'called' : ''}` },
-    view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
+  const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} ${isThere(msg) ? `type-${msg.type}` : ''} ${jumbo ? 'jumbo' : ''} ${m.calls(msg) && !msg.deleted ? 'called' : ''}` },
+    view.group && !msg.mine && first && h('button', { type: 'button', class: 'msg-name', vars: hueVar(msg.from), disabled: !!msg.who, onclick: () => view.ctx.go(`contact/${msg.from}`) }, name),
     msg.pin === 'decision' && h('span', { class: 'decision-note' }, icon('flag'), t('Decision')),
     msg.urgent && !msg.deleted && h('span', { class: 'urgent-note' }, icon('warn'), t('Urgent')),
     threadChips(threads, view, !msg.deleted && !going && msg.play),
@@ -100,6 +101,7 @@ function content(msg, view, plain) {
   if (msg.type === 'task') return taskCard(msg, view);
   if (msg.type === 'meetup') return meetupCard(msg, view);
   if (msg.type === 'expense') return expenseCard(msg, view);
+  if (!isThere(msg)) return h('p', { class: 'msg-gone' }, icon(signOf(msg)), h('span', {}, msg.file.name || t(TYPE[msg.type][1]), h('span', { class: 'block small' }, t('Not on this device'))));
   const media = view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
   return msg.type === 'audio' ? [media, saidNode(msg, view)] : media;
 }
@@ -109,7 +111,7 @@ export const loveNote = ({ about, mine, conv }, view) => h('button', { type: 'bu
 export function quote(original, msg, view) {
   const known = original && !original.deleted;
   return h('button', { type: 'button', class: 'quote', disabled: !original, vars: original ? hueVar(original.from) : {}, 'aria-label': original ? t('Go to the original message') : null, onclick: () => view.jump(msg.replyTo) },
-    known && h('b', {}, original.mine ? t('You') : view.m.displayName(original.from)), summary(original));
+    known && h('b', {}, original.mine ? t('You') : view.m.author(original)), summary(original));
 }
 
 // Show only the address: loading a preview would reveal your IP to the site.
@@ -128,7 +130,7 @@ export function meta(msg, view, styled, plain) {
     msg.silent && !msg.deleted && icon('mute', t('Silent')), msg.air === 2 && !msg.deleted && icon('near', t('Passed on over Bluetooth')),
     msg.editedAt && !msg.deleted && h('span', {}, t('edited')),
     h('time', {}, fmtTime(msg.ts)));
-  if (msg.mine && !msg.deleted) {
+  if (msg.mine && !msg.deleted && !msg.took) {
     if (msg.status === 'failed') el.append(h('button', { type: 'button', class: 'meta-btn failed', onclick: () => { view.m.retry(); toast(t('Sending again')); } }, icon('warn'), t('Send again')));
     else el.append(tick(msg, view.m));
   }

@@ -108,4 +108,9 @@ export class SealedStore {
   ids(way) { return this.inner.ids(way); }
   along(way, first) { return this.inner.along(way, first); }
   marked(mark) { return this.inner.marked(mark); }
+  ends(way) { return this.inner.ends(way); }
+  slice(way, range) { return this.inner.slice(way, range); }
+  tally(way, times) { return this.inner.tally(way, times); }
+  add(table, rows) { return this.inner.add(table, rows.map(r => this.#hide(table, r))); }
+  drop(ways) { return this.inner.drop(ways); }
 }
