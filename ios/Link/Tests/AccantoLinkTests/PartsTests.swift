@@ -40,6 +40,41 @@ final class PartsTests: XCTestCase {
     h.again(); XCTAssertEqual(h.text, "Eins zwei drei")
   }
 
+  func testWege() {
+    XCTAssertEqual(Ways(old: true).state, "ready"); XCTAssertNil(Ways(old: true).load); XCTAssertEqual(Ways(old: true).order, [], "as before iOS 26")
+    XCTAssertNil(Ways().state, "not this language")
+    let offered = Ways(fine: .missing, plain: .missing, old: true)
+    XCTAssertTrue(offered.state == "ready" && offered.better && offered.load == .fine && offered.order.isEmpty, "the old one goes on working until the pack is there")
+    let arriving = Ways(fine: .loading, plain: .ready, old: true)
+    XCTAssertTrue(arriving.state == "ready" && !arriving.better && arriving.order == [.plain])
+    let there = Ways(fine: .ready, plain: .ready, old: true)
+    XCTAssertTrue(there.state == "ready" && !there.better && there.load == nil && there.order == [.fine, .plain], "if one fails, the next has its turn")
+    XCTAssertEqual(Ways(fine: .missing).state, "missing"); XCTAssertEqual(Ways(fine: .loading, plain: .missing).state, "loading")
+    let without = Ways(plain: .missing)
+    XCTAssertTrue(without.state == "missing" && without.load == .plain && !without.better, "iPhone without the better one")
+    XCTAssertFalse(Ways(plain: .missing, old: true).better, "the same model, nothing to gain")
+  }
+
+  func testSprachwahl() {
+    let known = ["de-DE", "de-AT", "en-US", "en-GB", "zh-CN", "zh-TW", "es-ES"]
+    XCTAssertEqual(Ways.match("de-AT", known, there: ["de-DE"]), "de-AT"); XCTAssertEqual(Ways.match("de-CH", known), "de-DE")
+    XCTAssertEqual(Ways.match("en-AU", known, there: ["en-GB"]), "en-GB", "preferably one that is there"); XCTAssertEqual(Ways.match("es", known), "es-ES")
+    XCTAssertNil(Ways.match("zh-HK", known), "written differently"); XCTAssertNil(Ways.match("e", known)); XCTAssertNil(Ways.match("pl-PL", known)); XCTAssertNil(Ways.match("de-DE", []))
+  }
+
+  func testWendungen() {
+    var p = Phrases()
+    p.hear("Hallo", from: 0, to: 1, final: false); p.hear("Hallo ich", from: 0, to: 2, final: false); XCTAssertEqual(p.text, "Hallo ich", "better every time")
+    p.hear("komme", from: 2, to: 3, final: false); XCTAssertEqual(p.text, "Hallo ich komme")
+    p.hear("Hallo, ich", from: 0, to: 2, final: true); XCTAssertEqual(p.text, "Hallo, ich komme", "the next phrase stays")
+    p.hear(" komme gleich.", from: 2, to: 4, final: true); XCTAssertEqual(p.text, "Hallo, ich komme gleich.")
+    p.hear(" Bis", from: 4, to: 5, final: false); p.hear("", from: 4, to: 5, final: true); XCTAssertEqual(p.text, "Hallo, ich komme gleich.", "taken back")
+    p.hear("Ja", from: 6, to: 7, final: true); p.hear("?", from: 7, to: 7, final: true); XCTAssertEqual(p.text, "Hallo, ich komme gleich. Ja?")
+    var late = Phrases(); late.hear("zwei", from: 1, to: 2, final: false); late.hear("eins", from: 0, to: 1, final: false); XCTAssertEqual(late.text, "eins zwei")
+    late.hear("eins zwei drei", from: 0, to: 3, final: false); XCTAssertEqual(late.text, "eins zwei drei", "two become one")
+    XCTAssertEqual(Phrases.join("你好", "世界"), "你好世界"); XCTAssertEqual(Phrases.join("", "a"), "a"); XCTAssertEqual(Phrases.join("a", ""), "a")
+  }
+
   func testSichtungen() {
     typealias S = Seen<String>
     var s = S()

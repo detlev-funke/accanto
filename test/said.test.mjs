@@ -54,7 +54,7 @@ describe('Conversation with the shell', async () => {
   const calls = []; let answer = {};
   const say = o => globalThis.accantoEvent(JSON.stringify(o));
   globalThis.accantoNative = { qr: true, call: (id, method, json) => { const args = JSON.parse(json); calls.push([method, args]); Promise.resolve(answer[method]?.(args)).then(value => say({ t: 'result', id, ok: true, value: value ?? null }), e => say({ t: 'result', id, ok: false, error: 'x', code: e.code })); } };
-  const { pcm16, run } = await import('../src/platform/speech.js');
+  const { info, load, pcm16, run } = await import('../src/platform/speech.js');
   const start = (n, over = {}) => { calls.length = 0; const seen = [], stop = new AbortController(); return { seen, stop, job: run(new Float32Array(n).fill(.5), 'de-DE', { onText: x => seen.push(x), onProgress: p => seen.push(p), signal: stop.signal, ...over }) }; };
   const names = () => calls.map(c => c[0].replace('speech.', '')).join(' '), code = c => Object.assign(new Error(c), { code: c });
 
@@ -65,6 +65,18 @@ describe('Conversation with the shell', async () => {
     answer = { 'speech.feed': async a => { most = Math.max(most, ++open); await new Promise(r => setTimeout(r, 2)); open--; parts.push(fromBase64(a.data).length); say({ t: 'speech', job: a.job, text: `Teil ${parts.length}` }); say({ t: 'speech', job: 'fremd', text: 'Nachzügler' }); }, 'speech.end': () => ({ text: ' Hallo \n Welt ' }) };
     const { job, seen } = start(80_000); assert.equal(await job, 'Hallo Welt'); assert.deepEqual([names(), parts, most], ['start feed feed feed end', [64_000, 64_000, 32_000], 1]);
     assert.deepEqual(seen, ['Teil 1', .4, 'Teil 2', .8, 'Teil 3', 1]); assert.equal(calls[0][1].lang, 'de-DE');
+  });
+
+  test('If the shell says itself how far it is, only that counts', async () => {
+    answer = { 'speech.start': () => ({ paced: true }), 'speech.end': a => { say({ t: 'speech', job: a.job, text: 'Hallo', at: .25 }); say({ t: 'speech', job: a.job, text: null, at: .5 }); say({ t: 'speech', job: a.job, text: 'Hallo Welt', at: null }); return { text: 'Hallo Welt' }; } };
+    const { job, seen } = start(80_000); assert.equal(await job, 'Hallo Welt'); assert.deepEqual(seen, ['Hallo', .25, .5, 'Hallo Welt']);
+  });
+
+  test('Nothing is downloaded until someone asks for it', async () => {
+    const langs = [{ id: 'de-DE', state: 'ready', better: true, load: true }]; calls.length = 0;
+    answer = { 'speech.info': () => ({ load: true, langs }), 'speech.end': () => ({ text: 'Hallo' }), 'speech.load': () => { say({ t: 'speechLoad', percent: 40 }); return { state: 'ready' }; } };
+    assert.deepEqual(await info(['de-DE']), { load: true, langs }); assert.equal(names(), 'info'); await start(10).job; assert.doesNotMatch(names(), /load/);
+    const seen = []; assert.equal(await load('de-DE', p => seen.push(p)), 'ready'); assert.deepEqual([seen, calls.at(-1)], [[.4], ['speech.load', { lang: 'de-DE' }]]);
   });
 
   test('Cancel, nothing understood, language pack missing', async () => {

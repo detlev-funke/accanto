@@ -141,6 +141,9 @@ test('Voice messages to text: only with on-device recognition', () => {
   const android = read('android/java/org/accanto/app/Speech.java'), iphone = read('ios/App/Dictation.swift'), web = read('src/platform/speech.js');
   assert.ok(all.every(f => !/\bcreateSpeechRecognizer\(/.test(read(f))), 'the other one may use the network'); assert.match(android, /createOnDeviceSpeechRecognizer/);
   assert.equal(iphone.match(/SFSpeech(AudioBuffer|URL)RecognitionRequest\(/g).length, iphone.match(/requiresOnDeviceRecognition = true/g).length); assert.match(iphone, /r\.supportsOnDeviceRecognition else \{ return nil \}/); // without this the setting has no effect
+  const scribe = read('ios/App/Scribe.swift'), shell = [iphone, scribe, read('ios/App/Bridge.swift')]; // according to Apple, the one from iOS 26 never sends audio; its packs only come after a tap
+  assert.equal(shell.join().match(/downloadAndInstall\(|assetInstallationRequest\(/g).length, 2); assert.match(scribe, /static func load\([\s\S]*downloadAndInstall\(\)[\s\S]*\/\/ MARK: Recognising/); assert.doesNotMatch(scribe, /URLSession|SFSpeech/);
+  assert.equal(shell.join().match(/Scribe\.load\(/g).length, 1); assert.equal(read('src/ui/said.js').match(/speech\.load\(/g).length, 1);
   assert.equal(web.match(/new api\(/g).length, 1); assert.match(web, /rec\.processLocally = true;\n\s+if \(rec\.processLocally !== true\) return reject/);
   assert.deepEqual(all.filter(f => /\bsaid\b/.test(read(f)) && f.startsWith('src/core/')).sort(), ['src/core/backup.js', 'src/core/messenger.js']); // is not sent anywhere
 });

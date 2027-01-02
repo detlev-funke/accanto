@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A trial app of its own: it shares neither name, key nor data with Accanto. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.accanto.sprachprobe">
+  <uses-permission android:name="android.permission.INTERNET" /> <!-- only for the model, see core/Fetch -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
+  <application android:label="Sprachprobe" android:icon="@drawable/icon" android:theme="@android:style/Theme.DeviceDefault.DayNight" android:allowBackup="false" android:extractNativeLibs="true">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+      <intent-filter android:label="Sprachprobe"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="audio/*" /></intent-filter>
+    </activity>
+    <service android:name=".Work" android:exported="false" android:process=":rechnen" /> <!-- alone in its process: its memory can be measured, and if Android ends it, the app is still there to say so -->
+  </application>
+</manifest>

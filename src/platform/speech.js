@@ -1,5 +1,5 @@
 // Voice messages to text, only with recognition that runs on the device itself. Never through an online service: if it is not possible here, info() returns null.
-// In the apps the shell does it (Speech.java, Speech.swift), in the browser the Web Speech API with processLocally.
+// In the apps the shell does it (Speech.java, Dictation.swift), in the browser the Web Speech API with processLocally.
 import { toBase64 } from '../core/bytes.js';
 import { log } from '../core/trace.js';
 import { native } from './native.js';
@@ -9,7 +9,7 @@ const RATE = 16000, STEP = 2 * RATE; // The shell gets two seconds at a time and
 const fail = code => Object.assign(new Error(code), { code });
 let count = 0;
 
-/** wishes: languages as BCP 47. → { load: packs can be downloaded from here, langs: [{ id, state: 'ready' | 'loading' | 'missing' }] }; langs is empty if the device does not reveal it. */
+/** wishes: languages as BCP 47. → { load: packs can be downloaded from here, langs: [{ id, state: 'ready' | 'loading' | 'missing', better?, load? }] }; better: works, but a pack for a better recognition can be downloaded; load false: not for this language; langs is empty if the device does not reveal it. */
 export const info = wishes => native ? native.speech('info', { langs: wishes }).catch(() => null) : browserInfo(wishes);
 
 /** Audio file → 16 kHz mono. decodeAudioData converts to the context's rate right away, which saves two thirds of the memory for long recordings. */
@@ -48,7 +48,7 @@ export async function load(lang, onProgress) {
 
 // --- Shell ---
 let heard = null, loading = null; // Only one recognition ever runs at a time.
-native?.on('speech', e => { if (e.job === heard?.job) heard.onText(e.text); });
+native?.on('speech', e => { if (e.job !== heard?.job) return; if (e.text != null) heard.onText(e.text); if (e.at != null) heard.onProgress(e.at); });
 native?.on('speechLoad', e => loading?.(e.percent / 100));
 
 /** Android: a separate recognition for each piece. The iPhone does its own cutting, see Pieces.swift. If a piece fails twice, everything fails: better an error message than a text with a gap. */
@@ -59,14 +59,14 @@ function inParts(samples, lang, { onText, onProgress, signal }) {
 }
 async function inShell(samples, lang, { onText, onProgress, signal }) {
   const job = `s${++count}`, stop = () => native.speech('stop', { job }).catch(() => {});
-  heard = { job, onText };
+  heard = { job, onText, onProgress };
   signal.addEventListener('abort', stop);
   try {
-    await native.speech('start', { job, lang });
+    const paced = (await native.speech('start', { job, lang }))?.paced; // takes everything at once and says itself how far it is
     for (let at = 0; at < samples.length; at += STEP) {
       signal.throwIfAborted();
       await native.speech('feed', { job, data: toBase64(pcm16(samples.subarray(at, at + STEP))) });
-      onProgress(Math.min(1, (at + STEP) / samples.length));
+      if (!paced) onProgress(Math.min(1, (at + STEP) / samples.length));
     }
     return (await native.speech('end', { job })).text;
   } catch (e) {

@@ -1,0 +1,38 @@
+# Trial app for speech recognition, see sprachprobe/LIESMICH.md. Entirely separate from Accanto: no secrets, debug signature, no release; the app hangs on the run.
+name: Sprachprobe
+on:
+  push:
+    paths: ['sprachprobe/**', '.github/workflows/sprachprobe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sprachprobe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version number counts commits
+          persist-credentials: false
+      - name: Java 21
+        run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Fassungen
+        run: java -version; cmake --version; ninja --version; echo "$ANDROID_NDK_HOME"; ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+      - name: Logik prüfen
+        run: sprachprobe/test.sh
+      - uses: actions/cache@v6 # the same debug key every time, otherwise a newer build cannot be installed over the old one
+        with:
+          path: ~/.cache/sprachprobe/debug.keystore
+          key: sprachprobe-debug-key
+      - name: Bauen
+        run: PROBE_OUT="$RUNNER_TEMP/sprachprobe.apk" sprachprobe/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/sprachprobe.apk
+          archive: false # the phone can open it right away
+          if-no-files-found: error
+          retention-days: 30

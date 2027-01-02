@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the app on a Mac with Xcode (16 or later).
+# Builds the app on a Mac with Xcode (26 or later).
 #   ios/build.sh             for the simulator, without signature and Apple account
 #   ios/build.sh iphone      for a real iPhone; needs ACCANTO_TEAM (ID of the Apple team, 10 characters)
 #   ios/build.sh datei       Accanto.ipa for real iPhones, still unsigned; the program that installs it adds the signature
@@ -26,7 +26,8 @@ xcodebuild -project "$here/Accanto.xcodeproj" -scheme Accanto -derivedDataPath "
 app=$out/Build/Products/$kind/Accanto.app
 # Whatever a newer iOS brings must be linked weakly, otherwise Accanto does not even start on an older one.
 for f in "$app/Accanto" "$app/Accanto.debug.dylib"; do
-  [ ! -f "$f" ] || ! otool -L "$f" | grep -E '/(_?Translation[A-Za-z_]*|SwiftUICore)\.framework/' | grep -v 'weak)' || { echo "Nicht schwach eingebunden, auf älteren iPhones startet das nicht." >&2; exit 1; }
+  [ ! -f "$f" ] || ! otool -L "$f" | grep -E '/(_?Translation[A-Za-z_]*|SwiftUICore)\.framework/|/libswiftSpeech\.dylib' | grep -v 'weak)' || { echo "Nicht schwach eingebunden, auf älteren iPhones startet das nicht." >&2; exit 1; }
+  [ ! -f "$f" ] || ! nm -um "$f" | grep -F '_$s6Speech' | grep -v '(undefined) weak' || { echo "Die Erkennung von iOS 26 ist nicht schwach eingebunden, auf älteren iPhones startet das nicht." >&2; exit 1; }
 done
 if [ -n "${ipa:-}" ]; then
   pack=$(mktemp -d); trap 'rm -rf "$pack"' EXIT
