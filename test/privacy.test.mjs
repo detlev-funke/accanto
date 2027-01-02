@@ -6,6 +6,7 @@ import { distance, region } from '../src/core/geo.js';
 import { AREAS } from '../src/core/interests.js';
 import { decodeInvite, encodeInvite, newSecret, seal } from '../src/core/channel.js';
 import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/core/nostr.js';
+import { LEAST, MOST, WAIT } from '../src/core/rescue.js';
 import { MAX_PIC, SHOT_SIDE } from '../src/core/picture.js';
 import { AWAY } from '../src/core/sync.js';
 import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
@@ -65,7 +66,7 @@ test('Retention time and sync are the same on both pages', () => {
   assert.equal(DEFAULTS.keep, 14); assert.deepEqual(KEEPS, [7, 14, 30, 90, 0]);
   const event = signEvent({ kind: 14, tags: [], content: 'x', created_at: now() }, generateKey()), due = days => { const wrap = seal(event, generateKey(), days), tag = wrap.tags.find(x => x[0] === 'expiration'); return tag && (tag[1] - wrap.created_at) / 86400; };
   assert.equal(due(14), 16); assert.equal(due(0), undefined);
-  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE, LINK\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
+  assert.match(messenger, /\bLASTING = \[INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE, LINK, RESCUE\], LASTING_DAYS = 90\b/); assert.match(messenger, /days && LASTING_DAYS\)/);
   says(/Dein grober Ort läuft schon nach höchstens einer Woche ab/, [messenger, /kind === AREA \? Math\.min\(keep \|\| 7, 7\)/]);
   says(/etwa einen Tag vor dem Ablauf, spätestens nach 29 Tagen, und insgesamt bis zu 90 Tage/, [messenger, /\(Math\.min\(this\.settings\.keep \|\| 30, 30\) - 1\) \* DAY/], [messenger, /\bHELD_MAX = 90 \* DAY\b/]);
   says(/nach sechs Tagen, knapp unter der kürzesten Frist/); assert.equal(AWAY, 6 * 86400); says(/ersten sechs Byte ihrer Kennungen/, [sync, /\bSHORT = 6, ENTRY = SHORT \+ 1\b/]);
@@ -82,10 +83,18 @@ test('Retention time and sync are the same on both pages', () => {
 test('What is sealed on the device and who gets the log', () => {
   const sealed = read('src/core/sealed.js'), backup = read('src/core/backup.js');
   assert.match(text, /!native \|\| native\.safe\.failed \?/, 'without a keychain the other sentence must appear');
-  assert.match(sealed, /SECRET = \{ contacts: \['keys', '_funk', '_once'\], groups: \['key', '_steps', '_past'\], outbox: \['own'\], self: \['turn'\] \}/);
+  assert.match(sealed, /SECRET = \{ contacts: \['keys', 'parts', '_funk', '_once'\], groups: \['key', '_steps', '_past'\], outbox: \['own'\], self: \['turn', 'rescue'\] \}/);
   assert.equal(backup.match(/\bsk: secret/g).length, 3, 'new secret key in the database? Then it belongs in sealed.js too'); // account, _funk, _once
   const manifest = read('android/AndroidManifest.xml'); assert.match(manifest, /android:allowBackup="false"/); assert.match(manifest, /<provider android:name="\.LogFile"[^>]*android:exported="false"/);
   assert.match(read('ios/App/Safe.swift'), /ThisDeviceOnly/);
+});
+
+test('Help from friends: numbers and promises match the code', () => {
+  const rescue = read('src/core/rescue.js'), says = (page, what, ...code) => { assert.match(page, what); for (const x of code) assert.match(rescue, x); };
+  assert.equal(LEAST, 3); assert.equal(MOST, 7); assert.match(tech, /drei bis sieben Kontakte/); assert.equal(WAIT, 86400); assert.match(tech, /sonst nach einem Tag/);
+  says(text, /einmal im Monat/, /\bBEAT = 30 \* DAY\b/, /now - \(c\.beat \?\? 0\) > BEAT/); says(text, /Wer sonst noch hilft, erfahren sie nicht/, /\{ t: 'part', set: plan\.set, k: plan\.k, i, y: [^{}]*\(plan\.ok && \{ only: true \}\) \}/, /\{ t: 'ask' \}/);
+  says(text, /zeigen dir das deine Geräte/, /this\.#open\(h\); await this\.#send\(id, \{ t: 'try'/); // before the friend sees a word
+  assert.doesNotMatch(rescue + read('src/core/shamir.js'), /Math\.random\(|console\.\w+\([^)]*(sk|share|secret|parts)\b/);
 });
 
 test('No tracking: only relays, file servers and own files are reached on the network', () => {

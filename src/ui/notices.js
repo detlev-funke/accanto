@@ -6,6 +6,7 @@ import { areaNames } from './fire.js';
 import { interestName } from './names.js';
 import { guard } from './parts.js';
 import { meetupLine, taskLine } from './lines.js';
+import { askText } from './rescue.js';
 
 const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, RELEASE = 20_000, AGAIN = 10 * 60; // every ten minutes at most; anyone who only flashes up briefly does not count
 const HOUR = 3600, FOREVER = 9_999_999_999;
@@ -89,6 +90,8 @@ export function startNotices(ctx, native, up) {
   m.addEventListener('change', ({ detail: e }) => {
     if (e.type === 'sparked' && !looking()) { const text = t('{name} waved to you too.', { name: name(e.conv) }); tell(e.conv, t('You found each other'), text, text, false, false, undefined, false, 'others'); }
     if (e.type === 'swap' && !looking()) { const text = t('{name} would like to exchange Nostr contacts. Then you can also message each other over the internet.', { name: name(e.conv) }); tell(e.conv, name(e.conv), text, text, false, false, undefined, false, 'others'); }
+    if (e.type === 'rescue' && e.what === 'ask' && !looking()) { const text = askText(m, e.conv); tell(e.conv, name(e.conv), text, text, false, false, undefined, false, 'others'); }
+    if (e.type === 'rescue' && e.what === 'try' && e.isNew && !looking()) { const text = t('Someone wants to get your key back. Is that you?'); tell(e.conv, 'Accanto', text, text, false, false, '', false, 'others', null, true, true); } // even if this friend is muted
   });
   // New people nearby: only exists while you are visible yourself
   const known = new Set(); let shown = false, last = 0, candidates = new Set();

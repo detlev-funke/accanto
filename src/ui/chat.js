@@ -14,6 +14,7 @@ import { createComposer } from './composer.js';
 import { avatar, confirmSheet, crewText, fmtDay, h, icon, iconBtn, isNote, menuSheet, toast } from './dom.js';
 import { createGhost, toggleLive } from './drafts.js';
 import { createFaceStrip } from './faces.js';
+import { createAskStrip } from './rescue.js';
 import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
 import { pinStrip } from './pins.js';
@@ -65,8 +66,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   const foot = h('div', { class: 'chat-foot' });
   root.dataset.drop = t('Drop here to send');
   root.classList.add('chat'); root.classList.toggle('in-thread', !!tag);
-  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), plans = createPlanStrip(ctx, id), faces = createFaceStrip(ctx, id, tag);
-  root.append(head, ...(match ? [] : [...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, pins.el, strip.el, bond.el, faces.el]), h('div', { class: 'chat-body' }, scroller, down), ...(match ? [] : [plans.el]), foot);
+  const bond = createBond(ctx, id, tag), strip = createPlayStrip(ctx, id, tag), plans = createPlanStrip(ctx, id), faces = createFaceStrip(ctx, id, tag), ask = createAskStrip(ctx, id);
+  root.append(head, ...(match ? [] : [...(notes && !tag ? [tabs(ctx, 'notes')] : []), threads, pins.el, strip.el, bond.el, faces.el, ...(tag ? [] : [ask.el])]), h('div', { class: 'chat-body' }, scroller, down), ...(match ? [] : [plans.el]), foot);
 
   // --- What bubbles need from the screen ---
   const watcher = rootMargin => new IntersectionObserver((list, self) => { for (const e of list) if (e.isIntersecting) { self.unobserve(e.target); e.target.onseen(); } }, { root: scroller, rootMargin });
@@ -306,6 +307,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (type === 'moved') { if (detail.from === id && !match) ctx.go(`chat/${detail.to}`, { replace: true }); return; }
     if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
     if (type === 'settings') composer?.refresh(); // modules switched on or off
+    if (type === 'contacts') ask.draw();
     if (['pics', 'contacts'].includes(type)) { faces.draw(); if (type === 'pics' && !search.active) showHead(); }
     if (type === 'message') {
       if (msg.conv !== id) return;

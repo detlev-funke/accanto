@@ -16,6 +16,7 @@ import * as nostr from './nostr.js';
 import { cleanShots, isShown, MAX_SHOT, MAX_SHOTS, openPicture, openShot, shotInfo, slimShots } from './picture.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
 import { Planned } from './planned.js';
+import { NOTHING, Rescue, RESCUE, Seeker } from './rescue.js';
 import { Sync } from './sync.js';
 import { PROJECT } from './project.js';
 import * as rows from './rows.js';
@@ -54,10 +55,11 @@ export const DEFAULTS = {
   plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', plan: true, callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, PAST_MAX = 5000, PAST_BYTES = 8_000_000, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
+const SEEKING = 'rettung'; // kv: throwaway key of a device that is waiting for friends to help, see rescue.js
 const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, CLOSING = 40, MATCH_TICK = 100, CONFIRM = 3000;
 const HEARD = 10 * DAY, NEAR_DAYS = 7 * DAY, NEAR_MAX = 4000, PREFIX = 8, BLOB_DAYS = 3 * DAY, PART = 64 * 1024, MAX_BLOB = 200 * 1024 * 1024, LANE = 30; // Bluetooth // SMALL: larger groups get no “typing”, no “delivered”, and “read up to here” only every WIDE_EVERY
 export const KEEPS = [7, 14, 30, 90, 0]; // days that servers should keep envelopes; 0 for no limit
-const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE, LINK], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN, POLL, VOTE, OPEN, RULE, TASK, CHANGE, MEETUP], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
+const LASTING = [INTRO, GROUP, CREW, LEAVE, PAST, WIPE, OFFER, SWAP, LIKES, TITLE, PIC, SHOT, SEEN, STATE, LINK, RESCUE], LASTING_DAYS = 90, HELD = [TEXT, FILE, EDIT, DELETE, REACTION, MOVE, GAME, LABEL, PIN, POLL, VOTE, OPEN, RULE, TASK, CHANGE, MEETUP], HELD_MAX = 90 * DAY; // basics that someone still depends on even after a long break; what is sent again if nobody has picked it up before it expires
 const PINS = ['pin', 'decision'], NOTED = ['text', 'file', 'poll', 'task', 'meetup']; // NOTED: can be pinned and tagged
 /** Kinds that are messages of their own, and those that belong to one. STACK: all of them count, not only the newest per person, but at most this many */
 const SAID = [TEXT, FILE, GAME, FIND, CALL, POLL, TASK, MEETUP], STACK = { [MOVE]: 500, [VOTE]: 200, [OPEN]: 40, [RULE]: 60, [CHANGE]: 300 }, OPS = [DELETE, REACTION, EDIT, CALLED, LABEL, PIN, ...Object.keys(STACK).map(Number)];
@@ -106,12 +108,12 @@ export class Messenger extends EventTarget {
     this.#reset();
   }
   #reset() {
-    this.#plan = null;
+    this.#plan = null; this.rescue?.close();
     this.settings = { ...this.defaults };
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
-    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
+    this.rescue = this.#openRescue(); this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -156,7 +158,7 @@ export class Messenger extends EventTarget {
   }
   /** How long servers should keep an envelope, in days. 0: no limit */
   #daysOf(kind, content) { const { keep } = this.settings; return kind === AREA ? Math.min(keep || 7, 7) : keep && LASTING.includes(kind) ? Math.max(keep, LASTING_DAYS) : keep; }
-  async #enter(sk, devices) { const account = { sk, since: nostr.now(), devices }; this.#setAccount(account); await this.#setKv('account', account); }
+  async #enter(sk, devices) { const account = { sk, since: nostr.now(), devices }; this.#setAccount(account); await this.#setKv('account', account); await this.store.delete('kv', SEEKING); }
 
   /** Everything except pictures and files, encrypted with the password → bytes. See backup.js */
   backup(password) { return backup.pack(this.store, password); }
@@ -169,6 +171,24 @@ export class Messenger extends EventTarget {
     } finally { this.restoring = false; }
     this.#emit('account');
   }
+  /** No key here yet: friends help, see rescue.js. → Seeker; the event “seeker” says when something has come */
+  async seek() {
+    this.#vacant(); const { relays } = this.defaults;
+    return this.#seeker ??= await new Seeker({
+      get: () => this.#kv(SEEKING), set: x => x ? this.#setKv(SEEKING, x) : this.store.delete('kv', SEEKING), relays, usual: relays.join() === DEFAULTS.relays.join(),
+      relay: url => this.#wire(url), changed: () => this.#emit('seeker'),
+    }).open();
+  }
+  /** Was the search left open here? Then this empty place has to stay. */
+  async seeking() { return !this.me && !!await this.#kv(SEEKING); }
+  /** Enough shares are here: in with the key, and connected again with those who helped. */
+  async recovered() {
+    const seeker = this.#seeker, found = seeker?.found; if (!found) throw new Error('key');
+    await this.importAccount(nostr.nsecEncode(found.sk)); this.#seeker = null; await seeker.end();
+    for (const { name, code } of found.friends) try { await this.join({ ...channel.decodeInvite(code), name }); } catch (e) { console.warn('Recovery', e.message); } // without the vault of other devices, nothing else is left
+  }
+  #seeker = null;
+  #wire(url) { return new Relay(url, { persistent: true, signAuth: this.#authOnce() }); }
   #vacant() {
     if (this.restoring) throw new Error('Your backup is being restored right now.');
     if (this.me) throw new Error('Accanto is already set up on this device.');
@@ -243,7 +263,7 @@ export class Messenger extends EventTarget {
   #stays(conv) { return conv === this.me?.pubkey && !this.devices; }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#closeMatch(); this.#arena.clear(); this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
+    this.#seeker?.close(); this.#seeker = null; this.rescue.close(); this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#closeMatch(); this.#arena.clear(); this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -475,7 +495,7 @@ export class Messenger extends EventTarget {
   async #keep(table, row) {
     const loves = table === 'likes' && this.#lovesBefore(row);
     const known = alive(this.rows[table].get(row.id)), before = table === 'favorites' && this.#seen();
-    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen || row._state || row._bridge || row._refused || row._refusedBy || row._urged || row._urgedBy)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined, _state: undefined, _bridge: undefined, _refused: undefined, _refusedBy: undefined, _urged: undefined, _urgedBy: undefined }; // after reconnecting, sharing does not start by itself
+    if (table === 'contacts' && row.status !== 'contact' && (row._area || row._region || row._seen || row._state || row._bridge || row._refused || row._refusedBy || row._urged || row._urgedBy || row._try)) row = { ...row, _area: undefined, _region: undefined, _seen: undefined, _state: undefined, _bridge: undefined, _refused: undefined, _refusedBy: undefined, _urged: undefined, _urgedBy: undefined, _try: undefined }; // after reconnecting, sharing does not start by itself
     this.rows[table].set(row.id, row);
     if (table === 'contacts' && known && known.status !== 'blocked' && (!alive(row) || row.status === 'blocked')) {
       // First disconnect, then change fire key and radio ID: over the old connection the person would learn the new ID.
@@ -657,7 +677,7 @@ export class Messenger extends EventTarget {
   /** Why the page must not sleep right now, otherwise '' */
   waking() {
     return !this.me || this.stopped ? 'no account' : this.#phone?.busy ? 'call' : this.burning ? 'campfire' : this.finding().length ? 'live location' : this.near?.busy() ? 'Bluetooth connection' : this.#swapping.size ? 'contact exchange' : this.#fetches.size ? 'file on its way'
-      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'server still syncing' : this.#sweeping ? 'vault being deleted' : this.sync?.busy ? 'devices syncing' : this.#plan?.busy ? 'planned messages going out' : this.#receipts.size && [...this.relayMap.values()].some(r => r.connected) ? 'receipt on its way' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'message waiting' : '';
+      : [...this.relayMap.values()].some(r => r.connected && !r.synced) ? 'server still syncing' : this.#sweeping ? 'vault being deleted' : this.sync?.busy ? 'devices syncing' : this.#plan?.busy ? 'planned messages going out' : this.rescue.busy ? 'helping a friend' : this.#receipts.size && [...this.relayMap.values()].some(r => r.connected) ? 'receipt on its way' : this.#waiting() && Date.now() - this.#queued < WAITING ? 'message waiting' : '';
   }
   /**
    * What the native shell has to listen for while the page sleeps: { relays, filters, slow, minutes }, only addresses, no keys.
@@ -671,7 +691,7 @@ export class Messenger extends EventTarget {
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
       slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, near: !!this.near && this.#wants(), // otherwise nobody needs to look for other devices while asleep
-      minutes: this.#waiting() ? 30 : 360, // whatever is still waiting needs me again soon
+      minutes: Math.min(this.#waiting() ? 30 : 360, this.rescue.minutes() ?? 360), // whatever is still waiting needs me again soon
     };
   }
   /** The page is about to go: contacts nearby learn that I am only sleeping. */
@@ -1081,18 +1101,18 @@ export class Messenger extends EventTarget {
 
   /** Forget: secret and history gone. The person can no longer reach me and is not told. */
   async removeContact(pubkey) {
-    this.stopFind(pubkey); // while the others can still hear me
+    this.stopFind(pubkey); await this.rescue.without(pubkey); // while the others can still hear me
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), saw = this.sharesSeen(pubkey) && !this.nearOnly(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
-    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, inPerson: 0, seen: null, top: false, archived: 0, color: '', live: false, lastSeen: null, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null }, { dead });
+    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, inPerson: 0, seen: null, top: false, archived: 0, color: '', live: false, lastSeen: null, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null, ...NOTHING }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
     await this.#cutLikes(pubkey, 0); await this.#cutPics(pubkey); if (saw) await this.#newBeacon();
   }
   async block(pubkey) {
-    this.stopFind(pubkey);
+    this.stopFind(pubkey); await this.rescue.without(pubkey);
     const status = this.contact(pubkey)?.status;
     const saw = this.sharesSeen(pubkey) && !this.nearOnly(pubkey);
-    if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null, lastSeen: false });
+    if (status !== 'blocked') await this.#change('contacts', pubkey, { status: 'blocked', was: status ?? null, lastSeen: false, ...NOTHING });
     await this.#closeInvites(pubkey); if (saw) await this.#newBeacon();
   }
   /** Afterwards, what the person has written in the meantime arrives too, as far as it is still on the servers. */
@@ -1593,6 +1613,7 @@ export class Messenger extends EventTarget {
     if (kind === LEAVE && group) return mine ? undefined : this.#onLeave(event, conv);
     if (kind === TITLE && group) return void (cleanName(event.content) && await this.#change('groups', conv, { name: cleanName(event.content) }, { ts: Math.min(event.created_at, nostr.now() + 60) }));
     if (mine && kind === SEEN && !group) return this.#onOwnSeen(event, conv);
+    if (kind === RESCUE && !group) return this.rescue.mail(event, conv, mine);
     if (mine) return; // the vault syncs the rest
     if (kind === SWAP && !group) return this.#onSwap(event, conv);
     if (kind === AREA && !group) return this.#onArea(event, conv);
@@ -2484,6 +2505,16 @@ export class Messenger extends EventTarget {
   remindDiary(clock, text) { return this.#plan.remind(clock, text); }
 
   // --- Sync of own devices after a long break, see sync.js ---
+  /** Always there, so that pages can ask it right after signing in; it starts in #openSync. */
+  #openRescue() {
+    const friends = () => this.contacts().filter(c => !this.nearOnly(c.id) && c.id !== PROJECT.pubkey && !this.bridge(c.id) && !!this.#channel(c.id));
+    return new Rescue({
+      sk: () => this.#sk, name: () => this.me.name, since: () => this.loginTs, now: nostr.now, later: (fn, ms) => this.#later(fn, ms), alone: () => !this.devices, contacts: friends, contact: id => this.isContact(id) ? this.contact(id) : undefined,
+      plan: () => this.rows.self.get(ME)?.rescue ?? null, setPlan: rescue => this.#change('self', ME, { rescue }), mark: (id, fields, ts) => this.#change('contacts', id, fields, { ts }), keep: (id, fields) => this.#keep('contacts', { ...this.contact(id), ...fields }),
+      send: (id, x) => this.#dispatch(id, { kind: RESCUE, content: JSON.stringify(x), created_at: this.#introTime() }), invite: async id => this.inviteCode(this.asked(id)?.id ?? await this.#invite({ for: id })),
+      relay: url => this.#wire(url), relays: () => this.defaults.relays, get: k => this.#kv(k), set: (k, v) => this.#setKv(k, v), emit: (what, detail) => this.#emit('rescue', { what, ...detail }),
+    });
+  }
   async #openSync() {
     await this.#openPlan();
     const send = (kind, x) => this.#dispatch(this.me.pubkey, { kind, content: JSON.stringify(x), created_at: nostr.now() });
@@ -2498,6 +2529,7 @@ export class Messenger extends EventTarget {
       wants: ({ id, conv, type }) => !['love', 'crew'].includes(type) && !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
       take: (table, row) => this.#adopt(table, row), changed: (what, detail) => this.#emit('sync', { what, ...detail }),
     }, this.where).load();
+    await this.rescue.load();
     const beat = () => { this.sync?.meet(); this.#later(beat, 3600_000); }; // if the app runs for days on end, it was not away
     this.#later(beat, 3600_000);
   }

@@ -12,6 +12,7 @@ import { pickGame } from './game.js';
 import { t, tn } from './lang.js';
 import { shotsRow } from './shots.js';
 import { guard, live, page, topBar } from './parts.js';
+import { keepRow } from './rescue.js';
 
 /** When you met, also in person if that is known, and when you were last within Bluetooth range */
 function metLines(m, id) {
@@ -52,7 +53,7 @@ export function render(root, { pubkey }, ctx) {
         h('span', {}, t('Your name for them')), h('div', { class: 'inline' }, field, save)),
       h('div', { class: 'rows' },
         status === 'contact' && [faceForRow(ctx, pubkey, name), faceRows(ctx, pubkey, name)],
-        status === 'contact' && !m.nearOnly(pubkey) && [seenRow(ctx, pubkey, name), areaRows(ctx, pubkey, name)],
+        status === 'contact' && !m.nearOnly(pubkey) && [seenRow(ctx, pubkey, name), areaRows(ctx, pubkey, name), keepRow(ctx, pubkey, name)],
         !status && (h('button', { class: 'row', onclick: guard(async () => { await m.askMember(pubkey); draw(); toast(t('{name} will get your request', { name })); }) }, icon('plus'), h('span', { class: 'grow' }, m.asked(pubkey) ? [t('Ask again'), h('span', { class: 'block muted small' }, t('Your request is on its way'))] : t('Send contact request')))),
         status === 'blocked'
           ? h('button', { class: 'row', onclick: guard(() => m.unblock(pubkey)) }, icon('check'), h('span', { class: 'grow' }, t('Unblock'), h('span', { class: 'block muted small' }, t('Messages sent in the meantime may show up too'))))
