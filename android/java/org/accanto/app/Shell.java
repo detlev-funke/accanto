@@ -42,6 +42,7 @@ final class Shell {
   final Radio radio;
   final Place place;
   final Speech speech;
+  final Tongue tongue;
   final Bridge bridge;
   final Nap nap;
   final Talk talk;
@@ -71,6 +72,7 @@ final class Shell {
     radio = new Radio(app, bridge);
     place = new Place(app, bridge);
     speech = new Speech(app, bridge);
+    tongue = new Tongue(app);
     WebView.setWebContentsDebuggingEnabled(debug());
     new Pulse(this);
     watchDevice();

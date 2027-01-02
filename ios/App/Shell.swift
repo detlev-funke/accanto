@@ -17,6 +17,9 @@ import WebKit
   weak var window: UIViewController?
   private weak var scanner: Scanner?
   private var preview: Preview?
+  private var helper: AnyObject? // tongue, as soon as someone translates
+  @available(iOS 18, *) var tongue: Tongue { if let t = helper as? Tongue { return t }; let t = Tongue(self); helper = t; return t }
+  func quietTongue() { if #available(iOS 18, *), let t = helper as? Tongue { t.stop(nil) } }
 
   private override init() {
     super.init()

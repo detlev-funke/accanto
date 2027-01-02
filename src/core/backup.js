@@ -71,7 +71,7 @@ const row = (id, fields, own = {}) => {
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
 const told = maybe(obj({ state: str(40), at: ts })); // what a contact last received of my pictures
-const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, inPerson: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
+const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, inPerson: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, translate: bool, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });
@@ -105,7 +105,7 @@ const TABLES = {
   },
   ops: obj({ id: hex, conv: hex, kind: one(5, 7, 1010, 1015, 1018, 1025, 1026, 1042, 1045, 1046, 1047, 1049), from: hex, ts, targets: list(hex, 1000), content: str(60_000) }, { via, prev: str(80), style: maybe(style), md: bool, tags, was: list(ts, 100), quiet: bool, still: bool, recall: bool }),
   contacts: contact,
-  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, top: bool, archived: ts, color, admins: list(hex, 100), team: x => cleanTeam(x) ?? BAD, past: num(3650), out: ts, from: hex, step: obj({ id: hex, v: num(1e9), prev: hex, by: hex, ts }) }),
+  groups: row(hex, { status, nonce: hex32, key: or(hex, one('')), name, members: list(obj({ pubkey: hex, name }, { relays }), 100), creator: hex, accepted: bool, created: ts, muted: ts, top: bool, archived: ts, color, translate: bool, admins: list(hex, 100), team: x => cleanTeam(x) ?? BAD, past: num(3650), out: ts, from: hex, step: obj({ id: hex, v: num(1e9), prev: hex, by: hex, ts }) }),
   invites: row(hex32, { status, created: ts, label: name, for: hex, swap: hex, team: x => cleanTeamInvite(x) ?? BAD }),
   self: row(one('ich', 'geraete'), { on: bool, top: bool, archived: ts, name, home: hex, role: name, relays, former: list(obj({ url: relay, until: ts }), 12), blossom: list(url, 20), receipts: bool, typing: bool, online: bool, urgent: bool, plan: bool, beacon: ts, rests: str(3000), modules: x => x && typeof x === 'object' ? cleanModules(x) : BAD, quiet: x => x && typeof x === 'object' ? cleanQuiet(x) : BAD, places: x => Array.isArray(x) ? cleanPlaces(x) : BAD, state: x => x && typeof x === 'object' ? cleanState(x) ?? {} : BAD, openTopics: bool, showPic: bool, keep: one(0, 7, 14, 30, 90), doubts: list(topic, 500), languages: list(str(12), 8), stun: str(260), turn: maybe(obj({ url: str(260) }, { name: str(200), pass: str(500) })), shared: str(4000) }),
   favorites: row(short, { status, title: str(80), why: str(300), topic: maybe(topic), created: ts }),

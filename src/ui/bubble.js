@@ -21,6 +21,7 @@ import { dressLetters } from './letters.js';
 import { meetupLine, pollLine, taskLine } from './lines.js';
 import { meetupCard } from './meetups.js';
 import { pollCard, pollText } from './poll.js';
+import { translation } from './translate.js';
 import { taskCard } from './tasks.js';
 import { moodName, moodTip, moodWord } from './mood.js';
 
@@ -53,6 +54,7 @@ export function bubble(msg, view, { first, last, going }) {
   const styled = msg.style && !msg.deleted && !jumbo, plain = isPlain(view, msg);
   const cards = msg.deleted ? [] : linkCards(msg.links);
   const reactions = reactionRow(msg, view);
+  const told = translation(view.ctx, msg, view);
   const body = msg.deleted ? h('p', { class: 'msg-gone' }, icon('trash'), t('Message deleted')) : content(msg, view, plain);
 
   const box = h('div', { class: `bubble ${msg.mine ? 'own' : 'other'} type-${msg.type} ${jumbo ? 'jumbo' : ''} ${m.calls(msg) && !msg.deleted ? 'called' : ''}` },
@@ -63,9 +65,9 @@ export function bubble(msg, view, { first, last, going }) {
     msg.forwarded && !msg.deleted && forwardedNote(),
     msg.replyTo && !msg.deleted && quote(m.message(msg.replyTo), msg, view),
     msg.about && loveNote(msg, view),
-    body, cards, m.canRefuse(msg) && refuseButton(msg, view), meta(msg, view, styled, plain));
+    body, told, cards, m.canRefuse(msg) && refuseButton(msg, view), meta(msg, view, styled, plain));
   // The time sits in the last line of text when the text ends the bubble; data-time keeps the room for it free (chat.css).
-  if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !m.canRefuse(msg) && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
+  if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !m.canRefuse(msg) && !jumbo && !msg.diary && !told?.matches('.told') && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
   if (msg.air === 2 && !msg.deleted) box.classList.add('passed'); // this one too
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });

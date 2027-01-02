@@ -1,3 +1,4 @@
+import NaturalLanguage
 import UIKit
 import WebKit
 
@@ -65,7 +66,7 @@ import WebKit
   var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
 
   /// The page is being (re)loaded.
-  func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); shell.earpiece.off(); if ready { ready = false; shell.radio.stop() } }
+  func newPage() { page += 1; flight = []; shell.place.stop(); shell.dictation.stop(nil); shell.quietTongue(); shell.earpiece.off(); if ready { ready = false; shell.radio.stop() } }
 
   private func ready(_ r: Reply) {
     if ready { ready = false; shell.radio.stop() } // called twice: start over
@@ -109,6 +110,12 @@ import WebKit
     Self.line.async { let result = Result { try work() }; Task { @MainActor in switch result { case .success(let v): r.ok(v); case .failure(let e): r.fail(e) } } }
   }
 
+  /// Which language is this? The iPhone finds out by itself.
+  private static func language(_ text: String) -> [String: Any]? {
+    let r = NLLanguageRecognizer(); r.processString(text)
+    return r.languageHypotheses(withMaximum: 1).first.map { ["lang": $0.key.rawValue, "sure": $0.value] }
+  }
+
   private var parts: [String: Data] = [:] // files currently arriving
   private func run(_ method: String, _ a: Args, _ r: Reply) throws {
     let radio: Radio = shell.radio
@@ -131,6 +138,14 @@ import WebKit
     case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
     case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()
+    case "translate.info":
+      let to: String = try a.need("to")
+      if #available(iOS 18, *) { Task { r.ok(await shell.tongue.info(to)) } } else { r.ok() }
+    case "translate.detect": r.ok(Self.language(try a.need("text")))
+    case "translate.run":
+      guard #available(iOS 18, *) else { throw Fail("failed", "not available on this device") }
+      try shell.tongue.run(try a.need("job"), from: try a.need("from"), to: try a.need("to"), try a.need("texts")) { r.answer("texts", $0) }
+    case "translate.stop": if #available(iOS 18, *) { shell.tongue.stop(try a.need("job")) }; r.ok()
     case "ear.watch": shell.earpiece.watch(try a.need("on")); r.ok()
     case "ear.start": try shell.earpiece.start(try a.need("job"), speed: a.all["speed"] as? Double ?? 1); r.ok()
     case "ear.feed": try shell.earpiece.feed(try a.need("job"), try a.data(), last: a.all["last"] as? Bool ?? false); r.ok()

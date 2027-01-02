@@ -860,6 +860,10 @@ export class Messenger extends EventTarget {
   /** archived: everything up to this time is put away. Anything newer brings the conversation back by itself, unless it is muted. Taken from the newest message and not from the clock, so that one still on its way counts as new. */
   archive(conv, on) { return this.#arrange(conv, on ? { top: false, archived: Math.max(1, this.conversation(conv)?.ts ?? 0) } : { archived: 0 }); }
   renameContact(pubkey, name) { return this.#change('contacts', pubkey, { name: cleanName(name) }); }
+  /** Show what others write here in the language of the app too, see ui/translate.js. Nobody but me learns about it. */
+  translates(conv) { return !!(this.#group(conv) ?? this.contact(conv))?.translate; }
+  setTranslate(conv, on) { return this.#change(this.#group(conv) ? 'groups' : 'contacts', conv, { translate: !!on }); }
+
   // --- Met, last nearby ---
   /** { since, inPerson, at, n }: met, first known to be face to face (0: not known, which means nothing), last in radio range, how many encounters. at and n are 0 if we have never seen each other over Bluetooth. */
   meetings(pubkey) {
@@ -1089,7 +1093,7 @@ export class Messenger extends EventTarget {
     this.stopFind(pubkey); // while the others can still hear me
     await this.#closeInvites(pubkey);
     const row = this.rows.contacts.get(pubkey), saw = this.sharesSeen(pubkey) && !this.nearOnly(pubkey), dead = [...(row?.keys ?? []).map(k => k.id), ...(row?.offer ? [this.#offer(row.offer).id] : [])];
-    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, inPerson: 0, seen: null, top: false, archived: 0, color: '', live: false, lastSeen: null, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null }, { dead });
+    await this.#change('contacts', pubkey, { status: 'gone', name: '', theirs: '', relays: [], offer: null, was: null, muted: 0, since: 0, inPerson: 0, seen: null, top: false, archived: 0, color: '', translate: false, live: false, lastSeen: null, show: '', askedPic: false, hasPic: false, wantsPic: false, hushPic: 0, picTold: null, statusTold: null }, { dead });
     if (row?._once) await this.#keep('contacts', { ...this.rows.contacts.get(pubkey), _once: undefined });
     await this.#cutLikes(pubkey, 0); await this.#cutPics(pubkey); if (saw) await this.#newBeacon();
   }
@@ -1280,7 +1284,7 @@ export class Messenger extends EventTarget {
   async deleteConversation(id) {
     this.stopFind(id); await this.#plan?.dropAll(id); await this.#moveUnsent(id);
     if (this.#group(id) && this.#pic(id + OWN)) await this.#change('pics', id + OWN, { pic: null });
-    if (this.#group(id)) { await this.#sayGoodbye(id); return void await this.#change('groups', id, { status: 'gone', key: '', members: [], admins: [], name: '', top: false, archived: 0 }).then(() => this.#plan?.run()); }
+    if (this.#group(id)) { await this.#sayGoodbye(id); return void await this.#change('groups', id, { status: 'gone', key: '', members: [], admins: [], name: '', top: false, archived: 0, translate: false }).then(() => this.#plan?.run()); }
     await this.#load(id);
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
     this.#emit('conversations');
@@ -3227,7 +3231,7 @@ export class Messenger extends EventTarget {
     await this.store.put('contacts', this.rows.contacts.get(to)); await this.#movePics(from, to);
     for (const [table, x] of moved) if ({ messages: this.msgs, ops: this.ops, outbox: this.outbox, near: this.recent }[table].get(x.id) === x) await (table === 'messages' ? this.#store(x) : this.store.put(table, x));
     await this.store.delete('contacts', from); await this.store.delete('likes', from);
-    await this.#change('contacts', to, { met: true, ...Object.fromEntries(['muted', 'top', 'archived'].filter(f => old[f]).map(f => [f, old[f]])), ...(old.since && { since: old.since }), ...(this.#firstFace(old) && !row.inPerson && { inPerson: this.#firstFace(old) }), ...(old.seen && { seen: old.seen }), ...(old.color && { color: old.color }), ...(old.live && { live: true }), ...Object.fromEntries(['show', 'askedPic', 'hasPic', 'wantsPic', 'hushPic', 'picTold'].filter(f => old[f]).map(f => [f, old[f]])), ...(spark && { spark }), ...(name && !row.name && { name }) });
+    await this.#change('contacts', to, { met: true, ...Object.fromEntries(['muted', 'top', 'archived'].filter(f => old[f]).map(f => [f, old[f]])), ...(old.since && { since: old.since }), ...(this.#firstFace(old) && !row.inPerson && { inPerson: this.#firstFace(old) }), ...(old.seen && { seen: old.seen }), ...(old.color && { color: old.color }), ...(old.translate && { translate: true }), ...(old.live && { live: true }), ...Object.fromEntries(['show', 'askedPic', 'hasPic', 'wantsPic', 'hushPic', 'picTold'].filter(f => old[f]).map(f => [f, old[f]])), ...(spark && { spark }), ...(name && !row.name && { name }) });
     await this.#closeInvites(from);
     // What was only here so far may now go to a server, then it also arrives without being nearby.
     const files = new Set(this.#list(to).map(m => m.file?.x)); if (this.blobs.some(b => b.only && files.has(b.id))) { for (const b of this.blobs) if (b.only && files.has(b.id)) { b.late = b.only; delete b.only; } await this.#setKv('blobs', this.blobs); }

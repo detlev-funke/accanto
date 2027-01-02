@@ -6,6 +6,7 @@ import { distance, region } from '../src/core/geo.js';
 import { AREAS } from '../src/core/interests.js';
 import { decodeInvite, encodeInvite, newSecret, seal } from '../src/core/channel.js';
 import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/core/nostr.js';
+import { uses } from '../src/core/modules.js';
 import { MAX_PIC, SHOT_SIDE } from '../src/core/picture.js';
 import { AWAY } from '../src/core/sync.js';
 import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
@@ -125,6 +126,14 @@ test('Voice messages to text: only with on-device recognition', () => {
   assert.equal(iphone.match(/SFSpeech(AudioBuffer|URL)RecognitionRequest\(/g).length, iphone.match(/requiresOnDeviceRecognition = true/g).length); assert.match(iphone, /r\.supportsOnDeviceRecognition else \{ return nil \}/); // without this the setting has no effect
   assert.equal(web.match(/new api\(/g).length, 1); assert.match(web, /rec\.processLocally = true;\n\s+if \(rec\.processLocally !== true\) return reject/);
   assert.deepEqual(all.filter(f => /\bsaid\b/.test(read(f)) && f.startsWith('src/core/')).sort(), ['src/core/backup.js', 'src/core/messenger.js']); // is not sent anywhere
+});
+
+test('Translating: off by default, only with translators that work on the device, and nothing is sent or kept', () => {
+  assert.match(text, /Nachrichten werden nur übersetzt, wenn du das möchtest, und dann ebenfalls auf deinem Gerät, nie von einem Dienst im Netz/); assert.equal(uses({}, 'translate'), false);
+  const android = read('android/java/org/accanto/app/Tongue.java'), web = read('src/platform/translate.js'), ui = read('src/ui/translate.js');
+  assert.match(android, /createOnDeviceTranslator\(/); assert.match(android, /getOnDeviceTranslationCapabilities\(/); assert.ok(all.every(f => !/\bcreateTranslator\(|\.getTranslationCapabilities\(/.test(read(f))), 'the others may use the network');
+  assert.match(web, /const LOCAL = \['Google Chrome', 'Microsoft Edge'\]/); assert.match(web, /const able = [^\n]*LOCAL\.includes\(b\.brand\)/); assert.match(web, /async function browserInfo\(goal\) \{\n\s+if \(!able\) return null;/);
+  for (const code of [web, ui, read('ios/App/Tongue.swift'), android]) assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|WebSocket|URLSession|HttpURLConnection|localStorage|indexedDB|setKv/);
 });
 
 test('Only encrypted things are on the relays: messages, names, lists, file references and the own vault', async () => {

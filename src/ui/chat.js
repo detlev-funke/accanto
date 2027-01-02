@@ -32,6 +32,7 @@ import { createSelect } from './select.js';
 import { readRow, readTo } from './readers.js';
 import { every, fitKeyboard, guard, plural, typingText, whenSeen } from './parts.js';
 import { tint } from './tint.js';
+import { onTranslated } from './translate.js';
 import { onUploads, uploadsFor } from './uploads.js';
 import { sameAlbum } from '../core/album.js';
 import { openViewer } from './viewer.js';
@@ -332,7 +333,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   root.addEventListener('dragover', drag); root.addEventListener('drop', drag); root.addEventListener('dragleave', undrag);
   m.addEventListener('change', onChange);
   document.addEventListener('visibilitychange', markRead); document.addEventListener('attention', markRead); document.addEventListener('visibilitychange', rest);
-  const offUploads = onUploads(schedule);
+  const offUploads = onUploads(schedule), offTranslated = onTranslated(mid => { if (mid && m.message(mid)?.conv !== id) return; mid ? touch(mid) : epoch++; schedule(); });
   // Keyboard, growing input field, fonts loaded later: whoever was at the bottom stays at the bottom.
   const sizes = new ResizeObserver(settle);
   sizes.observe(scroller); sizes.observe(timeline); sizes.observe(ghost.el);
@@ -345,7 +346,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   return () => {
     // Pictures still waiting for a network keep the view alive, but not the history
     dead = true; clock(); document.removeEventListener('towns', towns); all = everything = []; anchor = null; clearTimeout(planned); document.removeEventListener('radio', bond.draw); seenRefresh.off();
-    composer?.destroy(); select.destroy(); quick.destroy(); plans.destroy(); stopAudio(); offUploads();
+    composer?.destroy(); select.destroy(); quick.destroy(); plans.destroy(); stopAudio(); offUploads(); offTranslated();
     m.removeEventListener('change', onChange); document.removeEventListener('visibilitychange', markRead); document.removeEventListener('attention', markRead); document.removeEventListener('visibilitychange', rest); release?.(); unfit();
     root.removeEventListener('dragover', drag); root.removeEventListener('drop', drag); root.removeEventListener('dragleave', undrag);
     seen.disconnect(); sight.disconnect(); sizes.disconnect(); tint(root, '');
