@@ -82,6 +82,9 @@ export function regional(id, tags = globalThis.navigator?.languages ?? []) {
   try { return same ?? (land && !/-[A-Z]{2}$/.test(id) ? new Intl.Locale(id, { region: land }).toString() : id); } catch { return id; }
 }
 
+/** Country of the device; '' if it only says that its language is American English although it is in Europe */
+export const homeLand = ([tag = ''] = globalThis.navigator?.languages ?? []) => moved(tag) ? '' : parts(tag).land ?? '';
+
 const regions = {};
 /** Name of a country in this language, '' if unknown */
 export const landName = id => { try { const name = (regions[now] ??= new Intl.DisplayNames([now], { type: 'region' })).of(id); return name === id ? '' : name; } catch { return ''; } };

@@ -18,26 +18,27 @@ import { glowOnSight } from './glow.js';
 import { lightThrough } from './light.js';
 import { applyStyle, isCryptic, isGlowing } from './style.js';
 import { dressLetters } from './letters.js';
-import { meetupLine, pollLine, taskLine } from './lines.js';
+import { expenseCard } from './expenses.js';
+import { expenseLine, meetupLine, pollLine, taskLine } from './lines.js';
 import { meetupCard } from './meetups.js';
 import { pollCard, pollText } from './poll.js';
 import { translation } from './translate.js';
 import { taskCard } from './tasks.js';
 import { moodName, moodTip, moodWord } from './mood.js';
 
-const TYPE = { image: ['image', tk('Photo')], audio: ['mic', tk('Voice message')], file: ['file', tk('File')], game: ['game', tk('Game')], find: ['find', tk('Live location')], call: ['phone', tk('Call')], poll: ['poll', tk('Poll')], task: ['tasks', tk('Task')], meetup: ['meetup', tk('Meetup')] };
+const TYPE = { image: ['image', tk('Photo')], audio: ['mic', tk('Voice message')], file: ['file', tk('File')], game: ['game', tk('Game')], find: ['find', tk('Live location')], call: ['phone', tk('Call')], poll: ['poll', tk('Poll')], task: ['tasks', tk('Task')], meetup: ['meetup', tk('Meetup')], expense: ['expense', tk('Expense')] };
 /** Short version for quote and reply bar. */
 export function summary(msg) {
   if (!msg) return h('span', {}, t('Message not available'));
   if (msg.deleted) return h('span', {}, t('Message deleted'));
   const [sign, label] = TYPE[msg.type] ?? [];
-  return h('span', {}, sign && icon(sign), sign ? msg.type === 'poll' ? pollLine(msg) : msg.type === 'task' ? taskLine(msg) : msg.type === 'meetup' ? meetupLine(msg) : msg.type === 'file' && msg.file.name || t(label) : (msg.md ? plainText(msg.text) : msg.text).slice(0, 300));
+  return h('span', {}, sign && icon(sign), sign ? msg.type === 'poll' ? pollLine(msg) : msg.type === 'task' ? taskLine(msg) : msg.type === 'meetup' ? meetupLine(msg) : msg.type === 'expense' ? expenseLine(msg) : msg.type === 'file' && msg.file.name || t(label) : (msg.md ? plainText(msg.text) : msg.text).slice(0, 300));
 }
 
 export const forwardedNote = () => h('p', { class: 'msg-forwarded' }, icon('forward'), t('Forwarded'));
 /** What goes on the list as a to-do: the text, for a voice message the recognised text, otherwise the name. */
 export function todoText(msg, m) {
-  if (msg.type === 'poll') return pollText(msg, m); if (msg.type === 'meetup') return meetupLine(msg, m);
+  if (msg.type === 'poll') return pollText(msg, m); if (msg.type === 'meetup') return meetupLine(msg, m); if (msg.type === 'expense') return expenseLine(msg, m);
   return (['text', 'task'].includes(msg.type) ? msg.md ? plainText(msg.text) : msg.text : msg.said || (msg.type === 'file' && msg.file.name) || (msg.type === 'game' && m.game(msg.id) && t(m.game(msg.id).engine.title))) || t(TYPE[msg.type][1]);
 }
 export const signOf = msg => TYPE[msg.type]?.[0];
@@ -98,6 +99,7 @@ function content(msg, view, plain) {
   if (msg.type === 'poll') return pollCard(msg, view);
   if (msg.type === 'task') return taskCard(msg, view);
   if (msg.type === 'meetup') return meetupCard(msg, view);
+  if (msg.type === 'expense') return expenseCard(msg, view);
   const media = view.mediaNode(msg, () => ({ image: imageNode, audio: audioNode, file: fileNode })[msg.type](msg, view));
   return msg.type === 'audio' ? [media, saidNode(msg, view)] : media;
 }

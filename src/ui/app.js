@@ -29,6 +29,7 @@ import * as places from './places.js';
 import * as todos from './todos.js';
 import * as poll from './poll.js';
 import * as meetups from './meetups.js';
+import * as expenses from './expenses.js';
 import * as tasks from './tasks.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
@@ -82,7 +83,7 @@ const ROUTES = [
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
   [/^team\/(\w+)$/, team, ['id']], [/^bridge\/(\w+)$/, bridge, ['id']],
-  [/^poll\/(\w+)$/, poll, ['id']], [/^meetup\/(\w+)$/, meetups, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
+  [/^poll\/(\w+)$/, poll, ['id']], [/^meetup\/(\w+)$/, meetups, ['id']], [/^expense\/(\w+)$/, { render: expenses.renderOne }, ['id']], [/^expenses\/(\w+)$/, expenses, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
   [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],

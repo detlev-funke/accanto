@@ -30,10 +30,10 @@ export const stale = (left, after, now = Date.now()) => !after || !left || now <
 
 /** What a screen shows: a conversation, DIARY, HEALTH, KEYS or null. convOf: conversation of a game or a poll */
 export function roomOf(path, convOf = () => undefined) {
-  const [, kind, id] = path.match(/^(chat|info|months|pins|tasks|find|game|poll|meetup|diary|health)(?:\/(\w+))?(?:\/|$)/) ?? path.match(/^(media)\/\w+\/(\w+)$/) ?? [];
+  const [, kind, id] = path.match(/^(chat|info|months|pins|tasks|find|expenses|game|poll|meetup|expense|diary|health)(?:\/(\w+))?(?:\/|$)/) ?? path.match(/^(media)\/\w+\/(\w+)$/) ?? [];
   if (kind === DIARY || kind === HEALTH) return kind;
   if (path === 'settings/keys') return KEYS;
-  return !id ? null : ['game', 'poll', 'meetup'].includes(kind) ? convOf(id) ?? null : id;
+  return !id ? null : ['game', 'poll', 'meetup', 'expense'].includes(kind) ? convOf(id) ?? null : id;
 }
 
 export class Lock {

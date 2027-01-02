@@ -1,13 +1,13 @@
 // Moving between screens. “Back” leads one level up instead of through everything that was opened along the way:
 // game or thread → its chat → overview. What was opened from a list or a search leads back to that list.
 // Every history entry knows the paths below it (trail); the entries that really are below it always match.
-const LIST = /^(search|tags|todos|games|fire|favorites|news|pins|tasks|archive)$|^(todos|media|months|pins|team|tasks)\//;
-const PART = /^(settings|diary|health|todos)\/./, OF_CHAT = /^(?:info|find|months|pins|tasks|media\/\w+)\/(\w+)$/;
+const LIST = /^(search|tags|todos|games|fire|favorites|news|pins|tasks|archive)$|^(todos|media|months|pins|team|tasks|expenses)\//;
+const PART = /^(settings|diary|health|todos)\/./, OF_CHAT = /^(?:info|find|months|pins|tasks|expenses|media\/\w+)\/(\w+)$/;
 const DEEP = 50;
-const isGame = path => /^game\/\w+$/.test(path), ASKED = /^(?:poll|meetup)\/(\w+)$/, isThread = path => /^chat\/\w+\/t\//.test(path);
+const isGame = path => /^game\/\w+$/.test(path), ASKED = /^(?:poll|meetup|expense)\/(\w+)$/, isThread = path => /^chat\/\w+\/t\//.test(path);
 const chatIn = path => path?.match(/^chat\/(\w+)/)?.[1], isChat = path => !!chatIn(path) && !isThread(path);
 
-/** Where a screen belongs when nothing is known about how someone got there. chatOf: conversation of a game, a poll or a meetup */
+/** Where a screen belongs when nothing is known about how someone got there. chatOf: conversation of a game, a poll, a meetup or an expense */
 function parents(path, chatOf) {
   if (path === '') return [];
   const chat = isGame(path) ? chatOf(path.slice(5)) : isThread(path) ? chatIn(path) : ASKED.test(path) ? chatOf(path.match(ASKED)[1]) : path.match(OF_CHAT)?.[1];

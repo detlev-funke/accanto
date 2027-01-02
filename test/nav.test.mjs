@@ -68,6 +68,7 @@ test('Other pages stay on top of where they were opened, but never twice; from a
   assert.equal(go(['', 'chat/a', 'info/a'], 'game/3', { from: [''] }), ' > chat/b > game/3');
   assert.equal(go(['', 'chat/a', 'info/a'], 'meetup/3', { from: [''] }), ' > chat/b > meetup/3');
   assert.equal(go(['', 'chat/b'], 'meetup/3'), ' > chat/b > meetup/3');
+  assert.equal(go(['', 'chat/b', 'expense/3'], 'expenses/b'), ' > chat/b > expense/3 > expenses/b'); assert.equal(go(['', 'chat/b', 'info/b', 'expenses/b'], 'expense/3'), ' > chat/b > info/b > expenses/b > expense/3'); assert.equal(go([''], 'expense/3'), ' > chat/b > expense/3'); assert.equal(go([''], 'expenses/b'), ' > chat/b > expenses/b');
   assert.equal(go(['chat/a'], 'chat/b'), ' > chat/b', 'direct entry without an overview below');
   assert.equal(go(['', 'add'], 'chat/a', { from: [''] }), ' > chat/a', 'replaced');
 });

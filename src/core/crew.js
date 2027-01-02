@@ -176,7 +176,7 @@ export class Crew {
     const now = this.host.row(id);
     if (now && now.step?.id === event.id) for (const p of fresh) {
       await this.host.invite(p, JSON.stringify({ nonce: now.nonce, creator: now.creator, key, name: now.name, members: next.members, admins: next.admins, past: next.past, ...(next.team && { team: next.team }), step: now.step }));
-      if (next.past && !quiet) await this.host.handOver(p, id, next.past);
+      if (!quiet) await this.host.handOver(p, id, next.past); // even without earlier messages: what people still owe each other holds for everyone
     }
     return next;
   }

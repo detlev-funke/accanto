@@ -105,6 +105,7 @@ function privacy({ native }, devices, bridged) {
       t('Your contacts also see your status, when you have quiet times and whether you let urgent messages through. That way they know when you won’t notice something right away. Your time zone isn’t sent.'),
       t('Everyone in the chat sees who has answered a poll and what. Hidden answers stay hidden until the end. Everyone in the chat can see and change shared tasks.'),
       t('Everyone in the chat also sees the meetups suggested there and who’s coming.'),
+      t('Everyone in the chat also sees shared expenses. People who join a group later get the earlier amounts as well, so that the sums are right for everyone. What they were for only comes along with earlier messages.'),
       bridged && t('A bridge is a member of your groups that belongs to a machine. It can read what’s written there while it’s a member, but only keeps the tasks. Whoever runs it sees the work address and the calendar address you give it. Tasks from a connected group also end up in awork or Jira.'),
       t('During a call, sound and video go straight from device to device, end-to-end encrypted. Everyone you talk to and the STUN server, Cloudflare’s by default, see your IP address. If the call runs through a TURN server, that server sees it. Nothing is recorded.'),
       native?.updates && t('Accanto asks GitHub at most once a day whether there is a new version. GitHub sees your IP address and that an Accanto app is asking. You can turn this off in the settings.'),

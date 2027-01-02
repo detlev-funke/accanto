@@ -44,6 +44,7 @@ export function render(root, { id }, ctx) {
         (m.uses('months') || m.meetups(notes ? undefined : id).length > 0) && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
         (m.uses('pins') || pins.length > 0) && link(`#/pins/${id}`, 'pin', t('Pins and decisions'), pins.length),
         !notes && (m.uses('tasks') || m.tasks(id).length > 0) && link(`#/tasks/${id}`, 'tasks', t('Shared tasks'), m.tasks(id).filter(x => !x.task.done).length),
+        !notes && (m.uses('expenses') || m.expenses(id).length > 0) && link(`#/expenses/${id}`, 'expense', t('Shared expenses'), m.expenses(id).filter(x => !x.off && !x.slim).length),
         conv.group && conv.accepted && !conv.out && groupRows(ctx, id),
         link(`#/media/image/${id}`, 'image', t('Photos'), images), link(`#/media/link/${id}`, 'link', t('Links'), links),
         link(`#/media/file/${id}`, 'file', t('Files'), files), link(`#/media/audio/${id}`, 'mic', t('Audio'), audio)),
