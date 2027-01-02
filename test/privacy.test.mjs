@@ -29,6 +29,8 @@ test('Numbers on the privacy page match the code', () => {
   assert.match(text, /höchstens sieben Tage verschlüsselt/); assert.match(messenger, /\bNEAR_DAYS = 7 \* DAY\b/); assert.match(messenger, /\bBLOB_DAYS = 3 \* DAY\b/);
   assert.match(text, /liegen dort nur, wenn du „Mehrere Geräte“ einschaltest/); assert.match(messenger, /await this\.#enter\(nostr\.generateKey\(\), false\)/); assert.match(messenger, /if \(!this\.devices \|\| this\.#private\(table, row\)\) return;/); // see also test/geraete.test.mjs
   assert.match(tech, /PBKDF2 und einer Million Runden/); assert.match(read('src/core/backup.js'), /\bROUNDS = 1_000_000\b/); assert.match(tech, /bis zu zwei Tage zurück/);
+  assert.match(tech, /App-Sperre: Gespeichert ist nur ein Prüfwert der PIN, gebildet mit PBKDF2 und 600\.000 Runden/); assert.match(read('src/core/lock.js'), /\bROUNDS = 600_000\b/);
+  for (const page of [text, tech]) assert.match(page, /Zusätzlich verschlüsselt werden deine Nachrichten dadurch nicht/); assert.doesNotMatch(read('src/core/lock.js'), /encrypt\(|AES/); assert.doesNotMatch(read('src/core/sync.js') + read('src/core/messenger.js'), /'lock'/);
   assert.match(messenger, /\bJOTS = \['todos', 'diary', 'health', 'pics'\]/); assert.match(messenger, /encrypt44\(JSON\.stringify\(\{ table, row: rows\.shared\(row\) \}\), secret\)/);
   assert.match(text, /etwa 11 Kilometer/);
   for (const lat of [0, 40.4, 52.5]) assert.ok(Math.abs(distance(region({ lat, lon: 0 }), region({ lat: lat + .1, lon: 0 })) - 11_100) < 200);

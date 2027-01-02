@@ -43,6 +43,14 @@ a.notice { text-decoration: none; }
 .toggle input::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 24px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
 .toggle input:checked { background: var(--brand); } .toggle input:checked::before { transform: translateX(20px); }
 
+/* App lock: covers everything; a call may lie on top of it, its bar moves in */
+dialog.lock { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); }
+dialog.lock[open] { display: flex; flex-direction: column; } dialog.lock::backdrop { background: var(--bg); } dialog.lock #call-bar:not([hidden]) ~ .bar { --safe-t: 0px; }
+.lock-panel { grid-template-columns: minmax(0, 1fr); } .lock-title { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 8px; outline: none; } .lock-title .logo { width: 72px; height: auto; fill: var(--brand); }
+.input.pin { font-size: 1.3rem; letter-spacing: .3em; text-align: center; }
+.gap-note { display: flex; align-items: center; gap: 12px; width: 100%; flex: none; min-height: 52px; padding: 8px 16px calc(8px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .9rem; text-align: left; } .gap-note .grow { flex: 1; min-width: 0; } .gap-note b { color: var(--brand); }
+.conv .small > .icon { width: 1.05em; height: 1.05em; margin-right: .35em; vertical-align: -.15em; }
+
 /* First start */
 .faint { align-self: start; justify-self: start; min-height: 44px; color: var(--muted); font-size: .85rem; text-align: start; }
 .locked { flex: 1; min-height: 0; overflow-y: auto; } .locked > .stack { max-width: 420px; min-height: 100%; margin: 0 auto; padding: calc(32px + var(--safe-t)) 24px calc(32px + var(--safe-b)); align-content: center; justify-content: center; } .locked .wordmark { font-size: 1.7rem; } .locked h1 { font-size: 1em; }

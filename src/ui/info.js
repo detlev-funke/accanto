@@ -7,6 +7,7 @@ import { loves } from './favorites.js';
 import { members } from './members.js';
 import { pickGame } from './game.js';
 import { num, t } from './lang.js';
+import { lockRow } from './lock-settings.js';
 import { muteRow } from './notices.js';
 import { colorRow } from './tint.js';
 import { tagChips } from './tags.js';
@@ -36,7 +37,7 @@ export function render(root, { id }, ctx) {
       h('div', { class: 'rows' },
         !conv.group && !notes && h('a', { class: 'row', href: `#/contact/${id}` }, icon('user'), h('span', { class: 'grow' }, t('View contact'), m.role(id) && h('span', { class: 'block muted small ellipsis' }, m.role(id)))),
         m.uses('play') && m.isContact(id) && h('button', { class: 'row', onclick: () => pickGame(m, id, () => go(`chat/${id}`)) }, icon('game'), h('span', { class: 'grow' }, t('Play together'))),
-        !notes && conv.accepted && !conv.out && muteRow(ctx, id, draw),
+        !notes && conv.accepted && !conv.out && muteRow(ctx, id, draw), conv.accepted && lockRow(ctx, id, draw),
         conv.group && conv.accepted && faceForRow(ctx, id, conv.name), (conv.group ? conv.accepted : m.isContact(id)) && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('Search this chat'))),
         m.uses('months') && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),

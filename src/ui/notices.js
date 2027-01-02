@@ -4,6 +4,7 @@ import { callText, h, icon, menuSheet, preview, toast } from './dom.js';
 import { date, list, t } from './lang.js';
 import { areaNames } from './fire.js';
 import { interestName } from './names.js';
+import { covered, secret } from './lock.js';
 import { guard } from './parts.js';
 import { taskLine } from './lines.js';
 
@@ -17,7 +18,7 @@ export function startNotices(ctx, native, up) {
   const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false, kind = m.isContact(conv) ? 'messages' : 'others', urgent = null, called = false) => {
     if (!m.settings.notes || (m.isMuted(conv) && !called)) return;
     if (m.hushed() && !urgent) return void held.set(conv, [conv, title, text, plain, still, silent, path, game, kind, null, called]);
-    native.notify(tag(conv), label(title), m.settings.noteText ? text : plain, link(path), still, silent, game, kind, urgent && { label: t('Can’t right now'), key: link(urgent) }).catch(() => {});
+    native.notify(tag(conv), label(title), m.settings.noteText && !secret(ctx, conv) ? text : plain, link(path), still, silent, game, kind, urgent && { label: t('Can’t right now'), key: link(urgent) }).catch(() => {});
   };
   const release = () => {
     if (!held.size || m.hushed()) return;
@@ -72,8 +73,9 @@ export function startNotices(ctx, native, up) {
   const ring = async () => {
     const v = m.me && m.phone.view(), id = v?.state === 'ring' && !m.isMuted(v.conv) && m.settings.notes && !m.hushed() ? v.id : '';
     await up;
-    if (id && id !== rings && !looking()) { rings = id; log('Notice', () => `Call ${cut(id)}`); native.ring(RINGING, label(room(v.conv)), `${v.group ? `${name(v.from)}: ` : ''}${v.video ? t('Video call') : t('Voice call')}`, link(`chat/${v.conv}`)).catch(() => {}); }
-    else if (rings && (!id || looking())) { rings = ''; native.clear(RINGING).catch(() => {}); }
+    const here = looking() || native.visible && covered(); // locked, but the page is there to ring itself
+    if (id && id !== rings && !here) { rings = id; log('Notice', () => `Call ${cut(id)}`); native.ring(RINGING, label(room(v.conv)), `${v.group ? `${name(v.from)}: ` : ''}${v.video ? t('Video call') : t('Voice call')}`, link(`chat/${v.conv}`)).catch(() => {}); }
+    else if (rings && (!id || here)) { rings = ''; native.clear(RINGING).catch(() => {}); }
   };
   native.on('visible', ring);
   m.addEventListener('change', async ({ detail: { type, message: msg, isNew, late } }) => {

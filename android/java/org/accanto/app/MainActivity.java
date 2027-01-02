@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
@@ -24,6 +25,7 @@ public final class MainActivity extends Activity {
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     shell = Shell.get(this);
+    if (Memo.cover(this)) cover(true);
     frame = new FrameLayout(this);
     frame.setBackgroundColor(getColor(R.color.paper));
     frame.setOnApplyWindowInsetsListener((v, i) -> insets(i));
@@ -44,6 +46,13 @@ public final class MainActivity extends Activity {
     if (path != null && path.length() < 2000) { shell.forget(); shell.bridge.open(path); }
     Shared s = Shared.of(this, i);
     if (s != null) { shell.forget(); shell.bridge.open("share/" + s.id + (s.chat == null ? "" : "/" + s.chat)); }
+  }
+
+  /** With the app lock the overview of recent apps shows no picture of what is open. Before Android 13 that only works together with forbidding screenshots. */
+  void cover(boolean on) {
+    if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on);
+    else if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
   }
 
   void show(WebView web) {

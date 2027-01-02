@@ -81,7 +81,8 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
   /** Someone tapped the button in an urgent message. */
   void answer(String key) { emit(json("t", "answer", "key", key), true); }
   void noCamera() { emit(json("t", "camera"), false); }
-  void visible(boolean on) { emit(json("t", "visible", "on", on), true); }
+  /** busy: a window the app opened itself lies on top, for choosing a picture for example */
+  void visible(boolean on) { emit(json("t", "visible", "on", on, "busy", !on && shell.asking()), true); }
   void small(boolean on) { emit(json("t", "small", "on", on), true); }
   /** Button in the small window: mic or end */
   void press(String key) { emit(json("t", "press", "key", key), false); }
@@ -205,6 +206,10 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
         Handed.Item x = new Handed.Item(a.optString("name"), a.optString("mime"), d.toByteArray());
         files.execute(() -> attempt(r, () -> { Intent view = Handed.view(shell.app, x); ui(r, () -> { shell.view(view); r.ok(null); }); })); break;
       }
+      case "lock.able": r.ok(json("able", Unlock.able(shell.app))); break;
+      case "lock.ask": { String title = a.getString("title"); ui(r, () -> Unlock.ask(shell.window(), title, r)); break; }
+      case "lock.cover": { boolean on = a.getBoolean("on"); ui(r, () -> { shell.cover(on); r.ok(null); }); break; }
+      case "lock.leave": ui(r, () -> { shell.leave(); r.ok(null); }); break;
       case "settings": ui(r, () -> { shell.appSettings(); r.ok(null); }); break;
       case "reach": ui(r, () -> r.ok(Reach.state(shell.app))); break;
       case "reach.free": ui(r, () -> shell.launch(Reach.free(shell.app), x -> r.ok(null))); break;

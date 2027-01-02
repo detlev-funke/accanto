@@ -2,6 +2,7 @@ NSBluetoothAlwaysUsageDescription = "Accanto yakındaki kişilerini bulur ve mes
 NSCameraUsageDescription = "Kamerayla davetleri tarar, göndermek için fotoğraf çeker ve görüntülü aramalarda görünürsün.";
 NSMicrophoneUsageDescription = "Accanto mikrofonu yalnızca sesli mesaj kaydederken veya arama sırasında kullanır.";
 NSSpeechRecognitionUsageDescription = "iPhone’un bununla sesli mesajları yazıya döker. Bu, cihazda gerçekleşir.";
+NSFaceIDUsageDescription = "Uygulama kilidi açıksa Accanto’yu Face ID açar.";
 NSPhotoLibraryUsageDescription = "Accanto aldığın resimleri fotoğraflarına kaydeder ve oradan gösterir. Sınırlı erişim yeterlidir.";
 NSLocationWhenInUseUsageDescription = "Konumunu paylaştığında kendini ve arkadaşlarını haritada görürsün ya da aranızdaki mesafeyi kabaca bilirsin.";
 Freunde = "Yaklaşık konumla kalabalıkta kimse bulunmaz.";

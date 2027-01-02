@@ -21,8 +21,8 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     w.makeKeyAndVisible()
     window = w
   }
-  func sceneWillEnterForeground(_ scene: UIScene) { Shell.shared.visible(true) }
-  func sceneDidEnterBackground(_ scene: UIScene) { Shell.shared.visible(false) }
+  func sceneWillEnterForeground(_ scene: UIScene) { Shell.shared.visible(true); Unlock.show() }
+  func sceneDidEnterBackground(_ scene: UIScene) { Shell.shared.visible(false); Unlock.hide(window) }
 }
 
 /// Light or dark: like the iPhone or as chosen in Accanto (src/ui/look.js)

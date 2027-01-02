@@ -2,6 +2,7 @@ NSBluetoothAlwaysUsageDescription = "Accanto atrod tavus kontaktus tuvumā un s�
 NSCameraUsageDescription = "Ar kameru tu skenē ielūgumus, uzņem attēlus sūtīšanai un parādies videozvanos.";
 NSMicrophoneUsageDescription = "Accanto izmanto mikrofonu tikai tad, kad ieraksti balss ziņu vai sarunājies.";
 NSSpeechRecognitionUsageDescription = "Tā iPhone pārvērš balss ziņas tekstā. Tas notiek ierīcē.";
+NSFaceIDUsageDescription = "Face ID atver Accanto, ja ir ieslēgta lietotnes slēdzene.";
 NSPhotoLibraryUsageDescription = "Accanto saglabā saņemtos attēlus tavos fotoattēlos un rāda tos no turienes. Pietiek ar ierobežotu piekļuvi.";
 NSLocationWhenInUseUsageDescription = "Kopīgojot atrašanās vietu, kartē redzi sevi un draugus vai to, cik aptuveni tālu esat cits no cita.";
 Freunde = "Pēc aptuvenas atrašanās vietas pūlī nevienu neatrast.";

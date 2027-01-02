@@ -2,6 +2,7 @@
 import { bytesToHex, utf8ToBytes } from '../core/bytes.js';
 import { sha256 } from '../../vendor/noble/hashes/sha2.js';
 import { faceUrl, hueVar, initialsOf, NOTEBOOK } from './dom.js';
+import { secret } from './lock.js';
 
 const MOST = 4, SIZE = 216, SEEN = 144; // Android crops around the outside, only the middle two thirds are sure to be seen
 const token = (m, conv) => bytesToHex(sha256(utf8ToBytes(`teilen ${m.me.pubkey} ${conv}`))).slice(0, 16);
@@ -26,12 +27,13 @@ async function draw(c) {
   return canvas.toDataURL('image/png').split(',')[1];
 }
 
-export function startShortcuts({ m }, native) {
+export function startShortcuts(ctx, native) {
+  const { m } = ctx;
   if (!native.staysAwake) return; // only exists on Android
   let told = null, timer, busy = false;
   async function tell() {
     if (busy) return later();
-    const list = m.me && m.settings.shareChats ? chats(m).filter(c => c.last).slice(0, MOST) : [];
+    const list = m.me && m.settings.shareChats ? chats(m).filter(c => c.last && !secret(ctx, c.id)).slice(0, MOST) : [];
     const sign = JSON.stringify(list.map(c => [c.id, c.name, c.notes ? '' : faceUrl(c.id)])) + document.documentElement.dataset.symbol; // Changing the icon also changes the entry that Android attaches them to
     if (sign === told || list.length && !native.visible) return;
     busy = true;
@@ -43,6 +45,6 @@ export function startShortcuts({ m }, native) {
   const later = () => { clearTimeout(timer); timer = setTimeout(tell, 3000); };
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'settings' || type === 'account') tell(); else if (['conversations', 'contacts', 'pics'].includes(type)) later(); });
   native.on('visible', e => { if (e.on) later(); });
-  document.addEventListener('symbol', later);
+  document.addEventListener('symbol', later); document.addEventListener('lock', later);
   tell();
 }

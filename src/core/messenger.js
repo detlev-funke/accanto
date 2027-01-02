@@ -16,6 +16,7 @@ import * as nostr from './nostr.js';
 import { cleanShots, isShown, MAX_SHOT, MAX_SHOTS, openPicture, openShot, shotInfo, slimShots } from './picture.js';
 import { normalizeRelayUrl, Relay } from './relay.js';
 import { Planned } from './planned.js';
+import { DIARY, HEALTH } from './lock.js';
 import { Sync } from './sync.js';
 import { PROJECT } from './project.js';
 import * as rows from './rows.js';
@@ -2169,7 +2170,7 @@ export class Messenger extends EventTarget {
   /** All games with contacts: first those where it is my turn, then the running ones, then the finished ones, the most recent first in each. */
   plays() {
     const rank = g => g.over ? 2 : g.turn ? 0 : 1, at = g => g.moves.at(-1)?.ts ?? this.message(g.id).ts;
-    return [...this.msgs.values()].filter(x => x.game && this.isContact(x.conv)).filter(x => !this.#double(x)).map(x => this.#play(x.id)).filter(Boolean).sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
+    return [...this.msgs.values()].filter(x => x.game && this.isContact(x.conv) && !this.veiled(x.conv)).filter(x => !this.#double(x)).map(x => this.#play(x.id)).filter(Boolean).sort((a, b) => rank(a) - rank(b) || at(b) - at(a));
   }
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(g?.id);
@@ -2600,7 +2601,7 @@ export class Messenger extends EventTarget {
   async pinned(conv) {
     const last = new Map(); for (const o of this.ops.values()) if (o.kind === PIN && (!conv || o.conv === conv) && this.contact(o.from)?.status !== 'blocked') { const x = last.get(o.targets[0]); if (!x || o.ts > x.ts || (o.ts === x.ts && o.id > x.id)) last.set(o.targets[0], o); }
     const out = [];
-    for (const o of [...last.values()].filter(o => o.content).sort((a, b) => b.ts - a.ts)) { const msg = await this.recall(o.targets[0]); if (msg && !msg.deleted && msg.conv === o.conv && this.conversation(msg.conv)?.accepted) out.push({ msg, what: o.content, by: o.from, ts: o.ts }); }
+    for (const o of [...last.values()].filter(o => o.content).sort((a, b) => b.ts - a.ts)) { const msg = await this.recall(o.targets[0]); if (msg && !msg.deleted && msg.conv === o.conv && !this.veiled(msg.conv) && this.conversation(msg.conv)?.accepted) out.push({ msg, what: o.content, by: o.from, ts: o.ts }); }
     return out;
   }
   // --- Polls and poker, see poll.js ---
@@ -2622,7 +2623,7 @@ export class Messenger extends EventTarget {
   taskOf(msg) { const x = foldTask(msg.task, this.#opsFor(msg.id).filter(o => o.kind === CHANGE && o.conv === msg.conv).map(o => ({ id: o.id, from: o.from, ts: o.ts, x: cleanChange(parse(o.content)) }))); return x.who && !this.voters(msg.conv).includes(x.who) ? { ...x, who: '' } : x; }
   /** Of one chat or of all: [{ id, conv, from, ts, task }], open ones first and by day, the ones done last with the newest first */
   tasks(conv) {
-    const all = (conv ? this.#list(conv) : [...this.byConv.values()].flat()).filter(m => m.task && !m.deleted && !m.gone && this.conversation(m.conv)?.accepted && this.contact(m.from)?.status !== 'blocked').map(m => ({ id: m.id, conv: m.conv, from: m.from, ts: m.ts, task: this.taskOf(m) }));
+    const all = (conv ? this.#list(conv) : [...this.byConv.values()].flat()).filter(m => m.task && !m.deleted && !m.gone && !this.veiled(m.conv) && this.conversation(m.conv)?.accepted && this.contact(m.from)?.status !== 'blocked').map(m => ({ id: m.id, conv: m.conv, from: m.from, ts: m.ts, task: this.taskOf(m) }));
     return [...all.filter(x => !x.task.done).sort(byDue), ...all.filter(x => x.task.done).sort((a, b) => (b.task.doneAt ?? 0) - (a.task.doneAt ?? 0))];
   }
   addSharedTask(conv, x, { thread, replyTo, silent } = {}) { const { done, ...task } = cleanTask(x) ?? {}; if (!task.title) throw new Error('Write down what needs doing'); return this.#post(conv, { kind: TASK, content: JSON.stringify(task), tags: [], thread, replyTo, silent }); }
@@ -3093,7 +3094,9 @@ export class Messenger extends EventTarget {
     await this.#save(m); this.#emit('message', { message: m, isNew: false });
   }
 
-  async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !m.gone && !m.deleted && !['love', 'crew'].includes(m.type)); }
+  /** Overviews and the search leave out what the app lock hides right now, see lock.js: id of a conversation, DIARY or HEALTH */
+  veiled = () => false;
+  async #visible(conv) { await this.#load(conv); return (conv ? this.#list(conv) : [...this.byConv.values()].flat().filter(m => this.contact(m.from)?.status !== 'blocked')).filter(m => !this.veiled(m.conv)).filter(m => !m.gone && !m.deleted && !['love', 'crew'].includes(m.type)); }
   /** Hashtags to suggest: first those of this conversation, then those from others; frequent use counts, but fades with the days. latest: simply the ones written last. */
   async usedTags(conv, latest = false) {
     const rank = list => {
@@ -3102,7 +3105,7 @@ export class Messenger extends EventTarget {
       const weight = ({ n, ts }) => latest ? ts : n / (1 + Math.max(0, now - ts) / DAY);
       return [...tags].sort((a, b) => weight(b[1]) - weight(a[1]) || (a[0] < b[0] ? -1 : 1)).map(([tag]) => tag);
     };
-    return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);
+    return uniq([...rank(await this.#visible(conv)), ...rank([...this.byConv].flatMap(([id, list]) => id === conv || this.veiled(id) || this.contact(id)?.status === 'blocked' ? [] : list))]).slice(0, 500);
   }
   /** All hashtags from all chats as a tree, see tagTree() */
   async allTags() { return tagTree((await this.#visible()).filter(m => m.tags.length && this.contact(m.conv)?.status !== 'blocked' && this.conversation(m.conv))); }
@@ -3116,7 +3119,7 @@ export class Messenger extends EventTarget {
     const messages = (await this.#visible(conv)).filter(m => during(m.ts) && (terms.length || m.text || m.file) && hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv || !always ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     const mine = !conv || conv === this.me.pubkey, own = (list, at) => mine ? list.filter(x => during(at(x)) && hit(x.text)) : [];
-    return { conversations, messages, todos: own(this.todos(), x => x.created), diary: own(this.diary(), x => jots.noonOf(x.day)), health: own(this.health().map(x => ({ ...x, text: [x.name, ...(x.steps ?? []).map(s => s.name), x.note].filter(Boolean).join(', ') })), x => x.at) };
+    return { conversations, messages, todos: own(this.todos(), x => x.created), diary: this.veiled(DIARY) ? [] : own(this.diary(), x => jots.noonOf(x.day)), health: this.veiled(HEALTH) ? [] : own(this.health().map(x => ({ ...x, text: [x.name, ...(x.steps ?? []).map(s => s.name), x.note].filter(Boolean).join(', ') })), x => x.at) };
   }
   async media({ conv, type, from = -Infinity, to = Infinity }) { return (await this.#visible(conv)).filter(m => m.ts >= from && m.ts < to).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
 }

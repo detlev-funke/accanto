@@ -5,6 +5,7 @@ import { screenTile } from './call-screen.js';
 import { tuneSheet } from './call-tune.js';
 import { avatar, callText, fmtDuration, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { t, tk } from './lang.js';
+import { unseen } from './lock.js';
 import { guard } from './parts.js';
 import { callBuzz } from './vibration.js';
 
@@ -118,7 +119,7 @@ export function startCalls(ctx) {
   function draw() {
     const v = phone().view();
     if (!v || v.state === 'over') return end(v);
-    if (!was) { was = v.conv; quit = paused = false; picked = null; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close()); }
+    if (!was) { was = v.conv; quit = paused = false; picked = null; facing = 'user'; if (!el) build(); if (!el.open) el.showModal(); document.querySelectorAll('dialog[open]:not(.call, .lock)').forEach(d => d.close()); }
     const boards = v.people.filter(p => p.scr && p.was && p.tracks.screen), crowd = v.people.length > 1 || boards.length > 0, line = status(v), people = v.people.length ? [...v.people.map(p => p.id), ...(crowd ? [m.me.pubkey] : [])] : [v.conv], me = { v: v.v, a: v.a, was: true, up: true, tracks: v.media };
     for (const [id, x] of tiles) if (!people.includes(id)) { x.box.remove(); tiles.delete(id); }
     for (const id of people) { if (!tiles.has(id)) { tiles.set(id, tile(id, id === m.me.pubkey)); el.stage.append(tiles.get(id).box); } tiles.get(id).update(id === m.me.pubkey ? me : v.people.find(p => p.id === id), info && crowd ? fmtMs(v.meter?.people.get(id)?.rtt ?? null) : ''); }
@@ -188,7 +189,7 @@ export function startCalls(ctx) {
   function keepOn(on) {
     if (native && on !== talking) { talking = on; native.calling(on).catch(() => {}); }
     if (on === !!lock) return;
-    if (on) { const mine = lock = { free() {} }; const hold = () => navigator.wakeLock?.request('screen').then(w => { if (lock === mine) mine.free = () => w.release(); else w.release(); }, () => {}); hold(); mine.again = () => { if (!document.hidden) hold(); }; document.addEventListener('visibilitychange', mine.again); } else { document.removeEventListener('visibilitychange', lock.again); lock.free(); lock = null; }
+    if (on) { const mine = lock = { free() {} }; const hold = () => navigator.wakeLock?.request('screen').then(w => { if (lock === mine) mine.free = () => w.release(); else w.release(); }, () => {}); hold(); mine.again = () => { if (!unseen()) hold(); }; document.addEventListener('visibilitychange', mine.again); } else { document.removeEventListener('visibilitychange', lock.again); lock.free(); lock = null; }
   }
 
   m.addEventListener('change', ({ detail: { type } }) => { if (type === 'call' || (type === 'contacts' && was)) draw(); });

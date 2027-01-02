@@ -65,6 +65,9 @@ gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiter
 weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
 → `{state: 'ready'|'later'}`, unterwegs `{t:'speechLoad', percent}`. Fehlercodes: `lang` (Sprachpaket fehlt), `mic`, `stopped`, `failed`. Hört die Erkennung mittendrin auf, liest eine neue an derselben Stelle der Leitung weiter.
 
+**App-Sperre:** `lock.able` → `{able}`, ob das Handy eine eigene Sperre hat. `lock.ask {title}` zeigt Androids Abfrage mit Fingerabdruck, Gesicht oder Code → `{ok}`, abgebrochen ist `false`, Fehlercode `lock`. `lock.cover {on}` verbirgt das Bild in der App-Übersicht
+(ab Android 13 nur dort, davor mit `FLAG_SECURE`, das auch Bildschirmfotos verbietet) und wird für den nächsten Start gemerkt. `lock.leave` legt die App weg. `visible` trägt `busy`, wenn Accanto selbst eine andere Ansicht geöffnet hat, etwa die Kamera.
+
 ## Funkformat
 
 **Werbung** (verbindbar, klassisch, 27 von 31 Byte): Flags 3 + Service-Daten 2 + 16 + 6. UUID `0eeb99de-80d8-4787-9bca-eb828c5dd721`, Inhalt die 6-Byte-Kennung. Kein Name.

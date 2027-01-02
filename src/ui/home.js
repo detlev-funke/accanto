@@ -3,6 +3,7 @@ import { avatar, fmtWhen, h, icon, iconBtn, menuSheet, preview } from './dom.js'
 import { reached, tick } from './bubble.js';
 import { t, tn } from './lang.js';
 import { seenShort } from './last-seen.js';
+import { hides } from './lock.js';
 import { minePath } from './mine.js';
 import { nearbyPanel } from './nearby.js';
 import { newsRow } from './news.js';
@@ -79,7 +80,7 @@ export function render(root, _params, ctx) {
     return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}` }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id, { sign: false }),
       h('span', { class: 'grow' },
         h('span', { class: 'line first' }, h('span', { class: 'who grow' }, h('strong', { class: 'ellipsis' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), state, seen && h('span', { class: 'who-state' }, seen)), c.muted && h('span', { class: 'muted-bell' }, icon('mute', t('Muted'))), sent(c), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
-        (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),
+        (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last && hides(ctx, c.id) ? [icon('lock'), t('Locked')] : last ? [who, preview(last, m, m.together(last.id).length)] : hint),
           c.called && h('span', { class: 'badge at', role: 'img', 'aria-label': t('You were mentioned'), title: t('You were mentioned') }, '@'),
           c.unread > 0 && h('span', { class: `badge ${c.muted ? 'quiet' : ''}`, 'aria-label': tn(c.unread, '{n} unread', '{n} unread') }, c.unread > 99 ? '99+' : String(c.unread)))));
   }
@@ -97,10 +98,10 @@ export function render(root, _params, ctx) {
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
   const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), live(ctx, ['conversations', 'contacts', 'typing', 'field', 'planned', 'state', 'seen', 'settings'], draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings', 'groups'], drawModules)];
-  window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
+  window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery); document.addEventListener('lock', draw);
   // Receipts for what the list shows; everything else announces itself as “conversations”
   let soon; const onReceipt = e => { const { type, message, isNew } = e.detail; if (type === 'message' && !isNew && message?.mine) soon ??= setTimeout(() => { soon = null; redraw(); }, 80); }, redraw = whenSeen(draw);
   m.addEventListener('change', onReceipt); offs.push(every(60_000, draw), () => { m.removeEventListener('change', onReceipt); clearTimeout(soon); redraw.off(); }); // times move on
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();
-  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
+  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); document.removeEventListener('lock', draw); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

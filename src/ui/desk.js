@@ -13,7 +13,7 @@ export function startDesk(desk, { show, open }) {
   const up = desk.ready(), dark = matchMedia('(prefers-color-scheme: dark)'), look = () => { const own = document.documentElement.dataset.look; return desk.look(own ? own === 'dark' : dark.matches).catch(() => {}); };
   desk.on('open', ({ path }) => { if (isPath(path)) show(path); });
   const clear = () => { const at = desk.visible && open(); if (at) desk.clear(at).catch(() => {}); };
-  desk.on('visible', clear); addEventListener('hashchange', clear);
+  desk.on('visible', clear); addEventListener('hashchange', clear); document.addEventListener('lock', clear);
   dark.addEventListener('change', look); addEventListener('look', look); look();
   desk.words({ open: t('Open'), autostart: t('Start with the computer'), quit: t('Quit') }).catch(() => {});
   return up;

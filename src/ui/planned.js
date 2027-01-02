@@ -3,6 +3,7 @@ import { nextAt } from '../core/planned.js';
 import { dayOf } from '../core/jots.js';
 import { fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
 import { date, t, tn } from './lang.js';
+import { secret } from './lock.js';
 import { guard, live } from './parts.js';
 import { swallowClick } from './message-actions.js';
 
@@ -111,11 +112,11 @@ const lists = new Map(); let told = ''; // profile → { at, list }: the shell h
 export function startPlanned(ctx, up) {
   const { m, platform: { native, desk } } = ctx, { tag, link, label: named } = ctx.outside, shell = native ?? desk, looking = () => !document.hidden && (!shell || shell.visible);
   let timer = 0;
-  const label = conv => m.conversation(conv)?.name ?? '';
+  const label = conv => m.conversation(conv)?.name ?? '', open = conv => m.settings.noteText && !secret(ctx, conv);
   function dues() {
     const out = [], add = (at, title, text, path) => out.push({ at: at * 1000, title: named(title), text, path: link(path) });
     for (const r of m.dues()) {
-      if (!r.clock) { r.conv === m.me.pubkey ? add(r.at, t('Reminder'), m.settings.noteText ? r.text : t('Notes to self'), `chat/${r.conv}`) : add(r.at, label(r.conv), t('Your scheduled message is due. Tap to send it.'), `chat/${r.conv}`); continue; }
+      if (!r.clock) { r.conv === m.me.pubkey ? add(r.at, t('Reminder'), open(r.conv) ? r.text : t('Notes to self'), `chat/${r.conv}`) : add(r.at, label(r.conv), t('Your scheduled message is due. Tap to send it.'), `chat/${r.conv}`); continue; }
       let at = r.at;
       for (let i = 0; i < DAYS; i++, at = nextAt(r.clock, at)) if (!m.diary().some(x => x.day === dayOf(at))) add(at, t('Diary'), t('How was your day?'), 'diary/neu');
     }
@@ -136,10 +137,10 @@ export function startPlanned(ctx, up) {
     const { conv, text, diary } = msg, own = conv === m.me.pubkey;
     if (looking()) { if (!location.hash.startsWith(`#/chat/${conv}`)) toast(own ? text : t('Scheduled message to {name} has gone out', { name: label(conv) }), 5000); return; }
     await up;
-    if (own && shell && m.settings.notes) shell.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
+    if (own && shell && m.settings.notes) shell.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || open(conv) ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
   });
   // This uses up the alarm, even if nothing changes in the list
   native?.on('due', () => { told = ''; m.wake().catch(() => {}); soon(); });
   native?.on('visible', () => { told = ''; soon(); }); // perhaps the exact time has just been allowed
-  up?.then(soon, () => {});
+  document.addEventListener('lock', soon); up?.then(soon, () => {});
 }

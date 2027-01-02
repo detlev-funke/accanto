@@ -84,6 +84,7 @@ function privacy({ native }, devices, bridged) {
       native && !native.safe.failed && t('Accanto does not encrypt your contacts and history a second time there, so they are as well protected as the device itself.'),
       native ? t('Photos go to your phone’s gallery, and Accanto only remembers where they are. Anything a contact might still pick up over Bluetooth, such as a voice message, stays in the app, encrypted, for seven days at most.')
         : t('In the browser, Accanto only saves photos if you allow access to a folder. Otherwise it gets them from the server again when needed.'),
+      t('If you turn on the app lock, nobody can look around in Accanto when they have your unlocked device in their hands. It doesn’t encrypt your messages any further.'),
       t('Only your device itself turns a voice message into text, never an online service. The text isn’t sent anywhere.'),
       t('If you schedule a message, it waits on this device until it goes out. No server knows about it before then, and it isn’t included in a backup.'),
       t('Accanto treats your health diary like to-dos and diary: no contact sees it, and counting happens only on your device. A table for your doctor’s visit is only created when you save one. It isn’t encrypted.'),
