@@ -183,7 +183,10 @@ const CHAPTERS = [
       t('The throwaway keys of both sides produce a separate ChaCha20-Poly1305 key for each direction. Whoever starts the connection commits to their key beforehand with a checksum.'),
       t('A mark is an HMAC made from the key of the chat, this one connection, the direction and the public key. The next time you meet, it looks different.'),
       t('When they meet again, both list the beginnings of the IDs of their own messages from the last seven days. The other side requests whatever is missing.'),
-      t('When you connect as new contacts over Bluetooth, both phones show a six-digit code. If someone were in between, the codes would almost certainly differ.')),
+      t('When you connect as new contacts over Bluetooth, both phones show a six-digit code. If someone were in between, the codes would almost certainly differ.'),
+      t('If two people never meet, phones of contacts and group members bring a message along, in five steps at most. It expires after four days at most.'),
+      t('For this, the envelope gets an address that changes every two days. Along the way, phones see its size, its expiry date and which envelopes belong together, but not who they’re for. That’s why each phone takes everything it doesn’t have yet.'),
+      t('A phone keeps at most 100 envelopes from one person and 500 in all. Every envelope is signed, so nobody along the way can change it unnoticed.')),
   ]],
   ['naehe', 'find', () => t('New people nearby'), () => t('The phones secretly compare what you have in common. Names only come once you’ve both waved.'), () => [
     ...text(t('When you’re visible to people nearby, the phones secretly compare what you have in common. Names only come once you’ve both waved.')),

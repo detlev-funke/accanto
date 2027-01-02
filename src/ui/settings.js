@@ -105,6 +105,7 @@ function nearPage(ctx) {
         if (want && !await native.radio.permit()) throw new Error(t('Accanto needs Bluetooth for this. Please turn it on and allow access.'));
         await m.setSettings({ near: want });
       }),
+      on ? change('carry', t('Pass on for others'), t('Without internet, you carry sealed messages for each other until they arrive. Nobody can read them on the way.'), want => m.setSettings({ carry: want })) : '',
       native.staysAwake && backgroundToggle(ctx).el || ''),
       on && trouble(state) ? h('p', { class: 'danger small' }, trouble(state)) : '');
   }

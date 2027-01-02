@@ -8,6 +8,8 @@ import { onHold, silentItem } from './planned.js';
 export function openImageSheet({ m, platform }, files, tags, onSend, onClose) {
   files = [...files];
   let list = files, quality = platform.QUALITIES.some(q => q.id === m.settings.imageQuality) ? m.settings.imageQuality : 'hd', closed = false;
+  // Only Bluetooth right now: start with a size that gets there in seconds. Larger ones can still be picked, and the usual choice stays as it is.
+  const slow = m.near?.peers().length > 0 && !m.relays().some(r => r.connected) && !['sd', 'hd'].includes(quality); if (slow) quality = 'hd';
   const urls = new Map(list.map(f => [f, URL.createObjectURL(f)]));
 
   // Compute one after the other: several large images at once exceed the memory of a phone.
@@ -42,7 +44,7 @@ export function openImageSheet({ m, platform }, files, tags, onSend, onClose) {
   function go(silent) {
     sent = true;
     const chosen = quality;
-    if (still()) m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
+    if (still() && !(slow && chosen === 'hd')) m.setSettings({ imageQuality: chosen }).catch(e => toast(t(e.message)));
     s.close();
     onSend(list, file => encode(file, chosen), chosen, silent, file => chosen === 'original' ? file.size : slot(file, chosen).size);
   }

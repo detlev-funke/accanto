@@ -1,13 +1,13 @@
 // Local storage (IndexedDB). Same interface as MemoryStore, so that native apps can replace it.
 import { marksOf, wayOf } from '../core/rows.js';
 
-export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', todos: 'id', diary: 'id', health: 'id', pics: 'id', outbox: 'id', held: 'id', seen: 'id', near: 'id', blobs: 'id', planned: 'id' };
+export const TABLES = { kv: 'k', messages: 'id', ops: 'id', contacts: 'id', groups: 'id', invites: 'id', self: 'id', favorites: 'id', likes: 'id', todos: 'id', diary: 'id', health: 'id', pics: 'id', outbox: 'id', held: 'id', seen: 'id', near: 'id', blobs: 'id', planned: 'id', carry: 'id' };
 
 const result = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
 
 export class IdbStore {
   static async open(name = 'accanto') {
-    const req = indexedDB.open(name, 9);
+    const req = indexedDB.open(name, 10);
     // Version 1 was the trial run with a public account; its data no longer fits.
     req.onupgradeneeded = ({ oldVersion }) => {
       const db = req.result;

@@ -108,6 +108,7 @@ function privacy({ native }, devices, bridged) {
       !native && t('Your browser loads the app itself from the address where you open it. That server sees your IP address too.')),
     native && part(t('Near you'),
       t('When Bluetooth is turned on in Accanto, your phone sends out a random number that changes about every 15 minutes. Anyone looking for it can tell that someone here uses Accanto, but not who. What you send each other over Bluetooth is encrypted.'),
+      t('If “Pass on for others” is on, phones of your contacts and groups take your sealed messages along when you have no internet, and yours takes theirs, for four days at most. They don’t see who a message is for or what it says. Once one of them has internet, it hands them in at its servers.'),
       t('When you’re visible to people nearby, strangers learn broad areas like music or sports and your languages at most. They only see your exact topics if you turn that on under “What I love”. Until you stop, a device that has already seen you can recognize you.'),
       t('You only share your names and topics once you’ve both waved, and your Nostr contacts only when you tap the button.'),
       t('Accanto remembers when a contact was last within Bluetooth range and how often you have met. Only you see this, on your devices.')),

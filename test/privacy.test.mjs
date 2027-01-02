@@ -9,6 +9,7 @@ import { fuzzyPast, generateKey, getPublicKey, now, signEvent } from '../src/cor
 import { MAX_PIC, SHOT_SIDE } from '../src/core/picture.js';
 import { AWAY } from '../src/core/sync.js';
 import { DEFAULTS, KEEPS } from '../src/core/messenger.js';
+import { HOPS, SHARE, SPAN, TOTAL } from '../src/core/carry.js';
 import de from '../src/lang/de.js';
 import { literals } from '../dev/lang.mjs';
 import { startServer } from '../dev/server.mjs';
@@ -30,6 +31,8 @@ test('Numbers on the privacy page match the code', () => {
   assert.match(text, /liegen dort nur, wenn du „Mehrere Geräte“ einschaltest/); assert.match(messenger, /await this\.#enter\(nostr\.generateKey\(\), false\)/); assert.match(messenger, /if \(!this\.devices \|\| this\.#private\(table, row\)\) return;/); // see also test/geraete.test.mjs
   assert.match(tech, /PBKDF2 und einer Million Runden/); assert.match(read('src/core/backup.js'), /\bROUNDS = 1_000_000\b/); assert.match(tech, /bis zu zwei Tage zurück/);
   assert.match(messenger, /\bJOTS = \['todos', 'diary', 'health', 'pics'\]/); assert.match(messenger, /encrypt44\(JSON\.stringify\(\{ table, row: rows\.shared\(row\) \}\), secret\)/);
+  assert.match(text, /höchstens vier Tage lang\. Sie sehen nicht, für wen/); assert.match(tech, /alle zwei Tage wechselt\. Unterwegs/); assert.match(tech, /Nach höchstens vier Tagen verfällt/); assert.equal(2 * SPAN, 4 * 86400); // see also test/carry.test.mjs
+  assert.match(tech, /in höchstens fünf Schritten/); assert.equal(HOPS, 5); assert.match(tech, /höchstens 100 Umschläge von einer Person und 500 insgesamt/); assert.deepEqual([SHARE, TOTAL], [100, 500]);
   assert.match(text, /etwa 11 Kilometer/);
   for (const lat of [0, 40.4, 52.5]) assert.ok(Math.abs(distance(region({ lat, lon: 0 }), region({ lat: lat + .1, lon: 0 })) - 11_100) < 200);
 });

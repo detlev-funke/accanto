@@ -75,7 +75,7 @@
 .meta:has(.meta-btn) { flex-wrap: wrap; }
 .bubble.tail .meta:not(:has(.meta-btn, span)) { position: absolute; right: 12px; bottom: 7px; margin: 0; }
 /* Room for the time in the last line: the same text, invisible, because “10:48 PM” is longer than “22:48”. Plus a gap and the signs next to it */
-.bubble.tail { --signs: 0px; } .bubble.own.tail { --signs: 18px; } .bubble.hushed.tail { --signs: 20px; } .bubble.own.hushed.tail { --signs: 38px; }
+.bubble.tail { --signs: 0px; } .bubble.own.tail { --signs: 18px; } .bubble.hushed.tail { --signs: 20px; } .bubble.own.hushed.tail { --signs: 38px; } .bubble.passed.tail { --signs: 20px; } .bubble.hushed.passed.tail { --signs: 40px; }
 .bubble.tail:not(:has(.meta-btn, .meta span)) .msg-text::after { content: attr(data-time) / ''; visibility: hidden; display: inline-block; height: 1px; padding-inline-start: calc(10px + var(--signs)); overflow: hidden; font: 400 .74rem/1 var(--body); letter-spacing: normal; word-spacing: normal; text-transform: none; text-indent: 0; white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-text-stroke: 0; }
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
@@ -109,7 +109,7 @@
 /* Pictures */
 .type-image { padding: 4px; } .type-image .meta { margin: 4px 6px 2px; } .type-image > .msg-name, .type-image > .msg-threads, .type-image > .quote { margin: 4px 8px 6px; } .type-image > .quote { width: calc(100% - 16px); }
 .image { width: var(--w); max-width: 100%; aspect-ratio: var(--ar); border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, currentColor 8%, transparent); }
-.image img { display: block; width: 100%; height: 100%; object-fit: cover; } .image-open { display: block; width: 100%; height: 100%; }
+.image > .progress { width: 60%; margin: 0; } .image img { display: block; width: 100%; height: 100%; object-fit: cover; } .image-open { display: block; width: 100%; height: 100%; }
 .image-ask { display: grid; gap: 4px; justify-items: center; align-content: center; width: 100%; height: 100%; padding: 12px; font-size: .82rem; text-align: center; line-height: 1.3; }
 /* Several pictures in one tile */
 .album { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 320px; max-width: 100%; border-radius: 14px; overflow: hidden; }
