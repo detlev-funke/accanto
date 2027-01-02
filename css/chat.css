@@ -61,7 +61,7 @@
 .msg-tag { color: var(--thread); font-weight: 600; } .msg-tag:hover { text-decoration: underline; }
 .msg-tag, .msg-name, .meta-btn, .msg-thread { position: relative; }
 .msg-name::after, .meta-btn::after, .msg-thread::after { content: ''; position: absolute; inset: -8px -6px; }
-.msg-name { display: block; font-size: .85rem; font-weight: 700; margin-bottom: 1px; color: light-dark(hsl(var(--h) 55% 34%), hsl(var(--h) 55% 78%)); }
+.msg-name:disabled { opacity: 1; cursor: auto; } .msg-name { display: block; font-size: .85rem; font-weight: 700; margin-bottom: 1px; color: light-dark(hsl(var(--h) 55% 34%), hsl(var(--h) 55% 78%)); }
 .msg-threads { display: flex; flex-wrap: wrap; gap: 4px; margin: 1px 0 4px; }
 .msg-thread { padding: 1px 9px; border-radius: 10px; font-size: .8rem; font-weight: 600; color: var(--thread); background: var(--thread-soft); }
 .msg-style .msg-thread { background: color-mix(in srgb, var(--thread) 14%, transparent); }

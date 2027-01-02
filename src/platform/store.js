@@ -53,6 +53,37 @@ export class IdbStore {
     return result(this.#table('messages', 'readonly').index('way').getAll(IDBKeyRange.bound(from ? [way, from.ts] : [way], [way, []])));
   }
   marked(mark) { return result(this.#table('messages', 'readonly').index('marks').getAll(mark)); }
+  // For what was taken over from elsewhere (core/past.js), where nobody wants to read everything:
+  /** How many, the first and the last */
+  async ends(way) {
+    const all = IDBKeyRange.bound([way], [way, []]), index = this.#table('messages', 'readonly').index('way'), one = dir => result(index.openCursor(all, dir)).then(c => c?.value ?? null);
+    const [n, first, last] = await Promise.all([result(index.count(all)), one('next'), one('prev')]); return { n, first, last };
+  }
+  /** n messages after or before this time, always oldest first */
+  slice(way, { after, before, n }) {
+    const index = this.#table('messages', 'readonly').index('way');
+    if (before === undefined) return result(index.getAll(IDBKeyRange.bound(after === undefined ? [way] : [way, after, []], [way, []]), n));
+    return new Promise((resolve, reject) => {
+      const found = [], req = index.openCursor(IDBKeyRange.bound([way], [way, before], false, true), 'prev');
+      req.onerror = () => reject(req.error); req.onsuccess = () => { const c = req.result; if (!c || found.length >= n) return resolve(found.reverse()); found.push(c.value); c.continue(); };
+    });
+  }
+  /** How many lie between each two of these times? */
+  tally(way, times) { const index = this.#table('messages', 'readonly').index('way'); return Promise.all(times.slice(1).map((to, i) => result(index.count(IDBKeyRange.bound([way, times[i]], [way, to], false, true))))); }
+  /** Only those not there yet. → how many that were */
+  add(table, rows) {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(table, 'readwrite'), t = tx.objectStore(table); let n = 0; tx.oncomplete = () => resolve(n); tx.onerror = tx.onabort = () => reject(tx.error);
+      for (const row of rows) { const there = t.getKey(row[TABLES[table]]); there.onsuccess = () => { if (there.result === undefined) { t.put(row); n++; } }; }
+    });
+  }
+  /** Everything on these ways */
+  drop(ways) {
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction('messages', 'readwrite'), t = tx.objectStore('messages'); tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error);
+      for (const way of ways) t.index('way').getAllKeys(IDBKeyRange.bound([way], [way, []])).onsuccess = ({ target }) => { for (const id of target.result) t.delete(id); };
+    });
+  }
   /** Everything at once: if the app is closed meanwhile, either everything is still there or nothing is. */
   clear() { return new Promise((resolve, reject) => { const tx = this.db.transaction(Object.keys(TABLES), 'readwrite'); tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error); for (const table of Object.keys(TABLES)) tx.objectStore(table).clear(); }); }
 }

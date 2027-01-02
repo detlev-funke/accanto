@@ -263,3 +263,5 @@ input[type=radio] { accent-color: var(--brand); } .state-sign { display: grid; p
 /* A hit of the settings search stands out briefly */
 .setting-search:not(:has(.rows:not([hidden]))) { margin-bottom: 0; } .setting-search mark { background: var(--thread-soft); color: inherit; border-radius: 3px; }
 .spot { animation: spot 2s ease-out; border-radius: 10px; } @keyframes spot { 0%, 60% { background: var(--thread-soft); } 100% { background: transparent; } }
+/* Chats from other messengers */
+.take-list { display: grid; gap: 14px; max-height: 40dvh; overflow-y: auto; margin: 0 -6px; padding: 0 6px 4px; list-style: none; } .take-list li { display: grid; gap: 6px; } .take-name { display: flex; align-items: center; gap: 10px; min-width: 0; } .take-name > .grow { min-width: 0; }

@@ -4,6 +4,7 @@ import { devicesSection } from './devices.js';
 import { confirmSheet, copyText, h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 import { live, section } from './parts.js';
+import { openTakeover } from './takeover.js';
 
 export function keysPage(ctx) {
   const { m } = ctx, devices = devicesSection(ctx, () => showSecret(m));
@@ -12,7 +13,8 @@ export function keysPage(ctx) {
       h('div', { class: 'rows' },
         h('button', { class: 'row', onclick: () => showSecret(m) }, icon('key'), h('span', { class: 'grow' }, t('Back up secret key'))))),
     section(t('Backup'), h('p', { class: 'muted small' }, t('Key, contacts, history and settings in one file, encrypted with a password. Pictures and files aren’t included.')),
-      h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Back up everything to a file'))))),
+      h('div', { class: 'rows' }, h('button', { class: 'row', onclick: () => openBackup(ctx) }, icon('download'), h('span', { class: 'grow' }, t('Back up everything to a file'))),
+        h('button', { class: 'row', onclick: () => openTakeover(ctx) }, icon('archive'), h('span', { class: 'grow' }, t('Bring over chats from WhatsApp or Threema'))))),
     devices.el,
     h('div', { class: 'rows' }, h('button', { class: 'row danger', onclick: () => logout(ctx) }, icon('logout'), h('span', { class: 'grow' }, t('Sign out')))),
   ] };

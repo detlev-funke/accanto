@@ -39,7 +39,7 @@ export function render(root, { type, convId }, ctx) {
 }
 
 const where = (ctx, msg, showConv) => {
-  const name = ctx.m.displayName(msg.from), conv = showConv && ctx.m.conversation(msg.conv), chat = conv?.name;
+  const name = ctx.m.author(msg), conv = showConv && ctx.m.conversation(msg.conv), chat = conv?.name;
   const who = !conv || !(conv.group || msg.mine) ? msg.mine ? t('You') : name : !msg.mine ? t('{name} in {chat}', { name, chat }) : conv.group ? t('You in {chat}', { chat }) : t('You to {chat}', { chat });
   return `${who} · ${fmtWhen(msg.ts)}`;
 };
@@ -76,7 +76,7 @@ export function thumbnails(ctx) {
   }
   return {
     tile(msg, onclick) {
-      const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Photo from you') : t('Photo from {name}', { name: ctx.m.displayName(msg.from) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
+      const el = h('button', { class: 'tile', 'aria-label': `${msg.mine ? t('Photo from you') : t('Photo from {name}', { name: ctx.m.author(msg) })}, ${fmtWhen(msg.ts)}` }, icon('image'));
       const paint = url => el.replaceChildren(h('img', { src: url, alt: '' }), ...msg.file.mime === 'image/gif' ? [h('span', { class: 'gif' }, 'GIF')] : []);
       jobs.set(el, async () => {
         try { paint(await imageUrl(ctx, msg, TILE)); } catch { el.replaceChildren(icon('warn')); el.title = t('Photo not available'); }
@@ -145,7 +145,7 @@ function audio(ctx, body, items, all) {
       player.src = url; player.bytes = () => fileBytes(ctx, msg);
       try { await player.play(); } catch (e) { current = null; time.textContent = ''; if (e.name !== 'AbortError') toast(t('Your device can’t play this recording')); }
     }) }, icon('play'));
-    return h('li', { class: 'entry' }, btn, h('div', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, msg.mine ? t('You') : ctx.m.displayName(msg.from)), h('div', { class: 'sound' }, bar, time), h('span', { class: 'block muted small' }, fmtWhen(msg.ts), all && !msg.mine && ctx.m.conversation(msg.conv)?.group ? ` · ${ctx.m.conversation(msg.conv).name}` : '')), toChat(ctx, msg));
+    return h('li', { class: 'entry' }, btn, h('div', { class: 'grow' }, h('strong', { class: 'block ellipsis' }, msg.mine ? t('You') : ctx.m.author(msg)), h('div', { class: 'sound' }, bar, time), h('span', { class: 'block muted small' }, fmtWhen(msg.ts), all && !msg.mine && ctx.m.conversation(msg.conv)?.group ? ` · ${ctx.m.conversation(msg.conv).name}` : '')), toChat(ctx, msg));
   }));
   return () => { off(); current = null; player.pause(); player.removeAttribute('src'); };
 }

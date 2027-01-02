@@ -17,7 +17,7 @@ export function createSelect({ ctx, id, root, head, foot, scroller, timeline, al
   const copy = iconBtn('copy', t('Copy text'), async () => {
     const one = photo(chosen()); if (one) { await copyPhoto(ctx, one); return stop(); }
     const list = chosen().filter(x => x.type === 'text' && !x.deleted), several = new Set(list.map(x => x.from)).size > 1;
-    await copyText(list.map(x => several ? `${x.mine ? t('You') : m.displayName(x.from)}: ${x.text}` : x.text).join(several ? '\n' : '\n\n')); stop();
+    await copyText(list.map(x => several ? `${x.mine ? t('You') : m.author(x)}: ${x.text}` : x.text).join(several ? '\n' : '\n\n')); stop();
   });
   const send = iconBtn('forward', t('Forward'), () => forward(ctx, chosen(), conv => conv && conv !== id ? ctx.go(`chat/${conv}`, { replace: true }) : stop()));
   const label = iconBtn('hash', t('Tags'), () => tagSheet(m, id, chosen(), stop));

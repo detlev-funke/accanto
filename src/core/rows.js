@@ -62,7 +62,9 @@ export function merge(a, b) {
 }
 
 // --- Messages in the database (only on this device): keys for finding them again without reading them all ---
-/** Conversation and secrets. Removed ones are kept separately. */
-export const wayOf = ({ conv, via, gone }) => [conv, ...(via ?? []), ...(gone ? ['-'] : [])].join(' ');
+/** Conversation and secrets. Removed ones are kept separately, and so is what was taken over from another messenger (past.js). */
+export const wayOf = ({ conv, via, gone, took }) => [conv, ...(took ? [`~${took}`] : via ?? []), ...(gone ? ['-'] : [])].join(' ');
 /** 'wach': belongs entirely in memory after the start, even if it is old; 'bild': not yet in the gallery, received or from another of my devices */
-export const marksOf = (m, awake) => [...(awake ? ['wach'] : []), ...(m.type === 'image' && !(m.mine && m.status) && !m.saved && !m.deleted && !m.gone ? ['bild'] : [])];
+export const marksOf = (m, awake) => m.took ? marksOfTaken(m) : [...(awake ? ['wach'] : []), ...(m.type === 'image' && !(m.mine && m.status) && !m.saved && !m.deleted && !m.gone ? ['bild'] : [])];
+/** Taken over: what the overviews look for, per conversation. A picture or file counts as soon as it is in the gallery. */
+const marksOfTaken = ({ conv, gone, type, saved, links }) => gone ? [] : [...(type !== 'text' && saved ? [`${type} ~${conv}`] : []), ...(links?.length ? [`link ~${conv}`] : [])];

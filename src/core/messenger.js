@@ -34,6 +34,7 @@ import { cleanPoll, Polls } from './poll.js';
 import { busyNow, cleanBusy, cleanCard, cleanFeed, cleanMail, cleanProject } from './bridge.js';
 import { byDue, cleanChange, cleanTask, foldTask } from './task.js';
 import { cleanPlaceName, cleanPlaces, placeAt } from './places.js';
+import { isTaken, Past } from './past.js';
 import { cleanQuiet, cleanRests, cleanState, current, quietUntil, restsOf, restUntil } from './quiet.js';
 import { isLand, landOf } from './land.js';
 import { cleanStyle, isColor, styleFromTag, styleToTag } from './styles.js';
@@ -106,7 +107,7 @@ export class Messenger extends EventTarget {
   #reset() {
     this.#plan = null;
     this.settings = { ...this.defaults };
-    this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
+    this.past = new Past(this.store); this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
     this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
@@ -1160,7 +1161,8 @@ export class Messenger extends EventTarget {
   }
   /** At startup: the newest everywhere, plus whatever still has something to do */
   async #remind() {
-    await Promise.all((await this.store.ways()).map(async way => {
+    const ways = await this.store.ways(); await this.past.start(ways);
+    await Promise.all(ways.filter(w => !isTaken(w)).map(async way => {
       const ids = await this.store.ids(way), p = this.#place(way);
       for (const id of ids) this.msgs.set(id, p);
       p.n += ids.length;
@@ -1199,7 +1201,7 @@ export class Messenger extends EventTarget {
     this.#later(() => { if (this.resting !== at) return; this.resting = 0; this.#rest(); }, ms);
   }
   #rest() {
-    const before = Date.now() - (this.#calm ? 2500 : REST / 2);
+    const before = Date.now() - (this.#calm ? 2500 : REST / 2); this.past.rest(conv => this.#held.has(conv));
     for (const [key, at] of this.#woken) if (at < before) this.#woken.delete(key);
     for (const [conv, list] of this.byConv) {
       const cut = list.length - RECENT;
@@ -1236,7 +1238,7 @@ export class Messenger extends EventTarget {
     const group = this.#group(id), contact = this.contact(id);
     if (id !== this.me.pubkey && !group && !contact) return null;
     // A new move brings the game to the top.
-    const list = this.#list(id).filter(m => !m.gone && !this.#double(m)), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, null);
+    const list = this.#list(id).filter(m => !m.gone && !this.#double(m)), when = m => Math.max(m.ts, m.active ?? 0), last = list.reduce((a, m) => a && when(a) > when(m) ? a : m, this.past.last(id));
     const ts = last ? when(last) : 0, muted = this.isMuted(id), [table, key] = this.#shelf(id), { top = false, archived = 0 } = this.rows[table].get(key) ?? {};
     return {
       id, group: !!group, notes: id === this.me.pubkey, peers: group ? this.#others(group) : [id], name: group ? group.name || 'Group' : id === this.me.pubkey ? 'Notes to self' : this.displayName(id),
@@ -1276,6 +1278,7 @@ export class Messenger extends EventTarget {
     if (this.#group(id)) { await this.#sayGoodbye(id); return void await this.#change('groups', id, { status: 'gone', key: '', members: [], admins: [], name: '', top: false, archived: 0 }); }
     await this.#load(id);
     for (const m of [...this.#list(id)]) await this.remove(m.id, { everyone: false });
+    await this.past.drop(id);
     this.#emit('conversations');
   }
   /** Belongs to a conversation that no longer exists, or came only over secrets forgotten since (via). */
@@ -1285,6 +1288,7 @@ export class Messenger extends EventTarget {
     return !contact || (!!via?.length && via.every(id => contact.dead?.includes(id)));
   }
   async #forget() {
+    for (const conv of this.past.convs()) if (this.#stale({ conv })) await this.past.drop(conv);
     const gone = new Set();
     for (const [table, map] of [['messages', this.msgs], ['ops', this.ops], ['outbox', this.outbox], ['held', this.held], ['near', this.recent]]) for (const [id, x] of map) if (this.#stale(x)) { if (x.asleep) x.n--; else gone.add(x); map.delete(id); await this.store.delete(table, id); }
     if (!gone.size) return;
@@ -1537,8 +1541,10 @@ export class Messenger extends EventTarget {
   hasOlder(id) { return [...this.ways.values()].some(p => p.conv === id && !p.gone && p.n > 0); }
   /** null also for an old one that is asleep; in an open conversation (hold, messages) all are there */
   /** Like message, but also fetches an older one that is only in the store right now */
-  async recall(id) { await this.#msg(id); return this.message(id); }
-  message(id) { const m = this.msgs.get(id); return m && !m.gone && !m.asleep ? m : null; }
+  async recall(id) { await this.#msg(id); return this.message(id) ?? (this.msgs.has(id) ? null : await this.past.find(id) ?? null); }
+  message(id) { const m = this.msgs.get(id) ?? this.past.get(id); return m && !m.gone && !m.asleep ? m : null; }
+  /** Who wrote it: people from a group taken over who are not known here only have a name. */
+  author(msg) { return msg.who ?? this.displayName(msg.from); }
   /** The pictures sent together with this one, as far as they are awake; otherwise only the message itself */
   together(id) {
     const msg = this.message(id), list = msg?.album ? this.#list(msg.conv) : [];
@@ -2488,7 +2494,7 @@ export class Messenger extends EventTarget {
       upload: async bytes => { const { data, key, nonce } = await blossom.encryptFile(bytes), { url, hash } = await blossom.upload(this.fileServers(), data, this.#signFor); return { url, x: hash, key, nonce }; },
       download: file => { if (!blossom.safeUrl(file.url) || !isHex64(file.x)) throw new Error('incomplete'); return blossom.download(file); },
       remove: ({ url, x }) => blossom.removeBlob(url, x, this.#signFor(x)).catch(() => {}),
-      wants: ({ id, conv, type }) => !['love', 'crew'].includes(type) && !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
+      wants: ({ id, conv, type, took }) => !took && !['love', 'crew'].includes(type) && !this.outbox.has(id) && (conv === this.me.pubkey || !!this.#group(conv) || (this.isContact(conv) && !this.nearOnly(conv))),
       take: (table, row) => this.#adopt(table, row), changed: (what, detail) => this.#emit('sync', { what, ...detail }),
     }, this.where).load();
     const beat = () => { this.sync?.meet(); this.#later(beat, 3600_000); }; // if the app runs for days on end, it was not away
@@ -2497,7 +2503,7 @@ export class Messenger extends EventTarget {
   /** A row from another own device. true if it was missing here. */
   async #adopt(table, raw) {
     const row = backup.check(table, raw);
-    if (!row || row.gone || (row.conv !== this.me.pubkey && !this.#group(row.conv) && (!this.isContact(row.conv) || this.nearOnly(row.conv)))) return false;
+    if (!row || row.gone || row.took || (row.conv !== this.me.pubkey && !this.#group(row.conv) && (!this.isContact(row.conv) || this.nearOnly(row.conv)))) return false;
     if (table === 'ops') {
       if (this.ops.has(row.id)) return false;
       await this.#keepOp(row); return true;
@@ -2662,8 +2668,9 @@ export class Messenger extends EventTarget {
   }
   /** everyone: for everyone; trace false: take back, then not even “Message deleted” stays. */
   async remove(id, { everyone, trace = true }) {
-    await this.#msg(id); const msg = this.message(id);
+    const msg = await this.recall(id);
     if (!msg) return;
+    if (msg.took) { await this.past.bury(msg); this.#emit('message', { message: { ...msg, gone: true }, isNew: false }); return this.#emit('conversations'); }
     if (everyone) {
       if (!msg.mine) throw new Error('You can only delete your own messages for everyone');
       const { file } = msg, waiting = this.outbox.get(id);
@@ -3089,6 +3096,7 @@ export class Messenger extends EventTarget {
   // --- Files, search, overviews ---
   /** Without a network over Bluetooth first, otherwise only if the server does not have it. */
   async fetchFile(msg) {
+    if (msg.took) throw new Error('Not on this device');
     if (this.nearOnly(msg.conv) || this.blobs.some(b => b.mine && b.id === msg.file?.x)) return this.#nearFetch(msg);
     const ways = [() => blossom.download(msg.file), () => this.#nearFetch(msg)];
     if (![...this.relayMap.values()].some(r => r.connected)) ways.reverse();
@@ -3096,7 +3104,7 @@ export class Messenger extends EventTarget {
     for (const way of ways) try { return await way(); } catch (e) { if (!last || (e.message !== NOT_NEAR && !(last.passing && last.message !== NOT_NEAR))) last = e; } // a broken connection nearby says more than “not on the server”
     throw msg.ts > nostr.now() - DAY ? blossom.passing(last) : last; // just sent: perhaps the other side is still uploading it
   }
-  async setSaved(id, name) { const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; delete m.moved; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
+  async setSaved(id, name) { if (this.past.get(id)) { await this.setMedium(id, name); return this.#emit('message', { message: this.past.get(id), isNew: false }); } const m = await this.#msg(id); if (m && !m.gone) { m.saved = name; delete m.moved; await this.#store(m); this.#emit('message', { message: m, isNew: false }); } }
 
   /** What is said in a voice message. Stays on this device. It may have been deleted during recognition. */
   async setSaid(id, text) {
@@ -3122,16 +3130,39 @@ export class Messenger extends EventTarget {
   /** Received pictures that are not in the gallery yet */
   async unsaved() { const found = await this.store.marked('bild'); this.#awake(found); this.#restSoon(); return found.map(({ id }) => this.message(id)).filter(Boolean); }
   /** from, to: seconds, see span.js. With a time span it also works without a search term, then everything from it comes; contacts have no time and are left out. */
-  async search(query, { conv, limit = 200, from = -Infinity, to = Infinity } = {}) {
+  async search(query, { conv, limit = 200, from = -Infinity, to = Infinity, wanted } = {}) {
     const terms = words(query), always = from === -Infinity && to === Infinity, during = ts => ts >= from && ts < to;
     if (!terms.length && always) return { conversations: [], messages: [], todos: [], diary: [], health: [] };
     const hit = text => { const s = normalize(text); return terms.every(t => s.includes(t)); };
-    const messages = (await this.#visible(conv)).filter(m => during(m.ts) && (terms.length || m.text || m.file) && hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`)).sort((a, b) => b.ts - a.ts).slice(0, limit);
+    const fits = m => during(m.ts) && (terms.length || m.text || m.file) && hit(`${m.text} ${m.about?.title ?? ''} ${m.said ?? ''} ${m.file?.name ?? ''} ${m.tags.map(t => `#${t}`).join(' ')}`);
+    const messages = [...(await this.#visible(conv)).filter(fits), ...await this.#older(conv, fits, wanted)].sort((a, b) => b.ts - a.ts).slice(0, limit);
     const conversations = conv || !always ? [] : this.conversations().filter(c => hit(`${c.name} ${c.peers.map(p => `${this.displayName(p)} ${this.theirName(p)}`).join(' ')}`));
     const mine = !conv || conv === this.me.pubkey, own = (list, at) => mine ? list.filter(x => during(at(x)) && hit(x.text)) : [];
     return { conversations, messages, todos: own(this.todos(), x => x.created), diary: own(this.diary(), x => jots.noonOf(x.day)), health: own(this.health().map(x => ({ ...x, text: [x.name, ...(x.steps ?? []).map(s => s.name), x.note].filter(Boolean).join(', ') })), x => x.at) };
   }
-  async media({ conv, type, from = -Infinity, to = Infinity }) { return (await this.#visible(conv)).filter(m => m.ts >= from && m.ts < to).filter(m => type === 'link' ? m.links.length : m.type === type).sort((a, b) => b.ts - a.ts); }
+  async media({ conv, type, from = -Infinity, to = Infinity }) {
+    const fits = m => m.ts >= from && m.ts < to && (type === 'link' ? m.links.length : m.type === type);
+    return [...(await this.#visible(conv)).filter(fits), ...await this.#older(conv, fits, undefined, this.past.media(conv, type))].sort((a, b) => b.ts - a.ts); // what the export did not contain cannot be shown either
+  }
+  /** What fits among the messages taken over from elsewhere. wanted() → false: someone is already looking for something else, no need to read on */
+  async #older(conv, fits, wanted = () => true, parts = this.past.scan(conv)) {
+    const found = []; for await (const part of parts) if (!wanted()) break; else for (const { way, marks, ...m } of part) if (fits(m) && (conv || (this.contact(m.from)?.status !== 'blocked' && this.contact(m.conv)?.status !== 'blocked'))) found.push(this.past.get(m.id) ?? m);
+    return found;
+  }
+
+  // --- Chats from other messengers, see takeover.js and past.js ---
+  /** rows: of one conversation and one source. Nothing of it is sent, nothing becomes unread. → how many were new */
+  async takeOver(rows) {
+    const [{ conv, took } = {}] = rows, whole = this.#group(conv) || this.isContact(conv) && !this.nearOnly(conv);
+    if (!whole || rows.some(r => r.conv !== conv || r.took !== took || !backup.check('messages', { ...r, medium: undefined }))) throw new Error('This conversation no longer exists.');
+    return this.past.add(rows);
+  }
+  /** After the last of them: the chat and the list take notice. */
+  async tookOver(conv, took) { await this.past.measure(conv, took); this.#emit('past', { conv }); this.#emit('conversations'); }
+  /** Its picture or file is in the gallery now. file: what the file says about it, if it did not when it was first taken over */
+  async setMedium(id, saved, file) { const m = await this.past.find(id); if (m && m.file) { m.saved = saved; m.file = { ...m.file, ...file }; m.type = fileType(m.file.mime); delete m.moved; await this.past.put(m); } }
+  /** Back out in one step, everything from this source in this conversation */
+  async dropTaken(conv, took) { await this.past.drop(conv, took); this.#emit('past', { conv }); this.#emit('conversations'); }
 }
 
 // --- Reading other people's messages: accept nothing unchecked ---

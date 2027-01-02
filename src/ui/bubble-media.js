@@ -20,7 +20,7 @@ export function imageNode(msg, view) {
     box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Loading photo') }));
     const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, t('Try again'))));
     try {
-      const img = h('img', { alt: msg.mine ? t('Photo from you') : t('Photo from {name}', { name: view.m.displayName(msg.from) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
+      const img = h('img', { alt: msg.mine ? t('Photo from you') : t('Photo from {name}', { name: view.m.author(msg) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Couldn’t show this photo')); });
       view.loaded.add(msg.id);
       box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('View full screen'), onclick: () => view.viewImage(msg) }, img));

@@ -5,7 +5,7 @@ import { t } from './lang.js';
 import { guard, live, page, section, topBar } from './parts.js';
 
 const byWhom = (m, x) => x.by === m.me.pubkey ? t('You') : m.displayName(x.by);
-export const canPin = msg => !msg.deleted && ['text', 'image', 'audio', 'file', 'poll', 'task'].includes(msg.type);
+export const canPin = msg => !msg.deleted && !msg.took && ['text', 'image', 'audio', 'file', 'poll', 'task'].includes(msg.type);
 const set = (m, msg, what, said) => () => m.pin(msg.id, what).then(() => toast(said), e => toast(t(e.message)));
 /** For the message menu */
 export const pinItems = (m, msg) => !canPin(msg) || !(m.uses('pins') || msg.pin) ? [] : [
@@ -33,7 +33,7 @@ export function render(root, { id }, ctx) {
   let turn = 0;
   const row = ({ msg, what, by, ts }) => h('div', { class: 'row pin-row' }, h('a', { class: 'grow', href: `#/chat/${msg.conv}/m/${msg.id}` },
     h('span', { class: 'block pin-text' }, msg.type !== 'text' && icon(signOf(msg)), todoText(msg, m)),
-    h('span', { class: 'block muted small' }, [m.displayName(msg.from), !id && m.conversation(msg.conv)?.name, what === 'decision' ? t('recorded by {name}, {when}', { name: byWhom(m, { by }), when: fmtWhen(ts) }) : t('pinned by {name}, {when}', { name: byWhom(m, { by }), when: fmtWhen(ts) })].filter(Boolean).join(' · '))),
+    h('span', { class: 'block muted small' }, [m.author(msg), !id && m.conversation(msg.conv)?.name, what === 'decision' ? t('recorded by {name}, {when}', { name: byWhom(m, { by }), when: fmtWhen(ts) }) : t('pinned by {name}, {when}', { name: byWhom(m, { by }), when: fmtWhen(ts) })].filter(Boolean).join(' · '))),
   iconBtn('close', t('Remove from the list'), guard(async () => { if (await confirmSheet({ title: t('Remove from the list?'), text: t('It disappears from the list for everyone in this chat. The message stays.'), ok: t('Remove') })) await m.pin(msg.id, ''); })));
   async function draw() {
     const mine = ++turn, all = await m.pinned(id); if (mine !== turn) return;

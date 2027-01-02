@@ -98,6 +98,12 @@ test('No tracking: only relays, file servers and own files are reached on the ne
   assert.deepEqual(all.filter(f => /firebase|com\.google\.android\.gms|registerForRemoteNotifications/i.test(read(f))), []); // no push service
 });
 
+test('Chats brought over from elsewhere stay on this device', () => {
+  assert.match(text, /werden auf diesem Gerät gelesen und bleiben darauf/); assert.match(text, /auch nicht an deine anderen Geräte, gehören aber zur Sicherung/);
+  for (const f of ['takeover', 'takeover-worker', 'chat-text', 'threema', 'unzip', 'past']) assert.doesNotMatch(read(`src/core/${f}.js`), /fetch\(|WebSocket|from '\.\/(relay|blossom|nostr|sync|messenger)\.js'/, f);
+  const m = read('src/core/messenger.js'); assert.match(m, /wants: \(\{ id, conv, type, took \}\) => !took &&/); assert.match(m, /row\.gone \|\| row\.took/); assert.match(read('src/core/sync.js'), /&& !x\.took\) ids/); // test/past.test.mjs tries it out
+});
+
 test('Blocking does exactly what the page says', async () => {
   for (const x of [/kommt nichts mehr bei dir an: keine Nachrichten, keine Dateien, keine Anrufe/, /lässt Accanto weg, was sie ab dann schreibt/, /bekommt nichts Neues mehr von dir/, /In gemeinsamen Gruppen liest sie aber weiter mit/, /nie als zugestellt angezeigt/, /Was sie schon von dir hat, behält sie/, /bleiben aus, bis du sie wieder einschaltest/]) assert.match(text, x);
   const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), c = await user(s, 'Cem'), b64 = x => Buffer.from(x).toString('base64');

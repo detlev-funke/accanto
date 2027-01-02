@@ -3,7 +3,7 @@ import { newAlbum } from '../core/album.js';
 import { extractTags, replaceEmoticons } from '../core/text.js';
 import { stopAudio } from './bubble-media.js';
 import { summary } from './bubble.js';
-import { confirmSheet, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
+import { confirmSheet, fmtDay, fmtDuration, fmtSize, h, icon, iconBtn, menuSheet, toast } from './dom.js';
 import { createLiveNote, toggleLive } from './drafts.js';
 import { emojiPanel } from './emoji-picker.js';
 import { pickGame } from './game.js';
@@ -152,11 +152,19 @@ export function createComposer({ ctx, conv, tag, play, on }) {
     context.hidden = !msg && !about; showLive();
     if (!msg && about) return context.replaceChildren(icon('star'), h('div', { class: 'grow' }, h('b', {}, t('About')), h('div', { class: 'ellipsis muted' }, about.title)), iconBtn('close', t('Remove topic'), cancelContext));
     if (msg) context.replaceChildren(icon(editing ? 'edit' : 'reply'),
-      h('div', { class: 'grow' }, h('b', {}, editing ? t('Edit message') : msg.mine ? t('Reply to yourself') : t('Reply to {name}', { name: m.displayName(msg.from) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
+      h('div', { class: 'grow' }, h('b', {}, editing ? t('Edit message') : msg.mine ? t('Reply to yourself') : t('Reply to {name}', { name: m.author(msg) })), h('div', { class: 'ellipsis muted' }, summary(msg))),
       iconBtn('close', editing ? t('Stop editing') : t('Discard reply'), cancelContext));
   }
   function cancelContext() { if (editing) stopEditing(); else { replyTo = about = null; setContext(); } field.focus(); }
-  function reply(msg) { stopEditing(); replyTo = msg.id; about = null; setContext(); field.focus(); }
+  function reply(msg) {
+    stopEditing(); if (msg.took) return citeOld(msg);
+    replyTo = msg.id; about = null; setContext(); field.focus();
+  }
+  /** Taken over from another messenger: nobody else has this message in Accanto. So its words come along, as a quote. */
+  function citeOld(msg) {
+    const text = (msg.text || msg.file?.name || summary(msg).textContent).replace(/\s+/g, ' ');
+    field.value = `> ${msg.mine ? m.displayName(msg.from) : m.author(msg)}, ${fmtDay(msg.ts)}: ${text.length > 200 ? `${text.slice(0, 200)}…` : text}\n\n${field.value}`; grow(); typed(); field.focus(); field.setSelectionRange(field.value.length, field.value.length);
+  }
   function edit(msg) {
     parked ??= { text: field.value, style, replyTo, about }; about = null;
     editing = msg; field.value = msg.text; styleBar.set(msg.style); setContext(); grow(); field.focus();

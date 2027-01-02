@@ -64,7 +64,7 @@ export function render(root, _params, ctx) {
 
   async function run() {
     const turn = ++token, { query, type, conv, span } = state, asked = words(query).length > 0, time = span ? windowOf(span) : {}, any = !type && !asked && !span;
-    const found = !type || asked ? await m.search(query, { conv, limit: Infinity, ...time }) : { conversations: [], messages: await m.media({ conv, type, ...time }), todos: [], diary: [], health: [] };
+    const found = !type || asked ? await m.search(query, { conv, limit: Infinity, ...time, wanted: () => turn === token }) : { conversations: [], messages: await m.media({ conv, type, ...time }), todos: [], diary: [], health: [] };
     if (turn !== token) return;
     const messages = !type || !asked ? found.messages : found.messages.filter(x => type === 'link' ? x.links.length : x.type === type);
     const conversations = type ? [] : found.conversations, own = type ? [] : [['todos', 'todo', t('To-dos'), found.todos], ['diary', 'diary', t('Diary'), found.diary], ['health', 'pulse', t('Health'), found.health]].filter(x => x[3].length), groups = Map.groupBy(messages, x => x.conv);
@@ -122,7 +122,7 @@ export function render(root, _params, ctx) {
     const at = ts => date(ts, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const line = x => {
       const kind = { audio: t('Voice message'), image: t('Photo'), file: t('File') }[x.type], tags = x.tags.filter(tag => !normalize(x.text).includes(`#${normalize(tag)}`)).map(tag => ` #${tag}`).join('');
-      return `${at(x.ts)} ${x.mine ? t('You') : m.displayName(x.from)}: ${kind ? `[${kind}${x.file?.name ? `: ${x.file.name}` : ''}]${x.said ? ` ${x.said}` : ''}` : x.text}${tags}`;
+      return `${at(x.ts)} ${x.mine ? t('You') : m.author(x)}: ${kind ? `[${kind}${x.file?.name ? `: ${x.file.name}` : ''}]${x.said ? ` ${x.said}` : ''}` : x.text}${tags}`;
     };
     const byChat = Map.groupBy(messages, x => x.conv);
     return [
@@ -155,7 +155,7 @@ export function render(root, _params, ctx) {
     const label = { audio: `${t('Voice message')}${msg.file?.duration ? `, ${fmtDuration(msg.file.duration)}` : ''}`, image: t('Photo'), file: t('File') }[msg.type];
     const what = msg.file ? [label, msg.file.name && [' · ', highlight(msg.file.name, query)], msg.said && [': ', snippet(msg.said, query)]] : snippet(msg.md ? plainText(msg.text) : msg.text, query);
     const link = line(msg, `#/chat/${msg.conv}/m/${msg.id}`, 'hit',
-      h('span', { class: 'line small muted' }, h('span', { class: 'grow ellipsis' }, msg.mine ? t('You') : m.displayName(msg.from)), h('time', {}, fmtWhen(msg.ts))),
+      h('span', { class: 'line small muted' }, h('span', { class: 'grow ellipsis' }, msg.mine ? t('You') : m.author(msg)), h('time', {}, fmtWhen(msg.ts))),
       h('span', { class: 'hit-text' }, what, tags && h('span', { class: 'hit-tags' }, ' ', highlight(tags, query))));
     if (msg.type !== 'image') return link;
     const pictures = list.filter(x => x.type === 'image');

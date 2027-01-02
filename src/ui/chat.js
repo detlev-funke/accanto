@@ -16,6 +16,7 @@ import { createGhost, toggleLive } from './drafts.js';
 import { createFaceStrip } from './faces.js';
 import { shotsLabel, viewShots } from './shots.js';
 import { trusted } from './files.js';
+import { APPS } from '../core/past.js';
 import { pinStrip } from './pins.js';
 import { createPlanStrip } from './planned.js';
 import { createPlayStrip, pickGame } from './game.js';
@@ -36,7 +37,7 @@ import { onUploads, uploadsFor } from './uploads.js';
 import { sameAlbum } from '../core/album.js';
 import { openViewer } from './viewer.js';
 
-const PAGE = 60, GROUP_GAP = 300;
+const PAGE = 60, SECTION = 200, GROUP_GAP = 300;
 let trip = null; // out of a thread to one of its messages in the whole chat: coming back leads to that message again
 const plain = new Set(); // Messages whose style the user has toggled here
 
@@ -54,6 +55,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   if (!match) { const back = trip?.id === id && trip.tag === tag; if (back) msgId = trip.msgId; if (back || trip?.id !== id || tag || !msgId) trip = null; }
 
   let all = [], everything = [], anchor = null, from = 0, stick = !msgId, missed = 0, dead = false, epoch = 0, planned = 0, composer = null, release = null, whole = false, shownFrom = 0; // whole: the history is there all the way to its start
+  let past = [], older = !tag && !match && m.past.of(id).length > 0, newer = false, fetching = null; // section of what was taken over from elsewhere (core/past.js): is there more before it, more after it?
   const gaps = new Set(), tiles = new Map(); // picture → key of the tile it is in
   const nodes = new Map(), versions = new Map(), media = new Map();
   const pins = pinStrip(ctx, id);
@@ -78,7 +80,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     // Media survive the redrawing of a bubble, otherwise pictures flicker and playback stops.
     mediaNode(msg, build, kind = '') { const k = `${msg.id} ${trusted(ctx, msg)} ${kind}`; if (!media.has(k)) media.set(k, build()); return media.get(k); },
     openTag: other => other === tag ? toBottom() : ctx.go(`chat/${id}/t/${encodeURIComponent(other)}`),
-    jump: target => all.some(x => x.id === target) ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Message not available')),
+    jump: target => all.some(x => x.id === target) ? reveal(target) : m.past.get(target) && !tag ? reveal(target) : m.message(target) ? ctx.go(`chat/${id}/m/${target}`) : toast(t('Message not available')),
     /** In a thread: a small arrow where more was said without the hashtag, to the same message among everything else */
     around: msg => gaps.has(msg.id) && iconBtn('jump', t('Show in chat'), () => { trip = { id, tag, msgId: msg.id }; ctx.go(`chat/${id}/m/${msg.id}`); }, { class: 'icon-btn msg-around' }),
     actions: msg => openActions(view, msg, { reply: x => composer?.reply(x), edit: x => composer?.edit(x), togglePlain: view.togglePlain }),
@@ -88,13 +90,33 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     select(list) { quick.close(); search.active && search.close(); select.start(list.map(x => x.id)); },
     togglePlain(msg) { plain.has(msg.id) ? plain.delete(msg.id) : plain.add(msg.id); touch(msg.id); paint(); },
     viewImage(msg) {
-      const images = everything.filter(x => x.type === 'image' && !x.deleted && (trusted(ctx, x) || view.loaded.has(x.id)));
+      const images = (past.length ? all : everything).filter(x => x.type === 'image' && !x.deleted && (!x.took || x.saved) && (trusted(ctx, x) || view.loaded.has(x.id)));
       openViewer(ctx, images, images.findIndex(x => x.id === msg.id));
     },
   };
   const touch = mid => versions.set(mid, (versions.get(mid) ?? 0) + 1);
 
   // --- History ---
+  /** Everything of mine is in memory, of what was taken over only a section. So only the time it covers is shown. */
+  function weave() {
+    const own = everything.filter(belongs); if (!m.past.of(id).length || tag || match) { past = []; older = newer = false; all = own; return; }
+    const low = past.length ? past[0].ts : m.past.last(id).ts, high = newer ? past.at(-1).ts : Infinity;
+    all = [...own.filter(x => (!older || x.ts > low) && x.ts <= high), ...past].sort((a, b) => a.ts - b.ts);
+  }
+  /** One more section, up or down. → is there anything new? */
+  async function extend(down) {
+    if (fetching || !(down ? newer : older)) return false;
+    const turn = fetching = {}, { list, more } = await m.past.section(id, down ? { after: past.at(-1).ts, n: SECTION } : { before: past.length ? past[0].ts : Infinity, n: SECTION });
+    if (fetching !== turn || dead) return false; // jumped somewhere else in the meantime
+    fetching = null; if (down) { past = [...past, ...list]; newer = more; } else { past = [...list, ...past]; older = more; }
+    weave(); return true;
+  }
+  /** Jump into the middle of it: a section around this time */
+  async function around({ ts }) {
+    const turn = fetching = {}, [up, down] = await Promise.all([m.past.section(id, { before: ts, n: SECTION }), m.past.section(id, { after: ts - .0001, n: SECTION })]);
+    if (fetching !== turn || dead) return false;
+    fetching = null; past = [...up.list, ...down.list]; older = up.more; newer = down.more && past.length > 0; weave(); return true;
+  }
   /** Reconciles the visible section with the messages; only what changed is rebuilt. */
   function paint() {
     let at = anchor ? all.findIndex(x => x.id === anchor.id) : -1; const recent = Math.max(0, all.length - PAGE);
@@ -102,7 +124,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     from = at >= 0 ? Math.min(at, recent) : recent; // whatever is sorted in before the first one shown (someone else's clock is slow) belongs in view too
     while (sameAlbum(all[from - 1], all[from])) from--; // do not cut through a tile
     anchor = all[from] ?? null;
-    const wanted = [], waiting = new Set(uploadsFor(m, id, tag, match)), silent = !waiting.size && !all.some(x => !isNote(x)); let day = '';
+    const wanted = [], waiting = new Set(newer ? [] : uploadsFor(m, id, tag, match)), edges = m.past.of(id), note = (msg, end) => { const b = msg.took && edges.find(x => x.took === msg.took && x[end].id === msg.id); if (b) wanted.push([`took ${end} ${b.took}`, '', () => h('p', { class: 'crew-note muted small' }, t('Brought over from {app}', { app: APPS[b.took] }))]); }, silent = !waiting.size && !all.some(x => !isNote(x)); let day = '';
     tiles.clear(); findGaps();
     const standing = conv.group && !match ? readTo(m, id, all) : new Map(), state = () => ({ all, at: readTo(m, id, all) });
     /** Below the message or tile up to which someone has read */
@@ -112,15 +134,16 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
       end = albumEnd(all, i);
       const msg = all[i], today = new Date(msg.ts * 1000).toDateString(), before = all[i - 1], after = all[end];
       if (today !== day) { day = today; const label = fmtDay(msg.ts); wanted.push([`day ${today}`, label, () => h('div', { class: 'day' }, h('span', {}, label))]); }
+      note(msg, 'first');
       if (msg.type === 'love') { if (m.uses('interests')) wanted.push([msg.id, `${versions.get(msg.id) ?? 0} ${epoch}`, () => loveNews(msg, conv.name, x => composer?.talk(x), ctx.profile.kind === 'work')]); continue; }
       if (msg.type === 'crew') { wanted.push([msg.id, `${epoch}`, () => h('p', { class: 'crew-note muted small', 'data-id': msg.id }, crewText(msg, m))]); continue; }
       const first = !joins(before, msg) || i === from, last = !joins(all[end - 1], after), run = all.slice(i, end), going = !first && before.play === msg.play, ups = msg.mine && !after ? take(msg.album) : [];
       if (run.length + ups.length > 1) { wanted.push(tile(`+${msg.id}`, run, ups, { first, last, going })); read(i, end); continue; }
-      wanted.push([msg.id, `${first} ${last} ${going} ${gaps.has(msg.id)} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end);
+      wanted.push([msg.id, `${first} ${last} ${going} ${gaps.has(msg.id)} ${versions.get(msg.id) ?? 0} ${epoch}`, () => bubble(msg, view, { first, last, going })]); read(i, end); note(msg, 'last');
     }
     for (const up of waiting) wanted.push(up.album ? tile(`+${up.album}`, [], take(up.album), {}) : [up.key, '', () => up.node]);
     const opening = !tag && !match && m.isContact(id) && conv.accepted && (m.uses('play') || m.uses('interests') || !!m.bridge(id));
-    if (opening && whole && !from) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
+    if (opening && whole && !from && !older) wanted.unshift(['start', startSig(m, conv), () => startCard(ctx, conv, { talk: x => composer?.talk(x), played: () => { toBottom(); schedule(); } })]);
     if (silent) wanted.unshift(['empty', m.bridge(id) ? 'bridge' : '', emptyHint]);
 
     let ref = stick ? null : topVisible(); const refTop = ref && nodes.get(ref).el.getBoundingClientRect().top;
@@ -154,7 +177,7 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   }
   /** Under which key is a message at the moment? It may have ended up in a tile by now. */
   const keyOf = id => nodes.has(id) ? id : tiles.get(id?.replace('+', '')) ?? id;
-  const joins = (a, b) => a && b && !isNote(a) && !isNote(b) && a.from === b.from && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
+  const joins = (a, b) => a && b && !isNote(a) && !isNote(b) && a.from === b.from && a.took === b.took && b.ts - a.ts < GROUP_GAP && new Date(a.ts * 1000).getDate() === new Date(b.ts * 1000).getDate();
   function topVisible() {
     const top = scroller.getBoundingClientRect().top;
     return [...timeline.children].find(el => el.dataset.id && el.getBoundingClientRect().bottom > top)?.dataset.id ?? null;
@@ -176,22 +199,29 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
   function onScroll() {
     // If only the size has changed (keyboard, input field), nobody has scrolled.
     if (stick && size !== sizeNow()) return settle();
-    const stuck = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60;
+    const below = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight, stuck = below < 60 && !newer;
+    if (newer && below < 800) extend(true).then(more => { if (more) paint(); });
     if (stuck !== stick) { stick = stuck; if (stuck) missed = 0; showDown(); }
     if (scroller.scrollTop < 600) loadOlder();
   }
   function loadOlder() {
-    if (!from) return;
+    if (!from) { if (older) extend().then(more => { if (!more) return; from = all.indexOf(anchor); loadOlder(); }); return; }
     anchor = all[Math.max(0, from - PAGE)];
     timeline.setAttribute('aria-busy', 'true'); // Screen readers should not announce old messages
     paint();
     timeline.removeAttribute('aria-busy');
   }
   function showDown() { down.hidden = stick; count.hidden = !missed; count.textContent = missed; down.setAttribute('aria-label', missed ? tn(missed, 'Jump to latest, {n} new', 'Jump to latest, {n} new') : t('Jump to latest')); }
-  function toBottom() { stick = true; missed = 0; settle(); showDown(); }
-  function reveal(mid) {
+  function toBottom() {
+    stick = true; missed = 0;
+    if (newer) { past = []; older = true; newer = false; fetching = null; weave(); anchor = null; paint(); fill(); }
+    settle(); showDown();
+  }
+  /** Too little of my own to fill the screen: what was taken over comes along at once. */
+  const fill = async () => { if (older && !past.length && all.length < PAGE && await extend()) paint(); };
+  async function reveal(mid) {
     const i = all.findIndex(x => x.id === mid);
-    if (i < 0) return toast(t('Message not available'));
+    if (i < 0) { const msg = !tag && !match && m.past.of(id).length ? await m.recall(mid) : null; if (dead) return; if (msg?.conv !== id || !await around(msg) || !all.includes(msg)) return dead || toast(t('Message not available')); stick = false; anchor = msg; paint(); return reveal(mid); }
     stick = false;
     if (i < from + 5) { anchor = all[Math.max(0, i - 20)]; paint(); }
     const { el } = nodes.get(keyOf(mid)), lit = el.querySelector(`[data-item="${mid}"]`) ?? el;
@@ -205,12 +235,12 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (!release) release = m.hold(id);
     // Long histories: the newest at once, older ones right after
     const first = !nodes.size && !msgId && m.hasOlder(id) && await m.messages(id, { now: true });
-    if (first && first.length >= PAGE) { everything = first; all = first.filter(belongs); if (all.length >= PAGE) paint(); }
+    if (first && first.length >= PAGE) { everything = first; all = first.filter(belongs); if (all.length >= PAGE) { weave(); paint(); } }
     const now = await m.messages(id);
     if (dead) return;
     everything = now; whole = true;
     if (first) { const had = new Set(first.map(x => x.id)); for (const x of first) if (x.replyTo && !had.has(x.replyTo)) touch(x.id); }
-    all = everything.filter(belongs);
+    weave(); if (older && !past.length && all.length < PAGE && !fetching) { await extend(); if (dead) return; }
     paint(); showThreads(); markRead();
     if (!stick && scroller.scrollTop < 600 && nodes.size) loadOlder();
     if (document.hidden) rest();
@@ -220,8 +250,8 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (!document.hidden) { if (!release) schedule(); return; }
     release?.(); release = null;
     if (stick && nodes.size > 2 * PAGE) paint();
-    if (from) { all = all.slice(from); from = 0; whole = false; }
-    everything = all;
+    if (from) { all = all.slice(from); from = 0; whole = false; if (past.length && all[0]) { const here = new Set(all), kept = past.filter(x => here.has(x)); older ||= kept.length < past.length; past = kept; } }
+    everything = all.filter(x => !x.took);
   }
   // Many events at once (catching up) result in a single pass.
   const seenRefresh = whenSeen(() => refresh()), schedule = () => { planned ||= setTimeout(() => { planned = 0; seenRefresh(); }, 16); };
@@ -307,8 +337,10 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
     if (['near', 'fire', 'settings', 'contacts', 'conversations'].includes(type)) bond.draw();
     if (type === 'settings') composer?.refresh(); // modules switched on or off
     if (['pics', 'contacts'].includes(type)) { faces.draw(); if (type === 'pics' && !search.active) showHead(); }
+    if (type === 'past') { if (detail.conv === id && !tag && !match) { past = []; older = m.past.of(id).length > 0; newer = false; fetching = null; schedule(); } return; }
     if (type === 'message') {
       if (msg.conv !== id) return;
+      if (msg.took && msg.gone) past = past.filter(x => x.id !== msg.id);
       touch(msg.id);
       for (const x of everything) if (x.replyTo === msg.id || (msg.mine && isNew && x.urgent && !x.mine)) touch(x.id); // an answer takes the button from an urgent one
       if (msg.deleted || msg.gone) { stopAudio(msg.id); stopWriting(msg.id); composer?.forget(msg.id); }

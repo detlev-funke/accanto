@@ -6,7 +6,7 @@ import { num, t } from './lang.js';
 import { guard } from './parts.js';
 
 const OFFERED = 12;
-export const canTag = msg => !msg.deleted && ['text', 'image', 'audio', 'file'].includes(msg.type);
+export const canTag = msg => !msg.deleted && !msg.took && ['text', 'image', 'audio', 'file'].includes(msg.type);
 
 /** done(): after saving, not on cancel */
 export async function tagSheet(m, conv, list, done) {
