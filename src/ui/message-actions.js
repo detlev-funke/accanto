@@ -3,6 +3,7 @@ import { avatar, copyText, fmtDay, fmtTime, h, icon, menuSheet, sheet, toast } f
 import { isPlain, reached, todoText } from './bubble.js';
 import { canForward, canShare, forward, shareOut } from './forward.js';
 import { canCopy, canOpen, copyPhoto, inGallery, openFile, saveFile } from './files.js';
+import { dropExpense } from './expenses.js';
 import { num, t, tn } from './lang.js';
 import { pinItems } from './pins.js';
 import { quickRow } from './quick.js';
@@ -35,7 +36,7 @@ export function openActions(view, msg, on) {
     view.group && msg.mine && !msg.deleted && reached(msg, m).peers.some(reached(msg, m).level) && { icon: 'checks', label: t('Who has read it?'), run: () => showReached(m, msg) },
     msg.status === 'failed' && { icon: 'retry', label: t('Send again'), run: () => m.retry() },
     { icon: 'check', label: t('Select'), run: () => view.select([msg]) },
-    { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },
+    counts(m, msg) ? msg.mine && { icon: 'trash', label: t('Delete'), danger: true, run: () => dropExpense(m, msg.id) } : { icon: 'trash', label: t('Delete'), danger: true, run: () => askRemove(m, msg) },
   ], { head });
   menu.el.setAttribute('aria-label', t('Message'));
 }
@@ -69,9 +70,11 @@ function showReached(m, msg) {
       h('span', { class: 'muted small reached-when' }, !level(p) ? t('Not delivered yet') : [(level(p) < 2 || come) && line(t('Delivered'), come), level(p) > 1 && line(t('Read'), seen)])); })), { title: t('Read by') });
 }
 
+/** An expense that is part of the sums does not just disappear */
+const counts = (m, msg) => !!msg.expense && !msg.deleted && !m.expenseOf(msg).off;
 /** list: one message or several; done: afterwards, not on cancel */
 export function askRemove(m, list, done) {
-  const msgs = [list].flat();
+  const msgs = [list].flat().filter(x => !counts(m, x)); if (!msgs.length) return toast(t('Expenses count for everyone in the chat. Only whoever entered one can delete it.'), 5000);
   const remove = (everyone, trace = true) => async () => {
     s.close();
     try { for (const x of msgs) if (!everyone || !trace || !x.deleted) await m.remove(x.id, { everyone, trace }); } catch (e) { toast(t(e.message)); }

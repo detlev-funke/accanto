@@ -14,6 +14,7 @@ import { cleanQuiet, cleanState } from './quiet.js';
 import { marksOf, wayOf } from './rows.js';
 import { cleanPoll } from './poll.js';
 import { cleanTask } from './task.js';
+import { cleanStored as cleanExpense } from './expense.js';
 import { cleanStored } from './meetup.js';
 import { withoutCode } from './markdown.js';
 import { cleanStyle, isColor } from './styles.js';
@@ -77,8 +78,8 @@ const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bo
 });
 const FILE_TYPE = [[/^image\/(jpeg|png|webp|gif|avif)$/, 'image'], [/^audio\//, 'audio'], [/./, 'file']];
 const settled = obj({}, { done: bool, doneAt: ts, doneBy: or(hex, one('')), changed: ts }), task = x => { const now = cleanTask(x), end = settled(x ?? {}); return now && end !== BAD ? { ...now, ...end } : BAD; };
-const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call', 'love', 'crew', 'poll', 'task', 'meetup'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call', 'love', 'crew', 'poll', 'task', 'meetup'), text: str(60_000) }, {
-  game: str(20), poll: x => cleanPoll(x) ?? BAD, task, meetup: x => cleanStored(x) ?? BAD, until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), md: bool, tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
+const message = obj({ id: hex, conv: hex, from: hex, mine: bool, ts, kind: one('text', 'file', 'game', 'find', 'call', 'love', 'crew', 'poll', 'task', 'meetup', 'expense'), type: one('text', 'image', 'audio', 'file', 'game', 'find', 'call', 'love', 'crew', 'poll', 'task', 'meetup', 'expense'), text: str(60_000) }, {
+  game: str(20), poll: x => cleanPoll(x) ?? BAD, task, meetup: x => cleanStored(x) ?? BAD, expense: x => cleanExpense(x) ?? BAD, until: ts, call: obj({ video: bool }, { how: one('', 'on', 'end', 'lost', 'no', 'busy', 'none', 'same'), secs: num(), people: list(hex, 100) }), file: maybe(file), style: maybe(style), md: bool, tags, replyTo: maybe(hex), reactions: map(HEX64, str(24), 200), editedAt: maybe(ts), deleted: bool, saved: maybe(str(1000)), status: maybe(one('pending', 'sent', 'failed')),
   via, unread: bool, quiet: bool, silent: bool, urgent: bool, through: bool, refused: bool, forwarded: bool, diary: bool, play: hex, again: hex, album: short, pin: one('pin', 'decision'), at: list(obj({ id: or(hex, one('all')), name }), 20), handed: hex, crew: obj({ what: one('add', 'remove', 'leave', 'raise', 'lower', 'past', 'files', 'closed'), by: hex, who: list(obj({ pubkey: hex, name }), 100) }, { past: num(3650), files: list(str(200), 5) }), told: num(2), noted: bool, seenMove: hex, notedMove: hex, got: map(HEX64, one(1, 2), 200), gotAt: map(HEX64, when(x => Array.isArray(x) && x.length === 2 && x.every(n => Number.isSafeInteger(n) && n >= 0)), 200), active: ts, moved: bool, said: str(60_000), about: obj({ title: str(80), topic }), loves: list(obj({ title: str(80), topic }), 50), data: obj({ up: num(1e15), down: num(1e15) }),
 }, { file: null, style: null, tags: [], replyTo: null, reactions: {}, editedAt: null, deleted: false, saved: null, status: null, unread: false });
 const stone = obj({ id: hex, conv: hex, ts, gone: one(true) }, { via });
@@ -96,7 +97,7 @@ const TABLES = {
     if (m.type !== 'audio') delete m.said;
     if (m.type !== 'call') delete m.data;
     if (m.type !== 'love') delete m.loves; else if (!m.loves?.length) return BAD;
-    for (const k of ['poll', 'task', 'meetup']) if (m.type !== k) delete m[k]; else if (!m[k]) return BAD;
+    for (const k of ['poll', 'task', 'meetup', 'expense']) if (m.type !== k) delete m[k]; else if (!m[k]) return BAD;
     if (m.type !== 'crew') delete m.crew; else if (!m.crew) return BAD;
     // The reference may come from another device and point to an unrelated picture here, see ui/files.js
     if (m.saved) m.moved = true;

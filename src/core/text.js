@@ -97,3 +97,5 @@ export function matchRanges(text, query) {
 
 /** Without control characters and without characters that twist the writing direction */
 export const printable = s => typeof s === 'string' ? s.replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, '').trim() : '';
+/** Table for Excel and the like. What looks like a formula stays text. */
+export const csv = (rows, sign = ';') => `\uFEFF${rows.map(r => r.map(x => { const s = String(x ?? ''); return `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; }).join(sign)).join('\r\n')}\r\n`;

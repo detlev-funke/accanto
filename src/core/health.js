@@ -2,6 +2,7 @@
 // Row: { kind: 'case' | 'step', name, begin (at outside the store, where at already holds the timestamps), to, level, note, of, help, created }. Deleted means name ''.
 // Steps are rows of their own with of = event ('' without one): that way nothing is lost when two devices enter something at the same time.
 import { cleanNote, dayOf } from './jots.js';
+import { csv } from './text.js';
 
 export const NAME_MAX = 60, NOTE_MAX = 2000, LEVELS = 10, HELPS = ['yes', 'some', 'no'];
 const clip = (s, max) => { const text = cleanNote(s); return text.length > max ? `${text.slice(0, max - 1).toWellFormed().trimEnd()}…` : text; };
@@ -73,8 +74,7 @@ export function review(list, { from, now, only }) {
 }
 /** Table for Excel and the like, oldest first, one line per step below its event. head: eight headings; time(ts), help(id): texts */
 export function table(list, { head, time, help }) {
-  const cell = x => { const s = String(x ?? ''); return `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; }; // otherwise Excel would take the text for a formula
   const step = (s, of) => ['', '', of, '', time(s.at), s.name, help(s.help), s.note];
   const rows = [...list].reverse().flatMap(x => x.kind === 'step' ? [step(x, '')] : [[time(x.at), x.to ? time(x.to) : '', x.name, x.level || '', '', '', '', x.note], ...x.steps.map(s => step(s, x.name))]);
-  return `\uFEFF${[head, ...rows].map(r => r.map(cell).join(';')).join('\r\n')}\r\n`;
+  return csv([head, ...rows]);
 }

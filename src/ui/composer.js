@@ -20,6 +20,7 @@ import { createStyleBar } from './style-bar.js';
 import { createTagMenu, createTagTips, NAMES } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { pollTitle, startPoll } from './poll.js';
+import { newExpense } from './expenses.js';
 import { newMeetup } from './meetups.js';
 import { newTask } from './tasks.js';
 import { enqueue } from './uploads.js';
@@ -78,7 +79,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   function showLive() {
     live.draw(); for (const [b, id] of [[styleBtn, 'style'], [formatBtn, 'format'], [tagMenu.button, 'tags']]) b.hidden = !m.uses(id);
     if (gameBtn) gameBtn.hidden = !m.uses('play') || !m.isContact(conv.id);
-    if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks'); if (meetupBtn) meetupBtn.hidden = !m.uses('meetups');
+    if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks'); if (meetupBtn) meetupBtn.hidden = !m.uses('meetups'); if (expenseBtn) expenseBtn.hidden = !m.uses('expenses');
     if (pollBtn) { pollBtn.hidden = !m.uses('polls') && !m.uses('poker'); pollBtn.title = pollTitle(m); pollBtn.setAttribute('aria-label', pollTitle(m)); pollBtn.replaceChildren(icon(pollSign())); }
     if (!liveBtn) return fit(); const on = m.livesTo(conv.id); liveBtn.hidden = !m.uses('live') || !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); fit();
   }
@@ -96,11 +97,12 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const gameBtn = !play && !conv.group && !conv.notes && iconBtn('game', t('Game'), () => pickGame(m, conv.id, () => on.sent()));
   const taskBtn = !conv.notes && !play && iconBtn('tasks', t('Shared task'), () => newTask(ctx, conv.id, { title: editing ? '' : field.value.trim() }, { thread: tag, done: msg => { if (!editing) restore(null); on.sent(msg); } }));
   const meetupBtn = !conv.notes && !play && iconBtn('meetup', t('Suggest a meetup'), () => newMeetup(ctx, conv.id, { thread: tag, done: msg => on.sent(msg) }));
+  const expenseBtn = !conv.notes && !play && iconBtn('expense', t('New expense'), () => newExpense(ctx, conv.id, { thread: tag, done: msg => on.sent(msg) }));
   const findBtn = !play && !conv.notes && iconBtn('find', t('Live location'), () => ctx.go(`find/${conv.id}`));
   // The most important first: whatever no longer fits goes into a menu at the end
-  const buttons = [clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, pollBtn, meetupBtn, findBtn, taskBtn, gameBtn, liveBtn].filter(Boolean);
+  const buttons = [clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, pollBtn, meetupBtn, expenseBtn, findBtn, taskBtn, gameBtn, liveBtn].filter(Boolean);
   const over = () => buttons.filter(b => b.classList.contains('over') && !b.hidden), moreBtn = iconBtn('more', t('More'), () => menuSheet(over().map(b => ({ icon: b === pollBtn ? pollSign() : SIGN.get(b), label: b.title, run: () => b.click() })), { title: t('More') }), { ...keep, hidden: true });
-  const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [meetupBtn, 'meetup'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
+  const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [meetupBtn, 'meetup'], [expenseBtn, 'expense'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
   const tools = h('div', { class: 'tools' }, buttons, moreBtn);
   function fit() {
     const room = row.clientWidth - sendBtn.offsetWidth - 8, here = buttons.filter(b => !b.hidden), n = Math.floor(room / MIN_BUTTON);
