@@ -136,6 +136,9 @@
 .wave input { position: absolute; inset: -6px 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: pointer; touch-action: none; } .wave:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
 .voice-foot { display: flex; gap: 8px; font-size: .76rem; opacity: .8; font-variant-numeric: tabular-nums; } .type-audio .meta { margin-top: -10px; }
 .voice-speed { min-width: 44px; height: 44px; font-size: .82rem; font-weight: 700; border-radius: 12px; }
+/* The same in one's own language */
+.told { margin-top: 6px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font: 400 1rem/1.4 var(--body); letter-spacing: normal; text-align: start; } .told-wait { display: block; height: 0; } .told-text { white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.told .said-foot { margin-bottom: -4px; }
 /* What is said in it */
 .said { width: min(290px, 70vw); max-width: 100%; } .said:empty { display: none; }
 .said-text { margin: 4px 0 0; white-space: pre-wrap; user-select: text; -webkit-user-select: text; } .said-why { display: flex; gap: 12px; justify-content: space-between; align-items: start; margin-top: 4px; font-size: .85rem; }

@@ -24,6 +24,10 @@ esac
 [ -z "${ACCANTO_BUNDLE:-}" ] || set -- "$@" "PRODUCT_BUNDLE_IDENTIFIER=$ACCANTO_BUNDLE"
 xcodebuild -project "$here/Accanto.xcodeproj" -scheme Accanto -derivedDataPath "$out" "$@" "MARKETING_VERSION=$base" "CURRENT_PROJECT_VERSION=$code" build
 app=$out/Build/Products/$kind/Accanto.app
+# Whatever a newer iOS brings must be linked weakly, otherwise Accanto does not even start on an older one.
+for f in "$app/Accanto" "$app/Accanto.debug.dylib"; do
+  [ ! -f "$f" ] || ! otool -L "$f" | grep -E '/(_?Translation[A-Za-z_]*|SwiftUICore)\.framework/' | grep -v 'weak)' || { echo "Nicht schwach eingebunden, auf älteren iPhones startet das nicht." >&2; exit 1; }
+done
 if [ -n "${ipa:-}" ]; then
   pack=$(mktemp -d); trap 'rm -rf "$pack"' EXIT
   mkdir "$pack/Payload"; cp -R "$app" "$pack/Payload/"; rm -f "$ipa"; (cd "$pack" && zip -qry "$ipa" Payload); app=$ipa

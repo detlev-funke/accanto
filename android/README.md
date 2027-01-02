@@ -42,6 +42,7 @@ Einmal einrichten: Settings → Environments → `release`, dort „Required rev
 | `Small` | Videoanruf im kleinen Fenster (Bild-in-Bild), solange man in einer anderen App ist |
 | `Earpiece` | Sprachnachrichten am Ohr: Näherungssensor, Bildschirm aus, Ton aus der Hörmuschel |
 | `Speech` | Sprachnachrichten in Text mit der Erkennung auf dem Gerät, ab Android 13 |
+| `Tongue` | Nachrichten übersetzen mit dem Übersetzungsdienst des Handys, nur auf dem Gerät, ab Android 12 |
 | `Gallery`, `Notes`, `BackgroundService` | Dateien, Benachrichtigungen, Vordergrunddienst |
 
 Zusätzlich zur vereinbarten Schnittstelle: `radio.permit` und `notify.permit` liefern `blocked: true`, wenn Android nicht mehr fragt; `settings {}` öffnet dann die App-Einstellungen.
@@ -64,6 +65,9 @@ gibt dem Vordergrunddienst den Typ Mikrofon, damit der Ton im Hintergrund weiter
 **Sprachnachrichten in Text:** `speech.info {langs}` → `{load, langs: [{id, state}]}` oder null, wenn das Gerät es nicht kann (`langs` leer: Es verrät seine Sprachen nicht). `speech.start {job, lang}` fragt nötigenfalls nach dem Mikrofon,
 weil Android das Recht auch für fertigen Ton verlangt. Dann `speech.feed {job, data}` mit 16 Bit, 16 kHz, mono, `speech.end {job}` → `{text}`, `speech.stop {job}`; unterwegs `{t:'speech', job, text}`. `speech.load {lang}` lässt Android ein Sprachpaket laden
 → `{state: 'ready'|'later'}`, unterwegs `{t:'speechLoad', percent}`. Fehlercodes: `lang` (Sprachpaket fehlt), `mic`, `stopped`, `failed`. Hört die Erkennung mittendrin auf, liest eine neue an derselben Stelle der Leitung weiter.
+
+**Übersetzen:** `translate.info {to}` → `{load: 'settings'|'', langs: [{id, state: 'ready'|'missing'}]}` oder null, wenn das Handy es nicht kann. `translate.detect {text}` → `{lang, sure}` oder null. `translate.run {job, from, to, texts}` → `{texts}` in derselben Reihenfolge,
+`from` so geschrieben wie in `info`; `translate.stop {job}`. `translate.settings {}` öffnet die Einstellungen des Dienstes, nur dort gibt es Sprachpakete. Fehlercodes: `lang` (Sprachpaket fehlt), `stopped`, `failed`. Ein Recht braucht es dafür nicht.
 
 ## Funkformat
 

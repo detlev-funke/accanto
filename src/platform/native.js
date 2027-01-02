@@ -75,6 +75,8 @@ export const native = bridge ? {
   safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
   /** The phone's speech recognition, see speech.js */
   speech: (method, args) => call(`speech.${method}`, args),
+  /** The phone's translation, see translate.js */
+  translate: (method, args) => call(`translate.${method}`, args),
   /** Voice messages at the ear, see player.js. watch: something is playing, report “near” { on } when the phone comes to the ear or goes away again. start, then feed 16-bit sound at 16 kHz; at the end “ear” { job, played, at } arrives. stop → { at } seconds heard */
   ear: { on, watch: on => call('ear.watch', { on }), start: (job, speed) => call('ear.start', { job, speed }), feed: (job, data, last) => call('ear.feed', { job, data, last }), stop: job => call('ear.stop', { job }) },
   /** auto, light or dark: edges and bars of the shell */

@@ -102,11 +102,11 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
   @Override public void speechLoad(int percent) { emit(json("t", "speechLoad", "percent", percent), false); }
 
   /** The page goes to sleep. Bluetooth keeps running, the next page gets everything that arrived in the meantime. */
-  void sleep() { hold = true; ready = false; page.incrementAndGet(); shell.speech.stop(null); }
+  void sleep() { hold = true; ready = false; page.incrementAndGet(); shell.speech.stop(null); shell.tongue.stop(null); }
 
   /** The page is being (re)loaded; any thread. */
   void newPage() { page.incrementAndGet(); parts.clear(); main.post(this::forget); }
-  private void forget() { shell.loading(); shell.place.stop(); shell.speech.stop(null); if (ready) { ready = false; shell.radio.stop(null); } }
+  private void forget() { shell.loading(); shell.place.stop(); shell.speech.stop(null); shell.tongue.stop(null); if (ready) { ready = false; shell.radio.stop(null); } }
 
   private void ready(Reply r) {
     if (ready) { ready = false; shell.radio.stop(null); } // called twice: start over
@@ -165,6 +165,11 @@ final class Bridge implements Radio.Events, Place.Events, Speech.Events, Earpiec
       case "speech.feed": { String job = a.getString("job"); byte[] d = data(a); ui(r, () -> shell.speech.feed(job, d, r)); break; }
       case "speech.end": { String job = a.getString("job"); ui(r, () -> shell.speech.end(job, r)); break; }
       case "speech.stop": { String job = a.getString("job"); ui(r, () -> { shell.speech.stop(job); r.ok(null); }); break; }
+      case "translate.info": shell.tongue.info(a.getString("to"), r); break;
+      case "translate.detect": shell.tongue.detect(a.getString("text"), r); break;
+      case "translate.run": shell.tongue.run(a.getString("job"), a.getString("from"), strings(a.getJSONArray("texts")), r); break;
+      case "translate.stop": shell.tongue.stop(a.getString("job")); r.ok(null); break;
+      case "translate.settings": shell.tongue.settings(r); break;
       case "ear.watch": { boolean on = a.getBoolean("on"); ui(r, () -> { shell.earpiece.watch(on); r.ok(null); }); break; }
       case "ear.start": { String job = a.getString("job"); double speed = a.optDouble("speed", 1); ui(r, () -> { shell.earpiece.start(job, speed); r.ok(null); }); break; }
       case "ear.feed": { String job = a.getString("job"); byte[] d = data(a); boolean last = a.optBoolean("last"); ui(r, () -> { shell.earpiece.feed(job, d, last); r.ok(null); }); break; }

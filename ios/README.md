@@ -45,6 +45,7 @@ Die Projektdatei ist von Hand geschrieben und lesbar. Neue Dateien in `App/` und
 | `App/Place`, `Gallery`, `Notes`, `Scanner` | Standort, Fotos und Dateien, Benachrichtigungen, QR-Code |
 | `App/Earpiece` | Sprachnachrichten am Ohr über die Hörmuschel, Aufrufe wie bei Android (`ear.*`) |
 | `App/Dictation` | Sprachnachrichten in Text, nur mit der Erkennung auf dem iPhone; `Link/…/Pieces` schneidet und setzt zusammen |
+| `App/Tongue` | Nachrichten übersetzen mit dem Translation-Framework, ab iOS 18 |
 | `App/Probe` | nur im Debug-Bau: Selbstauskunft für `simulator.sh` |
 
 Unterschiede zur Android-Brücke: `qr.scan {}` → `{text}` (null bei Abbruch) und `qr.stop {}`, weil Safari keinen BarcodeDetector hat. `seen.rssi` kann null sein. `background` behält nur bestehende Verbindungen (siehe unten).
@@ -59,6 +60,9 @@ WebKit hält Seiten im Hintergrund an, dann kommt keine Einladung an, und ein la
 
 **Sprachnachrichten in Text.** Wie bei Android (`speech.*`, siehe dort), aber ohne `speech.load`: Apps können kein Sprachpaket laden, es kommt mit der Diktierfunktion. `requiresOnDeviceRecognition` wirkt nur, wenn `supportsOnDeviceRecognition` zutrifft, deshalb
 gibt es ohne das keinen Auftrag. Apple nennt eine Minute als Grenze je Anfrage, die Stücke sind höchstens 55 s lang. Scheitert eines, etwa weil iOS die App im Hintergrund anhielt, wird es einmal wiederholt. Fehlercodes: `lang`, `denied`, `stopped`, `failed`.
+
+**Übersetzen.** Wie bei Android (`translate.*`, siehe dort), nur ist `load` hier `here`: Fehlt eine Sprache, fragt iOS beim Übersetzen selbst, ob es sie laden darf. Einen Übersetzer gibt iOS 18 nur an eine SwiftUI-Ansicht heraus (`translationTask`), deshalb liegt eine
+unsichtbare im Fenster. Im Simulator geht das nicht. `build.sh` prüft, dass die neuen Frameworks schwach eingebunden sind, sonst startete Accanto auf iOS 16 und 17 nicht mehr.
 
 ## Funk
 
@@ -109,6 +113,7 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] Sprachnachricht abspielen und ans Ohr halten: Hörmuschel, Bildschirm aus; wieder weg: laut an derselben Stelle weiter; auch mit AirPods, danach spielt Musik wie vorher
 - [ ] „Als Text“ kurz und über zwei Minuten mit Pausen, auch im Flugmodus: nichts fehlt, nichts steht doppelt, an den Schnitten geht kein Wort verloren. App währenddessen verlassen und zurückkehren
 - [ ] „Als Text“ bei ausgeschalteter Diktierfunktion und in einer Sprache, die das iPhone nicht ohne Netz kann
+- [ ] Übersetzen auf iOS 18 und neuer: fehlende Sprache (iOS fragt, auch ablehnen), lange Nachricht, „Immer übersetzen“ beim Blättern, im Flugmodus. Auf iOS 16 oder 17 startet Accanto wie vorher, und das Modul erscheint nicht
 - [ ] Bild empfangen und in „Fotos“ sehen, auch mit „Eingeschränkter Zugriff“; PDF in „Dateien“
 - [ ] Flugmodus an, Bluetooth an: iPhone/iPhone und iPhone/Android finden sich in beide Richtungen, Text und großes Bild kommen an
 - [ ] nRF Connect: Werbung enthält nur die UUID; nach 15 min eine andere; was steht in den Diensten von iOS selbst?

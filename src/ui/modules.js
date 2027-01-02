@@ -3,8 +3,9 @@ import { h, icon, toast } from './dom.js';
 import { num, t } from './lang.js';
 import { live, section } from './parts.js';
 import { sign } from './fire.js';
+import { translator } from './translate.js';
 
-const all = ({ platform, radio, profile }) => [
+const all = ({ platform, radio, profile, m }) => [
   [t('Meet and play'), [
     platform.native && radio && ['meet', () => sign('flame'), t('New people nearby'), t('Become visible over Bluetooth, wave, sit by the campfire.')],
     profile.kind === 'work' ? ['interests', 'star', t('Expertise'), t('What you know well, and what your contacts know well.')] : ['interests', 'star', t('Interests'), t('What you love, and what your contacts love.')],
@@ -27,6 +28,7 @@ const all = ({ platform, radio, profile }) => [
     ['months', 'calendar', t('History by month'), t('Look back at what happened when.')],
     ['place', 'find', t('Live location'), t('Show where you are for a while.')]]],
   [t('Just for me'), [
+    (translator.able || m.uses('translate')) && ['translate', 'translate', t('Translate messages'), translator.able === false ? t('This device can’t do that.') : t('On this device, without sending the text anywhere. A language pack may be downloaded for it once.')],
     ['diary', 'diary', t('Diary'), t('Write down your day, with templates and reminders.')],
     ['health', 'pulse', t('Health'), t('Keep track of symptoms and what helps.')]]],
 ].map(([title, list]) => [title, list.filter(Boolean)]);
@@ -38,6 +40,8 @@ export function modulesPage(ctx) {
     const box = h('input', { type: 'checkbox', role: 'switch', checked: m.uses(id), onchange: () => m.setSettings({ modules: { ...m.settings.modules, poker: m.uses('poker'), [id]: box.checked } }).catch(e => { box.checked = m.uses(id); toast(t(e.message)); }) });
     boxes.set(id, box); return h('label', { class: 'row toggle' }, typeof name === 'string' ? icon(name) : name(), h('span', { class: 'grow' }, label, h('span', { class: 'block muted small' }, hint)), box);
   };
-  return { body: [h('p', { class: 'muted small' }, t('Switch off what you don’t need. It only disappears from view: nothing is deleted, and you still get what others send you.')), all(ctx).map(([title, list]) => section(title, h('div', { class: 'rows' }, list.map(row))))],
+  const box = h('div', { class: 'stack' }), draw = () => { boxes.clear(); box.replaceChildren(...all(ctx).map(([title, list]) => section(title, h('div', { class: 'rows' }, list.map(row))))); }; draw();
+  if (translator.able === undefined) translator.look(ctx).then(draw); // only now it is known whether there is one part more
+  return { body: [h('p', { class: 'muted small' }, t('Switch off what you don’t need. It only disappears from view: nothing is deleted, and you still get what others send you.')), box],
     off: live(ctx, ['settings', 'account'], () => { for (const [id, box] of boxes) box.checked = m.uses(id); }) };
 }
