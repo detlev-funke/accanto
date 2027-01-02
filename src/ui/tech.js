@@ -223,6 +223,7 @@ const CHAPTERS = [
   ]],
   ['umfragen', 'poll', () => t('Polls and poker'), () => t('Nobody can peek at a hidden answer, not even whoever asked.'), () => [
     ...text(t('A poll is a message with questions, and every answer is a small message about it. There is no server that counts, every device works out the result itself.'),
+      t('Meetups work the same way.'),
       t('With hidden answers, your device first only sends a checksum. It pins your answer down without revealing it. Once the poll ends or the cards are turned over, your device sends the answer itself, and the others check it against the checksum.')),
     ...why(t('That way nobody can wait to see what others say, and nobody can change their answer afterwards.')),
     ...limits(t('Everyone sees who has answered, and at the end also what. If someone’s device is off when the cards are turned over, their answer only shows up once it’s back online.')),

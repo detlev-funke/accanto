@@ -5,7 +5,7 @@ import { t } from './lang.js';
 import { guard, live, page, section, topBar } from './parts.js';
 
 const byWhom = (m, x) => x.by === m.me.pubkey ? t('You') : m.displayName(x.by);
-export const canPin = msg => !msg.deleted && ['text', 'image', 'audio', 'file', 'poll', 'task'].includes(msg.type);
+export const canPin = msg => !msg.deleted && ['text', 'image', 'audio', 'file', 'poll', 'task', 'meetup'].includes(msg.type);
 const set = (m, msg, what, said) => () => m.pin(msg.id, what).then(() => toast(said), e => toast(t(e.message)));
 /** For the message menu */
 export const pinItems = (m, msg) => !canPin(msg) || !(m.uses('pins') || msg.pin) ? [] : [

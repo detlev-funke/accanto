@@ -1,5 +1,6 @@
 // Planned messages: they wait on exactly this device and go out from here when the time comes. No server knows about them.
-// Row: { id, conv, at, text, style, replyTo, thread, play, about, silent, created }; begun: sending has started; failed: it did not work.
+// Row: { id, conv, at, text, style, replyTo, thread, play, about, silent, created, meetup, start }; begun: sending has started; failed: it did not work.
+// meetup: a reminder of it, start: when it begins. If that moves, the reminder moves along; if it is called off, the reminder goes.
 // The diary reminder is the same row to myself, only with clock ('21:00', every day) and last (the one sent most recently).
 import { bytesToHex, randomBytes, utf8ToBytes } from './bytes.js';
 import { dayOf } from './jots.js';
@@ -17,7 +18,7 @@ export function nextAt(clock, now = Date.now() / 1000) {
 
 export class Planned {
   #rows = new Map(); #busy = null; #again = false; #timer = 0;
-  /** env: { store, now, later(fn, ms), me(), exists(conv), send(row) → message, sent(row) → does it exist already?, remove(id), wrote(day), changed({ conv, message }) } */
+  /** env: { store, now, later(fn, ms), me(), exists(conv), send(row) → message, sent(row) → does it exist already?, remove(id), meets(id) → { start, text } or null, wrote(day), changed({ conv, message, meetup }) } */
   constructor(env) { this.env = env; }
   async load() { for (const row of await this.env.store.getAll('planned')) this.#rows.set(row.id, row); return this; }
   get busy() { return !!this.#busy; }
@@ -41,11 +42,11 @@ export class Planned {
     if (utf8ToBytes(JSON.stringify(text)).length > MAX_BYTES) throw new Error('The message is too long');
     return text;
   }
-  async add(conv, { at, text, style, md, replyTo, thread, play, about, silent }) {
+  async add(conv, { at, text, style, md, replyTo, thread, play, about, silent, meetup, start }) {
     text = this.#text(text);
     if (this.#rows.size >= MAX) throw new Error('You can’t schedule any more');
     if (!this.env.exists(conv)) throw new Error('Conversation not found');
-    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), ...(md && { md: true }), replyTo: replyTo ?? null, thread: thread ?? null, ...(play && { play }), about: about ?? null, silent: !!silent, created: this.env.now() };
+    const row = { id: bytesToHex(randomBytes(8)), conv, at: this.#when(at), text, style: cleanStyle(style), ...(md && { md: true }), replyTo: replyTo ?? null, thread: thread ?? null, ...(play && { play }), about: about ?? null, silent: !!silent, ...(meetup && { meetup, start }), created: this.env.now() };
     await this.#put(row); this.#tell(row); this.run();
     return row;
   }
@@ -57,6 +58,13 @@ export class Planned {
   }
   async drop(id) { const row = this.#rows.get(id); if (row) { await this.#drop(id); this.#tell(row); } }
   async dropAll(conv) { for (const row of [...this.#rows.values()]) if (row.conv === conv && !row.clock) await this.drop(row.id); }
+  attached(meetup) { return [...this.#rows.values()].find(r => r.meetup === meetup); }
+  /** Remind me of this meetup at that time instead of the time before, 0 never */
+  async attach(meetup, at) {
+    const old = this.attached(meetup), to = at && this.env.meets(meetup); if (at && !to) throw new Error('Message not available');
+    if (!at) return old && this.drop(old.id);
+    return old ? this.change(old.id, { at }) : this.add(this.env.me(), { at, text: to.text, meetup, start: to.start });
+  }
   /** The conversation now has a different ID. */
   async rename(from, to) { for (const row of [...this.#rows.values()]) if (row.conv === from) await this.#put({ ...row, conv: to }); }
   /** Now, even if it is not due yet or already overdue */
@@ -76,7 +84,7 @@ export class Planned {
   async written() { const row = this.#rows.get(DIARY); if (row?.last) { await this.#put({ ...row, last: null }); await this.#tidy(row); } this.#tell(row); }
 
   // --- Sending ---
-  #tell(row, message) { this.env.changed({ conv: row?.conv, message }); }
+  #tell(row, message) { this.env.changed({ conv: row?.conv, message, ...(row?.meetup && { meetup: row.meetup }) }); }
   /** Sends off what is due. Calling it several times does no harm. */
   run() {
     if (this.#busy) { this.#again = true; return this.#busy; }
@@ -87,8 +95,11 @@ export class Planned {
     if (next) this.env.later(() => { if (turn === this.#timer) this.run(); }, Math.min(LOOK, Math.max(0, next.at * 1000 - Date.now()) + 50));
   }
   async #round() {
-    for (const row of [...this.#rows.values()]) {
-      if (!this.env.exists(row.conv)) { await this.#drop(row.id); this.#tell(row); continue; }
+    for (let row of [...this.#rows.values()]) {
+      row = this.#rows.get(row.id); if (!row) continue; // taken off in the meantime
+      const to = row.meetup && this.env.meets(row.meetup);
+      if (!this.env.exists(row.conv) || (row.meetup && !to)) { await this.#drop(row.id); this.#tell(row); continue; }
+      if (to && (to.start !== row.start || to.text !== row.text)) { row = { ...row, at: row.at + to.start - row.start, start: to.start, text: to.text }; await this.#put(row); this.#tell(row); }
       if (row.at > this.env.now()) continue;
       if (row.clock) await this.#recall(row); else if (!this.#late(row)) await this.#send(row); else if (!row.told) { await this.#put({ ...row, told: true }); this.#tell(row); }
     }

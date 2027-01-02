@@ -1,4 +1,4 @@
-/* Polls, poker and shared tasks: cards in the chat and pages (src/ui/poll.js, tasks.js). */
+/* Polls, poker, meetups and shared tasks: cards in the chat and pages (src/ui/poll.js, meetups.js, tasks.js). */
 .poll, .task-card { min-width: min(260px, 100vw - 136px); } .poll { display: grid; gap: 8px; }
 .poll-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 4px 0; text-align: left; } .poll-head .grow { flex: 1; min-width: 0; } .poll-head > .icon { flex: none; opacity: .7; }
 .poll-kind { opacity: .75; } .poll-more { width: 100%; }
@@ -43,4 +43,18 @@ button.poll-card[aria-pressed=true] { background: var(--brand); color: var(--on-
 .task-card { display: flex; align-items: flex-start; margin-left: -8px; } .task-card .grow { flex: 1; min-width: 0; text-align: left; } .task-card .todo-check { margin-top: 10px; } .task > .grow { text-align: left; }
 .task-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; } .task-facts > span { display: inline-flex; align-items: center; gap: 4px; } .task-facts .icon { width: 15px; height: 15px; } .task .task-facts { color: var(--muted); }
 .task-facts .late { color: var(--danger); font-weight: 650; } .bubble.own .late { color: inherit; text-decoration: underline; } .task-pair > * { flex: 1; min-width: 0; }
+.meetup { gap: 6px; } .meetup-title { overflow-wrap: anywhere; } .meetup.past > * { opacity: .7; }
+.meetup-facts { display: grid; gap: 6px; width: 100%; text-align: left; } .meetup-when { display: flex; align-items: center; gap: 10px; } .meetup-when .meetup-fact { flex: 1; }
+.meetup-fact { display: flex; align-items: flex-start; gap: 8px; min-width: 0; } .meetup-fact > span { min-width: 0; overflow-wrap: anywhere; } .meetup-fact .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; opacity: .8; }
+.poll-page .meetup-facts { gap: 8px; } .meetup-place { display: flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; color: var(--brand); font-weight: 600; } .meetup-place > .icon { width: 18px; height: 18px; flex: none; }
+.meetup-note { overflow-wrap: anywhere; white-space: pre-wrap; } .meetup-off { color: var(--danger); font-weight: 650; }
+.meetup-who { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 2px 8px; } .meetup-who .poll-faces { margin: 0; } .poll-page .meetup-who .avatar { width: 30px; height: 30px; font-size: .72rem; } .meetup-who > .small { grid-column: 2; }
+.meetup-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); font-size: .8rem; font-weight: 700; } .meetup-mark .icon { width: 14px; height: 14px; stroke-width: 2.6; } .poll-page .poll-choice { gap: 10px; }
+.meetup-date { position: relative; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 8px; } .meetup-date .input { min-width: 0; padding-inline: 10px; } .meetup-date:not(.alone) { padding: 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); } .meetup-date > .icon-btn { position: absolute; right: 2px; top: 0; }
+.meetup-go { position: sticky; bottom: -20px; padding: 10px 0 20px; margin-bottom: -20px; background: var(--raised); } .meetup-do:empty { display: none; }
+.meetup-open { padding: 0 12px; } .meetup-spot { justify-self: start; } .meetup-spot[hidden] { display: none; } .meetup-spot .icon { width: 18px; height: 18px; }
+.meetup-map { position: relative; display: grid; height: min(360px, 46vh); border-radius: 14px; overflow: hidden; } .meetup-map > .map { min-width: 0; min-height: 0; } .meetup-map .map-pin { box-shadow: none; border-radius: 0; }
+.meetup-pin { display: grid; color: var(--brand); } .meetup-pin .icon { width: 40px; height: 40px; fill: var(--surface); stroke-width: 2; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); translate: 0 -15px; } .meetup-pin.middle { position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; }
+@media (max-width: 400px) { .meetup-date { grid-template-columns: repeat(2, minmax(0, 1fr)); } .meetup-date > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 360px) { .meetup-date:not(.alone) { padding: 10px 8px; } .meetup-date .input { padding-inline: 8px; } .meetup-date ::-webkit-calendar-picker-indicator { margin-inline-start: 0; } }
 @media (max-width: 360px) { .poll-head .game-sign { display: none; } }

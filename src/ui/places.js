@@ -1,7 +1,7 @@
 // My places: name where I am, so that it has a name here and, if wanted, for contacts who see my rough location.
 import { PLACE_NAME, PLACES } from '../core/places.js';
-import { arrived, here, placeText } from './area.js';
-import { h, icon, sheet, toast } from './dom.js';
+import { arrived, exactly, placeText } from './area.js';
+import { h, icon, sheet } from './dom.js';
 import { t } from './lang.js';
 import { guard, live, page, topBar } from './parts.js';
 import { worldMap } from './world.js';
@@ -11,8 +11,7 @@ export function render(root, _params, ctx) {
   const add = h('button', { type: 'button', class: 'btn primary wide', onclick: guard(async () => {
     if (m.settings.places.length >= PLACES) throw new Error(t('That’s as many places as you can add'));
     add.disabled = true; let fix;
-    try { fix = await here(ctx); } catch (e) { throw new Error(e.code === 'off' ? t('Your location is turned off. Turn it on in your device settings.') : t('Accanto isn’t allowed to see your location. Allow it in your device settings.')); } finally { add.disabled = false; }
-    if (!fix) return toast(t('Your location is too vague right now. Try again in a moment, preferably outdoors.'), 5000);
+    try { fix = await exactly(ctx); } finally { add.disabled = false; }
     edit(ctx, { lat: fix.lat, lon: fix.lon, show: true }, fix);
   }) }, icon('plus'), t('Name this place'));
   root.append(topBar(ctx, t('My places')), page(h('p', { class: 'muted small' }, t('Give places that matter to you a name, such as your village or your allotment. When you’re there, the contacts you share your rough location with see the name. If a contact is in that area, you see it for them too.')), add, now, list));

@@ -115,6 +115,10 @@ export async function saveFiles(ctx, list) {
     if (msg.type === 'image' && await ctx.platform.gallery.state() === 'ready') { await keepPhoto(ctx, msg, bytes); done = 'gallery'; continue; }
     done = await ctx.platform.saveManually(fileName(msg), bytes, msg.file.mime) || done;
   } } catch (e) { return toast(t(e.message)); }
+  sayWhere(done);
+}
+/** done: as saveManually returns it */
+export function sayWhere(done) {
   const where = { gallery: t('Saved to your gallery'), folder: t('Saved in the “Downloads/Accanto” folder'), files: t('Saved in the Files app, in the “Accanto” folder'), download: t('Saved in your downloads folder') }[done];
   if (where) toast(where, 5000);
 }
