@@ -66,7 +66,7 @@
 .game-art path { stroke: none; } .game-art .a { fill: var(--brand); } .game-art .b { fill: var(--thread); } .game-art .c { fill: var(--surface); } .game-art .dim { opacity: .45; } .game-art .faint { opacity: .25; }
 .game-art .d { fill: none; stroke: color-mix(in srgb, var(--brand) 45%, transparent); stroke-width: 2.5; } .game-art .line { fill: none; stroke: var(--surface); stroke-width: 1.5; opacity: .7; }
 .game-art .line3 { fill: none; stroke-width: 4; } .game-art .a.line3 { stroke: var(--brand); } .game-art .b.line3 { stroke: var(--thread); } .game-art .wave { fill: color-mix(in srgb, var(--link) 55%, var(--surface)); opacity: .75; }
-.tile-pong .game-art .c, .small-art .c { fill: light-dark(var(--ink), #fff); } .tile-chess .c, .tile-dame .c { fill: var(--surface); }
+.tile-pong .game-art .c, .small-art .c { fill: light-dark(var(--ink), #fff); } .tile-chess .c, .tile-dame .c { fill: var(--surface); } .game-art .c.mark { fill: var(--surface); }
 .game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .game-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); text-align: left; }
 .game-tile .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 0; } .game-tile .game-name { display: grid; gap: 2px; padding: 10px 12px 13px; min-width: 0; overflow-wrap: anywhere; } .game-tile b { font: 700 1.05rem/1.2 var(--display); }
@@ -88,7 +88,7 @@
 .pong-who { display: flex; justify-content: center; gap: 28px; } .pong-who > div { display: grid; justify-items: center; gap: 4px; width: 104px; color: var(--muted); } .pong-who b { max-width: 100%; color: var(--ink); } .pong-who .avatar { opacity: .4; } .pong-who .here .avatar { opacity: 1; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--ok); }
 .pong-who .small { display: flex; align-items: center; gap: 4px; } .pong-who .here .small { color: var(--ok); } .pong-who .icon { width: 16px; height: 16px; stroke-width: 2.6; } .pong-ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .pong-ask .btn { min-width: 120px; }
 .pong-over:is(.pause, .fertig, .offen) { inset: 0; background: color-mix(in srgb, var(--surface) 82%, transparent); }
-.mini-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; } .mini-game { flex: 0 1 calc((100% - 16px) / 3); min-width: 0; display: grid; gap: 4px; padding: 0 0 6px; border-radius: 12px; text-align: center; font-size: .82rem; line-height: 1.2; } .mini-game .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 12px; } .mini-name { overflow-wrap: anywhere; }
+.mini-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; } .mini-game { flex: 0 1 max(72px, (100% - 24px) / 4); min-width: 0; display: grid; gap: 4px; padding: 0 0 6px; border-radius: 12px; text-align: center; font-size: .82rem; line-height: 1.2; } .mini-game .game-art { width: 100%; aspect-ratio: 120 / 72; border-radius: 12px; } .mini-name { overflow-wrap: anywhere; }
 /* Chat of a game: below the board, next to it on wide screens. As long as nothing has been written, only the input is there. */
 .game-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .game-table > .scroll > .page { padding-bottom: 16px; }
@@ -101,3 +101,14 @@
   .game-table > .game-chat, .keys > .game-table > .game-chat { width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--line); } .game-chat .chat-body { flex: 1; }
   .game-chat .compose { --tools: 1; grid-template: 'field field' auto 'tools send' auto / 1fr auto; } .game-chat .tag-menu { left: 4px; right: auto; }
 }
+/* Questions (src/ui/talk.js): cards below each other, the newest at the top */
+.talk > .btn { justify-self: center; } .talk-card { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.talk-card h2, .talk-answer p { overflow-wrap: anywhere; } .talk-card h2 { font-size: 1.25rem; } .talk-answer p { white-space: pre-wrap; }
+.talk-card textarea { field-sizing: content; max-height: 40dvh; resize: none; background: var(--bg); } .talk-card input.input { background: var(--bg); }
+.talk-actions { display: flex; flex-wrap: wrap; gap: 8px; } .talk-actions .btn { flex: 1 1 auto; padding: 0 12px; } .talk-actions .icon-btn { margin: 2px 0 2px -8px; }
+.talk-next { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .talk-next .btn { padding: 8px 10px; } .talk-next > :is(p, .plain) { grid-column: 1 / -1; text-align: center; }
+.talk-by { display: flex; align-items: center; gap: 8px; } .talk-answer { display: flex; gap: 10px; } .talk-answer .grow { flex: 1; min-width: 0; } .talk .avatar { width: 32px; height: 32px; font-size: .78rem; } .talk :is(.talk-by, .talk-who) .avatar { width: 24px; height: 24px; font-size: .62rem; }
+.talk-same { font-weight: 600; color: var(--brand); } .talk-pairs { display: grid; gap: 8px; } .talk-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.talk-pair > * { display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 48px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 14px; text-align: center; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; touch-action: manipulation; }
+.talk-pair [aria-pressed=true], .talk-pair .both { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 600; } .talk-pair div:not([class]) { color: var(--muted); } .talk-who { display: flex; } .talk-who .avatar + .avatar { margin-left: -6px; box-shadow: 0 0 0 2px var(--brand-soft); }
+@media (max-width: 1099px) { .asking > .game-chat { display: none; } } /* one text field at a time: nobody should give their answer away in the chat by mistake */

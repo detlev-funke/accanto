@@ -1512,7 +1512,7 @@ export class Messenger extends EventTarget {
   async #see(msg) {
     msg.unread = false;
     if (!this.settings.receipts) msg.quiet = true; // applies forever, even if the confirmation is turned on again later
-    if (msg.game) msg.seenMove = this.#play(msg.id)?.moves.at(-1)?.id;
+    if (msg.game) msg.seenMove = this.#play(msg.id)?.news?.id;
     await this.#save(msg);
   }
   /** Writes only what still applies: the message may have been deleted here during the wait. */
@@ -2153,7 +2153,7 @@ export class Messenger extends EventTarget {
     const msg = open ?? await this.invitePlay(last.conv, last.game, last.id);
     return this.game(msg.id)?.id ?? msg.id;
   }
-  /** { id, game, engine, conv, players: [starts, sent the invite], me: 0|1, state, moves, last, turn: is it my turn?, over }; null if the game does not exist here. Of a double round always the one that counts. */
+  /** { id, game, engine, conv, players: [starts, sent the invite], me: 0|1, state, moves, last, news: the last move someone needs to hear of, turn: is it my turn?, over }; null if the game does not exist here. Of a double round always the one that counts. */
   game(id) { const x = this.message(id); return this.#play(x?.game && x.again ? this.#chosen(x.again, x.conv, x.game)?.id : id); }
   #play(id) {
     const msg = this.message(id), engine = Object.hasOwn(GAMES, msg?.game ?? '') ? GAMES[msg.game] : null;
@@ -2161,8 +2161,8 @@ export class Messenger extends EventTarget {
     const ops = this.#opsFor(id).filter(o => o.kind === MOVE && o.conv === msg.conv);
     if (this.games.get(id)?.count !== ops.length) {
       const players = msg.mine ? [msg.conv, msg.from] : [this.me.pubkey, msg.from], me = players.indexOf(this.me.pubkey);
-      const now = (engine.live ? gather : replay)(engine, id, players, ops.map(o => ({ id: o.id, from: o.from, prev: o.prev, move: o.content, ts: o.ts })));
-      this.games.set(id, { count: ops.length, id, game: msg.game, engine, conv: msg.conv, players, me, ...now, turn: !now.state.over && now.state.turn === me, over: now.state.over });
+      const now = (engine.live || engine.free ? gather : replay)(engine, id, players, ops.map(o => ({ id: o.id, from: o.from, prev: o.prev, move: o.content, ts: o.ts })));
+      this.games.set(id, { count: ops.length, id, game: msg.game, engine, conv: msg.conv, players, me, ...now, news: now.moves.findLast(x => !engine.quiet?.(x.move, x.player === me)), turn: !now.state.over && (engine.due ? engine.due(now.state, me) : now.state.turn === me), over: now.state.over });
     }
     return this.games.get(id);
   }
@@ -2174,7 +2174,7 @@ export class Messenger extends EventTarget {
   async playMove(id, move) {
     const g = this.game(id), msg = this.message(g?.id);
     if (g && !this.isContact(g.conv)) throw new Error('Accept the request first, then you can play');
-    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live) || g.engine.play(g.state, g.me, move) || (g.turn && !g.told && g.engine.tell?.(g.state, move)))) throw new Error('You can’t make that move right now');
+    if (!g || (g.over && !g.engine.live) || !((move === RESIGN && !g.engine.live && !g.engine.free) || g.engine.play(g.state, g.me, move) || (g.turn && !g.told && g.engine.tell?.(g.state, move)))) throw new Error('You can’t make that move right now');
     await this.#dispatch(g.conv, { kind: MOVE, content: move, tags: [['e', g.id], ['prev', g.last]], created_at: Math.max(nostr.now(), Math.min(g.moves.at(-1)?.ts ?? msg.ts, nostr.now() + 60) + 1) }, (event, via) => this.#addOp(event, g.conv, via));
     return this.game(id);
   }
@@ -2222,7 +2222,7 @@ export class Messenger extends EventTarget {
   }
   /** Whether a game is waiting for me follows from its last move alone, not from when that arrived here. */
   #turn(msg) {
-    const g = this.#play(msg.id), last = g?.moves.at(-1);
+    const g = this.#play(msg.id), last = g?.news;
     if (!last) return;
     if (g.over && this.#match?.id === g.id && !['fertig', 'zu'].includes(this.#match.phase)) this.#closeMatch(); // called off or resigned
     msg.active = Math.min(last.ts, nostr.now() + 60);

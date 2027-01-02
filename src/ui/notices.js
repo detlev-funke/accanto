@@ -48,7 +48,8 @@ export function startNotices(ctx, native, up) {
     log('Notice', () => `for ${cut(msg.id)}${conv.muted ? ', muted' : ''}`);
     const game = msg.type === 'game' ? msg.id : msg.play, g = game && m.game(game);
     if (g && msg.type === 'game' && g.id !== msg.id) return; // both wanted another round at once: the other invite counts
-    const last = g && msg.type === 'game' && !isNew && g.moves.at(-1)?.id; // what is added to the same move later is no news
+    const moved = g && msg.type === 'game' && !isNew && g.moves.length, last = moved && g.news?.id; // what is added to the same move later is no news
+    if (moved && !last) return;
     if (last) { if (rung.get(g.id) === last) return; rung.set(g.id, last); }
     const n = m.together(msg.id).length; // several images at once: one notification that keeps count instead of ringing for each
     // A move, an invite or something written in a game leads right into it
