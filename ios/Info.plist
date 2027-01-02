@@ -22,6 +22,7 @@
   <key>NSCameraUsageDescription</key><string>Use the camera to scan invitations, take pictures to send and show yourself in video calls.</string>
   <key>NSMicrophoneUsageDescription</key><string>Accanto uses the microphone only while you record a voice message or are on a call.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Your iPhone uses this to write out voice messages as text. It happens on the device.</string>
+  <key>NSFaceIDUsageDescription</key><string>Face ID opens Accanto when you have turned on the app lock.</string>
   <key>NSPhotoLibraryUsageDescription</key><string>Accanto saves received pictures to your photos and shows them from there. Limited access is enough.</string>
   <key>NSLocationWhenInUseUsageDescription</key><string>You see yourself and your friends on the map when you share your location, or roughly how far apart you are.</string>
   <key>NSLocationTemporaryUsageDescriptionDictionary</key>

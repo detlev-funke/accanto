@@ -2,6 +2,7 @@ NSBluetoothAlwaysUsageDescription = "Accanto знаходзіць твае ка�
 NSCameraUsageDescription = "Камерай ты скануеш запрашэнні, робіш фота для адпраўкі і паказваеш сябе ў відэазванках.";
 NSMicrophoneUsageDescription = "Accanto выкарыстоўвае мікрафон, толькі пакуль ты запісваеш галасавое паведамленне або размаўляеш.";
 NSSpeechRecognitionUsageDescription = "Так iPhone запісвае галасавыя паведамленні тэкстам. Гэта адбываецца на прыладзе.";
+NSFaceIDUsageDescription = "Face ID адкрывае Accanto, калі ўключаны замок праграмы.";
 NSPhotoLibraryUsageDescription = "Accanto захоўвае атрыманыя выявы ў тваіх фота і паказвае іх адтуль. Абмежаванага доступу дастаткова.";
 NSLocationWhenInUseUsageDescription = "Ты бачыш сябе і сяброў на карце, калі дзелішся месцазнаходжаннем, або прыкладна, як далёка вы адно ад аднаго.";
 Freunde = "Па прыблізным месцазнаходжанні нікога не знайсці ў натоўпе.";

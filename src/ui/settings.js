@@ -5,6 +5,7 @@ import { render as about } from './about.js';
 import { settingSearch } from './find-setting.js';
 import { keysPage } from './keys.js';
 import { t, tk, tn } from './lang.js';
+import { lockSection } from './lock-settings.js';
 import { lookName, pickLook } from './look.js';
 import { symbolPicker } from './symbol.js';
 import { updateButton, updateState, watchUpdates } from './update.js';
@@ -123,13 +124,13 @@ function privacyPage(ctx) {
       h('button', { class: 'btn small', onclick: guard(() => m.unblock(c.id)) }, t('Unblock')))))));
   }
 
-  drawBlocked();
-  return { off: live(ctx, ['contacts'], drawBlocked), body: [h('div', { class: 'rows' },
+  drawBlocked(); const locking = lockSection(ctx), off = live(ctx, ['contacts'], drawBlocked);
+  return { off: () => { off(); locking.off(); }, body: [h('div', { class: 'rows' },
       toggle('receipts', t('Read receipts'), t('You both see when a message has been read. If you turn this off, you won’t see it from others either. Applies to all your devices.')),
       toggle('typing', t('“Typing”'), t('You both see when the other is typing. This isn’t stored anywhere.')),
       toggle('online', t('Show when you’re online'), t('Your contacts see when you’re using Accanto and when you last did. If you turn this off, you won’t see it from them either. You can set it differently for each contact.')),
       toggle('distance', t('Show distance'), t('Uses your rough location on this device only, when contacts share theirs with you. You decide for each contact whether to share yours.')),
-      platform.native?.staysAwake && ctx.main === ctx.self && toggle('shareChats', t('Recent chats when sharing'), t('When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.'))), blocked] };
+      platform.native?.staysAwake && ctx.main === ctx.self && toggle('shareChats', t('Recent chats when sharing'), t('When you share something from another app, your four most recent chats appear right in the menu. For this, Android knows their names and pictures.'))), locking.el, blocked] };
 }
 
 function lookPage(ctx) {

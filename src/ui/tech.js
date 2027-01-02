@@ -259,7 +259,7 @@ const CHAPTERS = [
       t('No cloak of invisibility: every server you’re connected to knows your IP address. If you don’t want that, you also need a VPN or something similar.'),
       t('No archive: relays and file servers may delete things at any time. Only rely on what’s on your devices or in your backup.'),
       t('No taking back: anyone who has read your message can copy it down or photograph it. Because it’s signed, it could also be proven that it came from you.'),
-      t('No substitute for a safe device: anyone holding your unlocked phone can read along.')),
+      [t('No substitute for a safe device: anyone holding your unlocked phone can read along.'), ' ', t('If you turn on the app lock, nobody can look around in Accanto when they have your unlocked device in their hands. It doesn’t encrypt your messages any further.')]),
   ]],
   ['verfahren', 'lock', () => t('All methods at a glance'), () => t('Which encryption is used where.'), () => [
     list(
@@ -270,7 +270,8 @@ const CHAPTERS = [
       t('Storage: each entry on its own with NIP-44. The servers see how many there are and when one changes, but not what’s in it or what it’s called.'),
       t('Bluetooth: ChaCha20-Poly1305 with new keys for every connection.'),
       t('Calls: WebRTC with DTLS and SRTP.'),
-      t('Backup: AES-256-GCM, with the key derived from the password using PBKDF2 and one million rounds.')),
+      t('Backup: AES-256-GCM, with the key derived from the password using PBKDF2 and one million rounds.'),
+      t('App lock: only a check value of the PIN is stored, made with PBKDF2 and 600,000 rounds. It stays on this device, it isn’t in a backup either.')),
     ...text(t('The calculations are done by the free library “noble” and the browser’s own cryptography. If you want to know every detail, read the source code.')),
   ]],
 ];

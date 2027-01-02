@@ -38,6 +38,8 @@ import * as home from './home.js';
 import * as info from './info.js';
 import * as intro from './intro.js';
 import { loadLang, t } from './lang.js';
+import { gapNote } from './lock-settings.js';
+import { admit, covered, dropLock, lockScreen, reveal, settleLock, shielded, startLock, watchLock } from './lock.js';
 import * as locked from './locked.js';
 import { tellLook } from './look.js';
 import { tellSymbol } from './symbol.js';
@@ -135,10 +137,10 @@ function show(id, path = '') {
 const decode = s => { try { return decodeURIComponent(s); } catch { return s; } }; // do not let broken links crash the app
 let cleanMain, cleanList;
 function route() {
-  const path = location.hash.replace(/^#\/?/, '');
+  const path = location.hash.replace(/^#\/?/, ''), ctx = now, [, elsewhere] = path.match(/^p\/(\w+)/) ?? [], shut = !elsewhere && admit(ctx, path);
+  if (shut === 'all') return; // once unlocked it goes on here
   cleanMain?.(); cleanMain = null; main.replaceChildren(); main.className = '';
-  document.querySelectorAll('dialog[open]:not(.call)').forEach(d => d.close());
-  const ctx = now, [, elsewhere] = path.match(/^p\/(\w+)/) ?? [];
+  document.querySelectorAll('dialog[open]:not(.call, .lock)').forEach(d => d.close()); reveal();
   if (elsewhere) return void queueMicrotask(() => { const to = readPath(path); show(all.some(c => c.profile.id === to.id) ? to.id : ctx.profile.id, to.path); });
   if (ctx.shut) { app.dataset.pane = 'main'; const tabs = profileTabs(ctx); locked.render(main, ctx.shut.store, ctx.shut.error); main.prepend(tabs.el); cleanMain = tabs.off; return; }
   if (!ctx.m.me) {
@@ -148,11 +150,12 @@ function route() {
     return;
   }
   cleanList ??= home.render(list, {}, Object.assign(Object.create(ctx), { go: (path, how) => nav.go(path, { ...how, top: true }) })); // whatever is on screen next to it
+  if (shut) { app.dataset.pane = 'main'; cleanMain = lockScreen(main, ctx, path); return; }
   for (const [re, screen, names] of ROUTES) {
     const m = path.match(re);
     if (!m) continue;
     app.dataset.pane = 'main';
-    cleanMain = screen.render(main, Object.fromEntries(names.map((n, i) => [n, m[i + 1] && decode(m[i + 1])])), ctx);
+    cleanMain = screen.render(main, Object.fromEntries(names.map((n, i) => [n, m[i + 1] && decode(m[i + 1])])), ctx); main.append(gapNote(ctx, path) || '');
     return;
   }
   app.dataset.pane = 'list';
@@ -172,7 +175,8 @@ async function start() {
   list.setAttribute('aria-label', t('Conversations'));
   await onlyWindow({ m: {}, platform }, main, !!platform.native);
   if (platform.native) { tellLook(platform.native); tellSymbol(platform.native); }
-  profiles = await new Profiles(await IdbStore.open('accanto-profiles')).load();
+  const device = await IdbStore.open('accanto-profiles'); profiles = await new Profiles(device).load();
+  await startLock(device, platform, { all, now: () => now, route, go: path => nav.go(path, { top: true }), show });
   all.push(...profiles.list.map(contextOf)); await Promise.all(all.map(boot));
   // Adding a profile was begun and then left
   for (const c of all.filter(c => c.m && !c.m.me)) if (all.length > 1) await drop(c);
@@ -185,11 +189,12 @@ async function start() {
   document.addEventListener('visibilitychange', look); window.addEventListener('online', wake);
   look(); updateBadge();
   if (started && (platform.native || platform.desk || matchMedia('(display-mode: standalone)').matches)) nav.settle();
-  route(); tellClosed();
+  route(); if (covered()) document.addEventListener('lock', tellClosed, { once: true }); else tellClosed();
   if (!platform.native) answerWindows({ open: goTo, busy: () => unfinished(all.filter(c => c.m?.me).map(c => c.m)) });
   if (!platform.native && localStorage.protokoll) { startTrail((area, text) => console.info(new Date().toISOString().slice(11, 23), `${area}: ${text}`)); for (const c of all) if (c.m) watchState(c.m); }
   if (platform.native) return startNative(platform.native);
   if (platform.desk) up = startDesk(platform.desk, { show: goTo, open: () => open() && now.outside.tag(open()) });
+  Promise.resolve(up).then(settleLock, settleLock);
   for (const c of all) if (c.m) { if (platform.desk) wireDesk(c, platform.desk, up); startPlanned(c, up); }
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
 }
@@ -240,7 +245,7 @@ async function boot(ctx) {
 async function drop(ctx) {
   const { id } = ctx.profile; ctx.m?.stop(); ctx.close?.(); await profiles.remove(id);
   if (id !== FIRST) indexedDB.deleteDatabase(databaseOf({ id }));
-  all.splice(all.indexOf(ctx), 1);
+  all.splice(all.indexOf(ctx), 1); await dropLock(id);
 }
 /** What every profile does all the time, on screen or not */
 function wire(ctx) {
@@ -253,10 +258,10 @@ function wire(ctx) {
     if (e.detail.type !== 'account' || !!m.me === here) return;
     here = !!m.me; told();
     if (here) { if (now === ctx) { started = true; route(); } else show(ctx.profile.id); return; }
-    if (all.length > 1) await drop(ctx).catch(err => console.warn('Profile', err.message));
+    await (all.length > 1 ? drop(ctx) : dropLock(ctx.profile.id, true)).catch(err => console.warn('Profile', err.message));
     history.replaceState(null, '', '#/'); location.reload(); // leave nothing of the old account in memory. A changed hash would start a walk back that calls the reload off
   });
-  startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
+  watchLock(ctx); startFaces(ctx); synclog.startSyncToasts(ctx); startAutoSave(ctx); game.watchGames(m); find.watchFinding(ctx); area.watchArea(ctx); startCalls(ctx);
   if (ctx.radio) fire.watchHearts(m);
 }
 /** Opens an empty profile next to the others; it appears as soon as it has a key. One that was left halfway is used again. */
@@ -275,7 +280,7 @@ document.addEventListener('pointerdown', e => { const { dataset } = document.doc
 const goTo = path => { const to = readPath(path); show(all.some(c => c.profile.id === (to.id ?? FIRST)) ? to.id ?? FIRST : now.profile.id, to.path); };
 let up = null; // the shell has answered: from then on it is clear whether anyone is looking
 /** The conversation on screen, or the one the game on screen belongs to */
-const open = () => { const [, kind, id] = location.hash.match(/^#\/(chat|game)\/(\w+)/) ?? []; return kind === 'game' ? now.m?.game(id)?.conv : id; };
+const open = () => { if (shielded()) return; const [, kind, id] = location.hash.match(/^#\/(chat|game)\/(\w+)/) ?? []; return kind === 'game' ? now.m?.game(id)?.conv : id; };
 const clearOpen = native => { if (open()) native.clear(now.outside.tag(open())).catch(() => {}); };
 function wireNative(ctx, native, up) {
   const { m } = ctx;
@@ -289,7 +294,7 @@ function wireNative(ctx, native, up) {
 }
 /** What only the native shell can do: Bluetooth, notifications, running on in the background. */
 async function startNative(native) {
-  up = native.ready(); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
+  up = native.ready(); up.then(settleLock, settleLock); const { main } = all[0], able = all.filter(c => c.m), radio = able.find(c => c.radio);
   native.on('open', ({ path }) => { if (isPath(path)) goTo(path); });
   native.radio.watch(() => document.dispatchEvent(new Event('radio')));
   native.on('answer', ({ key }) => { const to = readPath(String(key)), ctx = all.find(c => c.m && c.profile.id === (to.id ?? FIRST)); if (/^[0-9a-f]{64}$/.test(to.path)) ctx?.m.refuse(to.path, t('Can’t right now')).catch(e => console.warn('Answer', e.message)); });
@@ -306,7 +311,7 @@ async function startNative(native) {
   const stopped = async () => { await forAll(main, false); await native.background(false); };
   native.on('background', () => stopped().catch(e => console.warn('Stop', e.message)));
   if (native.staysAwake) native.words({ title: t('Accanto is reachable'), text: t('Messages arrive in the background too.'), stop: t('Turn off'), hide: t('Hide'), messages: t('Messages from contacts'), others: t('Groups and everything else'), games: t('Games'), nearby: t('New people nearby'), silent: t('Silent messages'), background: t('Reachable in the background'), calls: t('Calls'), talking: t('Call in progress'), sharing: t('You’re sharing your location') }).catch(() => {});
-  window.addEventListener('hashchange', () => clearOpen(native));
+  window.addEventListener('hashchange', () => clearOpen(native)); document.addEventListener('lock', () => { if (native.visible) clearOpen(native); });
   if ((await up).debug) { startTrail(native.log); for (const c of able) watchState(c.m); }
   if (radio) await radio.m.useRadio(native.radio);
   await startReach(main, native, (await up).stopped);

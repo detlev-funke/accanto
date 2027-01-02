@@ -2,6 +2,7 @@ NSBluetoothAlwaysUsageDescription = "Accanto trouve tes contacts à proximité e
 NSCameraUsageDescription = "L’appareil photo sert à scanner des invitations, à prendre des photos à envoyer et à te montrer en appel vidéo.";
 NSMicrophoneUsageDescription = "Accanto n’utilise le micro que pendant que tu enregistres un message vocal ou que tu es en appel.";
 NSSpeechRecognitionUsageDescription = "Ton iPhone s’en sert pour transcrire les messages vocaux. Tout se passe sur l’appareil.";
+NSFaceIDUsageDescription = "Face ID ouvre Accanto si tu as activé le verrouillage de l’appli.";
 NSPhotoLibraryUsageDescription = "Accanto range les images reçues dans tes photos et les affiche depuis là. Un accès limité suffit.";
 NSLocationWhenInUseUsageDescription = "Tu te vois avec tes proches sur la carte quand tu partages ta position, ou à peu près à quelle distance vous êtes.";
 Freunde = "Une position approximative ne suffit pas pour retrouver quelqu’un dans la foule.";

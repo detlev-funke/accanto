@@ -4,6 +4,7 @@ import { reached, tick } from './bubble.js';
 import { chatMenu } from './chat-menu.js';
 import { t, tn } from './lang.js';
 import { seenShort } from './last-seen.js';
+import { hides } from './lock.js';
 import { minePath } from './mine.js';
 import { nearbyPanel } from './nearby.js';
 import { newsRow } from './news.js';
@@ -28,14 +29,14 @@ function sent(m, { last, notes }) {
   const all = m.together(last.id), by = x => ['failed', 'pending'].indexOf(x.status) + 1 || 3 + reached(x, m).all, msg = all.reduce((a, x) => by(x) < by(a) ? x : a, last);
   return msg.status === 'failed' ? h('span', { class: 'danger undelivered' }, icon('warn', t('Not delivered'))) : h('span', { class: 'sent' }, tick(msg, m));
 }
-function row(m, c) {
-  const { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
+function row(ctx, c) {
+  const { m } = ctx, { last } = c, busy = typingText(m, c), hint = c.group ? t('Group is ready') : !c.accepted && t('Wants to write to you');
   const who = last && !last.deleted && last.type !== 'game' && last.type !== 'crew' && (last.mine ? `${t('You')}: ` : c.group ? `${m.displayName(last.from).split(' ')[0]}: ` : '');
   const state = !c.group && !c.notes && stateNote(m, c.id), seen = !c.group && !c.notes && seenShort(m, c.id);
   return h('a', { class: `row conv ${c.unread ? 'unread' : ''}`, href: `#/chat/${c.id}`, 'data-conv': c.id, draggable: 'false' }, faced(avatar(c.id, c.name, { group: c.group, notes: c.notes, ring: true }), m, c.id, { sign: false }),
     h('span', { class: 'grow' },
       h('span', { class: 'line first' }, h('span', { class: 'who grow' }, h('strong', { class: 'ellipsis' }, c.name, c.near && h('span', { class: 'near-dot', role: 'img', 'aria-label': t('Nearby'), title: t('Nearby') })), state, seen && h('span', { class: 'who-state' }, seen)), (c.top || c.muted) && h('span', { class: 'conv-signs' }, c.top && icon('pin', t('Pinned')), c.muted && icon('mute', t('Muted'))), sent(m, c), last && h('time', { class: 'small muted' }, fmtWhen(c.ts))),
-      (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last ? [who, preview(last, m, m.together(last.id).length)] : hint),
+      (last || hint || busy) && h('span', { class: 'line' }, busy ? h('span', { class: 'ellipsis grow small typing' }, busy) : h('span', { class: 'ellipsis grow small muted' }, last && hides(ctx, c.id) ? [icon('lock'), t('Locked')] : last ? [who, preview(last, m, m.together(last.id).length)] : hint),
         badges(c))));
 }
 
@@ -52,7 +53,7 @@ function follow(ctx, list, draw) {
 /** Chats that were put away */
 export function renderArchive(root, _params, ctx) {
   const { m } = ctx, list = h('div', { class: 'conv-list' });
-  const draw = () => { const rows = m.conversations().filter(c => c.accepted && c.archived); if (!rows.length) return ctx.go('', { replace: true }); list.replaceChildren(...rows.map(c => row(m, c))); };
+  const draw = () => { const rows = m.conversations().filter(c => c.accepted && c.archived); if (!rows.length) return ctx.go('', { replace: true }); list.replaceChildren(...rows.map(c => row(ctx, c))); };
   root.append(topBar(ctx, t('Archive|Place')), h('div', { class: 'scroll' }, list));
   draw(); return follow(ctx, list, draw);
 }
@@ -95,10 +96,10 @@ export function render(root, _params, ctx) {
     list.replaceChildren(...[
       requests.length && h('button', { class: 'row requests', 'aria-expanded': String(showRequests), onclick: () => { showRequests = !showRequests; draw(); } },
         h('span', { class: 'avatar plain' }, icon('user')), h('span', { class: 'grow' }, h('strong', {}, plural(requests.length, 'request', 'requests')), h('span', { class: 'muted small ellipsis block' }, t('Through your invite'))), icon('down')),
-      showRequests && h('div', { class: 'request-list' }, requests.map(c => row(m, c))),
-      chats.map(c => row(m, c)),
+      showRequests && h('div', { class: 'request-list' }, requests.map(c => row(ctx, c))),
+      chats.map(c => row(ctx, c)),
       away.length > 0 && h('a', { class: 'row archive-row', href: '#/archive' }, icon('archive'), h('span', { class: 'grow' }, t('Archive|Place')), badges({ called: away.some(c => c.called), unread: away.reduce((n, c) => n + c.unread, 0), muted: away.every(c => c.muted || !c.unread) })),
-      quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? t('No messages yet') : t('Contacts')), quiet.map(c => row(m, c))],
+      quiet.length > 0 && [h('h2', { class: 'list-head' }, chats.length ? t('No messages yet') : t('Contacts')), quiet.map(c => row(ctx, c))],
       !open.length && h('div', { class: 'empty' }, h('p', {}, t('It’s still quiet here. Invite someone, or scan a code they show you.')),
         h('a', { class: 'btn primary', href: '#/add' }, icon('qr'), t('Invite someone'))),
     ].flat(Infinity).filter(Boolean));
@@ -119,7 +120,7 @@ export function render(root, _params, ctx) {
   const onHash = () => { mark(); checkGallery(); news.draw(); };
 
   const offs = [tabs.off, () => update?.off?.(), () => reach?.off?.(), follow(ctx, list, draw), live(ctx, ['relays', 'settings'], checkRelays), live(ctx, ['account', 'pics', 'state', 'settings'], drawMe), live(ctx, ['account', 'settings', 'groups'], drawModules)];
-  window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery);
+  window.addEventListener('hashchange', onHash); window.addEventListener('gallerychange', checkGallery); document.addEventListener('lock', draw);
   drawModules(); draw(); drawMe(); checkRelays(); checkGallery();
-  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
+  return () => { offs.forEach(off => off()); nearby?.destroy(); clearTimeout(timer); document.removeEventListener('lock', draw); window.removeEventListener('hashchange', onHash); window.removeEventListener('gallerychange', checkGallery); };
 }

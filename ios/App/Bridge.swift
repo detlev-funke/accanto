@@ -199,6 +199,9 @@ import WebKit
       let id: String = try a.need("id"), name = id == "pflaume" ? nil : "AppIcon-\(id)", app = UIApplication.shared
       if app.alternateIconName == name || !app.supportsAlternateIcons { return r.ok() }
       Task { do { try await app.setAlternateIconName(name); r.ok() } catch { r.fail(error) } }
+    case "lock.able": r.ok(["able": Unlock.able])
+    case "lock.ask": let title: String = try a.need("title"); Task { do { r.ok(["ok": try await Unlock.ask(title)]) } catch { r.fail(error) } }
+    case "lock.cover": Unlock.cover = try a.need("on"); r.ok()
     case "safe.seal": let text: String = try a.need("text"); keys(r) { ["sealed": try Safe.seal(text)] }
     case "safe.open": let sealed: String = try a.need("sealed"); keys(r) { ["text": try Safe.open(sealed)] }
     case "safe.forget": keys(r) { try Safe.forget(); return [:] }

@@ -124,6 +124,7 @@ const KV = {
 };
 /**
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),
+ * the app lock (lock.js, next to the list of profiles: it protects this one device. In a backup, a restored phone could ask for a PIN nobody knows any more, and its check value could be tried out at leisure),
  * planned (otherwise two devices would send the same thing), unsent (half-typed messages belong to the device they were typed on), carry (what is taken along for others belongs to this device and expires within days; looked and carried are notes about it), porters and air (how a message travelled), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
  */
 const LEFT = { messages: ['porters', 'air'], groups: ['_steps', '_wait', '_left', '_past', '_told', '_bridges'], contacts: ['_area', '_region', '_seen', '_state', '_bridge', '_refused', '_refusedBy', '_urged', '_urgedBy'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };

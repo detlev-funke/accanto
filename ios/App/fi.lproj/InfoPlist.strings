@@ -2,6 +2,7 @@ NSBluetoothAlwaysUsageDescription = "Accanto löytää lähellä olevat yhteysti
 NSCameraUsageDescription = "Kameralla skannaat kutsuja, otat kuvia lähetettäväksi ja näyt videopuheluissa.";
 NSMicrophoneUsageDescription = "Accanto käyttää mikrofonia vain, kun äänität ääniviestiä tai olet puhelussa.";
 NSSpeechRecognitionUsageDescription = "iPhonesi muuttaa tällä ääniviestit tekstiksi. Se tapahtuu laitteessa.";
+NSFaceIDUsageDescription = "Face ID avaa Accanton, kun sovelluslukko on käytössä.";
 NSPhotoLibraryUsageDescription = "Accanto tallentaa saadut kuvat kuviisi ja näyttää ne sieltä. Rajoitettu pääsy riittää.";
 NSLocationWhenInUseUsageDescription = "Näet itsesi ja ystäväsi kartalla, kun jaat sijaintisi, tai suunnilleen, kuinka kaukana olette toisistanne.";
 Freunde = "Summittaisella sijainnilla ei löydä ketään väkijoukosta.";

@@ -10,7 +10,7 @@ import org.json.JSONObject;
 
 /** The little that the shell has to know even without a page: light or dark, its texts in the chosen language, whether it should be reachable in the background, whether someone tapped “Turn off” when something planned is due and which notification channels are in use. */
 final class Memo {
-  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund", CHANNEL = "kanal.";
+  private static final String LOOK = "ansicht", STOPPED = "gestoppt", DUE = "faellig", BACKGROUND = "hintergrund", CHANNEL = "kanal.", COVER = "verdeckt";
   static final String[] WORDS = {"title", "text", "stop", "hide", "messages", "others", "games", "nearby", "background", "calls", "talking", "sharing", "silent"};
 
   private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("huelle", Context.MODE_PRIVATE); }
@@ -21,6 +21,10 @@ final class Memo {
   /** What the user wants, not what is running right now */
   static boolean background(Context c) { return prefs(c).getBoolean(BACKGROUND, false); }
   static void background(Context c, boolean on) { if (background(c) != on) prefs(c).edit().putBoolean(BACKGROUND, on).apply(); }
+
+  /** The app lock is on: no picture of the app in the overview of recent apps */
+  static boolean cover(Context c) { return prefs(c).getBoolean(COVER, false); }
+  static void cover(Context c, boolean on) { if (cover(c) != on) prefs(c).edit().putBoolean(COVER, on).apply(); }
 
   static long due(Context c) { return prefs(c).getLong(DUE, 0); }
   static void due(Context c, long at) { if (due(c) != at) prefs(c).edit().putLong(DUE, at).apply(); }

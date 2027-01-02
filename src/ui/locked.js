@@ -28,7 +28,8 @@ export function render(root, store, { gone }) {
     h('button', { class: 'btn wide', onclick: () => openRestore({ restore: async (bytes, password) => rescue(await secretOf(bytes, password)), text: t('Accanto takes only your key from it. Contacts and history stay as they are on this device.') }) }, t('Restore from a backup')))));
 }
 
-function enterKey(rescue) {
+/** rescue(key) fails if it is the wrong one. Also for lock.js */
+export function enterKey(rescue) {
   const key = h('input', { class: 'input mono', type: 'password', name: 'nsec', required: true, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: 'nsec1…' });
   const error = h('p', { class: 'danger small', role: 'alert' }), go = h('button', { class: 'btn primary wide' }, t('Done'));
   sheet(h('form', { class: 'stack', onsubmit: async e => {

@@ -73,6 +73,8 @@ export const native = bridge ? {
   log: (area, text) => { call('log', { area, text }).catch(() => {}); }, shareLog: () => call('log.share'),
   /** The device's keychain, see core/sealed.js. If the key there is missing for good, the code is “gone”. failed: it did not work, the account lies unprotected in the database. */
   safe: { failed: false, seal: async text => (await call('safe.seal', { text })).sealed, open: async sealed => (await call('safe.open', { sealed })).text, forget: () => call('safe.forget') },
+  /** The phone's own lock, see ui/lock.js. able: one is set up; ask → whether it was unlocked; cover: show nothing in the overview of recent apps; leave (Android): put the app away. While a window the app opened itself lies on top, “visible” carries busy. */
+  lock: { able: async () => (await call('lock.able')).able, ask: async title => (await call('lock.ask', { title })).ok, cover: on => call('lock.cover', { on }), leave: bridge.qr ? null : () => call('lock.leave') },
   /** The phone's speech recognition, see speech.js */
   speech: (method, args) => call(`speech.${method}`, args),
   /** The phone's translation, see translate.js */

@@ -191,15 +191,15 @@ final class Shell {
     if (window != null) window.show(web);
   }
 
-  /** Back: close an open sheet, otherwise go back in the history, otherwise send the app to the background. */
+  /** Back: close an open sheet (data-under: lies below the app lock, see lock.js), otherwise go back in the history, otherwise send the app to the background. */
   void back() {
     if (web == null || !loaded) { leave(); return; }
-    web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d||history.state?.viewer&&d.matches('.viewer')){"
+    web.evaluateJavascript("(()=>{const d=[...document.querySelectorAll('dialog[open]:not([data-under])')].pop();if(!d||history.state?.viewer&&d.matches('.viewer')){"
         + "if(!history.state?.inside)return false;history.back();return true}" // from the page: WebView skips entries nobody has touched yet
         + "if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true})()",
         r -> { if ("true".equals(r)) return; if (web != null && web.canGoBack()) web.goBack(); else leave(); });
   }
-  private void leave() { if (window != null && !small.enter(window)) window.moveTaskToBack(true); }
+  void leave() { if (window != null && !small.enter(window)) window.moveTaskToBack(true); }
 
   /** The system opens external addresses; everything except web, mail and phone is discarded. */
   void external(Uri u) {
@@ -232,6 +232,7 @@ final class Shell {
   }
   void shareLog() throws Bridge.Fail { if (!start(LogFile.share(app))) throw new Bridge.Fail("failed", "Couldn’t share that"); }
   void look(String mode) { Memo.look(app, mode, window); }
+  void cover(boolean on) { Memo.cover(app, on); if (window != null) window.cover(on); }
   /** “Turn off” in the ongoing notification: if the page is asleep, the shell stops listening too. It starts again the next time the app is opened. */
   void stopped() {
     Trail.note("App", "background operation stopped in the ongoing notification");
