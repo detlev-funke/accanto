@@ -80,7 +80,7 @@
 .bubble.jumbo.jumbo { background: none; box-shadow: none; padding: 2px 4px; } .jumbo .msg-text { font-size: 2.9rem; line-height: 1.2; } .bubble.jumbo .meta { color: var(--muted); }
 
 /* More button: on hover with the mouse, on focus with the keyboard, by long press on a phone */
-@media (max-width: 379px) { .chat-head:not(.thread-head) .head-pick { display: none; } } /* then it is in the menu */
+@media (max-width: 379px) { .chat-head:not(.thread-head) .head-pick { display: none; } } @media (max-width: 339px) { .chat-head:not(.thread-head) .head-search { display: none; } } /* then it is in the menu */
 .msg-around { flex: none; width: 36px; height: 44px; color: var(--muted); } .msg-around .icon { width: 18px; height: 18px; } .msg-line:has(> .msg-around) { max-width: min(calc(86% + 38px), 638px); } .selecting .msg-around { visibility: hidden; }
 .msg-more { opacity: 0; width: 36px; height: 44px; color: var(--muted); } .msg-more:focus-visible { opacity: 1; }
 @media (hover: hover) { .msg:hover .msg-more { opacity: 1; } .bubble a, .bubble button { cursor: pointer; } }

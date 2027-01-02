@@ -248,9 +248,10 @@ export function render(root, { id, tag, msgId, play: match }, ctx) {
         h('span', { class: 'grow' }, h('h1', { class: 'ellipsis' }, conv.name), busy ? h('span', { class: 'small typing ellipsis' }, busy) : conv.near ? h('span', { class: 'small near' }, t('Nearby')) : line ? h('span', { class: `small muted who-line ${there ? 'online' : ''}`, title: line }, line) : conv.group && !conv.out && h('span', { class: 'small muted ellipsis' }, plural(conv.peers.length + 1, 'member', 'members')))),
       m.canCall(id) && iconBtn('phone', t('Call|Verb'), () => askCall(ctx, id)),
       pick(),
-      iconBtn('search', t('Search this chat'), () => search.open()),
+      iconBtn('search', t('Search this chat'), () => search.open(), { class: 'icon-btn head-search' }),
       iconBtn('more', t('More'), () => menuSheet([
         { icon: conv.group ? 'users' : 'user', label: t('Info'), run: () => ctx.go(`info/${id}`) },
+        !head.querySelector('.head-search')?.offsetWidth && { icon: 'search', label: t('Search this chat'), run: () => search.open() },
         !head.querySelector('.head-pick')?.offsetWidth && { icon: 'select', label: t('Select'), run: () => view.select([]) },
         m.uses('play') && m.isContact(id) && { icon: 'game', label: t('Play together'), run: play },
         m.uses('interests') && !conv.group && m.theirFavorites(id).length > 0 && { icon: 'star', label: lovesTitle(ctx, conv.name), run: () => ctx.go(`contact/${id}`) },
