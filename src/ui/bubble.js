@@ -67,6 +67,7 @@ export function bubble(msg, view, { first, last, going }) {
   // The time sits in the last line of text when the text ends the bubble; data-time keeps the room for it free (chat.css).
   if (msg.type === 'text' && !msg.deleted && !msg.md && !cards.length && !m.canRefuse(msg) && !jumbo && !msg.diary && !(styled && msg.style.id === 'herzlich')) { box.classList.add('tail'); box.querySelector('.msg-text').dataset.time = fmtTime(msg.ts); }
   if (msg.silent && !msg.deleted) box.classList.add('hushed'); // the mark next to the time needs space
+  if (msg.air === 2 && !msg.deleted) box.classList.add('passed'); // this one too
   if (msg.type === 'text' && !msg.deleted && !plain) moodTip(box, msg.style, { tap: false });
   if (styled && !plain) { applyStyle(box, msg.style); if (msg.type === 'text') dressLetters(box.querySelector('.msg-text'), msg.style); }
   const ring = styled && !plain && msg.style.paper === 'ring';
@@ -120,7 +121,7 @@ export function meta(msg, view, styled, plain) {
   const el = h('div', { class: 'meta' },
     // Not everyone reads Sütterlin or Tengwar: the way to plain text is right at the message.
     styled && isCryptic(msg.style) && h('button', { type: 'button', class: 'meta-btn', onclick: () => view.togglePlain(msg) }, plain ? t('Show style') : t('Read plainly')),
-    msg.silent && !msg.deleted && icon('mute', t('Silent')),
+    msg.silent && !msg.deleted && icon('mute', t('Silent')), msg.air === 2 && !msg.deleted && icon('near', t('Passed on over Bluetooth')),
     msg.editedAt && !msg.deleted && h('span', {}, t('edited')),
     h('time', {}, fmtTime(msg.ts)));
   if (msg.mine && !msg.deleted) {
@@ -137,7 +138,7 @@ export function reached(msg, m) {
 }
 /** Sending, sent, delivered or read */
 export function tick(msg, m, { all } = reached(msg, m)) {
-  if (msg.status === 'pending') return icon('clock', t('Sending'));
+  if (msg.status === 'pending') return msg.porters ? icon('near', t('On its way with phones nearby')) : icon('clock', t('Sending'));
   const el = all ? icon('checks', all > 1 ? t('Read') : t('Delivered')) : icon('check', t('Sent'));
   if (all > 1) el.classList.add('read');
   return el;

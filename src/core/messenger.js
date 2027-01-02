@@ -9,6 +9,7 @@ import { iceUrl, Phone } from './call.js';
 import { Finder, PACES, cleanUntil } from './find.js';
 import { Fire, warmth } from './fire.js';
 import { distance, isPlace, region } from './geo.js';
+import { HOPS, Carry, label, listen, spans } from './carry.js';
 import { Near } from './near.js';
 import { arrange, cleanHealth } from './health.js';
 import * as jots from './jots.js';
@@ -51,7 +52,7 @@ export const DEFAULTS = {
   relays: ['wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'],
   blossom: ['https://blossom.ditto.pub', 'https://nostr.download', 'https://blossom.data.haus'],
   stun: 'stun:stun.cloudflare.com:3478', turn: null, // for calls; turn: { url, name, pass }
-  plainStyles: false, emoticons: true, modules: {}, near: false, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', plan: true, callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
+  plainStyles: false, emoticons: true, modules: {}, near: false, carry: true, background: false, shareChats: false, updates: true, receipts: true, typing: true, online: true, urgent: true, keep: 14, distance: false, notes: true, noteText: true, noteNew: true, openTopics: false, showPic: false, imageQuality: 'hd', plan: true, callLines: 0, callSqueeze: '', diaryForm: '', fireMinutes: 120, livePace: 15, liveMap: true, nearbyOpen: true, styleTweaks: {},
 };
 const DAY = 86400, WRAP_WINDOW = 3 * DAY, PAST_MAX = 5000, PAST_BYTES = 8_000_000, MAX_RELAYS = 6, MAX_URL = 200, MAX_ROW = 45_000, FORMER = 30 * DAY, UNPROVEN = 7 * DAY, ADDRESSES_PER_FILTER = 100, RETRY_ROWS = 60_000, WAITING = 10 * 60_000;
 const SMALL = 30, WIDE_EVERY = 2 * 60_000, TYPING_EVERY = 4000, TYPING_SHOWN = 7000, DRAFT_EVERY = 1200, DRAFT_NEAR = 400, DRAFT_SHOWN = 20_000, MAX_DRAFT = 1000, MEETING = 3600, MAX_EDITS = 100, PATIENCE = 15_000, PRESENT = 20_000, CLOSING = 40, MATCH_TICK = 100, CONFIRM = 3000;
@@ -64,6 +65,8 @@ const SAID = [TEXT, FILE, GAME, FIND, CALL, POLL, TASK, MEETUP], STACK = { [MOVE
 const JOTS = ['todos', 'diary', 'health', 'pics'], SHARED = ['contacts', 'groups', 'invites', 'self', 'favorites', 'likes', ...JOTS]; // synced between own devices; JOTS (notebook and pictures) in a second vault that is not fetched in full every time
 const RECENT = 200, SPARE = 100, REST = 60_000; // this many messages per conversation stay awake, this many may be added, this long loaded ones stay
 const NOT_NEAR = 'Not nearby';
+// Carrying (carry.js). CARRIED: what travels with others; PACK: this long a server gets the chance first; LOOK: how often to ask servers for what others handed in, in use and in the background
+const CARRIED = [TEXT, FILE, ...OPS, POLL, TASK, MEETUP, GAME], PACK = 2500, OFFER_AFTER = 1500, LOOK_EVERY = 10 * 60_000, LOOK_CALM = 3 * 3600_000, MAX_LOOK = 500, MAX_LANES = 4000, MAX_MATES = 100, MAX_KEPT = 1_500_000, KEPT = 12, ROUSE = 3;
 const MAX_SAID = 60_000; // characters, a good hour of speech; also in backup.js
 const OWN = ':ich', SHOTS = ':status', PIC_AGAIN = 60_000; // Pictures: suffix on the ID for what I picked myself; the same thing is repeated at most this often
 const ME = 'ich', DEVICES = 'geraete', AUTO = 1; // AUTO: timestamp for guesses, any real value wins
@@ -96,7 +99,7 @@ const size = x => utf8ToBytes(JSON.stringify(x)).length;
 const alive = row => row && row.status !== 'gone' ? row : undefined;
 
 export class Messenger extends EventTarget {
-  #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #standsNew = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
+  #mateKeys = new Map(); #lanesOf = null; #packing = false; #handing = false; #mating = false; #fleeting = new Set(); #handed = new Set(); #sk = null; #vault = null; #jots = null; #queue = Promise.resolve(); #delivering = new Set(); #receipts = new Set(); #standsNew = new Set(); #fetches = new Map(); #pending = new Map(); #sweeping = null; #lanes = new Map(); #missed = new Set(); #swapping = new Set(); #queued = 0; #getting = new Map(); #halves = new Map(); #fire = null; #finder = null; #phone = null; #match = null; #arena = new Map(); #matches = new Map(); #agreed = new Map(); #held = new Map(); #woken = new Map(); #loads = new Map(); #calm = false; #picAgain = new Map(); #foreign = new Map(); #timers = new Set(); #retryDelay = 5000; #rerouting = false;
 
   /** elsewhere: what the other profiles in this app are up to: { has(pubkey), calling() } */
   constructor({ store, defaults = {}, elsewhere = {} }) {
@@ -111,7 +114,7 @@ export class Messenger extends EventTarget {
     this.msgs = new Map(); this.byConv = new Map(); this.ways = new Map(); this.#woken.clear(); this.#loads.clear(); this.ops = new Map(); this.opTargets = new Map(); this.outbox = new Map(); this.held = new Map(); this.sync?.close(); this.sync = null; this.seen = new Set();
     this.rows = Object.fromEntries(SHARED.map(t => [t, new Map()]));
     this.typers = new Map(); this.typed = new Map(); this.firstLoves = new Map(); this.leftLoves = new Map(); this.drafts = new Map(); this.draftAt = new Map(); this.#fleeting.clear(); this.games = new Map(); this.rounds = new Map(); this.recent = new Map(); this.blobs = []; this.leftovers = []; this.devices = false; this.tidied = 0; this.area = null;
-    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
+    this.former = []; this.relayMap = new Map(); this.routes = new Map(); this.me = null; this.#mateKeys.clear(); this.#lanesOf = null; this.#packing = this.#handing = this.#mating = false; this.carry = this.#newCarry(); this.looked = new Map(); this.#booked = {}; this.#planned = null; this.#skip = 0; this.stands = {}; this.unsent = new Map(); this.#online.clear(); this.#toldAt = null;
   }
   #emit(type, detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail: { type, ...detail } })); }
 
@@ -126,6 +129,7 @@ export class Messenger extends EventTarget {
     for (const row of await this.store.getAll('seen')) row.ts < oldest ? await this.store.delete('seen', row.id) : this.seen.add(row.id);
     Object.assign(this.settings, (await this.#kv('settings')) ?? {});
     this.area = (await this.#kv('area')) ?? null; this.stands = (await this.#kv('stands')) ?? {}; this.unsent = new Map(Object.entries((await this.#kv('unsent')) ?? {})); this.lastOpen = (await this.#kv('zuletzt')) ?? 0; this.blobs = (await this.#kv('blobs')) ?? []; this.leftovers = (await this.#kv('raeumen')) ?? []; await this.#tidyNear();
+    this.looked = new Map((await this.#kv('looked')) ?? []); await this.carry.load();
     const account = await this.#kv('account');
     if (account) {
       this.#setAccount(account); this.#applySelf();
@@ -243,7 +247,7 @@ export class Messenger extends EventTarget {
   #stays(conv) { return conv === this.me?.pubkey && !this.devices; }
   async logout() { this.stop(); await this.store.clear(); this.#sk = this.#vault = this.#jots = null; this.#reset(); this.#emit('account'); }
   stop() {
-    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#closeMatch(); this.#arena.clear(); this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear();
+    this.#phone?.close(); this.#phone = null; this.stopped = true; this.resting = 0; this.#finder?.close(); this.#finder = null; this.#closeMatch(); this.#arena.clear(); this.#fire?.stop(); this.#fire = null; this.burning = false; this.near?.stop(); this.near = null; this.#lanes.clear(); this.#missed.clear(); this.#getting.clear(); this.#halves.clear(); this.#packing = this.#handing = this.#mating = false;
     for (const r of [...this.relayMap.values(), ...this.#foreign.values()]) r.close();
     this.#foreign.clear();
     for (const t of this.#timers) clearTimeout(t);
@@ -306,6 +310,7 @@ export class Messenger extends EventTarget {
     if (this.me && online !== undefined) await this.#onlineSwitch();
     if (this.me && (plan !== undefined || modules)) await this.#followPlan();
     if ('near' in local) await this.#nearSwitch();
+    if ('carry' in local) { if (!local.carry) await this.carry.prune(() => false, true); else this.#packSoon(0); }
     if (relays && this.me) await this.#introduceAll();
   }
   // --- Likes: what I love. Contacts get the list, strangers at the campfire only broad areas or, if I want, the categories ---
@@ -571,7 +576,7 @@ export class Messenger extends EventTarget {
     for (const [url, relay] of this.relayMap) if (!urls.includes(url)) { relay.close(); this.relayMap.delete(url); }
     for (const url of urls) {
       if (this.relayMap.has(url)) continue;
-      const relay = new Relay(url, { persistent: true, calm: () => this.calm, signAuth: this.#authOnce(), onstate: r => { log('Server', () => `${new URL(r.url).host} ${r.connected ? 'connected' : 'disconnected'}`); this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); } });
+      const relay = new Relay(url, { persistent: true, calm: () => this.calm, signAuth: this.#authOnce(), onstate: r => { log('Server', () => `${new URL(r.url).host} ${r.connected ? 'connected' : 'disconnected'}`); this.#emit('relays'); if (this.#live(r)) this.#onRelayOpen(r); else this.#packSoon(); } });
       this.relayMap.set(url, relay);
       relay.connect().catch(() => {});
     }
@@ -615,12 +620,12 @@ export class Messenger extends EventTarget {
     if (this.#rerouting || this.stopped) return;
     this.#rerouting = true;
     this.#later(() => {
-      this.#rerouting = false; this.near?.refresh(); this.#rewire();
+      this.#rerouting = false; this.near?.refresh(); this.#rewire(); this.carry.prune(id => this.outbox.has(id)).catch(e => console.warn('Carry', e.message));
     }, 30);
   }
   #rewire() {
     const routes = this.#findRoutes(), changed = routes.size !== this.routes.size || [...routes.keys()].some(a => !this.routes.has(a));
-    this.routes = routes;
+    this.routes = routes; this.#lanesOf = null;
     // Have anything that was dropped for lack of a route (such as messages of a group only just known) offered again
     if (changed) for (const link of this.#missed) { this.#missed.delete(link); this.near?.sendTo(link, { t: 'again' }); }
     if (changed) for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#sync(relay);
@@ -646,13 +651,13 @@ export class Messenger extends EventTarget {
         try {
           for (const [i, f] of filters.entries()) await this.#page(relay, f, oldest[i], receive, going);
           await this.#queue;
-          if (going() && !this.stopped) { await this.#setKv(key, { at: started, known: all }); relay.synced = true; this.sync?.meet(); this.#resend(); }
+          if (going() && !this.stopped) { await this.#setKv(key, { at: started, known: all }); relay.synced = true; this.sync?.meet(); this.#resend(); this.#later(() => { this.#handOn().catch(e => console.warn('Carry', e.message)); this.#lookCarried(relay); }, 3000); }
         } catch { if (going()) this.#again(relay); }
       },
     });
   }
   /** Is anything waiting that would go out over Bluetooth? conv: for this contact */
-  #wants(conv) { return [...this.outbox.values()].some(e => !this.#stays(e.conv) && (conv ? this.#reaches(e.conv, conv) && !this.#handed.has(`${e.id} ${conv}`) : !this.#handed.has(`${e.id} ${e.conv}`))); }
+  #wants(conv, asleep) { return [...this.outbox.values()].some(e => !this.#stays(e.conv) && (conv ? this.#reaches(e.conv, conv) && !this.#handed.has(`${e.id} ${conv}`) : !this.#handed.has(`${e.id} ${e.conv}`))) || (!asleep && this.carry.wants(conv)); }
   #waiting() { return [...this.outbox.values()].some(e => !this.#stays(e.conv)); }
   /** Why the page must not sleep right now, otherwise '' */
   waking() {
@@ -670,7 +675,7 @@ export class Messenger extends EventTarget {
     const all = [...this.routes].filter(([, r]) => !r.near && !r.beacon).map(([a]) => a); // that someone was online is no reason to wake up
     return {
       relays: relays.map(r => r.url), filters: chunks(all, ADDRESSES_PER_FILTER).map(p => JSON.stringify({ kinds: [WRAP], '#p': p })),
-      slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, near: !!this.near && this.#wants(), // otherwise nobody needs to look for other devices while asleep
+      slow: this.devices ? JSON.stringify({ kinds: [VAULT], authors: [this.#vault.pubkey, this.#jots.pubkey] }) : null, near: !!this.near && this.#wants(undefined, true), // otherwise nobody needs to look for other devices while asleep
       minutes: this.#waiting() ? 30 : 360, // whatever is still waiting needs me again soon
     };
   }
@@ -678,7 +683,7 @@ export class Messenger extends EventTarget {
   async doze() { await this.near?.farewell(); }
   /** true while nobody is looking at the app: stretch the beats, drop old things from memory. Messages arrive just as fast. */
   get calm() { return this.#calm; }
-  set calm(on) { if (on !== this.#calm) { this.#calm = on; for (const relay of this.relayMap.values()) if (this.#live(relay)) this.#listenOnline(relay); } if (on) this.#restSoon(0); }
+  set calm(on) { if (on !== this.#calm) { this.#calm = on; for (const relay of this.relayMap.values()) if (this.#live(relay)) { this.#listenOnline(relay); this.#lookCarried(relay); } } if (on) this.#restSoon(0); }
   /** After the device wakes up or on “online”. */
   async wake() { if (this.me) { this.#plan?.run(); await Promise.all([...this.relayMap.values()].map(r => r.check())); this.retry(); } }
 
@@ -1548,9 +1553,10 @@ export class Messenger extends EventTarget {
   }
 
   // --- Receiving ---
-  #receive(wrap) {
+  /** air: 1 = straight over Bluetooth */
+  #receive(wrap, air) {
     if (this.seen.has(wrap?.id) || !nostr.hasValidId(wrap)) return;
-    const route = this.routes.get(tagValue(wrap.tags, 'p'));
+    const to = tagValue(wrap.tags, 'p'), route = this.routes.get(to) ?? this.#mine().get(to);
     if (!route) return true;
     this.seen.add(wrap.id);
     this.#queue = this.#queue.then(async () => {
@@ -1560,7 +1566,8 @@ export class Messenger extends EventTarget {
       if (route.beacon) { this.#onBeacon(wrap, route); return void await this.store.put('seen', { id: wrap.id, ts: wrap.created_at }); }
       let K, event;
       try { ({ K, event } = route.invite ? channel.openHello(wrap, this.#sk, route.invite) : { event: channel.open(wrap, route.secret) }); } catch { /* garbage or forged */ }
-      if (event) await (route.invite ? this.#onHello(K, event, route.invite) : this.#apply(event, { ...route, conv: this.#who(route.conv) }));
+      if (event) await (route.invite ? this.#onHello(K, event, route.invite) : this.#apply(event, { ...route, air: route.carried ? 2 : air, conv: this.#who(route.conv) }));
+      if (route.carried) await this.carry.known(wrap);
       await this.store.put('seen', { id: wrap.id, ts: wrap.created_at });
       await new Promise(r => setTimeout(r)); // let the UI draw in between
     }).catch(e => { this.seen.delete(wrap.id); console.error('Receive', e); });
@@ -1570,7 +1577,7 @@ export class Messenger extends EventTarget {
     if (await this.#take(event, route) !== false && event.pubkey !== this.me?.pubkey) await this.#remember(event, this.#who(route.conv), route.key && [route.key]);
   }
   /** false: does not belong here. event is signed with the sender's account. What counts here is whether they may speak in this channel and whether it was meant for this channel. */
-  async #take(signed, { conv, group, key }) {
+  async #take(signed, { conv, group, key, air }) {
     const event = this.#plain(signed);
     const { pubkey: from, kind, tags } = event, mine = from === this.me.pubkey;
     log('Mail', () => `${cut(event.id)} received from ${mine ? 'me' : who(from)}, kind ${kind}, age ${nostr.now() - event.created_at} s${this.msgs.has(event.id) ? ', already known' : ''}`);
@@ -1585,7 +1592,7 @@ export class Messenger extends EventTarget {
       if (used && !(contact.met && used.seen)) await this.#change('contacts', conv, { met: true }, { key: { ...used, seen: true } });
     }
     if (!mine && (kind === RECEIPT || HELD.includes(kind))) await this.#reached(conv, from, event.created_at);
-    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey) || kind === POLL || kind === TASK || kind === MEETUP) return void await this.#addMessage(event, conv, mine, null, key && [key]);
+    if (kind === TEXT || kind === FILE || (kind === FIND && conv !== this.me.pubkey) || (kind === CALL && conv !== this.me.pubkey) || (kind === GAME && !group && conv !== this.me.pubkey) || kind === POLL || kind === TASK || kind === MEETUP) return void await this.#addMessage(event, conv, mine, null, key && [key], air);
     if (OPS.includes(kind)) return this.#addOp(event, conv, key && [key]);
     if (kind === RECEIPT) return this.#onReceipt(event, conv, key && [key]);
     if (mine && conv === this.me.pubkey && kind === ASK) return this.sync?.onAsk(parse(event.content), event.created_at);
@@ -2247,7 +2254,8 @@ export class Messenger extends EventTarget {
   sealForMe(text) { return nostr.encrypt44(text, nostr.deriveKey(this.#sk, 'accanto/spiel')); }
   openForMe(sealed) { try { return nostr.decrypt44(sealed, nostr.deriveKey(this.#sk, 'accanto/spiel')); } catch { return null; } }
 
-  async #addMessage(signed, conv, mine, status = null, via) {
+  /** air: came over Bluetooth, 1 straight from the sender, 2 passed on by others */
+  async #addMessage(signed, conv, mine, status = null, via, air) {
     const r = this.#plain(signed);
     if (this.msgs.has(r.id)) return void await this.#addWay(r.id, via);
     const game = r.kind === GAME ? printable(parse(r.content).game).slice(0, 20) : undefined;
@@ -2261,7 +2269,7 @@ export class Messenger extends EventTarget {
       text: r.kind === FILE && !file ? r.content : text, file, style: styleFromTag(r.tags.find(t => t[0] === 'style')), tags: messageTags(r), replyTo: parseReply(r.tags), ...((r.kind === TEXT || file) && parseAbout(r.tags)), ...((r.kind === TEXT || file) && isHex64(tagValue(r.tags, 'play')) && { play: tagValue(r.tags, 'play') }),
       ...(file && fileType(file.mime) === 'image' && isAlbum(tagValue(r.tags, 'album')) && { album: tagValue(r.tags, 'album') }),
       ...((r.kind === TEXT || r.kind === TASK || file) && r.tags.some(t => t[0] === 'silent') && { silent: true }), ...((r.kind === TEXT || file) && this.isContact(conv) && r.tags.some(t => t[0] === 'urgent') && { urgent: true }), ...(r.kind === TEXT && r.tags.some(t => t[0] === 'refused') && { refused: true }), ...((r.kind === TEXT || file) && r.tags.some(t => t[0] === 'forwarded') && { forwarded: true }), ...(mine && conv === this.me.pubkey && r.tags.some(t => t[0] === 'diary') && { diary: true }),
-      ...(r.kind === TEXT && this.#group(conv) && cleanMentions(r.tags).length && { at: cleanMentions(r.tags) }), ...(isMd(r) && { md: true }), links: r.kind === TEXT ? extractLinks(isMd(r) ? withoutCode(text) : text) : [], reactions: {}, editedAt: null, deleted: false, saved: null, status, via, unread: !mine && r.created_at > this.loginTs - DAY,
+      ...(r.kind === TEXT && this.#group(conv) && cleanMentions(r.tags).length && { at: cleanMentions(r.tags) }), ...(isMd(r) && { md: true }), links: r.kind === TEXT ? extractLinks(isMd(r) ? withoutCode(text) : text) : [], reactions: {}, editedAt: null, deleted: false, saved: null, status, via, ...(air && !mine && { air }), unread: !mine && r.created_at > this.loginTs - DAY,
     };
     if (this.#recalled(msg)) return void await this.#bury(msg); // already taken back before it arrived
     if ((msg.urgent || msg.refused) && this.isContact(conv)) {
@@ -2325,7 +2333,7 @@ export class Messenger extends EventTarget {
       const msg = await this.#msg(id);
       if (!msg || msg.gone) continue;
       if (this.#recalled(msg)) { await this.#vanish(msg); continue; }
-      this.#fold(msg);
+      const x = msg.file?.x; this.#fold(msg); if (msg.deleted && this.blobs.some(b => b.kept && b.id === x)) await this.#dropBlob(x);
       if (op.kind === MOVE) this.#turn(msg);
       await this.#save(msg);
       if (msg.deleted) for (const o of this.#opsFor(id)) if (STACK[o.kind] && o.kind !== MOVE && o.content) { o.content = ''; await this.store.put('ops', o); }
@@ -2376,8 +2384,10 @@ export class Messenger extends EventTarget {
   }
   #ownWay(conv, { key, peers }) { return { legs: [{ id: conv, K: hexToBytes(key), seen: true }], peers, bind: ['g', conv] }; }
   /** step: in which state of the group it was written. Whoever joins later does not get it. */
-  async #enqueue(entry, shown) { this.#queued = Date.now(); if (!entry.own && this.#group(entry.conv)) entry.step ??= stepOf(this.#group(entry.conv)).id; log('Mail', () => `${cut(entry.id)} to ${who(entry.conv)}, kind ${entry.hello ? 'hello' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'reachable over Bluetooth' : 'not nearby'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Radio', e)); this.#deliver(entry); }
-  async #drop(id) { this.outbox.delete(id); for (const x of this.#handed) if (x.startsWith(id)) this.#handed.delete(x); await this.store.delete('outbox', id); }
+  async #enqueue(entry, shown) { this.#queued = Date.now(); if (!entry.own && this.#group(entry.conv)) entry.step ??= stepOf(this.#group(entry.conv)).id; log('Mail', () => `${cut(entry.id)} to ${who(entry.conv)}, kind ${entry.hello ? 'hello' : entry.event.kind}, ${this.near?.has(entry.conv) ? 'reachable over Bluetooth' : 'not nearby'}`); this.outbox.set(entry.id, entry); await this.store.put('outbox', entry); await shown?.(); if (!this.outbox.has(entry.id)) return; this.#nearShare(entry).catch(e => console.error('Radio', e)); this.#deliver(entry); this.#packSoon([...this.relayMap.values()].some(r => r.connected) ? PACK : 0); }
+  async #drop(id) { this.outbox.delete(id); for (const x of this.#handed) if (x.startsWith(id)) this.#handed.delete(x); await this.store.delete('outbox', id); await this.carry.drop(id); }
+  /** Over which paths and to whom something waiting goes; null if the conversation is gone */
+  #targetOf(entry) { const era = !entry.own && entry.step && this.#group(entry.conv) ? this.crew.era(entry.conv, entry.step) : null, own = entry.own ?? era; return era === undefined ? null : own ? this.#ownWay(entry.conv, own) : this.#channel(entry.conv); }
   /**
    * One envelope per path for everyone, to at least one relay of each recipient. done remembers “recipient path” so that retries do not store anything twice.
    * Delivered means: over all proven paths, or over any path if none is proven. Unproven ones run alongside until they work or expire.
@@ -2385,7 +2395,7 @@ export class Messenger extends EventTarget {
   async #deliver(entry) {
     if (this.#delivering.has(entry.id) || this.nearOnly(entry.conv)) return; // waiting for Bluetooth, see #nearSend
     if (this.#stays(entry.conv)) { const msg = await this.#msg(entry.id); if (msg && !msg.gone) await this.#setStatus(msg, 'sent'); return; }
-    const { hello } = entry, era = !entry.own && entry.step && this.#group(entry.conv) ? this.crew.era(entry.conv, entry.step) : null, own = entry.own ?? era, target = era === undefined ? null : own ? this.#ownWay(entry.conv, own) : this.#channel(entry.conv);
+    const { hello } = entry, target = this.#targetOf(entry);
     // A hello is done with once the other side already uses the secret, and expires at some point.
     if (!target || (hello && (entry.event.created_at < nostr.now() - FORMER || this.contact(entry.conv)?.keys?.some(k => k.id === hello.key && k.seen)))) return this.#drop(entry.id);
     this.#delivering.add(entry.id);
@@ -2727,6 +2737,7 @@ export class Messenger extends EventTarget {
   async #bury({ id, conv, ts }) { const stone = { id, conv, ts, gone: true }; this.#sleep(stone); await this.#store(stone); }
   /** Make it disappear from this device, without a trace in the history */
   async #vanish(msg) {
+    if (this.blobs.some(b => b.kept && b.id === msg.file?.x)) await this.#dropBlob(msg.file.x);
     this.byConv.set(msg.conv, this.#list(msg.conv).filter(m => m.id !== msg.id));
     await this.#bury(msg); if (msg.kind === 'meetup') this.#plan?.run();
     this.#emit('message', { message: { ...msg, gone: true }, isNew: false }); this.#emit('conversations');
@@ -2753,9 +2764,9 @@ export class Messenger extends EventTarget {
         // If the other side has not noticed the exchange of accounts yet, they recognise me only by the old secret.
         ...[...this.rows.contacts.values()].filter(c => c.status === 'contact').flatMap(c => (c._once ?? []).map(o => ({ conv: c.id, keys: [hexToBytes(o.key.k)], me: o.me, them: o.id }))),
         { conv: 'selbst', keys: [nostr.deriveKey(this.#sk, 'accanto/selbst')], me: 'selbst', them: 'selbst', still: true }, // my other devices
-        ...(this.#fire?.rows() ?? []),
+        ...this.#mates(), ...(this.#fire?.rows() ?? []),
       ],
-      onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) this.#nearOffer(link); else this.#nearLost(link); this.#later(() => this.#saw(conv, on).catch(e => console.error('Encounter', e)), on ? 2000 : 0); }, // first the messages, then the note
+      onpeer: (conv, on, link) => { this.#emit('near', { conv }); this.#emit('conversations'); if (on) { this.#nearOffer(link); this.#later(() => this.#carryTo(link, conv), OFFER_AFTER); } else this.#nearLost(link); this.#later(() => this.#saw(conv, on).catch(e => console.error('Encounter', e)), on ? 2000 : 0); }, // first the messages, then the note
       onmessage: (conv, head, body, link) => (conv ? this.#onNear(conv, head, body, link) : this.#onPairing(head, link)).catch(e => console.warn('Radio', e.message)),
       onpair: () => this.#emit('nearby'), onaround: conv => { this.#emit('near', { conv }); this.#emit('conversations'); },
       calm: () => this.calm, wants: conv => this.#wants(conv),
@@ -2765,7 +2776,7 @@ export class Messenger extends EventTarget {
     for (const { conv, event, hello, via, step } of [...this.outbox.values()]) if (!hello) await this.#remember(event, conv, via, true, step);
     if (this.near !== near) return;
     try { await near.start(); } catch (e) { if (this.near === near) this.near = null; this.#emit('near'); throw e; }
-    this.#emit('near');
+    this.#emit('near'); this.#packSoon();
   }
   #reaches(conv, peer) { const g = this.#group(conv); return conv === peer || !!(g && this.#joined(g) && g.members.some(m => m.pubkey === peer)); }
   /** Something remembered for later: in a group only for those who were in it at the time */
@@ -2800,7 +2811,7 @@ export class Messenger extends EventTarget {
     // Remember even before sending: if it is deleted now, the other side has to find out too.
     if (!row.sent) { row.sent = true; await this.store.put('near', row); if (this.recent.get(row.id) !== row) return; }
     const there = await this.near?.sendTo(l.link, { t: 'w', e: channel.seal(row.event, this.#nearKey(row.conv, l)) });
-    if (there) this.#handed.add(`${row.id} ${l.conv}`);
+    if (there) { this.#handed.add(`${row.id} ${l.conv}`); if (this.outbox.has(row.id) && !this.#absent(this.outbox.get(row.id)).length) await this.carry.drop(row.id); }
     if (!there || !this.nearOnly(row.conv) || !this.outbox.has(row.id)) return;
     await this.#drop(row.id);
     log('Mail', `${cut(row.id)} delivered over Bluetooth`); await this.#msg(row.id); const msg = this.message(row.id); if (msg) await this.#setStatus(msg, 'sent');
@@ -2817,7 +2828,7 @@ export class Messenger extends EventTarget {
   #nearHello(conv) {
     for (const { event, hello, conv: c } of this.outbox.values()) if (hello && c === conv) for (const l of this.near?.peers().filter(l => l.conv === conv) ?? []) this.near.sendTo(l.link, { t: 'w', e: channel.sealHello(event, hexToBytes(hello.guest), { pubkey: conv, secret: hello.secret }) });
   }
-  #nearLost(link) { this.#lanes.delete(`${link} post`); this.#lanes.delete(`${link} datei`); this.#getting.delete(link); this.#missed.delete(link); for (const [key, fn] of [...this.#fetches]) if (key.startsWith(`${link} `)) fn(null); }
+  #nearLost(link) { this.carry.closed(link); this.#lanes.delete(`${link} post`); this.#lanes.delete(`${link} datei`); this.#getting.delete(link); this.#missed.delete(link); for (const [key, fn] of [...this.#fetches]) if (key.startsWith(`${link} `)) fn(null); }
   /** Handle a peer's requests one after another and accept only a limited number, otherwise it could cripple the app. Files (kind) do not hold up the sync. */
   #lane(link, kind, job) {
     const key = `${link} ${kind}`, lane = this.#lanes.get(key) ?? { busy: Promise.resolve(), waiting: 0, sent: new Map() };
@@ -2830,8 +2841,9 @@ export class Messenger extends EventTarget {
   async #onNear(peer, head, body, link) {
     const prefixes = () => Array.from({ length: Math.min(NEAR_MAX, Math.floor(body.length / PREFIX)) }, (_, i) => bytesToHex(body.subarray(i * PREFIX, (i + 1) * PREFIX)));
     if (head.t === 'w') {
-      if (head.e?.kind === LIVE) this.#receiveLive(head.e); else if (this.#receive(head.e)) this.#missed.add(link);
-    } else if (head.t === 'again') this.#lane(link, 'post', () => this.#nearOffer(link));
+      if (head.e?.kind === LIVE) this.#receiveLive(head.e); else if (this.#receive(head.e, 1)) this.#missed.add(link);
+    } else if (['post', 'her', 'trag'].includes(head.t)) this.carry.heard(link, peer, head, body);
+    else if (head.t === 'again') this.#lane(link, 'post', () => this.#nearOffer(link));
     else if (head.t === 'have') this.#lane(link, 'post', async () => {
       await this.#queue;
       const known = new Set([this.recent, this.msgs, this.ops].flatMap(map => [...map.keys()].map(id => id.slice(0, PREFIX * 2)))), missing = prefixes().filter(p => !known.has(p));
@@ -2850,7 +2862,7 @@ export class Messenger extends EventTarget {
     else if (head.t === 'get' && isHex64(head.x)) {
       const none = () => this.near?.sendTo(link, { t: 'none', x: head.x });
       if (!this.#lane(link, 'datei', async () => {
-        const shot = this.#myShots.find(s => s.x === head.x && s.url), data = await this.#blobData(head.x) ?? (shot && await blossom.fetchRaw(shot.url).catch(() => undefined)), n = data ? Math.ceil(data.length / PART) : 0;
+        const shot = this.#myShots.find(s => s.x === head.x && s.url), data = await this.#blobData(head.x, peer) ?? await this.#passFile(head.x, peer) ?? (shot && await blossom.fetchRaw(shot.url).catch(() => undefined)), n = data ? Math.ceil(data.length / PART) : 0;
         if (!n) { log('File', `${cut(head.x)} requested, not available here`); return none(); }
         log('File', `${cut(head.x)} requested, sending ${n} parts from ${head.from ?? 0}`);
         const from = Number.isInteger(head.from) && head.from > 0 && head.from < n ? head.from : 0;
@@ -2859,18 +2871,109 @@ export class Messenger extends EventTarget {
     } else if (head.t === 'part' || head.t === 'none') this.#fetches.get(`${link} ${head.x}`)?.(head, body);
   }
 
+  // --- Carrying for others, see carry.js and docs/ARCHITEKTUR.md: what gets to no server goes along with the phones nearby ---
+  #newCarry() {
+    return new Carry({
+      store: this.store, now: nostr.now, later: (fn, ms) => this.#later(fn, ms), on: () => this.settings.carry, trusts: p => this.#trusts(p),
+      links: () => (this.near?.peers() ?? []).map(({ link, conv }) => ({ link, peer: conv })), send: async (link, head, body) => !!await this.near?.sendTo(link, head, body),
+      mine: to => { const r = this.#mine().get(to); return r && (r.group ? 'group' : 'pair'); }, take: async e => { this.#receive(e); await this.#queue; },
+      leaving: async own => { const row = this.recent.get(own); if (row && !row.sent) { row.sent = true; await this.store.put('near', row); } }, // taking it back now has to reach the others too
+      given: async own => { const msg = await this.#msg(own); if (!msg || msg.gone || !this.outbox.has(own)) return; msg.porters = Math.min(99, (msg.porters ?? 0) + 1); await this.#save(msg); this.#emit('message', { message: msg, isNew: false }); },
+      news: () => { let n = 0; this.near?.rouse(peer => this.carry.wants(peer) && n++ < ROUSE); this.#handOn().catch(e => console.warn('Carry', e.message)); },
+    });
+  }
+  /** Whoever carries for me and I for them: contacts with an account, and members of my groups */
+  #trusts(pubkey) { return this.isContact(pubkey) ? !this.nearOnly(pubkey) : this.#companions().includes(pubkey); }
+  /** Members of my groups who are not contacts recognise me by a key only the two of us can work out. Not while looking for new people: there they are to find each other like anyone else. */
+  #mates() {
+    if (this.burning || this.searching) return [];
+    // One key takes a few milliseconds: work them out one at a time instead of stopping everything
+    const all = this.#companions(), next = all.find(p => !this.#mateKeys.has(p));
+    if (next && !this.#mating) { this.#mating = true; this.#later(() => { this.#mating = false; this.#mateKeys.set(next, nostr.deriveKey(nostr.sharedSecret(this.#sk, next), 'accanto/gruppe-nah')); if (this.#mates().length === all.length) this.near?.refresh(); }, 20); }
+    return next ? [] : all.map(conv => ({ conv, keys: [this.#mateKeys.get(conv)] }));
+  }
+  #companions() {
+    const all = new Set();
+    for (const g of this.rows.groups.values()) if (this.#joined(g) && g.members.length <= SMALL) for (const { pubkey } of g.members) if (pubkey !== this.me.pubkey && !['contact', 'blocked'].includes(this.contact(pubkey)?.status) && all.size < MAX_MATES) all.add(pubkey);
+    return [...all];
+  }
+  /** Changing address → channel, for everyone who could write to me */
+  #mine() {
+    const now = nostr.now(), stamp = spans(now).join();
+    if (this.#lanesOf?.stamp === stamp) return this.#lanesOf.map;
+    const map = new Map(), add = (k, from, route) => { const secret = hexToBytes(k); if (map.size < MAX_LANES) for (const to of listen(secret, from, now)) map.set(to, { secret, carried: true, ...route }); };
+    if (this.me) {
+      for (const c of [...this.contacts()].sort((a, b) => (this.#list(b.id).at(-1)?.ts ?? 0) - (this.#list(a.id).at(-1)?.ts ?? 0))) if (!this.nearOnly(c.id)) for (const { k, id } of (c.keys ?? []).slice(0, 3)) add(k, c.id, { conv: c.id, key: id });
+      for (const g of this.rows.groups.values()) if (this.#joined(g)) for (const k of uniq([g.key, ...(g._steps ?? []).slice(-2).map(s => s.key)]).filter(Boolean)) for (const p of this.#others(g)) if (this.contact(p)?.status !== 'blocked') add(k, p, { conv: g.id, group: true });
+    }
+    this.#lanesOf = { stamp, map }; return map;
+  }
+  /** Who does not have it yet, as far as I know */
+  #absent(entry) { const got = this.msgs.get(entry.id)?.got ?? {}; return (this.#targetOf(entry)?.peers ?? []).filter(p => !got[p] && !this.#handed.has(`${entry.id} ${p}`)); }
+  #packSoon(ms = PACK) { if (this.#packing || !this.near || this.stopped) return; this.#packing = true; this.#later(() => { this.#packing = false; this.#pack().catch(e => console.warn('Carry', e.message)); }, ms); }
+  /** What is waiting and gets to no server is sealed once for carrying, so that it stays the same one on all ways. */
+  async #pack() {
+    if (!this.near || !this.settings.carry || [...this.relayMap.values()].some(r => r.connected)) return;
+    for (const entry of [...this.outbox.values()]) {
+      const { id, conv, event } = entry;
+      if (entry.hello || entry.own || !CARRIED.includes(event.kind) || conv === this.me.pubkey || this.nearOnly(conv) || event.created_at < nostr.now() - 4 * DAY || this.carry.has(id) || !this.#absent(entry).length) continue;
+      const { legs } = this.#targetOf(entry), { K } = legs.find(l => l.seen) ?? legs[0];
+      await this.carry.add(id, conv, channel.sealCarried(event, K, label(K, event.pubkey, nostr.now())), HOPS - 1 - (randomBytes(1)[0] & 1));
+    }
+  }
+  #carryTo(link, peer) { if (this.near?.peers().some(l => l.link === link)) this.carry.tidy().then(() => this.carry.offer(link, peer)).catch(e => console.warn('Carry', e.message)); }
+  /** I have internet: whatever I carry for others goes onto my servers, unchanged. */
+  async #handOn() {
+    await this.carry.tidy();
+    if (this.#handing || !this.settings.carry) return;
+    this.#handing = true;
+    try {
+      for (const { id, e } of this.carry.waiting()) {
+        const relays = [...this.relayMap.values()].filter(r => this.#live(r)); if (!relays.length) return;
+        if ((await Promise.all(relays.map(r => r.publish(e)))).some(r => r.ok)) await this.carry.posted(id);
+      }
+    } finally { this.#handing = false; }
+  }
+  /** Has someone with internet handed in something for me? While the app is in use the question stays open and is renewed every LOOK_CALM, in the background it is only asked that often. */
+  #lookCarried(relay) {
+    clearTimeout(relay.lookAgain);
+    if (this.calm) { relay.looking?.(); relay.looking = null; } else if (relay.looking) return;
+    const calm = this.calm, wait = (this.looked.get(relay.url) ?? 0) + (calm ? LOOK_CALM : LOOK_EVERY) - Date.now(), all = [...this.#mine().keys()].slice(0, MAX_LOOK);
+    if (!this.#live(relay) || calm && wait > 0) return;
+    const again = ms => { relay.lookAgain = this.#later(() => { relay.looking?.(); relay.looking = null; this.#lookCarried(relay); }, ms); };
+    if (wait > 0 || !all.length) return void again(Math.max(wait, 60_000));
+    this.looked.set(relay.url, Date.now()); this.#setKv('looked', [...this.looked]).catch(() => {});
+    const stop = relay.subscribe(chunks(all, ADDRESSES_PER_FILTER).map(p => ({ kinds: [WRAP], '#p': p })), { onevent: e => this.#receive(e), oneose: () => { if (calm) stop(); }, onclosed: () => { relay.looking = null; } });
+    if (!calm) { relay.looking = stop; again(LOOK_CALM); }
+  }
+
   // Files that someone nearby still wants to fetch or that still have to go to a server. Pictures are in the phone's gallery for this: only the reference is here,
   // they are encrypted anew when needed. Audio recordings and other files stay encrypted in the database for a few days.
   /** Gallery of the device, set by the UI: { save(bytes, mime) → reference or null, read(reference) → bytes or null } */
   album = null;
   /** Encrypted version or undefined, for example if the picture was deleted or changed in the gallery */
-  async #blobData(x) {
-    const b = this.blobs.find(b => b.id === x);
+  async #blobData(x, peer) {
+    const b = this.blobs.find(b => b.id === x && (!b.kept || !peer || this.#reaches(b.kept, peer)));
     if (!b?.saved) return b && (await this.store.get('blobs', x))?.data;
     const bytes = await this.album?.read(b.saved).catch(() => null);
     if (!bytes) return;
     const { data } = await blossom.encryptFile(bytes, hexToBytes(b.key), hexToBytes(b.nonce));
     return await blossom.sha256Hex(data) === x ? data : undefined;
+  }
+  /** A picture someone else sent to a group we share, from my gallery: whoever missed it gets it from me */
+  async #passFile(x, peer) {
+    for (const g of this.rows.groups.values()) if (this.#reaches(g.id, peer)) {
+      const m = this.#list(g.id).find(m => m.file?.x === x && m.saved && !m.moved && !m.deleted && !m.gone), { key, nonce } = m?.file ?? {};
+      const bytes = isHex64(key) && /^[0-9a-f]{24}$/.test(nonce) ? await this.album?.read(m.saved).catch(() => null) : null; if (!bytes) continue;
+      const { data } = await blossom.encryptFile(bytes, hexToBytes(key), hexToBytes(nonce)); if (await blossom.sha256Hex(data) === x) return data;
+    }
+  }
+  /** Fetched nearby in a group: keep it a few days for the others, still encrypted */
+  async #keepFile(x, conv, data) {
+    if (!this.#group(conv) || data.length > MAX_KEPT || this.blobs.some(b => b.id === x)) return;
+    await this.store.put('blobs', { id: x, data }); this.blobs.push({ id: x, ts: nostr.now(), size: data.length, kept: conv });
+    for (const b of this.blobs.filter(b => b.kept).slice(0, -KEPT)) await this.#dropBlob(b.id);
+    await this.#setKv('blobs', this.blobs);
   }
   async #putFile(conv, data, hash, onProgress, image) {
     const { me } = this, servers = this.fileServers(), mine = this.#stays(conv), only = this.nearOnly(conv), near = only || mine || (this.near && conv !== me.pubkey);
@@ -2915,20 +3018,22 @@ export class Messenger extends EventTarget {
       }
     } finally { this.uploading = false; }
   }
-  async #nearFetch({ file, from }) {
+  async #nearFetch({ file, from, conv }) {
     const { x } = file ?? {}, own = from === this.me.pubkey;
-    const mine = own && await this.#blobData(x);
+    const mine = (own || this.blobs.some(b => b.id === x && b.kept)) && await this.#blobData(x);
     if (mine) return blossom.unpack(file, mine);
-    if (!x || own || !this.near?.has(from)) throw blossom.passing(new Error(NOT_NEAR));
-    return this.#pending.get(x) ?? this.#pending.set(x, this.#nearLoad(file, from).finally(() => this.#pending.delete(x))).get(x);
+    if (!x || own || !this.#holders(from, conv).length) throw blossom.passing(new Error(NOT_NEAR));
+    return this.#pending.get(x) ?? this.#pending.set(x, this.#nearLoad(file, from, conv).finally(() => this.#pending.delete(x))).get(x);
   }
+  /** Who may have the file: whoever sent it, and in a group everyone else who is there */
+  #holders(from, conv) { const all = this.near?.peers() ?? []; return [...all.filter(l => l.conv === from), ...(this.#group(conv) ? all.filter(l => l.conv !== from && this.#reaches(conv, l.conv)) : [])]; }
   /** If the contact has several devices with them, the file may be on only one. */
-  async #nearLoad(file, from) {
+  async #nearLoad(file, from, conv) {
     let last = blossom.passing(new Error(NOT_NEAR));
     // Broken off, but another connection is already up (both had dialled): continue there right away, because nobody is going to reconnect
     for (let round = 0; round < 4; round++) {
       let torn = false;
-      for (const { link } of this.near?.peers().filter(l => l.conv === from) ?? []) try { return await blossom.unpack(file, await this.#nearGet(file.x, link)); } catch (e) { log('File', `${cut(file.x)} over connection ${link}: ${e.message}`); if (!torn) last = e; torn ||= !!e.passing; }
+      for (const { link, conv: who } of this.#holders(from, conv)) try { const data = await this.#nearGet(file.x, link), bytes = await blossom.unpack(file, data); await this.#keepFile(file.x, conv, data).catch(e => console.warn('File', e.message)); return bytes; } catch (e) { log('File', `${cut(file.x)} over connection ${link}: ${e.message}`); if (!torn && (who === from || last.message === NOT_NEAR)) last = e; torn ||= !!e.passing; if (who !== from) blossom.passing(last); }
       if (!torn || this.stopped) break;
       await new Promise(r => setTimeout(r, 150));
     }
@@ -2953,7 +3058,7 @@ export class Messenger extends EventTarget {
         if (head.i === 0 && parts.length) { parts.length = 0; size = 0; }
         size += body.length;
         if (head.i !== parts.length || size > MAX_BLOB) return end(reject, new Error('The nearby transfer went wrong'));
-        parts.push(body); wait();
+        parts.push(body); wait(); this.#emit('part', { x, done: parts.length / head.n });
         if (parts.length === head.n) end(resolve, concatBytes(...parts));
       });
       log('File', `${cut(x)} fetching over connection ${link}, ${parts.length} parts already here`);
@@ -2976,18 +3081,18 @@ export class Messenger extends EventTarget {
       onchange: () => this.#emit('fire'), onend: () => this.leaveFire().catch(() => {}), onrefused: () => this.#emit('refused'),
       onmatch: (spark, link) => { this.#matches.set(link, { spark }); this.near?.sendTo(link, { t: 'karte', name: this.me.name, topics: this.topics().slice(0, 300).map(({ id, text }) => ({ id, text })) }); },
     });
-    this.near.gather(this.#fire);
+    this.near.gather(this.#fire); this.near.refresh(); // see #mates
     this.#emit('fire');
   }
   feedFire() { this.#fire?.feed(); }
-  async leaveFire() { const fire = this.#fire; this.#fire = null; this.burning = false; this.#matches.clear(); fire?.stop(); this.near?.gather(null); this.#emit('fire'); await this.#nearSwitch(); }
+  async leaveFire() { const fire = this.#fire; this.#fire = null; this.burning = false; this.#matches.clear(); fire?.stop(); this.near?.gather(null); this.near?.refresh(); this.#emit('fire'); await this.#nearSwitch(); }
   giveHeart(id, on) { this.#fire?.heart(id, on); }
   /** Spark I am looking at right now, or null */
   lookAtSpark(id) { this.#fire?.look(id); }
   hideSpark(id) { this.#fire?.hide(id); }
 
   // New contacts: both search, compare the code and confirm. Then a personal invite travels over the encrypted connection.
-  searchNearby(on) { this.#agreed.clear(); this.near?.pair(on ? { name: this.me.name } : null); }
+  searchNearby(on) { this.#agreed.clear(); this.searching = !!on; this.near?.pair(on ? { name: this.me.name } : null); this.near?.refresh(); }
   nearby() { return this.near?.found() ?? []; }
   /** Too many attempts in this search: perhaps just a crowd, perhaps someone is trying out codes. */
   get crowded() { return !!this.near?.crowded; }

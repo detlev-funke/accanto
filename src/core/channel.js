@@ -24,6 +24,8 @@ function envelope(event, K, to, signer, days) {
 
 /** event: signed with the account; only those who know K see the signature. */
 export const seal = (event, K, days = 0) => envelope(event, K, address(K), generateKey(), days);
+/** For phones that carry it: under a changing address (carry.js), until: when it expires */
+export const sealCarried = (event, K, { to, until }) => signEvent({ kind: WRAP, tags: [['p', to], ['expiration', String(until)]], content: encrypt44(JSON.stringify(event), contentKey(K)), created_at: fuzzyPast() }, generateKey());
 export const sealLive = (event, K) => signEvent({ kind: LIVE, tags: [['p', address(K)]], content: encrypt44(JSON.stringify(event), contentKey(K)) }, generateKey());
 /** Unwraps and checks the signature; throws if forged. */
 export function open(wrap, K) {

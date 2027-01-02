@@ -120,13 +120,13 @@ const TABLES = {
 const KV = {
   stands: map(HEX64, map(HEX64, ts, 100), 5000),
   account: obj({ sk: secret, since: ts }, { devices: bool }),
-  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
+  settings: obj({}, { plainStyles: bool, emoticons: bool, notes: bool, noteText: bool, noteNew: bool, carry: bool, imageQuality: one('sd', 'hd', 'xd', 'full', 'original'), callLines: one(0, 360, 480, 720, 1080, 2160), callSqueeze: one('', 'high', 'medium', 'low'), diaryForm: or(one(''), like(FORM)), fireMinutes: num(1440), livePace: num(300), liveMap: bool, nearbyOpen: bool, styleTweaks: map(/^[a-z0-9-]{1,20}$/, tweak, 80) }),
 };
 /**
  * Left out on purpose: seen, near and sync: (only notes to avoid duplicate work; also geraet and abgleich, because wherever a backup is restored is a new device; the app recognises duplicates by the messages themselves and queries the servers in full once),
- * planned (otherwise two devices would send the same thing), unsent (half-typed messages belong to the device they were typed on), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
+ * planned (otherwise two devices would send the same thing), unsent (half-typed messages belong to the device they were typed on), carry (what is taken along for others belongs to this device and expires within days; looked and carried are notes about it), porters and air (how a message travelled), blobs (files belong in the gallery), the user's own rough location and whatever depends on this device's permissions.
  */
-const LEFT = { groups: ['_steps', '_wait', '_left', '_past', '_told', '_bridges'], contacts: ['_area', '_region', '_seen', '_state', '_bridge', '_refused', '_refusedBy', '_urged', '_urgedBy'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
+const LEFT = { messages: ['porters', 'air'], groups: ['_steps', '_wait', '_left', '_past', '_told', '_bridges'], contacts: ['_area', '_region', '_seen', '_state', '_bridge', '_refused', '_refusedBy', '_urged', '_urgedBy'], settings: ['near', 'background', 'distance', 'shareChats', 'updates'] };
 /** Checked row or null; also for what another of the user's own devices sends (sync.js) */
 export const check = (table, x) => { const row = checked(table, x); return row === BAD ? null : row; };
 const checked = (table, x, odd) => { const f = Object.hasOwn(KV, table) ? KV[table] : Object.hasOwn(TABLES, table) && TABLES[table]; return f && x && typeof x === 'object' ? f(x, k => { if (!LEFT[table]?.includes(k)) odd?.add(`${table}.${k}`); }) : BAD; };

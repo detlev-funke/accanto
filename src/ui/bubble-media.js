@@ -12,19 +12,27 @@ export function imageBox(el, w, h) {
   return el;
 }
 
+const percent = x => num(x, { style: 'percent', maximumFractionDigits: 0 });
+/** While a file comes over Bluetooth, piece by piece: fn gets 0 to 1. Returns how to stop listening. */
+function onPart(msg, view, fn) {
+  const heard = ({ detail: { type, x, done } }) => { if (type === 'part' && x === msg.file?.x) fn(done); };
+  view.m.addEventListener('change', heard); return () => view.m.removeEventListener('change', heard);
+}
+
 export function imageNode(msg, view) {
   const box = imageBox(h('div', { class: 'image' }), msg.file.w, msg.file.h);
   let turn = 0;
   const load = async () => {
-    const mine = ++turn;
+    const mine = ++turn, bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': t('Loading photo'), 'aria-valuemin': '0', 'aria-valuemax': '100' });
     box.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Loading photo') }));
+    const off = onPart(msg, view, done => { if (mine !== turn) return; if (!bar.isConnected) box.replaceChildren(bar); bar.style.setProperty('--p', done); bar.setAttribute('aria-valuenow', String(Math.round(done * 100))); });
     const retry = text => box.replaceChildren(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('retry'), h('span', {}, text), h('b', {}, t('Try again'))));
     try {
       const img = h('img', { alt: msg.mine ? t('Photo from you') : t('Photo from {name}', { name: view.m.displayName(msg.from) }), decoding: 'async', src: await imageUrl(view.ctx, msg, BUBBLE), draggable: 'false' });
       await img.decode().catch(() => { if (!img.naturalWidth) throw new Error(t('Couldn’t show this photo')); });
       view.loaded.add(msg.id);
       box.replaceChildren(h('button', { type: 'button', class: 'image-open', 'aria-label': t('View full screen'), onclick: () => view.viewImage(msg) }, img));
-    } catch (e) { retry(t(e.message)); if (mine < 10) onceReachable(view.ctx, e, load, () => box.isConnected && mine === turn); }
+    } catch (e) { retry(t(e.message)); if (mine < 10) onceReachable(view.ctx, e, load, () => box.isConnected && mine === turn); } finally { off(); }
   };
   if (trusted(view.ctx, msg) || view.loaded.has(msg.id)) view.observe(box, load);
   else box.append(h('button', { type: 'button', class: 'image-ask', onclick: load }, icon('image'), h('b', {}, t('Load photo')), msg.file.size && h('span', {}, fmtSize(msg.file.size))));
@@ -38,7 +46,8 @@ export function fileNode(msg, view) {
     h('span', { class: 'grow' }, h('span', { class: 'file-name' }, file.name || t('File')), h('span', { class: 'file-info' }, [ext?.toUpperCase(), file.size && fmtSize(file.size)].filter(Boolean).join(' · ')))];
   return h('div', { class: 'file' }, canOpen(view.ctx, msg) ? h('button', { type: 'button', class: 'file-open', title: t('Open'), onclick: async e => {
     const btn = e.currentTarget, sign = btn.firstElementChild, old = [...sign.childNodes]; btn.disabled = true; sign.replaceChildren(h('span', { class: 'spinner', role: 'status', 'aria-label': t('Loading…') }));
-    await openFile(view.ctx, msg); sign.replaceChildren(...old); btn.disabled = false;
+    const info = btn.querySelector('.file-info'), was = info.textContent, off = onPart(msg, view, done => { info.textContent = percent(done); });
+    await openFile(view.ctx, msg); off(); info.textContent = was; sign.replaceChildren(...old); btn.disabled = false;
   } }, parts) : parts, save);
 }
 
@@ -96,6 +105,7 @@ export function audioNode(msg, view) {
     player.pause(); active?.reset();
     active = { id: msg.id, node: el, tick, reset };
     el.classList.add('loading');
+    const off = onPart(msg, view, done => { if (done < 1) time.textContent = percent(done); else show(); });
     try {
       const url = await fileUrl(view.ctx, msg);
       if (!mine()) return;
@@ -108,7 +118,7 @@ export function audioNode(msg, view) {
       if (mine()) active = null;
       reset();
       toast(e.name === 'NotSupportedError' ? t('Your browser can’t play this recording') : t(e.message));
-    } finally { el.classList.remove('loading'); }
+    } finally { off(); show(); el.classList.remove('loading'); }
   }
   seek.addEventListener('input', () => { at = seek.value / 1000 * total; if (mine()) player.currentTime = at; show(); });
   speed.addEventListener('click', () => {

@@ -49,7 +49,8 @@ const timesOf = (msg, p) => { const [come, seen] = msg.gotAt?.[p] ?? []; return 
 /** Sent, delivered, read and every edit. In groups: by how many, showReached shows the times per person. */
 export function delivery(m, msgs) {
   const msg = msgs.at(-1), rows = [], add = (sign, label, value, cls = '') => rows.push(h('div', { class: `delivery-step ${cls}` }, icon(sign), h('span', {}, h('b', {}, label), value && h('span', { class: 'block' }, value))));
-  if (msg.status === 'pending') add('clock', t('Sending'), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
+  if (msg.status === 'pending') add(...(msg.porters ? ['near', t('On its way with phones nearby')] : ['clock', t('Sending')]), moment(msg.ts)); else if (msg.status === 'failed') add('warn', t('Not delivered'), moment(msg.ts)); else add('check', t('Sent'), moment(msg.ts));
+  if (msg.air) add('near', msg.air > 1 ? t('Passed on over Bluetooth') : t('Over Bluetooth'));
   if (msg.mine && msg.conv !== m.me.pubkey) for (const [n, label] of [[1, t('Delivered')], [2, t('Read')]]) {
     const all = msgs.map(x => reached(x, m)), { peers } = all[0], count = peers.filter(p => all.every(x => x.level(p) >= n)).length;
     if (!count) continue;
