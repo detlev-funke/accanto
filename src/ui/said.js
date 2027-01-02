@@ -39,7 +39,8 @@ function chosen() {
   return able.langs.find(l => base(l.id) === last) ?? able.langs.find(l => base(l.id) === lang()) ?? able.langs[0];
 }
 function pick(ctx, msg) {
-  const now = chosen(), s = sheet(h('div', { class: 'rows' }, able.langs.toSorted((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), lang())).map(l => h('button', { type: 'button', class: 'row', 'aria-pressed': String(l === now), onclick: () => {
+  const now = chosen(), s = sheet(h('div', { class: 'rows' }, now.better && h('button', { type: 'button', class: 'row', onclick: () => { s.close(); improve(ctx, msg, now); } }, icon('download'),
+    h('span', { class: 'grow' }, t('Download language pack'), h('span', { class: 'block muted small' }, t('{language}, for more accurate text', { language: nameOf(now.id) })))), able.langs.toSorted((a, b) => nameOf(a.id).localeCompare(nameOf(b.id), lang())).map(l => h('button', { type: 'button', class: 'row', 'aria-pressed': String(l === now), onclick: () => {
     try { localStorage.setItem(CHOICE, base(l.id)); } catch { /* blocked */ }
     s.close(); redraw(); write(ctx, msg);
   } }, h('span', { class: 'grow' }, nameOf(l.id), l.state === 'missing' && h('span', { class: 'block muted small' }, t('Language pack not installed yet'))), l === now && icon('check')))), { title: t('Language of the recording') });
@@ -81,6 +82,9 @@ export function write(ctx, msg) {
     redraw(id);
   });
 }
+/** It works already; the tap brings the pack for the better recognition and then writes again with it. */
+function improve(ctx, msg, language) { const job = { stop: new AbortController(), language, text: '', at: null }; stopWriting(msg.id); jobs.set(msg.id, job); load(ctx, msg, job); }
+const loadable = language => able.load && language.load !== false;
 async function load(ctx, msg, job) {
   job.why = null; job.loading = true; job.at = null; redraw(msg.id);
   try {
@@ -93,7 +97,7 @@ async function load(ctx, msg, job) {
 }
 function reason({ why, language }) {
   const names = { language: nameOf(language.id) };
-  if (why === 'lang') return able.load ? t('The language pack for {language} is still missing.', names) : t('The language pack for {language} is still missing. It comes with Dictation, in Settings under “Keyboard”.', names);
+  if (why === 'lang') return loadable(language) ? t('The language pack for {language} is still missing.', names) : t('The language pack for {language} is still missing. It comes with Dictation, in Settings under “Keyboard”.', names);
   if (why === 'later') return t('The language pack for {language} is downloading in the background. Try again in a moment.', names);
   if (why === 'load') return t('Couldn’t download the language pack.');
   return t(WHY[why]);
@@ -117,7 +121,7 @@ export function saidNode(msg, view) {
     }
     shown = null;
     if (job) return el.replaceChildren(h('div', { class: 'said-why' }, h('p', { role: 'status' }, reason(job)), iconBtn('close', t('Close'), () => stopWriting(msg.id), { class: 'said-icon' })), h('div', { class: 'said-foot' },
-      ['lang', 'load'].includes(job.why) && able.load ? small(t('Download language pack'), () => load(ctx, msg, job)) : small(t('Try again'), () => write(ctx, msg)), tongue()));
+      ['lang', 'load'].includes(job.why) && loadable(job.language) ? small(t('Download language pack'), () => load(ctx, msg, job)) : small(t('Try again'), () => write(ctx, msg)), tongue()));
     if (!msg.said) return el.replaceChildren(...(able ? [h('div', { class: 'said-foot' }, small(t('As text'), () => write(ctx, msg)), tongue())] : []));
     const open = view.query && matchRanges(msg.said, view.query).length > 0 || (folds.get(msg.id) ?? msg.said.length <= LONG);
     el.replaceChildren(...[open && h('p', { class: 'said-text' }, highlight(msg.said, view.query)), h('div', { class: 'said-foot' },

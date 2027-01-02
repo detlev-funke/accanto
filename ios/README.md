@@ -10,7 +10,7 @@ einen QR-Leser. Die Brücke ist dieselbe wie in `android/`. Verschlüsselt wird 
 | Ziel | Mac | Apple-Konto |
 |---|---|---|
 | Prüfen, ob es baut, und ein Bild sehen | nein, GitHub baut (`.github/workflows/ios.yml`) | nein |
-| Auf dem eigenen iPhone ausprobieren | nein, siehe „Ohne Mac“; bequemer mit Xcode ab 16 | kostenlos; höchstens 3 Geräte, nach 7 Tagen neu aufspielen |
+| Auf dem eigenen iPhone ausprobieren | nein, siehe „Ohne Mac“; bequemer mit Xcode ab 26 | kostenlos; höchstens 3 Geräte, nach 7 Tagen neu aufspielen |
 | An andere verteilen (TestFlight, App Store) | ja | Apple Developer Program, 99 USD im Jahr |
 
 Eine Datei zum Antippen und Installieren wie das APK gibt es für iPhones nicht.
@@ -45,6 +45,7 @@ Die Projektdatei ist von Hand geschrieben und lesbar. Neue Dateien in `App/` und
 | `App/Place`, `Gallery`, `Notes`, `Scanner` | Standort, Fotos und Dateien, Benachrichtigungen, QR-Code |
 | `App/Earpiece` | Sprachnachrichten am Ohr über die Hörmuschel, Aufrufe wie bei Android (`ear.*`) |
 | `App/Dictation` | Sprachnachrichten in Text, nur mit der Erkennung auf dem iPhone; `Link/…/Pieces` schneidet und setzt zusammen |
+| `App/Scribe` | dasselbe mit der Erkennung ab iOS 26, samt Sprachpaketen; `Link/…/Ways` wählt zwischen den Erkennungen |
 | `App/Tongue` | Nachrichten übersetzen mit dem Translation-Framework, ab iOS 18 |
 | `App/Probe` | nur im Debug-Bau: Selbstauskunft für `simulator.sh` |
 
@@ -58,8 +59,13 @@ Hostnamen, sonst scheitert die Aufnahme, und er darf nicht genau `localhost` hei
 **Anrufe.** Das macht WebKit selbst (WebRTC); die Hülle erlaubt Mikrofon und Kamera und lässt mit `call {on}` den Bildschirm an. Lautsprecher oder Kopfhörer wählt iOS. Ein iPhone klingelt nur, solange Accanto offen ist:
 WebKit hält Seiten im Hintergrund an, dann kommt keine Einladung an, und ein laufender Anruf verliert das Bild und reißt womöglich ab (auf Geräten zu prüfen). Klingeln wie beim Telefon ginge nur mit Push und einem Server dahinter.
 
-**Sprachnachrichten in Text.** Wie bei Android (`speech.*`, siehe dort), aber ohne `speech.load`: Apps können kein Sprachpaket laden, es kommt mit der Diktierfunktion. `requiresOnDeviceRecognition` wirkt nur, wenn `supportsOnDeviceRecognition` zutrifft, deshalb
+**Sprachnachrichten in Text.** Wie bei Android (`speech.*`, siehe dort). Bis iOS 25 gibt es nur `SFSpeechRecognizer`; sein Sprachpaket kommt mit der Diktierfunktion, Apps können es nicht laden. `requiresOnDeviceRecognition` wirkt nur, wenn `supportsOnDeviceRecognition` zutrifft, deshalb
 gibt es ohne das keinen Auftrag. Apple nennt eine Minute als Grenze je Anfrage, die Stücke sind höchstens 55 s lang. Scheitert eines, etwa weil iOS die App im Hintergrund anhielt, wird es einmal wiederholt. Fehlercodes: `lang`, `denied`, `stopped`, `failed`.
+
+Ab iOS 26 kommt `SpeechAnalyzer` dazu (`Scribe`). Die Reihenfolge: `SpeechTranscriber` (für Gespräche und längere Aufnahmen, nicht auf jedem iPhone, daher `isAvailable`), dann `DictationTranscriber` (dasselbe Modell wie bisher), zuletzt die alte Erkennung. Genommen wird nur, was schon auf dem iPhone liegt.
+Scheitert eine zweimal, ist die nächste dran; es wird also nie schlechter als vorher. Geladen wird allein in `Scribe.load`, nach einem Tipp: `speech.info` gibt je Sprache zusätzlich `load` (es gibt etwas zu laden) und `better` (geht schon, mit dem Paket aber besser). Die Pakete gehören dem System, nicht der App;
+je App sind nur wenige Sprachen zugleich vorgemerkt, die erste macht einer neuen Platz. `speech.start` antwortet hier `{paced: true}`: Der Ton wird auf einmal angenommen, `speech` meldet mit `at` selbst den Fortschritt (`text` kann dann null sein). Nach einer Minute ohne ein Wort gilt die Erkennung als hängen geblieben.
+Gebaut wird mit dem SDK von iOS 26; `build.sh` prüft, dass alles daraus schwach eingebunden ist. Im Simulator gibt es keine Sprachen, dort bleibt die alte Erkennung.
 
 **Übersetzen.** Wie bei Android (`translate.*`, siehe dort), nur ist `load` hier `here`: Fehlt eine Sprache, fragt iOS beim Übersetzen selbst, ob es sie laden darf. Einen Übersetzer gibt iOS 18 nur an eine SwiftUI-Ansicht heraus (`translationTask`), deshalb liegt eine
 unsichtbare im Fenster. Im Simulator geht das nicht. `build.sh` prüft, dass die neuen Frameworks schwach eingebunden sind, sonst startete Accanto auf iOS 16 und 17 nicht mehr.
@@ -111,6 +117,11 @@ Der Simulator hat weder Bluetooth noch Kamera. Zwei iPhones (eines mit iOS 16 od
 - [ ] QR-Code scannen, abbrechen, fremden Code zeigen
 - [ ] Sprachnachricht iPhone → Android und zurück, auch auf iOS 16
 - [ ] Sprachnachricht abspielen und ans Ohr halten: Hörmuschel, Bildschirm aus; wieder weg: laut an derselben Stelle weiter; auch mit AirPods, danach spielt Musik wie vorher
+- [ ] „Als Text“ auf iOS 16 oder 17: geht wie bisher
+- [ ] „Als Text“ ab iOS 26, bevor ein Paket geladen ist: geht wie bisher, es wird nichts geladen (WLAN aus: gleiches Ergebnis). Unter dem Sprachkürzel steht dann „Sprachpaket laden“; der Tipp zeigt Prozente, danach läuft dieselbe Aufnahme von selbst neu und hat Satzzeichen. Im Flugmodus noch einmal
+- [ ] Dasselbe mit Diktierfunktion aus und mit verweigertem Recht „Spracherkennung“: Mit geladenem Paket geht es trotzdem
+- [ ] Eine lange Aufnahme (über fünf Minuten), dabei die App wechseln und zurück: der Text ist vollständig. Abbrechen mittendrin, danach die nächste Aufnahme
+- [ ] Ein iPhone ohne das neue Modell (etwa SE der 2. Generation) ab iOS 26: kein Angebot zum Laden, wo die alte Erkennung geht; Laden mit WLAN aus und ein
 - [ ] „Als Text“ kurz und über zwei Minuten mit Pausen, auch im Flugmodus: nichts fehlt, nichts steht doppelt, an den Schnitten geht kein Wort verloren. App währenddessen verlassen und zurückkehren
 - [ ] „Als Text“ bei ausgeschalteter Diktierfunktion und in einer Sprache, die das iPhone nicht ohne Netz kann
 - [ ] Übersetzen auf iOS 18 und neuer: fehlende Sprache (iOS fragt, auch ablehnen), lange Nachricht, „Immer übersetzen“ beim Blättern, im Flugmodus. Auf iOS 16 oder 17 startet Accanto wie vorher, und das Modul erscheint nicht

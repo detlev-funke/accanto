@@ -61,7 +61,8 @@ import WebKit
   func heading(_ deg: Double) { emit(["t": "heading", "deg": deg]) }
   func near(_ on: Bool) { emit(["t": "near", "on": on]) }
   func ear(_ job: String, played: Bool, at: Double) { emit(["t": "ear", "job": job, "played": played, "at": at]) }
-  func speech(_ job: String, _ text: String) { emit(["t": "speech", "job": job, "text": text]) }
+  func speech(_ job: String, _ text: String?, _ at: Double?) { emit(["t": "speech", "job": job, "text": text ?? NSNull(), "at": at ?? NSNull()]) }
+  func speechLoad(_ percent: Int) { emit(["t": "speechLoad", "percent": percent]) }
 
   var stalled: Bool { flight.first.map { shell.radio.awake - $0.at > Self.stalledAfter } ?? false }
 
@@ -132,9 +133,12 @@ import WebKit
     case "place.start": shell.place.start(rough: a.all["rough"] as? Bool ?? false, pace: a.all["pace"] as? Int ?? 0) { switch $0 { case .success(let p): r.ok(["ok": p.ok, "blocked": p.blocked]); case .failure(let e): r.fail(e) } }
     case "place.stop": shell.place.stop(); r.ok()
     case "speech.info":
-      let langs = shell.dictation.info(try a.need("langs"))
-      r.ok(langs.isEmpty ? nil : ["load": false, "langs": langs.map { ["id": $0, "state": "ready"] }])
-    case "speech.start": shell.dictation.start(try a.need("job"), try a.need("lang")) { r.done($0) }
+      let langs: [String] = try a.need("langs")
+      Task { r.ok(await shell.dictation.info(langs)) }
+    case "speech.load":
+      let lang: String = try a.need("lang")
+      Task { do { r.ok(["state": try await shell.dictation.load(lang)]) } catch { r.fail(error) } }
+    case "speech.start": shell.dictation.start(try a.need("job"), try a.need("lang")) { r.answer("paced", $0) }
     case "speech.feed": try shell.dictation.feed(try a.need("job"), try a.data()) { r.done($0) }
     case "speech.end": try shell.dictation.end(try a.need("job")) { r.answer("text", $0) }
     case "speech.stop": shell.dictation.stop(try a.need("job")); r.ok()

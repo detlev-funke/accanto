@@ -87,6 +87,7 @@ function privacy({ native }, devices, bridged) {
       t('If you turn on the app lock, nobody can look around in Accanto when they have your unlocked device in their hands. It doesn’t encrypt your messages any further.'),
       t('Only your device itself turns a voice message into text, never an online service. The text isn’t sent anywhere.'),
       t('Messages are only translated if you want that, and then on your device too, never by an online service.'),
+      t('Language packs for this are only downloaded when you tap for them. Your operating system or browser gets them from its maker.'),
       t('If you schedule a message, it waits on this device until it goes out. No server knows about it before then, and it isn’t included in a backup.'),
       t('Accanto treats your health diary like to-dos and diary: no contact sees it, and counting happens only on your device. A table for your doctor’s visit is only created when you save one. It isn’t encrypted.'),
       t('When a contact adds something new to their list, it shows up as a line in the chat. Your device creates it itself; nothing extra is sent for it.'),
