@@ -1,6 +1,6 @@
 // Notifications of the native shell: messages, waves, contact exchange, new people nearby. Only when nobody is looking.
 import { cut, log } from '../core/trace.js';
-import { callText, h, icon, menuSheet, preview, toast } from './dom.js';
+import { callText, menuSheet, preview, toast } from './dom.js';
 import { date, list, t } from './lang.js';
 import { areaNames } from './fire.js';
 import { interestName } from './names.js';
@@ -106,8 +106,7 @@ export function startNotices(ctx, native, up) {
 
 // --- Muting: applies on all of the user's own devices, the other side does not notice ---
 const until = ts => ts >= FOREVER ? t('Muted') : t('Muted until {time}', { time: date(ts, ts - Date.now() / 1000 < 20 * HOUR ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) });
-export function muteRow({ m }, id, done) {
+export function muteItem({ m }, id, done) {
   const now = m.mutedUntil(id), set = seconds => guard(async () => { await m.mute(id, seconds && (seconds === FOREVER ? FOREVER : Math.floor(Date.now() / 1000) + seconds)); done?.(); toast(seconds ? until(m.mutedUntil(id)) : t('No longer muted')); });
-  return h('button', { class: 'row', onclick: now ? set(0) : () => menuSheet([[HOUR, t('1 hour')], [8 * HOUR, t('8 hours')], [7 * 24 * HOUR, t('1 week')], [FOREVER, t('Until I change it back')]].map(([s, label]) => ({ icon: 'mute', label, run: set(s) })), { title: t('Mute') }) },
-    icon(now ? 'bell' : 'mute'), h('span', { class: 'grow' }, now ? t('Unmute') : t('Mute'), h('span', { class: 'block muted small' }, now ? until(now) : t('Messages arrive but don’t notify you.'))));
+  return { icon: now ? 'bell' : 'mute', label: now ? t('Unmute') : t('Mute'), hint: now ? until(now) : t('Messages arrive but don’t notify you.'), run: now ? set(0) : () => menuSheet([[HOUR, t('1 hour')], [8 * HOUR, t('8 hours')], [7 * 24 * HOUR, t('1 week')], [FOREVER, t('Until I change it back')]].map(([s, label]) => ({ icon: 'mute', label, run: set(s) })), { title: t('Mute') }) };
 }

@@ -59,7 +59,8 @@ a.notice { text-decoration: none; }
 .shelf a .icon { color: var(--brand); }
 .shelf.first a { align-content: start; min-height: 82px; padding-top: 13px; background: var(--brand-soft); border-color: transparent; font-size: .88rem; font-weight: 600; } .shelf.first a .icon { width: 26px; height: 26px; }
 .conv-list { padding-bottom: calc(96px + var(--safe-b)); }
-.conv { min-height: 72px; }
+.conv { min-height: 72px; -webkit-touch-callout: none; } [data-pointer=touch] .conv { user-select: none; -webkit-user-select: none; }
+.archive-row { color: var(--muted); } .archive-row > .icon { width: 48px; }
 .conv strong { font-weight: 600; }
 .line { display: flex; align-items: center; gap: 8px; } .line .grow { flex: 1; min-width: 0; } .line + .line { margin-top: 2px; min-height: 22px; }
 .line time { flex: none; }
@@ -184,7 +185,7 @@ a.notice { text-decoration: none; }
 .searching { padding: 24px 0; text-align: center; animation: searching 1.6s ease-in-out infinite alternate; } @keyframes searching { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .searching { animation: none; } }
 @media (max-width: 380px) { .bar h1 { font-size: 1.25rem; } .home-bar .wordmark { font-size: 1.3rem; } .home-bar .title { padding: 0 4px; } .home-bar .icon-btn { width: 42px; } }
-.muted-bell { color: var(--muted); display: inline-flex; } .muted-bell .icon { width: 16px; height: 16px; } .badge.quiet { background: var(--line); color: var(--ink); }
+.conv-signs { color: var(--muted); display: inline-flex; gap: 4px; } .conv-signs .icon { width: 16px; height: 16px; } .badge.quiet { background: var(--line); color: var(--ink); }
 
 /* For me: to-dos and diary */
 .todos { list-style: none; margin: 0 -8px 0 -10px; padding: 0; }

@@ -71,7 +71,7 @@ const ROUTES = [
   [/^months\/(\w+)$/, months, ['id']],
   [/^contact\/(\w+)$/, contact, ['pubkey']],
   [/^add(?:\/([\w-]+)(?:\?.*)?)?$/, add, ['code']],
-  [/^group$/, group, []],
+  [/^group$/, group, []], [/^archive$/, { render: home.renderArchive }, []],
   [/^game\/(\w+)$/, game, ['id']],
   [/^games$/, { render: game.renderAll }, []],
   [/^search$/, search, []],

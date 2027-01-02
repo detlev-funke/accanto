@@ -283,7 +283,7 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
   editedAt: ts | null, deleted: bool, status: 'pending' | 'sent' | 'failed' | null }
 
 // Conversation (id = Kontoschlüssel des Kontakts, Gruppen-id oder der eigene Schlüssel für Notizen)
-{ id, peers: [pubkey], group: bool, name /*fertiger Anzeigename*/, last: Message | null, ts, unread, accepted /*false = Anfrage*/, waiting /*hat mich noch nicht angenommen*/,
+{ id, peers: [pubkey], group: bool, name /*fertiger Anzeigename*/, last: Message | null, ts, unread, muted, top /*angeheftet*/, archived, accepted /*false = Anfrage*/, waiting /*hat mich noch nicht angenommen*/,
   nearOnly /*nur über Bluetooth*/, swap: {mine, theirs} /*wer die Nostr-Kontakte austauschen möchte*/ }
 
 // Contact
@@ -291,7 +291,7 @@ Wer den geheimen Kontoschlüssel erbeutet, kann alles lesen, was noch auf den Re
 ```
 
 Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.blocked()`; `m.contact(pubkey)`; `m.isContact(pubkey)`;
-`m.displayName(pubkey)`; `m.theirName(pubkey)`; `m.conversations()` (neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`; `m.groupCreator(id)`;
+`m.displayName(pubkey)`; `m.theirName(pubkey)`; `m.conversations()` (Angeheftete, dann neueste zuerst; auch Kontakte ohne Nachrichten, `last: null`); `m.conversation(id)`; `m.groupCreator(id)`;
 `m.invites()` → `[{id, label, created, joined}]`; `m.inviteCode(id)`; `m.asked(pubkey)`; `m.relays()` → `[{url, connected}]`;
 `m.settings` → `{relays, blossom, plainStyles, emoticons, receipts, typing, imageQuality, styleTweaks}`;
 `m.typing(conv, on)`; `conversation.typing` → [pubkey]; `msg.got` → `{pubkey: 1 angekommen | 2 gelesen}`; `msg.gotAt` → `{pubkey: [wann angekommen, wann gelesen]}` nach der Uhr der Gegenseite, 0 = unbekannt;
@@ -306,7 +306,7 @@ Synchron: `m.me` → `{pubkey, nsec, name}` oder `null`; `m.contacts()`; `m.bloc
 
 Asynchron: `createAccount(name)`, `importAccount(nsec)`, `logout()`, `setName(name)`, `setSettings(patch)`,
 `newInvite(label)` → id, `revokeInvite(id)`, `join(decodeInvite(link), name?)` → pubkey, `askMember(pubkey)` (aus einer gemeinsamen Gruppe),
-`renameContact(pubkey, name)`, `removeContact(pubkey)` (samt Verlauf), `block(pubkey)`, `unblock(pubkey)`, `acceptConversation(id)`,
+`keepOnTop(conv, an)`, `archive(conv, an)`, `renameContact(pubkey, name)`, `removeContact(pubkey)` (samt Verlauf), `block(pubkey)`, `unblock(pubkey)`, `acceptConversation(id)`,
 `createGroup([pubkey, …], name?)` → id, `renameGroup(id, name)`, `deleteConversation(id)` (Kontakt: Verlauf hier; Gruppe: verlassen),
 `messages(convId, {now}?)` → Message[] aufsteigend (gelöschte mit `deleted: true`; `now`: nur, was im Speicher liegt), `hasOlder(convId)`, `hold(convId)` → Abmeldung, `message(id)` (null auch für schlafende),
 `send(convId, {text, style, replyTo, thread})`,
@@ -384,6 +384,12 @@ Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Bearbei
 - „Jemand Neues ist in der Nähe“ gibt es nur, solange man selbst sichtbar ist: höchstens alle zehn Minuten und je Person einmal. Funken behalten ihre id auch, wenn die Funkkennung wechselt.
 - `ui/chat-start.js` steht immer über der ersten Nachricht: die Spiele zum Starten und bis zu drei Einträge aus der Liste der Person, Gemeinsames zuerst. Antippen hängt den Eintrag an die nächste Nachricht (`about`, Tag `love` mit Titel, Kategorie-id und -name, auf 80/60/40 Zeichen gekürzt); den Text schreibt man selbst. Dasselbe geht in den Chat-Infos, auf der Kontaktseite und unter „Meine Kontakte“ (`talkAbout`).
 - `ui/starters.js` schlägt im leeren Chat Sätze vor, solange noch keine Liste da ist. Ein Tipp füllt nur das Eingabefeld, gesendet wird nichts von selbst.
+
+### Chats anheften, Archiv
+- `top` (oben angeheftet) und `archived` stehen wie `muted` in der Kontakt- oder Gruppenzeile, bei den Notizen an mich im eigenen Profil (`#shelf`), und gleichen sich so ab. Die andere Seite erfährt nichts. Eins hebt das andere auf. `m.conversations()` stellt Angeheftete nach vorn, untereinander nach letzter Nachricht.
+- `archived` ist ein Zeitpunkt: Alles bis dahin ist weggelegt. Ob ein Gespräch im Archiv liegt (`conversation.archived`), wird jedes Mal ausgerechnet: Neueres holt es zurück, solange es nicht stumm ist. So muss beim Eintreffen nichts geschrieben werden, und alle Geräte kommen zum selben Ergebnis. Der Zeitpunkt ist der der neuesten Nachricht, nicht der der Uhr, sonst gälte eine, die noch unterwegs ist, als schon weggelegt.
+- Im Archiv bleibt Ungelesenes ungelesen; die Zeile „Archiv“ unter den Chats zählt es mit. Die Suche und die Auswahl beim Weiterleiten kennen das Archiv nicht und finden alles.
+- Anheften, Archivieren und Stummschalten (`src/ui/chat-menu.js`) stehen im Menü der Zeile (langer Druck, Rechtsklick) und in den Chat-Infos. `onHold` hängt an der ganzen Liste, weil ihre Zeilen ständig neu entstehen.
 
 ### Je Kontakt: Kennengelernt, Chatfarbe
 - `since` (kennengelernt) entsteht einmal, wenn jemand Kontakt wird. `seen = { at, n }` zählt Begegnungen über Funk; erst nach einer Stunde Pause ist es eine neue. Beides gleicht sich zwischen den eigenen Geräten ab und verschwindet mit dem Kontakt.

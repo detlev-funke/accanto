@@ -14,14 +14,14 @@ export const planTime = ts => { const d = far(ts); return `${d === 0 ? t('Today'
 const local = ts => { const d = new Date(ts * 1000); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const typed = field => field.value ? new Date(field.value).getTime() / 1000 : NaN;
 
-/** A long press or right click on a button opens something other than a tap does. open() returns false if there is nothing at the moment. */
+/** A long press or right click on a button opens something other than a tap does. open(target) returns false if there is nothing at the moment. */
 export function onHold(el, open) {
   let timer = 0, x = 0, y = 0, done = false;
   const end = () => { clearTimeout(timer); timer = 0; };
-  el.addEventListener('pointerdown', e => { done = false; if (e.pointerType === 'mouse' || e.button) return; x = e.clientX; y = e.clientY; timer = setTimeout(() => { done = true; swallowClick(); if (open() !== false) navigator.vibrate?.(12); }, HOLD); });
+  el.addEventListener('pointerdown', e => { done = false; if (e.pointerType === 'mouse' || e.button) return; x = e.clientX; y = e.clientY; timer = setTimeout(() => { done = true; swallowClick(); if (open(e.target) !== false) navigator.vibrate?.(12); }, HOLD); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 12) end(); });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, end);
-  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!done && !timer) open(); }); // on the phone the context menu fires afterwards as well
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!done && !timer) open(e.target); }); // on the phone the context menu fires afterwards as well
 }
 export const silentItem = run => ({ icon: 'mute', label: t('Send silently'), run });
 export const laterItem = run => ({ icon: 'clock', label: t('Send later …'), run });
