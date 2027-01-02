@@ -28,6 +28,7 @@ import * as pins from './pins.js';
 import * as places from './places.js';
 import * as todos from './todos.js';
 import * as poll from './poll.js';
+import * as meetups from './meetups.js';
 import * as tasks from './tasks.js';
 import * as find from './find.js';
 import * as fire from './fire.js';
@@ -79,7 +80,7 @@ const ROUTES = [
   [/^to\/(\w+)$/, { render: share.renderTo }, ['to']],
   [/^tags$/, tags, []],
   [/^team\/(\w+)$/, team, ['id']], [/^bridge\/(\w+)$/, bridge, ['id']],
-  [/^poll\/(\w+)$/, poll, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
+  [/^poll\/(\w+)$/, poll, ['id']], [/^meetup\/(\w+)$/, meetups, ['id']], [/^tasks(?:\/(\w+))?$/, tasks, ['id']],
   [/^pins(?:\/(\w+))?$/, pins, ['id']],
   [/^find\/(\w+)$/, find, ['id']],
   [/^fire$/, fire, []],
@@ -105,7 +106,7 @@ const HERE = 'accanto-profile', all = [];
 let profiles = null, now = null, started = null; // started: whether someone is logged in here; null until everything has loaded
 const asked = readPath(location.hash.replace(/^#\/?/, ''));
 if (asked.id) history.replaceState(history.state, '', `#/${asked.path}`);
-const nav = createNav(() => { if (started !== null) route(); }, id => now?.m?.game(id)?.conv);
+const nav = createNav(() => { if (started !== null) route(); }, id => now?.m?.message(id)?.conv ?? now?.m?.game(id)?.conv);
 function contextOf(profile) {
   const ctx = {
     m: null, shut: null, platform, radio: false, all, profile, show, addProfile,

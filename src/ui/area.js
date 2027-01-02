@@ -2,7 +2,7 @@
 import { h, icon, toast } from './dom.js';
 import { placeIn } from '../core/places.js';
 import { townNear, townsIn } from '../core/towns.js';
-import { lang, landName, num, t } from './lang.js';
+import { lang, landName, num, t, tk } from './lang.js';
 import { guard } from './parts.js';
 
 const EVERY = 60 * 60_000, SAME = 15_000, OLD = 2 * 86400;
@@ -28,12 +28,18 @@ export function placeText(m, id, short) {
   return [...here, !(short && here.length && m.placeOf()?.land === x.land) && land].filter(Boolean).join(', ');
 }
 
-/** Where I am right now, as exactly as possible, for naming the place. Null if that does not work out. */
+/** Where I am right now, as exactly as possible, for naming a place. Null if that does not work out. */
 export async function here(ctx) {
   const fix = await ctx.platform.place.once(true); if (!fix || fix.acc > VAGUE) return null;
   return fix;
 }
 const VAGUE = 3000;
+/** The same for someone who has just tapped it: what stands in the way, in words */
+export async function exactly(ctx) {
+  let fix; try { fix = await here(ctx); } catch (e) { throw new Error(e.code === 'off' ? tk('Your location is turned off. Turn it on in your device settings.') : tk('Accanto isn’t allowed to see your location. Allow it in your device settings.')); }
+  if (!fix) throw new Error(tk('Your location is too vague right now. Try again in a moment, preferably outdoors.'));
+  return fix;
+}
 /** The place has just been named: everyone who may see it hears about it */
 export const arrived = fix => { looked(); return Promise.all([...all].filter(m => m.me).map(m => m.setArea(fix))); };
 

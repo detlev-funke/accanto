@@ -19,6 +19,7 @@ const all = ({ platform, radio, profile }) => [
     ['tags', 'hash', t('Tags'), t('Threads within a chat, and an overview of all of them.')],
     ['todos', 'todo', t('To-dos'), t('Turn messages into to-dos that only you see.')],
     ['polls', 'poll', t('Polls'), t('Ask everyone in the chat something, with hidden answers if you like.')],
+    ['meetups', 'meetup', t('Meetups'), t('Suggest something in the chat and see who’s coming.')],
     ['poker', 'cards', t('Planning and decision poker'), t('Estimate and decide together: everyone picks a card face down, then all are turned over.')],
     ['tasks', 'tasks', t('Shared tasks'), t('Tasks everyone in the chat sees, with who does them and by when.')],
     ['bridges', 'link', t('Connections'), t('Keep tasks in step with awork or Jira, and let your status follow your calendar.')],

@@ -1,5 +1,5 @@
 // Map with dots on it. It is drawn on a canvas slightly larger than the visible part: when panning, the canvas moves along until it is redrawn.
-import { SIZE, cover, frame, metresPerPixel, project } from '../core/tiles.js';
+import { SIZE, cover, frame, metresPerPixel, project, unproject } from '../core/tiles.js';
 import { h } from './dom.js';
 import { num, t } from './lang.js';
 import { COLORS, paint, write } from './map-paint.js';
@@ -200,6 +200,8 @@ export function createMap({ label = '', still = false, onmove = () => {} } = {})
       if (follow) chase(!cam);
       soon();
     },
+    /** Where the middle of the map is, and going there without a dot */
+    middle: () => cam && unproject(cam), look(place, zoom) { follow = false; fly({ ...project(place), zoom }, !!cam && width > 0); },
     fit() { if (!follow) { follow = true; onmove(false); } chase(true); },
     zoom(by) { if (cam) { own(); about(width / 2, height / 2, (glide ? Math.round(cam.zoom) : cam.zoom) + by, true); } },
     destroy() { closed = true; cancelAnimationFrame(request); store.close(); resize.disconnect(); look.disconnect(); if (sight) sight.disconnect(); dark.removeEventListener('change', tune); el.remove(); },

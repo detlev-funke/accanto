@@ -11,7 +11,8 @@ import { settlePhoto } from './files.js';
 import { openImageSheet } from './image-sheet.js';
 import { t, tn } from './lang.js';
 import { restStrip } from './state.js';
-import { laterItem, onHold, pickTime, planTime, silentItem } from './planned.js';
+import { planTime } from './lines.js';
+import { laterItem, onHold, pickTime, silentItem } from './planned.js';
 import { createFormatBar, formatted, inFence } from './formatted.js';
 import { hasMarkup } from '../core/markdown.js';
 import { guard, tagMarks } from './parts.js';
@@ -19,6 +20,7 @@ import { createStyleBar } from './style-bar.js';
 import { createTagMenu, createTagTips, NAMES } from './tag-tips.js';
 import { applyStyle, isCryptic } from './style.js';
 import { pollTitle, startPoll } from './poll.js';
+import { newMeetup } from './meetups.js';
 import { newTask } from './tasks.js';
 import { enqueue } from './uploads.js';
 
@@ -76,7 +78,7 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   function showLive() {
     live.draw(); for (const [b, id] of [[styleBtn, 'style'], [formatBtn, 'format'], [tagMenu.button, 'tags']]) b.hidden = !m.uses(id);
     if (gameBtn) gameBtn.hidden = !m.uses('play') || !m.isContact(conv.id);
-    if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks');
+    if (findBtn) findBtn.hidden = !m.uses('place') || !m.canFind(conv.id); if (taskBtn) taskBtn.hidden = !m.uses('tasks'); if (meetupBtn) meetupBtn.hidden = !m.uses('meetups');
     if (pollBtn) { pollBtn.hidden = !m.uses('polls') && !m.uses('poker'); pollBtn.title = pollTitle(m); pollBtn.setAttribute('aria-label', pollTitle(m)); pollBtn.replaceChildren(icon(pollSign())); }
     if (!liveBtn) return fit(); const on = m.livesTo(conv.id); liveBtn.hidden = !m.uses('live') || !m.isContact(conv.id); liveBtn.classList.toggle('active', on); liveBtn.setAttribute('aria-pressed', String(on)); fit();
   }
@@ -93,11 +95,12 @@ export function createComposer({ ctx, conv, tag, play, on }) {
   const rest = !conv.group && !conv.notes && restStrip(ctx, conv.id), urgent = silent => { const on = !silent && !!rest && rest.urgent(); if (on) rest.spent(); return on; }; // counts for one message
   const gameBtn = !play && !conv.group && !conv.notes && iconBtn('game', t('Game'), () => pickGame(m, conv.id, () => on.sent()));
   const taskBtn = !conv.notes && !play && iconBtn('tasks', t('Shared task'), () => newTask(ctx, conv.id, { title: editing ? '' : field.value.trim() }, { thread: tag, done: msg => { if (!editing) restore(null); on.sent(msg); } }));
+  const meetupBtn = !conv.notes && !play && iconBtn('meetup', t('Suggest a meetup'), () => newMeetup(ctx, conv.id, { thread: tag, done: msg => on.sent(msg) }));
   const findBtn = !play && !conv.notes && iconBtn('find', t('Live location'), () => ctx.go(`find/${conv.id}`));
   // The most important first: whatever no longer fits goes into a menu at the end
-  const buttons = [clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, pollBtn, findBtn, taskBtn, gameBtn, liveBtn].filter(Boolean);
+  const buttons = [clipBtn, cameraBtn, emojiBtn, styleBtn, formatBtn, tagMenu.button, pollBtn, meetupBtn, findBtn, taskBtn, gameBtn, liveBtn].filter(Boolean);
   const over = () => buttons.filter(b => b.classList.contains('over') && !b.hidden), moreBtn = iconBtn('more', t('More'), () => menuSheet(over().map(b => ({ icon: b === pollBtn ? pollSign() : SIGN.get(b), label: b.title, run: () => b.click() })), { title: t('More') }), { ...keep, hidden: true });
-  const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
+  const SIGN = new Map([[styleBtn, 'style'], [formatBtn, 'code'], [tagMenu.button, 'hash'], [findBtn, 'find'], [taskBtn, 'tasks'], [meetupBtn, 'meetup'], [gameBtn, 'game'], [liveBtn, 'live'], [emojiBtn, 'smile'], [cameraBtn, 'camera'], [clipBtn, 'clip']]);
   const tools = h('div', { class: 'tools' }, buttons, moreBtn);
   function fit() {
     const room = row.clientWidth - sendBtn.offsetWidth - 8, here = buttons.filter(b => !b.hidden), n = Math.floor(room / MIN_BUTTON);

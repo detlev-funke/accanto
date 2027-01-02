@@ -5,7 +5,7 @@ import { date, list, t } from './lang.js';
 import { areaNames } from './fire.js';
 import { interestName } from './names.js';
 import { guard } from './parts.js';
-import { taskLine } from './lines.js';
+import { meetupLine, taskLine } from './lines.js';
 
 const NEARBY = 'feuer', RINGING = 'anruf', LOOK = 5000, RELEASE = 20_000, AGAIN = 10 * 60; // every ten minutes at most; anyone who only flashes up briefly does not count
 const HOUR = 3600, FOREVER = 9_999_999_999;
@@ -14,15 +14,15 @@ export function startNotices(ctx, native, up) {
   const { m } = ctx, { tag, link, label } = ctx.outside, looking = () => native.visible && !document.hidden, name = id => m.displayName(id);
   /** Without text it only says who something came from. game: nothing but invites and moves is waiting in this chat, which gets a symbol of its own. */
   const held = new Map(); // came in during quiet times: conversation → the last notification, shown afterwards if it is still unread
-  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false, kind = m.isContact(conv) ? 'messages' : 'others', urgent = null, called = false) => {
+  const tell = (conv, title, text, plain, still, silent, path = `chat/${conv}`, game = false, kind = m.isContact(conv) ? 'messages' : 'others', urgent = null, called = false, lasting = false) => {
     if (!m.settings.notes || (m.isMuted(conv) && !called)) return;
-    if (m.hushed() && !urgent) return void held.set(conv, [conv, title, text, plain, still, silent, path, game, kind, null, called]);
+    if (m.hushed() && !urgent) return void held.set(conv, [conv, title, text, plain, still, silent, path, game, kind, null, called, lasting]);
     native.notify(tag(conv), label(title), m.settings.noteText ? text : plain, link(path), still, silent, game, kind, urgent && { label: t('Can’t right now'), key: link(urgent) }).catch(() => {});
   };
   const release = () => {
     if (!held.size || m.hushed()) return;
     const all = [...held.values()]; held.clear(); if (looking()) return;
-    all.filter(([conv]) => m.conversation(conv)?.unread).forEach((x, i) => { if (i) x[4] = true; tell(...x); }); // sounds only once
+    all.filter(([conv, , , , , , , , , , , lasting]) => lasting || m.conversation(conv)?.unread).forEach((x, i) => { if (i) x[4] = true; tell(...x); }); // sounds only once
   };
   setInterval(release, RELEASE).unref?.(); m.addEventListener('change', ({ detail: { type } }) => { if (type === 'state' || type === 'settings') release(); });
   // Deleted or taken back: the text should no longer be in the notification either.
@@ -59,6 +59,11 @@ export function startNotices(ctx, native, up) {
   m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
     if (type !== 'assigned') return; await up; if (looking()) return;
     const text = taskLine(msg, m); tell(msg.conv, m.conversation(msg.conv)?.name ?? name(msg.conv), text, t('New task'), false, false, `chat/${msg.conv}/m/${msg.id}`);
+  });
+  // A meetup has been settled, moved or called off. Nothing counts as unread because of it, so after quiet times it is still told.
+  m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
+    if (type !== 'rescheduled') return; await up; if (looking()) return;
+    tell(msg.conv, m.conversation(msg.conv)?.name ?? name(msg.conv), meetupLine(msg, m), t('Meetup'), false, false, `meetup/${msg.id}`, false, undefined, null, false, true);
   });
   // Calls: it rings as long as the invite is valid; after that at most “Missed call” remains.
   let rings = '', told = new Set();

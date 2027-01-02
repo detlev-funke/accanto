@@ -1,6 +1,6 @@
 // Small helpers for the UI. Text always ends up in the DOM as text nodes, never as HTML.
 import { plainText } from '../core/markdown.js';
-import { pollLine, taskLine } from './lines.js';
+import { meetupLine, pollLine, taskLine } from './lines.js';
 import { capital, date, list, num, t, tn } from './lang.js';
 
 /** h('button', {class: 'btn', onclick: fn}, 'Text', node, null) */
@@ -24,6 +24,7 @@ const ICONS = {
   pin: 'M9 3.5h6M10 3.5v6l-3 3.5v1.5h10V13l-3-3.5v-6M12 14.5V21',
   poll: 'M5 20V11h3.5v9zM10.2 20V4.5h3.6V20zM15.5 20v-6H19v6z', cards: 'M9.5 4.5h8A1.5 1.5 0 0 1 19 6v10a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 8 16V6a1.5 1.5 0 0 1 1.5-1.5zM8 7.5H6.5A1.5 1.5 0 0 0 5 9v10a1.5 1.5 0 0 0 1.5 1.5h8A1.5 1.5 0 0 0 16 19v-1.5M13.5 8l2.2 3-2.2 3-2.2-3z',
   tasks: 'M4 6.5l1.5 1.5L8.5 5M4 12.5L5.5 14l3-3M4 18.5L5.5 20l3-3M12 6.5h8M12 12.5h8M12 18.5h8',
+  meetup: 'M5.5 6h13A1.5 1.5 0 0 1 20 7.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6zM8 3.5v4M16 3.5v4M8.8 13.4l2.4 2.4 4.4-4.9',
   flag: 'M6 21V4M6 4.5c4-2 7 2 12 0v9c-5 2-8-2-12 0',
   find: 'M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11zM12 7.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z',
   compass: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z', map: 'M4 6.5l5.3-2 5.4 2 5.3-2v13l-5.3 2-5.4-2-5.3 2zM9.3 4.5v13M14.7 6.5v13', minus: 'M5 12h14',
@@ -234,6 +235,7 @@ export function preview(msg, m, n = 1) {
   if (msg.type === 'crew') return crewText(msg, m);
   if (msg.type === 'poll') return `📊 ${pollLine(msg)}`;
   if (msg.type === 'task') return `☑️ ${taskLine(msg, m)}`;
+  if (msg.type === 'meetup') return `📅 ${meetupLine(msg, m)}`;
   if (msg.type === 'find') return `📍 ${t('Live location')}`;
   if (msg.type === 'call') { const { title, note } = callText(msg, m); return `📞 ${title}${note ? ` · ${note}` : ''}`; }
   return { image: `📷 ${n > 1 ? tn(n, '{n} photo', '{n} photos') : t('Photo')}`, audio: `🎤 ${t('Voice message')}`, file: `📎 ${msg.file?.name || t('File')}` }[msg.type] ?? (msg.md ? plainText(msg.text) : msg.text).replace(/\s+/g, ' ');

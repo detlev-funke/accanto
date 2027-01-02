@@ -2,12 +2,15 @@
 // What is stored and compared is always the id or the English catalogue text, translation only happens on display.
 import { CATALOG, LANGUAGES } from '../core/interests.js';
 import { Messenger } from '../core/messenger.js';
-import { capital, displayLang, lang, t } from './lang.js';
+import { capital, date, displayLang, lang, t } from './lang.js';
+import { placeName } from './lines.js';
 
 /** Messenger with translated fallback names for everything that has no name of its own. */
 export class NamedMessenger extends Messenger {
   /** “@everyone” in the language of the app */
   get everyone() { return t('everyone'); }
+  /** “Cinema · Sat, 3 Jan, 18:00 · Odeon”: no “today”, it may be read another day */
+  meetupLine({ title, when: [{ at }], place }) { return [title, date(at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), placeName(place)].filter(Boolean).join(' · '); }
   displayName(pubkey) {
     const mine = pubkey === this.me?.pubkey;
     return (mine ? this.me.name : this.contact(pubkey)?.name || this.theirName(pubkey)) || (mine ? t('Me') : t('Unnamed'));

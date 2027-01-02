@@ -2,15 +2,13 @@
 import { nextAt } from '../core/planned.js';
 import { dayOf } from '../core/jots.js';
 import { fmtTime, h, icon, menuSheet, sheet, toast } from './dom.js';
-import { date, t, tn } from './lang.js';
+import { t, tn } from './lang.js';
+import { far, planTime } from './lines.js';
 import { guard, live } from './parts.js';
 import { swallowClick } from './message-actions.js';
 
 const HOLD = 450, DAYS = 7; // how many evenings ahead the iPhone gives diary reminders if Accanto is never opened
 const secs = () => Date.now() / 1000;
-const far = ts => Math.round((new Date(ts * 1000).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
-/** “Today, 20:00” */
-export const planTime = ts => { const d = far(ts); return `${d === 0 ? t('Today') : d === 1 ? t('Tomorrow') : date(ts, { weekday: 'short', day: 'numeric', month: 'short', ...(Math.abs(d) > 300 && { year: 'numeric' }) })}, ${fmtTime(ts)}`; };
 const local = ts => { const d = new Date(ts * 1000); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 const typed = field => field.value ? new Date(field.value).getTime() / 1000 : NaN;
 
@@ -40,12 +38,12 @@ function quick() {
   const now = new Date(), on = (plus, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + plus, hour).getTime() / 1000, monday = (8 - now.getDay()) % 7 || 7;
   return [[t('In an hour'), Math.floor(secs()) + 3600], now.getHours() < 19 && [t('This evening'), on(0, 20)], [t('Tomorrow morning'), on(1, 8)], monday > 1 && [t('Monday morning'), on(monday, 8)]].filter(Boolean);
 }
-/** When? Tapping a suggestion plans it at once. plan(at, silent) may fail, then the sheet stays open. */
-export function pickTime(ctx, { own, plan }) {
+/** When? Tapping a suggestion plans it at once. plan(at, silent) may fail, then the sheet stays open. choices: other suggestions [[label, at]], until: no later than this, more: what else to offer */
+export function pickTime(ctx, { own, plan, choices, until, more }) {
   const { box, el } = quietly(false), go = at => guard(async () => { await plan(typeof at === 'function' ? at() : at, !own && box.checked); s.close(); });
-  const field = h('input', { type: 'datetime-local', class: 'input', min: local(secs() + 60), value: local(secs() + 7200), 'aria-label': t('Day and time') });
-  const s = sheet(h('div', { class: 'stack' }, h('div', { class: 'rows' }, quick().map(([label, at]) => h('button', { type: 'button', class: 'row', onclick: go(at) }, icon('clock'), h('span', { class: 'grow' }, label), h('span', { class: 'muted' }, far(at) > 1 ? planTime(at) : fmtTime(at))))),
-    h('form', { class: 'inline', onsubmit: go(() => typed(field)) }, field, h('button', { class: 'btn primary' }, own ? t('Remind me') : t('Schedule'))), !own && h('div', { class: 'rows' }, el), about(ctx.platform, own)), { title: own ? t('When should I remind you?') : t('When should it be sent?') });
+  const field = h('input', { type: 'datetime-local', class: 'input', min: local(secs() + 60), ...(until && { max: local(until) }), value: local(until ? Math.max(secs() + 60, Math.min(secs() + 7200, until)) : secs() + 7200), 'aria-label': t('Day and time') });
+  const s = sheet(h('div', { class: 'stack' }, h('div', { class: 'rows' }, (choices ?? quick()).map(([label, at]) => h('button', { type: 'button', class: 'row', onclick: go(at) }, icon('clock'), h('span', { class: 'grow' }, label), h('span', { class: 'muted' }, choices || far(at) > 1 ? planTime(at) : fmtTime(at))))),
+    h('form', { class: 'inline', onsubmit: go(() => typed(field)) }, field, h('button', { class: 'btn primary' }, own ? t('Remind me') : t('Schedule'))), !own && h('div', { class: 'rows' }, el), more?.(() => s.close()), about(ctx.platform, own)), { title: own ? t('When should I remind you?') : t('When should it be sent?') });
 }
 /** Text, time and sound of a waiting message */
 function change(ctx, row) {
@@ -62,7 +60,7 @@ function openList(ctx, conv) {
   const draw = () => {
     const all = m.planned(conv);
     if (!all.length) return s.close();
-    rows.replaceChildren(...all.map(r => h('button', { type: 'button', class: 'row planned', onclick: () => actions(r) }, icon(r.late ? 'warn' : 'clock'), h('span', { class: 'grow' }, h('span', { class: 'planned-text' }, r.text), h('span', { class: `block small ${r.late ? 'danger' : 'muted'}` }, state(r), r.silent && icon('mute', t('Silent')))), icon('more'))));
+    rows.replaceChildren(...all.map(r => h('button', { type: 'button', class: 'row planned', onclick: () => r.meetup ? (s.close(), ctx.go(`meetup/${r.meetup}`)) : actions(r) }, icon(r.meetup ? 'meetup' : r.late ? 'warn' : 'clock'), h('span', { class: 'grow' }, h('span', { class: 'planned-text' }, r.text), h('span', { class: `block small ${r.late ? 'danger' : 'muted'}` }, state(r), r.silent && icon('mute', t('Silent')))), icon(r.meetup ? 'next' : 'more'))));
   };
   const off = live(ctx, ['planned'], draw); draw();
 }
@@ -115,7 +113,7 @@ export function startPlanned(ctx, up) {
   function dues() {
     const out = [], add = (at, title, text, path) => out.push({ at: at * 1000, title: named(title), text, path: link(path) });
     for (const r of m.dues()) {
-      if (!r.clock) { r.conv === m.me.pubkey ? add(r.at, t('Reminder'), m.settings.noteText ? r.text : t('Notes to self'), `chat/${r.conv}`) : add(r.at, label(r.conv), t('Your scheduled message is due. Tap to send it.'), `chat/${r.conv}`); continue; }
+      if (!r.clock) { r.conv === m.me.pubkey ? add(r.at, t('Reminder'), m.settings.noteText ? r.text : t('Notes to self'), r.meetup ? `meetup/${r.meetup}` : `chat/${r.conv}`) : add(r.at, label(r.conv), t('Your scheduled message is due. Tap to send it.'), `chat/${r.conv}`); continue; }
       let at = r.at;
       for (let i = 0; i < DAYS; i++, at = nextAt(r.clock, at)) if (!m.diary().some(x => x.day === dayOf(at))) add(at, t('Diary'), t('How was your day?'), 'diary/neu');
     }
@@ -130,13 +128,13 @@ export function startPlanned(ctx, up) {
     try { ({ exact = true } = await native.due(Number.isFinite(at) ? at : 0, list) ?? {}); } catch (e) { told = ''; console.warn('Alarm', e.message); }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(wake, 200); };
-  m.addEventListener('change', async ({ detail: { type, message: msg } }) => {
+  m.addEventListener('change', async ({ detail: { type, message: msg, meetup } }) => {
     if (['planned', 'diary', 'settings', 'account'].includes(type)) soon();
     if (type !== 'planned' || !msg) return;
     const { conv, text, diary } = msg, own = conv === m.me.pubkey;
     if (looking()) { if (!location.hash.startsWith(`#/chat/${conv}`)) toast(own ? text : t('Scheduled message to {name} has gone out', { name: label(conv) }), 5000); return; }
     await up;
-    if (own && shell && m.settings.notes) shell.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : `chat/${conv}`)).catch(() => {});
+    if (own && shell && m.settings.notes) shell.notify(tag(diary ? 'tagebuch' : conv), named(diary ? t('Diary') : t('Reminder')), diary || m.settings.noteText ? text : t('Notes to self'), link(diary ? 'diary/neu' : meetup ? `meetup/${meetup}` : `chat/${conv}`)).catch(() => {});
   });
   // This uses up the alarm, even if nothing changes in the list
   native?.on('due', () => { told = ''; m.wake().catch(() => {}); soon(); });

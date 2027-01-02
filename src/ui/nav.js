@@ -4,13 +4,13 @@
 const LIST = /^(search|tags|todos|games|fire|favorites|news|pins|tasks)$|^(todos|media|months|pins|team|tasks)\//;
 const PART = /^(settings|diary|health|todos)\/./, OF_CHAT = /^(?:info|find|months|pins|tasks|media\/\w+)\/(\w+)$/;
 const DEEP = 50;
-const isGame = path => /^game\/\w+$/.test(path), isThread = path => /^chat\/\w+\/t\//.test(path);
+const isGame = path => /^game\/\w+$/.test(path), ASKED = /^(?:poll|meetup)\/(\w+)$/, isThread = path => /^chat\/\w+\/t\//.test(path);
 const chatIn = path => path?.match(/^chat\/(\w+)/)?.[1], isChat = path => !!chatIn(path) && !isThread(path);
 
-/** Where a screen belongs when nothing is known about how someone got there. chatOf: conversation of a game */
+/** Where a screen belongs when nothing is known about how someone got there. chatOf: conversation of a game, a poll or a meetup */
 function parents(path, chatOf) {
   if (path === '') return [];
-  const chat = isGame(path) ? chatOf(path.slice(5)) : isThread(path) ? chatIn(path) : path.match(OF_CHAT)?.[1];
+  const chat = isGame(path) ? chatOf(path.slice(5)) : isThread(path) ? chatIn(path) : ASKED.test(path) ? chatOf(path.match(ASKED)[1]) : path.match(OF_CHAT)?.[1];
   if (chat) return ['', `chat/${chat}`];
   return PART.test(path) ? ['', path.split('/')[0]] : [''];
 }

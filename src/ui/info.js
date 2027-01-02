@@ -39,7 +39,7 @@ export function render(root, { id }, ctx) {
         !notes && conv.accepted && !conv.out && muteRow(ctx, id, draw),
         conv.group && conv.accepted && faceForRow(ctx, id, conv.name), (conv.group ? conv.accepted : m.isContact(id)) && colorRow(ctx, id, draw),
         h('button', { class: 'row', onclick: () => { resetSearch({ conv: id }); go('search'); } }, icon('search'), h('span', { class: 'grow' }, t('Search this chat'))),
-        m.uses('months') && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
+        (m.uses('months') || m.meetups(notes ? undefined : id).length > 0) && h('a', { class: 'row', href: `#/months/${id}` }, icon('calendar'), h('span', { class: 'grow' }, t('History by month'))),
         (m.uses('pins') || pins.length > 0) && link(`#/pins/${id}`, 'pin', t('Pins and decisions'), pins.length),
         !notes && (m.uses('tasks') || m.tasks(id).length > 0) && link(`#/tasks/${id}`, 'tasks', t('Shared tasks'), m.tasks(id).filter(x => !x.task.done).length),
         conv.group && conv.accepted && !conv.out && groupRows(ctx, id),

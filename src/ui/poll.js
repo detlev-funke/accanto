@@ -3,8 +3,7 @@ import { DECKS, estimate, LEVELS, MAX_FIELDS, MAX_OPTIONS, missing, ranking, tal
 import { avatar, confirmSheet, h, icon, iconBtn, sheet } from './dom.js';
 import { date, list, num, t, tk } from './lang.js';
 import { guard, live, page, section, topBar } from './parts.js';
-import { planTime } from './planned.js';
-import { pollName } from './lines.js';
+import { planTime, pollName } from './lines.js';
 
 const KIND = { form: ['poll', tk('Ask one question or several: options, dates, numbers or text.')], plan: ['cards', tk('Everyone picks a card face down, then all are turned over at once.')], decide: ['flag', tk('Everyone rates the options face down, from “all for it” to “veto”.')] };
 const LEVEL = [tk('Veto'), tk('Concerns'), tk('Can go along'), tk('All for it')]; // number = level
@@ -14,8 +13,8 @@ const short = n => num(n, { maximumFractionDigits: 1 });
 const whenText = s => { const day = !s.includes('T'), d = new Date(day ? `${s}T12:00` : `${s}Z`); return date(d / 1000, { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }), ...(!day && { hour: '2-digit', minute: '2-digit' }) }); };
 /** 0.5 is written the way it is here */
 const shown = x => /^\d+[.,]\d+$/.test(x) ? num(Number(x.replace(',', '.'))) : x, card = (poll, i) => i === UNSURE ? '?' : shown(poll.options[i]);
-const names = (m, who) => list(who.map(p => p === m.me.pubkey ? t('You') : m.displayName(p)));
-const faces = (m, who) => who.length > 0 && h('span', { class: 'poll-faces', title: names(m, who), role: 'img', 'aria-label': names(m, who) }, who.slice(0, 8).map(p => avatar(p, m.displayName(p), { small: true })), who.length > 8 && h('span', { class: 'small' }, `+${num(who.length - 8)}`));
+export const names = (m, who) => list(who.map(p => p === m.me.pubkey ? t('You') : m.displayName(p)));
+export const faces = (m, who) => who.length > 0 && h('span', { class: 'poll-faces', title: names(m, who), role: 'img', 'aria-label': names(m, who) }, who.slice(0, 8).map(p => avatar(p, m.displayName(p), { small: true })), who.length > 8 && h('span', { class: 'small' }, `+${num(who.length - 8)}`));
 
 /** For list, quote and notification; once settled, with what came out */
 /** Question and result, for the list of decisions */
@@ -95,6 +94,8 @@ function answerForm(ctx, v, done) {
     await m.polls.vote(v.id, now); done();
   }) }, parts, h('button', { class: 'btn primary wide' }, t('Send answer')), v.own && !poll.hidden && h('button', { type: 'button', class: 'btn wide danger', onclick: guard(async () => { await m.polls.vote(v.id, null); done(); }) }, t('Take back my answer')));
 }
+/** Three answers side by side: [[level, label]], best first; now: the level chosen */
+export const steps = (name, list, now, pick) => h('div', { class: 'poll-levels three' }, list.map(([l, label]) => h('label', { class: `level-${[0, 1, 3][l]}` }, h('input', { type: 'radio', name, value: String(l), checked: now === l, onchange: e => pick(l, e.target) }), h('span', {}, label))));
 function field(m, v, f, i, now) {
   const clear = el => el.closest('.lacking')?.classList.remove('lacking');
   if (f.t === 'one' || f.t === 'many') {
@@ -105,7 +106,7 @@ function field(m, v, f, i, now) {
   }
   if (f.t === 'when') {
     now[i] ??= f.options.map(() => null);
-    return h('div', { class: 'stack' }, f.options.map((o, k) => h('div', { class: 'poll-date', role: 'radiogroup', 'aria-label': whenText(o) }, h('span', { class: 'grow' }, whenText(o)), h('div', { class: 'poll-levels three' }, [[2, t('Yes')], [1, t('If need be')], [0, t('No')]].map(([l, label]) => h('label', { class: `level-${[0, 1, 3][l]}` }, h('input', { type: 'radio', name: `when-${i}-${k}`, checked: now[i][k] === l, onchange: e => { now[i][k] = l; clear(e.target); } }), h('span', {}, label)))))));
+    return h('div', { class: 'stack' }, f.options.map((o, k) => h('div', { class: 'poll-date', role: 'radiogroup', 'aria-label': whenText(o) }, h('span', { class: 'grow' }, whenText(o)), steps(`when-${i}-${k}`, [[2, t('Yes')], [1, t('If need be')], [0, t('No')]], now[i][k], (l, el) => { now[i][k] = l; clear(el); }))));
   }
   if (f.t === 'scale') return h('div', { class: 'stack' }, h('div', { class: 'poll-scale' }, Array.from({ length: f.to }, (_, k) => h('label', {}, h('input', { type: 'radio', name: `scale-${i}`, checked: now[i] === k + 1, onchange: e => { now[i] = k + 1; clear(e.target); } }), h('span', {}, num(k + 1))))), (f.low || f.high) && h('div', { class: 'poll-ends muted small' }, h('span', {}, f.low), h('span', {}, f.high)));
   if (f.t === 'number') { const el = h('input', { class: 'input', type: 'number', step: 'any', inputMode: 'decimal', value: now[i] ?? '', 'aria-label': f.q || t('Number'), oninput: () => { now[i] = el.value === '' ? null : el.valueAsNumber; clear(el); } }); return h('div', { class: 'inline poll-number' }, el, f.unit && h('span', {}, f.unit)); }
