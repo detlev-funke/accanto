@@ -83,7 +83,7 @@ export default {
   'Which profile is this contact for?': 'Für welches Profil ist dieser Kontakt?',
   'Accanto couldn’t start': 'Accanto konnte nicht starten',
   'What should people call you?': 'Wie sollen dich andere sehen?',
-  'You’re invited. Just tell us your name. Only your contacts will see it.': 'Du bist eingeladen. Sag kurz, wie du heißt. Das sieht nur, wen du als Kontakt hast.',
+  'You’re invited. Just tell us your name. Only your contacts will see it.': 'Du bist eingeladen. Sag kurz, wie du heißt. Das sehen nur deine Kontakte.',
   'Write to the people close to you – privately, and in a style that’s all yours.': 'Schreib den Menschen, die dir nah sind – privat und in der Schrift, die zu dir passt.',
   'Your name': 'Dein Name',
   'Get started': 'Loslegen',
