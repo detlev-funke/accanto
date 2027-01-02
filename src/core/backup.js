@@ -70,7 +70,7 @@ const row = (id, fields, own = {}) => {
 const status = one('open', 'gone'), state = one('contact', 'request', 'blocked', 'gone');
 const color = or(one(''), when(isColor));
 const told = maybe(obj({ state: str(40), at: ts })); // what a contact last received of my pictures
-const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
+const contact = row(hex, { status: state, invite: str(64), met: bool, bridge: bool, theirs: name, name, role: name, relays, offer: maybe(code), was: maybe(state), spark, muted: ts, top: bool, archived: ts, since: ts, inPerson: ts, seen: maybe(obj({ at: ts, n: num(1e6) })), team: hex, asked: ts, color, live: bool, lastSeen: maybe(bool), show: one('', 'yes', 'no'), askedPic: bool, hasPic: bool, wantsPic: bool, hushPic: num(2), picTold: told, statusTold: told }, {
   keys: list(key, 64), dead: list(hex, 100_000),
   _funk: obj({ me: hex, sk: secret }, { mine: bool, theirs: bool, at: ts, heard: ts, code, invited: bool }), _once: list(obj({ id: hex, me: hex, sk: secret, key }), 100),
 });

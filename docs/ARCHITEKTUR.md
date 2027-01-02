@@ -393,4 +393,5 @@ Es lehnt ab, wenn etwas verloren ginge (`unfinished` in `nap.js`: Anruf, Bearbei
 
 ### Je Kontakt: Kennengelernt, Chatfarbe
 - `since` (kennengelernt) entsteht einmal, wenn jemand Kontakt wird. `seen = { at, n }` zählt Begegnungen über Funk; erst nach einer Stunde Pause ist es eine neue. Beides gleicht sich zwischen den eigenen Geräten ab und verschwindet mit dem Kontakt.
+- `inPerson` (persönlich getroffen) ist der Tag der ersten Begegnung, von der dieses Gerät sicher weiß: über Bluetooth verbunden, am Lagerfeuer gefunden, den Code mit der Kamera in der App gescannt oder das Handy des Kontakts später über `near.js` erkannt. Ein Link zählt nicht. Es ist eine stille Notiz nur für einen selbst und keine Prüfung: Fehlt sie, steht im Kontakt nichts, denn das sagt nichts aus. Wessen Code gescannt wurde, erfährt es nicht.
 - `color` steht in der Kontakt- oder Gruppenzeile und meint einen Eintrag aus `COLORS` (core/styles.js). `ui/tint.js` färbt damit die eigenen Blasen und das Kürzel; Hell und Dunkel rechnet das CSS aus dem Farbton.

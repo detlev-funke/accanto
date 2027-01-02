@@ -18,10 +18,12 @@ export function render(root, { code }, ctx) {
   let off = null;
   const details = () => { root.replaceChildren(); confirm(root, ctx); const tabs = profileTabs(ctx, { stay: true }); root.firstElementChild.after(tabs.el); off = tabs.off; };
   if (chosen === code || ctx.all.filter(c => c.m?.me).length < 2 || !whichProfile(root, ctx, code, details)) details();
-  return () => { off?.(); setTimeout(() => { if (!location.hash.includes(code)) chosen = ''; }); }; // opened again later, it asks again
+  return () => { off?.(); setTimeout(() => { if (!location.hash.includes(code)) chosen = scanned = ''; }); }; // opened again later, it asks again
 }
 
 let chosen = ''; // the invite a profile has been picked for
+let scanned = ''; // the invite just read with the camera: we are standing in front of each other
+const face = (m, invite) => scanned === invite.code ? m.metInPerson(invite.pubkey) : undefined;
 function whichProfile(root, ctx, code, details) {
   let invite; try { invite = decodeInvite(location.hash); } catch { return false; } // confirm says what is wrong with it
   if (invite.team || ctx.all.some(c => c.m?.me?.pubkey === invite.pubkey)) return false; // a team brings a profile of its own
@@ -36,7 +38,7 @@ function whichProfile(root, ctx, code, details) {
 function overview(root, ctx) {
   const { m, platform, go } = ctx;
   const check = text => { const invite = decodeInvite(text); chosen = invite.code; go(cardPath(invite.code, invite.name, invite.team)); };
-  const scan = h('button', { class: 'btn primary wide', hidden: true, onclick: () => scanSheet(platform, check) }, icon('qr'), t('Scan code'));
+  const scan = h('button', { class: 'btn primary wide', hidden: true, onclick: () => scanSheet(platform, text => { const { code } = decodeInvite(text); scanned = code; check(text); }) }, icon('qr'), t('Scan code'));
   platform.canScan().then(ok => { scan.hidden = !ok; });
   const link = h('input', { class: 'input', required: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': t('Invite link') });
   const mine = h('div'), others = h('div');
@@ -123,13 +125,13 @@ function confirm(root, ctx) {
   if (pubkey === m.me.pubkey) return void say(t('That’s your own invite'), t('Send the link to someone else. Whoever opens it can write to you.'), h('a', { class: 'btn', href: '#/add' }, t('Show my invite')));
   if (invite.team) return void joinTeam(root, ctx, invite, name || t('Someone'));
   const field = h('input', { class: 'input', maxLength: 60, autocomplete: 'off', value: m.contact(pubkey)?.name ?? '', placeholder: name || t('Name') });
-  root.append(topBar(ctx, t('Invite')), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.join(invite, field.value); go(`chat/${pubkey}`, { replace: true }); }) },
+  root.append(topBar(ctx, t('Invite')), page(h('form', { class: 'stack person', onsubmit: guard(async () => { await m.join(invite, field.value); await face(m, invite); go(`chat/${pubkey}`, { replace: true }); }) },
     avatar(pubkey, name || '?'), h('h2', {}, status === 'contact' ? t('You already know {name}', { name: m.displayName(pubkey) }) : name ? t('Accept {name}’s invite?', { name }) : t('Accept this invite?')),
     status === 'blocked' && h('p', { class: 'danger small' }, t('You’ve blocked this person. Accepting will unblock them.')),
     status === 'contact' && h('p', { class: 'muted small' }, t('You can already write to each other. If they removed you or started over, this invite reconnects you.')),
     h('label', { class: 'field' }, h('span', {}, t('Your name for them (optional)')), field),
     h('button', { class: 'btn primary wide' }, status === 'contact' ? t('Reconnect') : t('Accept and write')),
-    status === 'contact' && h('button', { type: 'button', class: 'btn wide', onclick: () => go(`chat/${pubkey}`, { replace: true }) }, t('Just open the chat')),
+    status === 'contact' && h('button', { type: 'button', class: 'btn wide', onclick: guard(async () => { await face(m, invite); go(`chat/${pubkey}`, { replace: true }); }) }, t('Just open the chat')),
     appButton(ctx),
     h('p', { class: 'muted small' }, t('They’ll see your name. Only accept invites you got directly from the person.')))));
   offerApp(ctx);
@@ -140,7 +142,7 @@ function joinTeam(root, ctx, invite, name) {
   const { m } = ctx, team = invite.team.trim().slice(0, 60), fresh = !m.contacts().length && !m.conversations().length;
   const enter = async (to, own) => {
     if (own) await to.m.setHome(invite.pubkey);
-    await to.m.join({ ...invite, name: invite.name }, ''); toast(t('As soon as {name} is online, your groups arrive by themselves.', { name }), 6000);
+    await to.m.join({ ...invite, name: invite.name }, ''); await face(to.m, invite); toast(t('As soon as {name} is online, your groups arrive by themselves.', { name }), 6000);
     ctx.show(to.profile.id, `chat/${invite.pubkey}`);
   };
   const own = guard(async () => {

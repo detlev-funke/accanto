@@ -13,11 +13,12 @@ import { t, tn } from './lang.js';
 import { shotsRow } from './shots.js';
 import { guard, live, page, topBar } from './parts.js';
 
-/** When you met, and when you were last within Bluetooth range */
+/** When you met, also in person if that is known, and when you were last within Bluetooth range */
 function metLines(m, id) {
-  const { since, at, n } = m.meetings(id), here = m.near?.around(id);
+  const { since, inPerson, at, n } = m.meetings(id), fire = !!m.contact(id)?.spark, face = !fire && inPerson > 0, here = m.near?.around(id);
   return [
-    since > 0 && (m.contact(id)?.spark ? t('Met at the campfire: {day}', { day: fmtDay(since) }) : t('Met: {day}', { day: fmtDay(since) })),
+    since > 0 && !(face && fmtDay(since) === fmtDay(inPerson)) && (fire ? t('Met at the campfire: {day}', { day: fmtDay(since) }) : t('Met: {day}', { day: fmtDay(since) })),
+    face && t('Met in person: {day}', { day: fmtDay(inPerson) }),
     n > 0 && [here ? t('Near you right now') : t('Last near you: {when}', { when: `${fmtDay(at)}, ${fmtTime(at)}` }), n > 1 && ` · ${tn(n, '{n} encounter', '{n} encounters')}`],
   ].filter(Boolean);
 }

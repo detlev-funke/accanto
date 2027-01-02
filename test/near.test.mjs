@@ -88,7 +88,7 @@ describe('Chat with no network at all', { concurrency: 4 }, () => {
   test('Add a contact nearby, without a network: same code, both confirm, then write straight away', async () => {
     const s = await server(), [a, b] = await Promise.all([user(s, 'Anna'), user(s, 'Ben')]), air = new Air(); await radioOn(air, a, b); await offline(s, a, b); await pause(300); assert.equal(a.nearby().length, 0);
     a.searchNearby(true); await pause(200); assert.equal(b.nearby().length, 0); b.searchNearby(true); await until(() => a.nearby().length === 1 && b.nearby().length === 1 && a.nearby()[0].code === b.nearby()[0].code, 'found'); const [x] = a.nearby(), [y] = b.nearby(); assert.equal(x.name, 'Ben'); assert.equal(x.code, y.code); assert.match(x.code, /^\d{6}$/);
-    await a.confirmNearby(x.link); await pause(150); assert.equal(a.contacts().length + b.contacts().length, 0); await b.confirmNearby(y.link); await together(a, b); await until(() => !a.conversation(b.me.pubkey).waiting && !b.conversation(a.me.pubkey).waiting, 'both accepted');
+    await a.confirmNearby(x.link); await pause(150); assert.equal(a.contacts().length + b.contacts().length, 0); await b.confirmNearby(y.link); await together(a, b); await until(() => !a.conversation(b.me.pubkey).waiting && !b.conversation(a.me.pubkey).waiting, 'both accepted'); for (const [m, o] of [[a, b], [b, a]]) assert.ok(m.contact(o.me.pubkey).inPerson, 'met in person');
     a.searchNearby(false); b.searchNearby(false); const m = await a.send(b.me.pubkey, { text: 'hi' }); await got(b, m.id); assert.equal(b.displayName(a.me.pubkey), 'Anna'); assert.equal(a.displayName(b.me.pubkey), 'Ben'); assert.equal(a.invites().length, 0); finish(air, a, b);
   });
 });

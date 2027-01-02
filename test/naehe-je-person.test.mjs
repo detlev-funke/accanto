@@ -19,6 +19,16 @@ describe('Per contact', () => {
     const row = b.rows.contacts.get(fromA); assert.deepEqual([row.color, row.live, row.since, row.seen], ['', false, 0, null]);
   });
 
+  test('Met in person: unknown after a link, then the first time counts, on my other device too, nobody else learns it', async () => {
+    const [a, b, toB, fromA] = await pair(server), b2 = await user(server, 'Ben', { nsec: b.me.nsec }), day = nostr.now() - 9 * 86400; await until(() => b2.isContact(fromA), 'contact on the second device');
+    assert.equal(b.meetings(fromA).inPerson, 0, 'a link is no encounter');
+    await b.metInPerson(fromA); const { inPerson } = b.meetings(fromA); assert.ok(Math.abs(inPerson - nostr.now()) < 9); await until(() => b2.meetings(fromA).inPerson === inPerson, 'on the second device');
+    b.rows.contacts.get(fromA).inPerson = day; await b.metInPerson(fromA); assert.equal(b.meetings(fromA).inPerson, day, 'the first time stays');
+    assert.equal(a.meetings(toB).inPerson, 0); await b.metInPerson('ab'.repeat(32)); assert.equal(b.contact('ab'.repeat(32)), undefined, 'only for contacts');
+    a.rows.contacts.get(toB).seen = { at: day, n: 1 }; assert.equal(a.meetings(toB).inPerson, day, 'known from before this was noted'); await a.metInPerson(toB); assert.equal(a.rows.contacts.get(toB).inPerson, day);
+    await b.removeContact(fromA); assert.equal(b.rows.contacts.get(fromA).inPerson, 0);
+  });
+
   test('Live typing: only with permission, the latest state wins, the message replaces the draft, nothing is left lying around', async () => {
     const [a, b, toB, fromA] = await pair(server), draft = () => b.draft(fromA); await until(() => !a.outbox.size && !b.outbox.size, 'quiet'); await pause(150); const before = server.events.size;
     a.typing(toB, true, { text: 'geheim' }); await until(() => b.conversation(fromA).typing.length, 'typing'); assert.equal(draft(), null, 'no text goes along without permission');
@@ -49,12 +59,12 @@ describe('Per contact', () => {
     const s = await startServer({ port: 0 }), [a, b, toB, fromA] = await pair(s), air = new Air();
     const on = async () => { for (const m of [a, b]) await m.setSettings({ near: true }); }, together = () => until(() => a.conversation(toB).near && b.conversation(fromA).near, 'recognised', 9000);
     for (const m of [a, b]) await m.useRadio(air.radio()); await on(); await together(); await a.setLive(toB, true); await s.close();
-    await until(() => b.meetings(fromA).n === 1, 'first encounter', 5000); const { at } = b.meetings(fromA); assert.ok(nostr.now() - at < 9);
+    await until(() => b.meetings(fromA).n === 1, 'first encounter', 5000); const { at } = b.meetings(fromA); assert.ok(nostr.now() - at < 9); const first = b.meetings(fromA).inPerson; assert.ok(first && nostr.now() - first < 9, 'recognised nearby: met in person');
     const t = Date.now(); a.typing(toB, true, { text: 'a' }); a.typing(toB, true, { text: 'ab' }); await pause(20); a.typing(toB, true, { text: 'abc' }); await until(() => b.draft(fromA)?.text === 'abc', 'draft', 3000); assert.ok(Date.now() - t < 1100, `${Date.now() - t} ms`);
     await b.setSettings({ near: false }); await until(() => !a.conversation(toB).near, 'gone', 5000); await b.setSettings({ near: true }); await together(); await pause(2300);
     assert.equal(b.meetings(fromA).n, 1, 'dropout'); assert.equal(a.meetings(toB).n, 1);
     // Two hours later
-    await a.setSettings({ near: false }); await until(() => !b.conversation(fromA).near, 'gone', 5000); await pause(200); a.rows.contacts.get(toB).seen = { at: nostr.now() - 7200, n: 1 };
-    await a.setSettings({ near: true }); await together(); await until(() => a.meetings(toB).n === 2, 'second encounter', 5000); a.stop(); b.stop(); air.close();
+    await a.setSettings({ near: false }); await until(() => !b.conversation(fromA).near, 'gone', 5000); await pause(200); a.rows.contacts.get(toB).seen = { at: nostr.now() - 7200, n: 1 }; const before = a.meetings(toB).inPerson;
+    await a.setSettings({ near: true }); await together(); await until(() => a.meetings(toB).n === 2, 'second encounter', 5000); assert.equal(a.meetings(toB).inPerson, before); a.stop(); b.stop(); air.close();
   });
 });
